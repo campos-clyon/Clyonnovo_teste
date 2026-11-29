@@ -50,7 +50,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 29-10-2026: «parceiro» em vez de «profissional» em tudo o que o cliente lê
   // (dono). Antes, 28-10-2026 (d1): as avaliações por fonte, a promessa do prazo e os
   // botões do orçamento mudaram o texto destas páginas.
-  "/": "2026-11-26",
+  // 29-11-2026 (d17): o formulário da inicial diz o «desde» da mudança da lista de parceiros.
+  "/": "2026-11-29",
   // 10-11-2026 (d29): os dados estruturados de /avaliacoes, /trabalhos, /precos e /blog
   // (o que a página diz ao Google sobre si: o caminho, as perguntas, a lista dos artigos).
   "/avaliacoes": "2026-11-16",

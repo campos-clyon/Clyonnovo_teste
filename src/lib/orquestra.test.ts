@@ -2941,3 +2941,130 @@ describe("d132b: na mudança, o acesso difícil já não é desmontagem — nunc
     expect(readFileSync(join(RAIZ, "src/components/mudancas/TabelaDasMudancas.tsx"), "utf8")).toContain("{DESMONTAGEM_NA_MUDANCA}");
   });
 });
+
+/*
+ * d17 — 29-11-2026 (o CEO e o dono). UM SÓ «DESDE» PARA A MUDANÇA À HORA.
+ * Havia três números para o mesmo serviço: 40 €/h no formulário da inicial, 45
+ * €/h nas páginas (o parceiro mais barato) e 55 €/h no texto-modelo do selo das
+ * 3 h. Agora todos lêem `desdeDaMudanca` (tabela-das-mudancas.ts): com parceiros
+ * na lista, o do parceiro mais barato com 2 pessoas e o com IVA ao lado; a
+ * referência só com a lista vazia, dita como referência. Este teste chumba um
+ * segundo número para a mesma mudança.
+ */
+describe("d17) um só «desde» para a mudança à hora", () => {
+  const COM_LISTA = {
+    tipo: "parceiros" as const,
+    parceiros: 2,
+    desde: { semIvaCent: 4500, comIvaCent: 5535 },
+    desde3: { semIvaCent: 6000, comIvaCent: 7380 },
+  };
+  const VAZIA = { tipo: "referencia" as const };
+  type PP = typeof COM_LISTA | typeof VAZIA;
+
+  /** Todos os euros de um texto, como números («45», «55,35 €», «45 €/hora»). */
+  const eurosDoTexto = (t: string) =>
+    [...t.matchAll(/(?<![\d,.])(\d{1,4}(?:,\d{1,2})?) ?€/g)].map((m) => Number(m[1].replace(",", ".")));
+  /** O primeiro número a seguir a «desde» — o «desde» que o texto diz. */
+  const primeiroDesde = (t: string) => {
+    const m = /desde (\d{1,4}(?:,\d{1,2})?) ?€/i.exec(t);
+    if (m) return Number(m[1].replace(",", "."));
+    // Sem «desde» (a referência escrita «referência: 40,00 € …»): o primeiro número.
+    return eurosDoTexto(t)[0] ?? null;
+  };
+
+  async function textosDoDesde(pp: PP): Promise<Record<string, string>> {
+    const r = await import("./preco-de-referencia");
+    const pub = await import("./preco-publico-das-mudancas");
+    const g = await import("./grupos-da-app");
+    const t = await import("./tabela-das-mudancas");
+    const m = await import("./mudanca-a-hora-sem-valor");
+    const textos: Record<string, string | null | undefined> = {
+      "cartão (etiquetaDoCartao)": r.etiquetaDoCartao("mudanca", pp),
+      "cartão, linha do com IVA": r.comIvaDaEtiqueta("mudanca", pp),
+      "cartão com o IVA ao lado": r.etiquetaComOIvaAoLado("mudanca", pp),
+      "simulador e app (precoDeReferencia)": r.precoDeReferencia("mudanca", pp),
+      "app: desdeCurto": g.desdeCurto("mudanca", pp),
+      "app: o grupo «Mudar de casa»": g.gruposDoInicio(pp).find((x) => x.id === "mudar")?.desde,
+      "páginas: curto": pub.precoDaMudancaCurto(pp),
+      "páginas: título": pub.precoDaMudancaNoTitulo(pp)[0],
+      "páginas: descrição": pub.precoDaMudancaNaDescricao(pp),
+      "páginas: cabeça": pub.precoDaMudancaNaCabeca(pp),
+      "inicial: formulário": t.desdeDaMudancaEmTexto(pp),
+      "Mesa: texto-modelo do selo das 3 h": m.textoModeloDoValorDaMudanca(701, pp),
+    };
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(textos)) {
+      expect(v, k).toBeTruthy();
+      out[k] = v as string;
+    }
+    return out;
+  }
+
+  /** O que chumba: o «desde» de um texto que não é o da função, ou um número da referência com a lista cheia. */
+  async function doisNumeros(pp: PP, textos: Record<string, string>): Promise<string[]> {
+    const { desdeDaMudanca, PRECO_POR_HORA, PRECO_POR_HORA_COM_IVA, PRECO_POR_HORA_DUAS_PESSOAS, PRECO_POR_HORA_DUAS_PESSOAS_COM_IVA } =
+      await import("./tabela-das-mudancas");
+    const d = desdeDaMudanca(pp);
+    const oDesde = [d.semIvaCent / 100, d.comIvaCent / 100];
+    const daReferencia = [PRECO_POR_HORA, PRECO_POR_HORA_COM_IVA, PRECO_POR_HORA_DUAS_PESSOAS, PRECO_POR_HORA_DUAS_PESSOAS_COM_IVA];
+    const achados: string[] = [];
+    for (const [onde, texto] of Object.entries(textos)) {
+      const desde = primeiroDesde(texto);
+      if (desde == null || !oDesde.includes(desde)) achados.push(`${onde}: «desde ${desde}» em vez de ${oDesde.join(" / ")} — ${texto}`);
+      if (pp.tipo === "parceiros") {
+        const ref = eurosDoTexto(texto).filter((n) => daReferencia.includes(n) && !oDesde.includes(n));
+        if (ref.length > 0) achados.push(`${onde}: a referência (${ref.join(", ")}) com a lista cheia — ${texto}`);
+        if (/refer[êe]ncia/i.test(texto)) achados.push(`${onde}: diz «referência» com a lista cheia — ${texto}`);
+      } else if (!/refer[êe]ncia/i.test(texto)) {
+        achados.push(`${onde}: a lista vazia sem dizer «referência» — ${texto}`);
+      }
+    }
+    return achados;
+  }
+
+  it("com parceiros na lista: o mesmo «desde» (45 €/h, 55,35 € com IVA) no cartão, nas páginas, na app e no texto-modelo", async () => {
+    expect(await doisNumeros(COM_LISTA, await textosDoDesde(COM_LISTA))).toEqual([]);
+  });
+
+  it("com a lista vazia: a referência, sempre a mesma e dita como referência", async () => {
+    expect(await doisNumeros(VAZIA, await textosDoDesde(VAZIA))).toEqual([]);
+  });
+
+  it("o texto-modelo diz o «desde» da lista, com o IVA ao lado, e o mínimo do parceiro", async () => {
+    const { textoModeloDoValorDaMudanca } = await import("./mudanca-a-hora-sem-valor");
+    const t = textoModeloDoValorDaMudanca(701, COM_LISTA);
+    expect(t).toContain("desde 45,00 € + IVA por hora (55,35 € com IVA) com 2 pessoas");
+    expect(t).toContain("o mínimo de horas é o do parceiro");
+    expect(t).not.toMatch(/\b(40|55),00 €/);
+  });
+
+  it("a regra apanha o que devia apanhar (o formulário da inicial e o selo de antes)", async () => {
+    const achados = await doisNumeros(COM_LISTA, {
+      "formulário de antes": "referência desde 40 €/hora + IVA",
+      "selo de antes": "O valor é de 55 € + IVA por hora (67,65 € com IVA) e paga-se só as horas feitas.",
+      "o de hoje": "desde 45 €/hora + IVA (55,35 €/hora com IVA)",
+    });
+    expect(achados.some((a) => a.startsWith("formulário de antes"))).toBe(true);
+    expect(achados.some((a) => a.startsWith("selo de antes"))).toBe(true);
+    expect(achados.some((a) => a.startsWith("o de hoje"))).toBe(false);
+  });
+
+  it("quem mostra o «desde» lê a função única, e não a hora da tabela à mão", () => {
+    const ler = (f: string) => SEM_COMENTARIOS(readFileSync(join(RAIZ, f), "utf8"));
+    for (const f of ["src/lib/grupos-da-app.ts", "src/lib/mudanca-a-hora-sem-valor.ts", "src/lib/preco-de-referencia.ts", "src/components/mudancas/TabelaDasMudancas.tsx"]) {
+      const t = ler(f);
+      expect(t, f).toContain("desdeDaMudanca");
+      expect(t, f).not.toMatch(/\bPRECO_POR_HORA_DUAS_PESSOAS\b/);
+    }
+    expect(ler("src/lib/mudanca-a-hora-sem-valor.ts")).not.toMatch(/\bPRECO_POR_HORA\b/);
+    // A inicial passa ao formulário o «desde» do preço público; a Mesa recebe-o da rota.
+    expect(ler("src/app/page.tsx")).toContain("desdeDaMudancaEmTexto(pp)");
+    expect(ler("src/components/HeroQuoteForm.tsx")).toContain('form.tipoServico === "mudanca" && desdeDaMudanca');
+    expect(ler("src/app/api/admin/negociacoes/mudanca-sem-valor/route.ts")).toContain("precoPublicoParaFora(");
+    expect(ler("src/components/admin/DoNossoLado.tsx")).toContain("precoPublicoDeFora(d?.precoPublico)");
+    expect(ler("src/lib/do-nosso-lado.ts")).toContain("fontes.precoDasMudancas");
+    // A app de cliente não escreve o «desde»: lê-o do catálogo do servidor (R7).
+    expect(ler("src/lib/catalogo-da-app.ts")).toMatch(/desdeCurto\(c\.id, precoPublicoConhecido\(\)\)/);
+    expect(ler("src/app/api/cliente/catalogo/route.ts")).toContain("await precoPublicoDasMudancas()");
+  });
+});

@@ -20,6 +20,7 @@ import {
   textoModeloDoValorDaMudanca,
   type MudancaSemValorParaOLado,
 } from "./mudanca-a-hora-sem-valor";
+import type { PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 import { esperaEDoCliente, mapaDoSeguimento, type PedidoEmSeguimento } from "./seguimento-do-cliente";
 
 /**
@@ -105,8 +106,13 @@ export function semPropostasDoNossoLado(lista: readonly SemPropostasParaOLado[],
  * d14: as mudanças à hora sem o valor enviado há 3 h ou mais, lidas à parte
  * (`/api/admin/negociacoes/mudanca-sem-valor`) — a regra está em
  * `mudanca-a-hora-sem-valor.ts`. Cada linha leva o texto-modelo. Pura.
+ * d17: o texto-modelo diz o «desde» do preço público (`pp`); sem ele, a referência.
  */
-export function mudancasSemValorDoNossoLado(lista: readonly MudancaSemValorParaOLado[], agora: Date): LinhaDoNossoLado[] {
+export function mudancasSemValorDoNossoLado(
+  lista: readonly MudancaSemValorParaOLado[],
+  agora: Date,
+  pp?: PrecoPublicoDasMudancas | null,
+): LinhaDoNossoLado[] {
   const out: LinhaDoNossoLado[] = [];
   const vistos = new Set<number>();
   for (const p of lista) {
@@ -119,7 +125,7 @@ export function mudancasSemValorDoNossoLado(lista: readonly MudancaSemValorParaO
       telefone: null,
       esperaS: Math.max(0, Math.floor((agora.getTime() - t) / 1000)),
       oQue: O_QUE_DA_MUDANCA_SEM_VALOR,
-      modelo: textoModeloDoValorDaMudanca(p.pedidoId),
+      modelo: textoModeloDoValorDaMudanca(p.pedidoId, pp ?? undefined),
     });
   }
   return out;
@@ -542,6 +548,8 @@ export function doNossoLado(fontes: {
   semPropostas?: readonly SemPropostasParaOLado[] | null;
   /** d14: as mudanças à hora sem o valor enviado há 3 h ou mais, lidas à parte. */
   mudancasSemValor?: readonly MudancaSemValorParaOLado[] | null;
+  /** d17 (29-11-2026): o preço público das mudanças, para o texto-modelo dizer o «desde» das páginas. */
+  precoDasMudancas?: PrecoPublicoDasMudancas | null;
   /**
    * d149 (29-11-2026): os trabalhos que passaram à equipa sem «Está feito»
    * (`/api/admin/negociacoes/sem-esta-feito`) — o parceiro foi perguntado e
@@ -570,7 +578,7 @@ export function doNossoLado(fontes: {
     ["sem_resposta", semRespostaDoNossoLado(fontes.pedidos, fontes.agora)],
     ["sem_fecho", semFecho],
     ["sem_propostas", semPropostasDoNossoLado(fontes.semPropostas ?? [], fontes.agora)],
-    ["mudanca_sem_valor", mudancasSemValorDoNossoLado(fontes.mudancasSemValor ?? [], fontes.agora)],
+    ["mudanca_sem_valor", mudancasSemValorDoNossoLado(fontes.mudancasSemValor ?? [], fontes.agora, fontes.precoDasMudancas)],
   ];
   return grupos.map(([tipo, linhas]) => ({
     tipo,

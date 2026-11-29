@@ -21,6 +21,7 @@ import { telefoneLegivel } from "@/lib/telefone-legivel";
 import type { TrabalhoParaOFecho } from "@/lib/fecho-do-modelo-novo";
 import type { PedidoEmSeguimento } from "@/lib/seguimento-do-cliente";
 import type { MudancaSemValorParaOLado } from "@/lib/mudanca-a-hora-sem-valor";
+import { SEM_PARCEIROS, precoPublicoDeFora, type PrecoPublicoDasMudancas } from "@/lib/preco-publico-das-mudancas";
 
 /**
  * «DO NOSSO LADO» — o cartão do topo da Mesa (d14, 03-11-2026); desde a d142
@@ -148,6 +149,8 @@ export default function DoNossoLado({
 
   /* d14: as mudanças à hora sem o valor enviado há 3 h ou mais — lidas à parte, de 2 em 2 minutos. */
   const [mudancasSemValor, setMudancasSemValor] = useState<MudancaSemValorParaOLado[] | null>(null);
+  // d17: o «desde» das mudanças que a rota devolve — o mesmo das páginas — para o texto-modelo.
+  const [precoDasMudancas, setPrecoDasMudancas] = useState<PrecoPublicoDasMudancas>(SEM_PARCEIROS);
   const mudancasSemValorLidoEm = useRef(0);
   const lerMudancasSemValor = useCallback(
     async (forcar = false) => {
@@ -162,6 +165,7 @@ export default function DoNossoLado({
         if (!r.ok) return;
         const d = await r.json();
         setMudancasSemValor(Array.isArray(d?.pedidos) ? (d.pedidos as MudancaSemValorParaOLado[]) : []);
+        setPrecoDasMudancas(precoPublicoDeFora(d?.precoPublico));
       } catch {
         /* fica o que já se tinha lido */
       }
@@ -235,7 +239,7 @@ export default function DoNossoLado({
     return lerConversas();
   });
 
-  const grupos = doNossoLado({ conversas: podeVerConversas ? conversas : null, pedidos, trabalhosClyon, semFecho, emSeguimento, semPropostas, mudancasSemValor, semEstaFeito, agora });
+  const grupos = doNossoLado({ conversas: podeVerConversas ? conversas : null, pedidos, trabalhosClyon, semFecho, emSeguimento, semPropostas, mudancasSemValor, precoDasMudancas, semEstaFeito, agora });
   const visiveis = grupos.filter((g) => g.linhas.length > 0 || (g.tipo === "conversa" && podeVerConversas && conversasFalharam));
 
   const abrir = (l: LinhaDoNossoLado) => {

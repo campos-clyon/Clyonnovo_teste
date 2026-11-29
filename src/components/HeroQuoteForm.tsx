@@ -134,7 +134,12 @@ type EstimateResult = {
 
 const CARD_MIN_HEIGHT = 420;
 
-export default function HeroQuoteForm() {
+/**
+ * d17 (29-11-2026): `desdeDaMudanca` é o «desde» da mudança já escrito pela página
+ * (`desdeDaMudancaEmTexto` do preço público) — o da lista de parceiros, o mesmo das
+ * páginas; a etiqueta fixa só sabe a referência, e dizia 40 €/h a quem via 45.
+ */
+export default function HeroQuoteForm({ desdeDaMudanca }: { desdeDaMudanca?: string } = {}) {
   /*
    * Um prefixo único por instância, para os ids dos campos.
    *
@@ -440,7 +445,11 @@ export default function HeroQuoteForm() {
             se mostra é a faixa pública do serviço — a mesma das páginas —, com
             o IVA dito ao lado.
           */}
-          {precoDe(form.tipoServico) ? (
+          {form.tipoServico === "mudanca" && desdeDaMudanca ? (
+            <p className="mt-4 max-w-[300px] rounded-xl border border-cyan-100 bg-cyan-50/60 px-4 py-3 text-[13px] leading-relaxed text-tinta">
+              Mudanças à hora: <strong>{desdeDaMudanca}</strong>. Cada parceiro tem o seu preço, e o certo vem nas propostas.
+            </p>
+          ) : precoDe(form.tipoServico) ? (
             <p className="mt-4 max-w-[300px] rounded-xl border border-cyan-100 bg-cyan-50/60 px-4 py-3 text-[13px] leading-relaxed text-tinta">
               Valor de referência: <strong>{maisIva(precoDe(form.tipoServico) ?? "")}</strong>. O preço certo vem nas propostas.
             </p>

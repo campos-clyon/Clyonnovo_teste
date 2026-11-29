@@ -24,6 +24,7 @@ import {
   DESMONTAGEM_NA_MUDANCA,
   horasEscritas,
   horasPorTipologiaEmTexto,
+  desdeDaMudanca,
   intervaloDeHorasCurto,
   intervaloDeHorasEmTexto,
   type Tipologia,
@@ -214,8 +215,9 @@ function euros(cent: number): string {
 const REF_SEM_IVA_CENT = Math.round(PRECO_POR_HORA * 100);
 const REF_COM_IVA_CENT = Math.round(PRECO_POR_HORA * (1 + TAXA_IVA) * 100);
 /** A referência com 2 pessoas (d60, 16-11-2026). */
-const REF2_SEM_IVA_CENT = Math.round(PRECO_POR_HORA_DUAS_PESSOAS * 100);
-const REF2_COM_IVA_CENT = Math.round(PRECO_POR_HORA_DUAS_PESSOAS * (1 + TAXA_IVA) * 100);
+// d17 (29-11-2026): o «desde» da lista vazia é o da função única.
+const REF2_SEM_IVA_CENT = desdeDaMudanca(SEM_PARCEIROS).semIvaCent;
+const REF2_COM_IVA_CENT = desdeDaMudanca(SEM_PARCEIROS).comIvaCent;
 
 /** O preço da hora de referência (a tabela de antes), sem e com IVA. */
 export const HORA_DE_REFERENCIA: ValorDaHora = Object.freeze({ semIvaCent: REF_SEM_IVA_CENT, comIvaCent: REF_COM_IVA_CENT });
@@ -230,7 +232,7 @@ import { MODELO_DA_MUDANCA, REFERENCIA_DA_MUDANCA } from "./modelo-da-mudanca";
 /** «desde 40,00 € + IVA/h (49,20 € com IVA), equipa de 2» ou a referência. */
 export function precoDaMudancaCurto(p: PrecoPublicoDasMudancas): string {
   if (p.tipo === "parceiros") {
-    return `desde ${euros(p.desde.semIvaCent)} + IVA/h (${euros(p.desde.comIvaCent)} com IVA), equipa de 2`;
+    return `desde ${euros(desdeDaMudanca(p).semIvaCent)} + IVA/h (${euros(desdeDaMudanca(p).comIvaCent)} com IVA), equipa de 2`;
   }
   return REFERENCIA_DA_MUDANCA;
 }
@@ -242,7 +244,7 @@ export function precoDaMudancaNumaFrase(p: PrecoPublicoDasMudancas): string {
 
 /** «desde 40 €/h + IVA (49,20 € com IVA) com 2 pessoas» — curto, para uma descrição. */
 export function desdeCurtoDaLista(p: Extract<PrecoPublicoDasMudancas, { tipo: "parceiros" }>): string {
-  return `desde ${numero(p.desde.semIvaCent)} €/h + IVA (${numero(p.desde.comIvaCent)} € com IVA) com 2 pessoas`;
+  return `desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA) com 2 pessoas`;
 }
 
 /**
@@ -273,17 +275,17 @@ export function precoDaMudancaPorExtenso(p: PrecoPublicoDasMudancas): string {
 
 /** Para títulos, por ordem de preferência — fica o primeiro que couber nos 60 caracteres. */
 export function precoDaMudancaNoTitulo(p: PrecoPublicoDasMudancas): string[] {
-  if (p.tipo === "parceiros") return [`Desde ${numero(p.desde.semIvaCent)} €/h + IVA`];
+  if (p.tipo === "parceiros") return [`Desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
   // A referência desde a d60: desde 40 €/h com 2 pessoas (55 € com 3).
-  return [`Referência desde ${numero(REF2_SEM_IVA_CENT)} €/h + IVA`];
+  return [`Referência desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
 }
 
 /** Para uma descrição, depois de «Mudanças em X à hora, »: sem ponto final. */
 export function precoDaMudancaNaDescricao(p: PrecoPublicoDasMudancas): string {
   if (p.tipo === "parceiros") {
-    return `desde ${numero(p.desde.semIvaCent)} €/h + IVA (${numero(p.desde.comIvaCent)} € com IVA), equipa de 2 — compare parceiros e escolha`;
+    return `desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2 — compare parceiros e escolha`;
   }
-  return `referência desde ${numero(REF2_SEM_IVA_CENT)} €/h + IVA (${numero(REF2_COM_IVA_CENT)} € com IVA), equipa de 2`;
+  return `referência desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2`;
 }
 
 /**
@@ -307,7 +309,7 @@ export function ofertaDaMudanca(p: PrecoPublicoDasMudancas) {
     priceCurrency: "EUR",
     priceSpecification: {
       "@type": "UnitPriceSpecification",
-      price: p.desde.semIvaCent / 100,
+      price: desdeDaMudanca(p).semIvaCent / 100,
       priceCurrency: "EUR",
       unitCode: "HUR",
       unitText: "hora",
@@ -459,7 +461,7 @@ export function regrasDaMudancaParaOModelo(p: PrecoPublicoDasMudancas): string {
       )
       .join(" | ");
     hora =
-      `Preço por hora e mínimo de horas de CADA PARCEIRO (a tarifa dele). O mais baixo hoje, com 2 pessoas: ${numero(p.desde.semIvaCent)} €/hora` +
+      `Preço por hora e mínimo de horas de CADA PARCEIRO (a tarifa dele). O mais baixo hoje, com 2 pessoas: ${numero(desdeDaMudanca(p).semIvaCent)} €/hora` +
       (p.desde3 ? `; com 3 pessoas: ${numero(p.desde3.semIvaCent)} €/hora` : "") +
       "." +
       (p.minimoHoras

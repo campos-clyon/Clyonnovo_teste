@@ -42,10 +42,10 @@ import {
   MINIMO_DE_HORAS,
   PESSOAS_NA_EQUIPA,
   PRECO_POR_HORA,
-  PRECO_POR_HORA_DUAS_PESSOAS,
   RAIO_INCLUIDO_KM,
   TIPOLOGIA_POR_EXTENSO,
   horasEscritas,
+  desdeDaMudanca,
   acessoDificilNumaPonta,
   desmontagemSoPelaTabela,
   intervaloDeHorasEmTexto,
@@ -237,9 +237,9 @@ export function comIvaDaEtiqueta(servico: string, pp: PrecoPublicoDasMudancas = 
     // Sem parceiros, a referência — e dita como referência também na linha do com IVA (d7).
     // O com IVA da MESMA etiqueta (d62/d63, 17-11-2026): a etiqueta diz a equipa de 2 (40 €/h),
     // e por baixo ia o com IVA da equipa de 3 (67,65 €/h, de 55 €/h).
-    return pp.tipo === "parceiros"
-      ? `desde ${euros(pp.desde.comIvaCent / 100)}/hora com IVA`
-      : `referência desde ${euros(comIva(PRECO_POR_HORA_DUAS_PESSOAS))}/hora com IVA`;
+    // d17 (29-11-2026): o número é o da função única.
+    const d = desdeDaMudanca(pp);
+    return `${d.referencia ? "referência " : ""}desde ${euros(d.comIvaCent / 100)}/hora com IVA`;
   }
   if (servico === "recolha_moveis") return MOVEIS_POR_PECA_COM_IVA;
   const u = p.unidade ? `/${p.unidade}` : "";
@@ -257,7 +257,9 @@ export function etiquetaDoCartao(servico: string, pp: PrecoPublicoDasMudancas = 
   const p = PRECOS[servico];
   if (!p) return null;
   if (servico === "mudanca") {
-    if (pp.tipo === "parceiros") return `desde ${euros(pp.desde.semIvaCent / 100)}/hora + IVA`;
+    // d17: a lista e a referência pela função única (a referência diz «referência»).
+    const d = desdeDaMudanca(pp);
+    return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA`;
   }
   return maisIva(p.etiqueta);
 }
@@ -275,11 +277,9 @@ export function etiquetaComOIvaAoLado(servico: string, pp: PrecoPublicoDasMudanc
   if (servico === "recolha_moveis") return MOVEIS_POR_PECA;
   if (servico === "mudanca") {
     // Com parceiros na lista, o «desde» da lista (d2 de 22/11): a referência de 40 €/h só com a lista vazia (d7 de 11/11).
-    if (pp.tipo === "parceiros") {
-      return `desde ${euros(pp.desde.semIvaCent / 100)}/hora + IVA (${euros(pp.desde.comIvaCent / 100)}/hora com IVA)`;
-    }
-    // A etiqueta diz a referência da equipa de 2 (d60): o com IVA é o dessa.
-    return `referência desde ${euros(PRECO_POR_HORA_DUAS_PESSOAS)}/hora + IVA (${euros(comIva(PRECO_POR_HORA_DUAS_PESSOAS))}/hora com IVA)`;
+    // A referência da equipa de 2 (d60) só com a lista vazia; o número é o da função única (d17).
+    const d = desdeDaMudanca(pp);
+    return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA (${euros(d.comIvaCent / 100)}/hora com IVA)`;
   }
   const u = p.unidade ? `/${p.unidade}` : "";
   if (p.maximo != null && !/^desde\b/.test(p.etiqueta)) return `${faixa(p.minimo, p.maximo)}${u} + IVA (${faixaComIva(p.minimo, p.maximo)}${u} com IVA)`;
@@ -352,14 +352,14 @@ export const ROTULO_DA_ESTIMATIVA = "Estimativa";
  * O preço de referência de um serviço, já com o IVA ao lado, ou `null` quando
  * o serviço não publica preço («Outro serviço»).
  */
-export function precoDeReferencia(servico: string | null | undefined): string | null {
+export function precoDeReferencia(servico: string | null | undefined, pp: PrecoPublicoDasMudancas = precoPublicoConhecido()): string | null {
   if (!servico) return null;
   if (servico === "recolha_moveis") return MOVEIS_POR_PECA;
   if (servico === "mudanca") {
     // Ao preço de cada parceiro (11-11-2026): o «desde» conhecido (equipa de 2), ou a referência.
-    const pp = precoPublicoConhecido();
-    if (pp.tipo === "parceiros") {
-      return `desde ${euros(pp.desde.semIvaCent / 100)}/hora + IVA (${euros(pp.desde.comIvaCent / 100)}/hora com IVA), equipa de 2 — cada parceiro tem o seu preço`;
+    const d = desdeDaMudanca(pp);
+    if (!d.referencia) {
+      return `desde ${euros(d.semIvaCent / 100)}/hora + IVA (${euros(d.comIvaCent / 100)}/hora com IVA), equipa de 2 — cada parceiro tem o seu preço`;
     }
     return REFERENCIA_DA_MUDANCA;
   }

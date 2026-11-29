@@ -12,6 +12,7 @@ import { etiquetaDoCartao } from "@/lib/preco-de-referencia";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
 import HeroQuoteForm from "@/components/HeroQuoteForm";
+import { desdeDaMudancaEmTexto } from "@/lib/tabela-das-mudancas";
 import HeroBackground from "@/components/HeroBackground";
 import {
   BadgeCheck,
@@ -482,7 +483,7 @@ export default async function HomePage() {
 
           {/* ── Right: form ──────────────────────────────────────────── */}
           <div className="lg:py-14">
-            <HeroQuoteForm />
+            <HeroQuoteForm desdeDaMudanca={desdeDaMudancaEmTexto(pp)} />
           </div>
         </div>
       </section>

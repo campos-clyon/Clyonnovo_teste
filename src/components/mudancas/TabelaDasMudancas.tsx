@@ -17,8 +17,7 @@ import {
   intervaloDeHorasCurto,
   PRECO_POR_HORA,
   PRECO_POR_HORA_COM_IVA,
-  PRECO_POR_HORA_DUAS_PESSOAS,
-  PRECO_POR_HORA_DUAS_PESSOAS_COM_IVA,
+  desdeDaMudanca,
   TIPOLOGIA_POR_EXTENSO,
   tabelaEmLinhas,
   type Tipologia,
@@ -56,16 +55,18 @@ export default function TabelaDasMudancas({
   preco?: PrecoPublicoDasMudancas;
 }) {
   const tipologias = [...TIPOLOGIAS] as Tipologia[];
+  // d17 (29-11-2026): o «desde» da cabeça é o da função única — o da lista, ou a referência com a lista vazia.
+  const desde = desdeDaMudanca(preco);
   return (
     <div>
       {preco.tipo === "parceiros" ? (
         <>
           <p className="text-3xl font-bold text-slate-900">
             <span className="text-lg font-semibold text-slate-600">desde </span>
-            {euros(preco.desde.semIvaCent / 100)} <span className="text-lg font-semibold text-slate-600">+ IVA por hora</span>
+            {euros(desde.semIvaCent / 100)} <span className="text-lg font-semibold text-slate-600">+ IVA por hora</span>
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            {euros(preco.desde.comIvaCent / 100)} com IVA · equipa de 2
+            {euros(desde.comIvaCent / 100)} com IVA · equipa de 2
             {preco.desde3 && (
               <>
                 {" "}
@@ -81,10 +82,10 @@ export default function TabelaDasMudancas({
         <>
           <p className="text-3xl font-bold text-slate-900">
             <span className="text-lg font-semibold text-slate-600">Referência: desde </span>
-            {euros(PRECO_POR_HORA_DUAS_PESSOAS)} <span className="text-lg font-semibold text-slate-600">+ IVA por hora</span>
+            {euros(desde.semIvaCent / 100)} <span className="text-lg font-semibold text-slate-600">+ IVA por hora</span>
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            {euros(PRECO_POR_HORA_DUAS_PESSOAS_COM_IVA)} com IVA com 2 pessoas · com 3 pessoas (carrinha, motorista e 2 ajudantes),{" "}
+            {euros(desde.comIvaCent / 100)} com IVA com 2 pessoas · com 3 pessoas (carrinha, motorista e 2 ajudantes),{" "}
             {euros(PRECO_POR_HORA)} + IVA por hora ({euros(PRECO_POR_HORA_COM_IVA)} com IVA) · {MINIMO_DA_MUDANCA_COM_IVA_EM_TEXTO}. Cada
             parceiro tem o seu preço por hora: na lista vê o de cada um, e escolhe.
           </p>

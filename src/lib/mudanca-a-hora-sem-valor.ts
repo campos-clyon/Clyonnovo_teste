@@ -15,8 +15,8 @@
 import { lerBase } from "./base-do-preco";
 import { instanteDaBase } from "./hora-de-lisboa";
 import { pedidoFechado } from "./pedido-arrumado";
-import { MINIMO_DE_HORAS, PESSOAS_NA_EQUIPA, PRECO_POR_HORA } from "./tabela-das-mudancas";
-import { TAXA_IVA } from "./taxas-plataforma";
+import { MINIMO_DE_HORAS, desdeDaMudanca, desdeDaMudancaEmTexto } from "./tabela-das-mudancas";
+import { SEM_PARCEIROS, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 
 /** Passadas estas horas sem o valor enviado, o pedido pede a equipa. */
 export const HORAS_ATE_O_SELO_DA_MUDANCA = 3;
@@ -53,23 +53,24 @@ export function mudancaAHoraSemValor(p: PedidoDeMudancaParaOSelo, agora: Date): 
 /** O que a rota da Mesa devolve — só o n.º do pedido e a data de entrada. */
 export type MudancaSemValorParaOLado = { pedidoId: number; desde: string };
 
-const euros = (v: number) => `${String(Math.round(v * 100) / 100).replace(".", ",")} €`;
-
 /**
  * O texto-modelo para a equipa mandar o valor: de pessoa, a falar de um
  * parceiro da zona (nunca da CLYON a fazer o trabalho), com o preço sempre
  * com o IVA ao lado e sem promessas de data. A equipa muda o valor se o do
  * parceiro for outro e põe o nome onde está «[nome]».
+ *
+ * d17 (29-11-2026): o valor é o «desde» da função única (`desdeDaMudanca`) —
+ * com parceiros na lista, o do parceiro mais barato com 2 pessoas, o mesmo que o
+ * cliente viu nas páginas; a referência só com a lista vazia, dita como
+ * referência. Dizia sempre a referência de 3 pessoas, a quem tinha visto outro.
  */
-export function textoModeloDoValorDaMudanca(pedidoId: number): string {
-  const ref = PRECO_POR_HORA;
-  const refComIva = ref * (1 + TAXA_IVA);
-  return (
-    `Olá, [nome]. Sobre o seu pedido #${pedidoId}: a mudança faz-se à hora, com uma equipa de ${PESSOAS_NA_EQUIPA} pessoas ` +
-    `de um parceiro da zona, e o mínimo são ${MINIMO_DE_HORAS} horas. ` +
-    `O valor é de ${euros(ref)} + IVA por hora (${euros(refComIva)} com IVA) e paga-se só as horas feitas. ` +
-    `Se lhe servir, diga-nos a data que prefere e confirmamos o parceiro.`
-  );
+export function textoModeloDoValorDaMudanca(pedidoId: number, pp: PrecoPublicoDasMudancas = SEM_PARCEIROS): string {
+  const abre = `Olá, [nome]. Sobre o seu pedido #${pedidoId}: a mudança faz-se à hora, com a equipa de um parceiro da zona`;
+  const fecha = "Se lhe servir, diga-nos a data que prefere e confirmamos o parceiro.";
+  if (desdeDaMudanca(pp).referencia) {
+    return `${abre} — ${desdeDaMudancaEmTexto(pp)}, com o mínimo de ${MINIMO_DE_HORAS} horas — e pagam-se só as horas feitas. ${fecha}`;
+  }
+  return `${abre}, ${desdeDaMudancaEmTexto(pp)}; o mínimo de horas é o do parceiro, e pagam-se só as horas feitas. ${fecha}`;
 }
 
 /** A linha do selo, em poucas palavras. */

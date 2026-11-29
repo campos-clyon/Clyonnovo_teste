@@ -23,6 +23,8 @@
 
 import { TAXA_IVA, type Taxas } from "./taxas-plataforma";
 import { baseDoPrecoDoCliente } from "./preco-do-cliente";
+// Só o tipo: o preço público lê esta tabela, e esta tabela não o lê de volta em execução.
+import type { PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 
 /**
  * A. Mão de obra e viatura — viatura, motorista e dois ajudantes.
@@ -608,6 +610,52 @@ export function orcamentoDaMudanca(p: PedidoDeMudanca): OrcamentoDaMudanca {
 
 export const PRECO_POR_HORA_COM_IVA = arred(PRECO_POR_HORA * (1 + TAXA_IVA));
 export const PRECO_POR_HORA_DUAS_PESSOAS_COM_IVA = arred(PRECO_POR_HORA_DUAS_PESSOAS * (1 + TAXA_IVA));
+
+/**
+ * O «DESDE» DA MUDANÇA À HORA — d17 (o CEO e o dono, 29-11-2026). UMA SÓ FUNÇÃO.
+ *
+ * Havia três números para o mesmo serviço: 40 €/h no formulário da inicial (a
+ * referência com 2 pessoas), 45 €/h nas páginas (o parceiro mais barato da
+ * lista) e 55 €/h no texto-modelo do selo das 3 h (a referência com 3). A regra:
+ *   · com parceiros na lista, o «desde» é o do parceiro mais barato com 2
+ *     pessoas, como o cliente o paga, e é esse em todo o lado;
+ *   · a referência (40 €/h com 2 pessoas) só com a lista vazia, e dita como
+ *     referência;
+ *   · o com IVA vai sempre ao lado.
+ * O cartão geral, as páginas, a app (pelo catálogo do servidor) e o texto-modelo
+ * lêem daqui; o teste da orquestra (d17) chumba um segundo número.
+ */
+export type DesdeDaMudanca = {
+  semIvaCent: number;
+  comIvaCent: number;
+  /** O «desde» diz-se sempre com a equipa de 2. */
+  pessoas: 2;
+  /** `true` com a lista vazia: é a referência, e diz-se como referência. */
+  referencia: boolean;
+};
+
+export function desdeDaMudanca(pp: PrecoPublicoDasMudancas | null | undefined): DesdeDaMudanca {
+  if (pp && pp.tipo === "parceiros") {
+    return { semIvaCent: pp.desde.semIvaCent, comIvaCent: pp.desde.comIvaCent, pessoas: 2, referencia: false };
+  }
+  return {
+    semIvaCent: Math.round(PRECO_POR_HORA_DUAS_PESSOAS * 100),
+    comIvaCent: Math.round(PRECO_POR_HORA_DUAS_PESSOAS_COM_IVA * 100),
+    pessoas: 2,
+    referencia: true,
+  };
+}
+
+/**
+ * O «desde» numa frase, com o IVA ao lado: «desde 45,00 € + IVA por hora (55,35 € com
+ * IVA) com 2 pessoas»; com a lista vazia, «na referência, desde 40,00 € + IVA por hora
+ * (49,20 € com IVA) com 2 pessoas».
+ */
+export function desdeDaMudancaEmTexto(pp: PrecoPublicoDasMudancas | null | undefined): string {
+  const d = desdeDaMudanca(pp);
+  const frase = `desde ${euros(d.semIvaCent / 100)} + IVA por hora (${euros(d.comIvaCent / 100)} com IVA) com ${d.pessoas} pessoas`;
+  return d.referencia ? `na referência, ${frase}` : frase;
+}
 
 /** A deslocação numa frase. */
 export const DESLOCACAO_DA_MUDANCA =

@@ -50,7 +50,8 @@ describe("d148 — os grupos do Início", () => {
       const m = minimoDe(s.id);
       if (d) expect(d).toMatch(/\+ IVA.*\([^()]* com IVA\)$/);
       if (s.id === "mudanca") {
-        expect(d).toBe(`desde ${euros(PRECO_POR_HORA_DUAS_PESSOAS)}/hora + IVA, com 2 pessoas (${euros(comIva(PRECO_POR_HORA_DUAS_PESSOAS))} com IVA)`);
+        // d17 (29-11-2026): com a lista vazia, a referência diz-se como referência.
+        expect(d).toBe(`referência desde ${euros(PRECO_POR_HORA_DUAS_PESSOAS)}/hora + IVA, com 2 pessoas (${euros(comIva(PRECO_POR_HORA_DUAS_PESSOAS))} com IVA)`);
       } else if (s.id === "recolha_entulho") {
         expect(d).toBe(`10 sacos desde ${euros(ENTULHO_ATE_10_SACOS.minimo)} + IVA (${euros(comIva(ENTULHO_ATE_10_SACOS.minimo))} com IVA)`);
       } else if (m == null) {

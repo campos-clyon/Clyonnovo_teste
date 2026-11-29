@@ -2,7 +2,7 @@ import { SERVICOS_PUBLICOS } from "./service-categories";
 import { ENTULHO_ATE_10_SACOS, minimoDe } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
 import { SEM_PARCEIROS, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
-import { PRECO_POR_HORA_DUAS_PESSOAS } from "./tabela-das-mudancas";
+import { desdeDaMudanca } from "./tabela-das-mudancas";
 import { novoModeloEmVigor } from "./novo-modelo";
 import { PAGA_AO_PARCEIRO_NO_FIM, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 import { PRAZO_DE_RESPOSTA } from "./seo-data";
@@ -99,10 +99,9 @@ const desdeDoValor = (v: number): DesdeCurto => `desde ${euros(v)} + IVA (${euro
 export function desdeCurto(servico: string, pp: PrecoPublicoDasMudancas = SEM_PARCEIROS): DesdeCurto | null {
   if (servico === "mudanca") {
     // A hora, não o mínimo: «desde 120 €» leria-se como uma mudança inteira por 120 €.
-    // Com parceiros na lista, o «desde» deles; sem eles, a referência com 2 pessoas (d60).
-    const sem = pp.tipo === "parceiros" ? pp.desde.semIvaCent / 100 : PRECO_POR_HORA_DUAS_PESSOAS;
-    const com = pp.tipo === "parceiros" ? pp.desde.comIvaCent / 100 : comIva(PRECO_POR_HORA_DUAS_PESSOAS);
-    return `desde ${euros(sem)}/hora + IVA, com 2 pessoas (${euros(com)} com IVA)`;
+    // Com parceiros na lista, o «desde» deles; sem eles, a referência com 2 pessoas (d60) — pela função única (d17).
+    const d = desdeDaMudanca(pp);
+    return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA, com 2 pessoas (${euros(d.comIvaCent / 100)} com IVA)`;
   }
   if (servico === "recolha_entulho") {
     // O mínimo publicado é o m³; os 10 sacos são o pedido mais pequeno que se aceita.
