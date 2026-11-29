@@ -1,4 +1,4 @@
-import { tarifaCongeladaDeJson, valorDaMudanca, type TarifaCongelada } from "./conta-da-mudanca";
+import { kmIdaEVolta, tarifaCongeladaDeJson, valorDaMudanca, type TarifaCongelada } from "./conta-da-mudanca";
 import { diaEmLisboa, horaEmLisboa, pecasEmLisboa } from "./hora-de-lisboa";
 import { formatarEuros } from "./formatar-euros";
 import { aoClienteNoModelo, ISENTO_DE_IVA, type ModeloDaMudanca } from "./mudanca-no-novo-modelo";
@@ -180,15 +180,16 @@ export function mudancaEscolhida(d: DadosDaMudancaEscolhida, agora: Date = new D
   const km = numeroOuNull(d.km);
   let estimativa: MudancaEscolhida["estimativa"] = null;
   if (horas != null && km != null) {
-    const conta = valorDaMudanca(t, { pessoas, horas, km });
+    // d158: os km da conta são os de ida e volta (2 × origem → destino), menos os incluídos.
+    const conta = valorDaMudanca(t, { pessoas, horas, km: kmIdaEVolta(km) });
     if (conta.ok) {
       // d3: no modelo de 15-11, o com IVA é o da conta do pagamento directo (o do valor final).
       const comIvaCent = aoClienteNoModelo(conta, modelo).comIvaCent;
       estimativa = {
         horas: conta.horas.cobradas,
-        km: conta.km.cobrados,
+        km: conta.km.feitos,
         texto:
-          `Cerca de ${horasEmTexto(conta.horas.cobradas)} h com ${pessoas} pessoas e ${horasEmTexto(Math.round(conta.km.cobrados))} km: ` +
+          `Cerca de ${horasEmTexto(conta.horas.cobradas)} h com ${pessoas} pessoas e ${horasEmTexto(Math.round(conta.km.feitos))} km ida e volta: ` +
           `${eur(conta.semIvaCent)} sem IVA (${eur(comIvaCent)} com IVA), sem o material.`,
         recebeTexto: `Fica-lhe cerca de ${eur(conta.profissionalCent)}, depois da taxa da plataforma.`,
       };

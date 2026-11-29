@@ -272,9 +272,9 @@ export default function PrecosDasMudancas({
             <h2 className="text-base font-bold text-[#0B1929]">Os quilómetros</h2>
             <Campo etiqueta="Preço do km" sufixo="€/km" valor={campos.precoKm} onMudar={mudar("precoKm")} erro={e("precoKm")} />
             <Campo
-              etiqueta="Km mínimos por trabalho"
+              etiqueta={TEXTOS.kmIncluidos}
               sufixo="km"
-              ajuda="Os km cobrados nunca ficam abaixo deste número."
+              ajuda={TEXTOS.kmIncluidosAjuda}
               valor={campos.kmMinimo}
               onMudar={mudar("kmMinimo")}
               erro={e("kmMinimo")}
@@ -328,7 +328,7 @@ export default function PrecosDasMudancas({
           <section className="rounded-2xl border border-[#E2EEF3] bg-white p-4 shadow-sm">
             <h2 className="text-base font-bold text-[#0B1929]">Exemplo da conta</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              {EXEMPLO_DA_MUDANCA.horas} horas, {EXEMPLO_DA_MUDANCA.pessoas} pessoas, {EXEMPLO_DA_MUDANCA.km} km
+              {EXEMPLO_DA_MUDANCA.horas} horas, {EXEMPLO_DA_MUDANCA.pessoas} pessoas, {EXEMPLO_DA_MUDANCA.km} {TEXTOS.exemploDosKm}
               {exemplo && exemplo.materiais.linhas.length > 0 ? `, ${EXEMPLO_DA_MUDANCA.materiais?.caixas} caixas` : ""}
             </p>
             {!exemplo ? (

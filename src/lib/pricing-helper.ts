@@ -1829,7 +1829,7 @@ async function estimativaSemOExtraDaDesmontagem(input: FastEstimateInput): Promi
      * referência mesmo com parceiros na lista, e ficava abaixo do que a lista
      * dá. Com parceiros, a estimativa é a do cartão do parceiro com o preço
      * mais baixo para esta casa (as horas, nunca abaixo do mínimo dele, a
-     * proteção e os km mínimos dele); a referência fica para a lista vazia.
+     * proteção e os km incluídos dele); a referência fica para a lista vazia.
      */
     mudancaPelaLista = estimativaPelaLista(precoPublicoConhecido(), tipologiaDaMudanca(input), desmontagemNaMudanca(input));
     if (mudancaPelaLista) {

@@ -227,7 +227,7 @@ export function FolhaDaMudanca({ pedido, onGravou }: { pedido: Pedido; onGravou:
 
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Km{c.kmDoPercurso != null ? ` (o percurso dá ${String(c.kmDoPercurso).replace(".", ",")} km)` : ""}
+              Km ida e volta{c.kmDoPercurso != null ? ` (o percurso dá ${String(c.kmDoPercurso).replace(".", ",")} km)` : ""}
             </span>
             <input
               inputMode="decimal"

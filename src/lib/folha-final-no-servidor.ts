@@ -3,7 +3,7 @@ import { avisarProfissional } from "./avisos-do-backoffice";
 import { trabalhoVistoPeloBackoffice } from "./acesso-ao-pagamento";
 import { lerBase } from "./base-do-preco";
 import { isMudancaType } from "./calendar-helpers";
-import { tarifaCongeladaDeJson, type TarifaCongelada } from "./conta-da-mudanca";
+import { kmIdaEVolta, tarifaCongeladaDeJson, type TarifaCongelada } from "./conta-da-mudanca";
 import { excedeONumerario, lerForma, MAXIMO_EM_NUMERARIO } from "./forma-de-pagamento";
 import { fazerAFolhaFinal, fraseDaFolhaFinal, type CorpoDaFolhaFinal, type FolhaFinalFeita } from "./folha-final";
 import { folhasFinaisDe, gravarFolhaFinal, transferidoAntesDasFolhasFinais, type FolhaFinalGravada } from "./folha-final-na-base";
@@ -69,7 +69,11 @@ export async function contextoDaFolhaFinal(pedidoId: number, linha: Linha): Prom
     porHora,
     tarifa,
     pessoasEscolhidas: pessoas === 2 || pessoas === 3 ? pessoas : null,
-    kmDoPercurso: numero(daFolha?.kmPercurso),
+    // d158: ida e volta (2 × origem → destino), como na folha do dia.
+    kmDoPercurso: (() => {
+      const km = numero(daFolha?.kmPercurso);
+      return km == null ? null : kmIdaEVolta(km);
+    })(),
     antes: { valorAcordado, taxaProfissional, profissional },
     taxa: {
       daFolhaAnterior: historico[0]?.taxaBase ?? null,

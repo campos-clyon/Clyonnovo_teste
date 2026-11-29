@@ -392,7 +392,7 @@ export default function HorasNaMesa({
           r.preencher.folha.campos.kmDoPercurso != null &&
           Math.abs(Number(form.km.replace(",", ".")) - r.preencher.folha.campos.kmDoPercurso) >= FOLGA_DOS_KM && (
             <label className="mt-1.5 flex flex-col gap-0.5 text-slate-400">
-              Porque os km são diferentes dos do percurso ({String(r.preencher.folha.campos.kmDoPercurso).replace(".", ",")} km)?
+              Porque os km são diferentes dos do percurso, ida e volta ({String(r.preencher.folha.campos.kmDoPercurso).replace(".", ",")} km)?
               <TextoQueCresce valor={form.motivoDosKm} muda={(v) => setForm({ ...form, motivoDosKm: v })} maxLength={300} />
             </label>
           )}

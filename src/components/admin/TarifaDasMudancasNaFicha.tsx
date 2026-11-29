@@ -62,7 +62,7 @@ export default function TarifaDasMudancasNaFicha({ providerId }: { providerId: n
         Hora: 2 pessoas {valor(t.precoHora2, "/h")} · 3 pessoas {valor(t.precoHora3, "/h")} · mínimo {t.minimoHoras} h
       </p>
       <p>
-        Km: {valor(t.precoKm, "/km")} · mínimo {t.kmMinimo} km · até {t.kmMaximo} km
+        Km: {valor(t.precoKm, "/km")} · {t.kmMinimo} km incluídos (ida e volta) · até {t.kmMaximo} km
       </p>
       <p>
         Material: {MATERIAIS.map((m) => `${m.nome.toLowerCase()} ${valor(t[m.chave], `/${m.unidade}`)}`).join(" · ")}

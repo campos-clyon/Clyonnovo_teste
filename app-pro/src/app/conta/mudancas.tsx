@@ -106,7 +106,7 @@ const ROTULOS_DAS_MUDANCAS: Record<string, string> = {
   precoHora3: "hora com 3 pessoas",
   minimoHoras: "mínimo de horas",
   precoKm: "preço do km",
-  kmMinimo: "km mínimos por trabalho",
+  kmMinimo: TEXTOS.kmIncluidosCurto,
   kmMaximo: "distância máxima",
   ...Object.fromEntries(MATERIAIS.map((m) => [m.chave, m.nome.toLowerCase()])),
   aparecerNaLista: "aparecer na lista",
@@ -317,12 +317,12 @@ export default function EcraDosPrecosDasMudancas() {
           campo="precoKm"
         />
         <CampoDeTexto
-          rotulo="Km mínimos por trabalho"
+          rotulo={TEXTOS.kmIncluidos}
           value={campos.kmMinimo}
           onChangeText={mudar("kmMinimo")}
           keyboardType="number-pad"
           placeholder="ex.: 20"
-          dica="Os km cobrados nunca ficam abaixo deste número."
+          dica={TEXTOS.kmIncluidosAjuda}
           campo="kmMinimo"
         />
         <CampoDeTexto
@@ -366,7 +366,7 @@ export default function EcraDosPrecosDasMudancas() {
       <Caixa>
         <TituloDaCaixa>Exemplo da conta</TituloDaCaixa>
         <Text style={nota}>
-          {EXEMPLO_DA_MUDANCA.horas} horas, {EXEMPLO_DA_MUDANCA.pessoas} pessoas, {EXEMPLO_DA_MUDANCA.km} km
+          {EXEMPLO_DA_MUDANCA.horas} horas, {EXEMPLO_DA_MUDANCA.pessoas} pessoas, {EXEMPLO_DA_MUDANCA.km} {TEXTOS.exemploDosKm}
           {exemplo && exemplo.materiais.linhas.length > 0 ? `, ${EXEMPLO_DA_MUDANCA.materiais?.caixas} caixas` : ""}
         </Text>
         {!exemplo ? (

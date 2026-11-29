@@ -142,10 +142,10 @@ describe("o «desde» da lista traz o mínimo dos parceiros e um exemplo por tip
       expect(e.maximo, e.tipologia).toEqual({ semIvaCent: cartao!.estimativa.maximo.semIvaCent, comIvaCent: cartao!.estimativa.maximo.comIvaCent });
       expect(e.comProtecao).toBe(true);
     }
-    // À mão, o T2: 6,5–9 h × 42 € + 10 km × 0,80 € + 3 rolos de filme × 8 € + 10 m de cartão × 2 €.
+    // À mão, o T2: 6,5–9 h × 42 € + 3 rolos de filme × 8 € + 10 m de cartão × 2 € (d158: sem percurso, os km ficam dentro dos incluídos).
     const t2 = COM.exemplos!.find((e) => e.tipologia === "T2")!;
     expect(t2.horas).toEqual([6.5, 9]);
-    expect([t2.minimo.semIvaCent, t2.maximo.semIvaCent]).toEqual([32500, 43000]);
+    expect([t2.minimo.semIvaCent, t2.maximo.semIvaCent]).toEqual([31700, 42200]);
   });
 
   it("nunca abaixo do mínimo de horas do parceiro: sozinho, o de 4 horas conta 4 em alguns móveis", () => {

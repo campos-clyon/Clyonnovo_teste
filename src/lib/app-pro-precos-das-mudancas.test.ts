@@ -64,12 +64,12 @@ describe("app Pro — preços das mudanças", () => {
     const conta = valorDaMudanca(congelarTarifa(v.tarifa), EXEMPLO_DA_MUDANCA);
     expect(conta.ok).toBe(true);
     if (!conta.ok) return;
-    // 5 h × 40 = 200; 30 km × 0,80 = 24; 10 caixas × 2,50 = 25.
-    expect(conta.servicoCent).toBe(22_400);
-    expect(conta.taxa.cent).toBe(2_240);
-    expect(conta.semIvaCent).toBe(24_900);
-    expect(conta.ivaCent).toBe(5_727);
-    expect(conta.totalCent).toBe(30_627);
-    expect(conta.profissionalCent).toBe(22_660);
+    // d158: 5 h × 40 = 200; (30 km ida e volta − 10 incluídos) × 0,80 = 16; 10 caixas × 2,50 = 25.
+    expect(conta.servicoCent).toBe(21_600);
+    expect(conta.taxa.cent).toBe(2_160);
+    expect(conta.semIvaCent).toBe(24_100);
+    expect(conta.ivaCent).toBe(5_543);
+    expect(conta.totalCent).toBe(29_643);
+    expect(conta.profissionalCent).toBe(21_940);
   });
 });

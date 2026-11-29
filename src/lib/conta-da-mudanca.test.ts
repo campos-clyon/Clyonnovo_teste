@@ -24,6 +24,9 @@ import { sessaoActivaDoProfissional } from "@/lib/sessao-activa-do-profissional"
 import { categoriasDoProfissional, gravarTarifaDasMudancas, tarifaDasMudancasDe } from "@/lib/db";
 import { GET, PUT } from "@/app/api/profissionais/tarifas-mudancas/route";
 import {
+  KM_IDA_E_VOLTA,
+  kmACobrar,
+  kmIdaEVolta,
   MATERIAL_COM_IVA,
   MODO_DA_TAXA_DAS_MUDANCAS,
   REGRAS_DAS_MUDANCAS,
@@ -58,7 +61,8 @@ const conta = (r: Partial<RegrasDaConta>, uso: Parameters<typeof valorDaMudanca>
   if (!c.ok) throw new Error(c.erro);
   return c as ContaDaMudanca;
 };
-const EXEMPLO = { pessoas: 2 as const, horas: 5, km: 30, materiais: { caixas: 10 } };
+// d158: 50 km ida e volta, 20 incluídos → pagam-se 30.
+const EXEMPLO = { pessoas: 2 as const, horas: 5, km: 50, materiais: { caixas: 10 } };
 
 describe("as escolhas por decidir estão num só sítio", () => {
   it("por omissão: a taxa sai de dentro, o material leva IVA, e são as regras de hoje", () => {
@@ -87,7 +91,7 @@ describe("a conta de uma mudança", () => {
   it("de dentro: o cliente paga o preço do profissional, a taxa sai das horas e km", () => {
     const c = conta({ modo: "de_dentro" }, EXEMPLO);
     expect(c.horas.cent).toBe(20000); // 5 h × 40 €
-    expect(c.km.cent).toBe(3600); // 30 km × 1,20 €
+    expect(c.km.cent).toBe(3600); // (50 − 20 incluídos) km × 1,20 €
     expect(c.materiais.cent).toBe(2500); // 10 × 2,50 €
     expect(c.servicoCent).toBe(23600);
     expect(c.taxa.cent).toBe(2360);
@@ -125,12 +129,41 @@ describe("a conta de uma mudança", () => {
     expect(c.totalCent).toBe(26100 + 5428);
   });
 
-  it("os mínimos de horas e de km", () => {
+  it("o mínimo de horas conta; os km abaixo dos incluídos não se pagam (d158)", () => {
     const c = conta({}, { pessoas: 2, horas: 2, km: 5 });
     expect(c.horas.cobradas).toBe(3);
     expect(c.horas.cent).toBe(12000);
-    expect(c.km.cobrados).toBe(20);
-    expect(c.km.cent).toBe(2400);
+    expect(c.km.cobrados).toBe(0);
+    expect(c.km.cent).toBe(0);
+  });
+
+  it("d158: 200 km ida e volta com 20 incluídos pagam 180 × €/km", () => {
+    const c = conta({}, { pessoas: 2, horas: 5, km: 200 });
+    expect(c.km.feitos).toBe(200);
+    expect(c.km.incluidos).toBe(20);
+    expect(c.km.cobrados).toBe(180);
+    expect(c.km.cent).toBe(180 * 120);
+  });
+
+  it("d158: 15 km com 20 incluídos dão 0", () => {
+    const c = conta({}, { pessoas: 2, horas: 5, km: 15 });
+    expect(c.km.cobrados).toBe(0);
+    expect(c.km.cent).toBe(0);
+  });
+
+  it("d158: com 0 km incluídos pagam-se todos", () => {
+    const c = valorDaMudanca(congelarTarifa({ ...TARIFA, kmMinimo: 0 }, regras({})), { pessoas: 2, horas: 5, km: 37 });
+    if (!c.ok) throw new Error(c.erro);
+    expect(c.km.cobrados).toBe(37);
+    expect(c.km.cent).toBe(37 * 120);
+  });
+
+  it("d158: ida e volta é 2 × o percurso origem → destino, e kmACobrar é a regra única", () => {
+    expect(KM_IDA_E_VOLTA).toBe(2);
+    expect(kmIdaEVolta(12.34)).toBe(24.7);
+    expect(kmACobrar(200, 20)).toBe(180);
+    expect(kmACobrar(15, 20)).toBe(0);
+    expect(kmACobrar(37, 0)).toBe(37);
   });
 
   it("3 pessoas usa o preço da equipa de 3, e recusa quem não faz com 3", () => {
@@ -145,12 +178,13 @@ describe("a conta de uma mudança", () => {
   });
 
   it("a distância acima do máximo fica assinalada", () => {
-    expect(conta({}, { pessoas: 2, horas: 5, km: 150 }).km.acimaDoMaximo).toBe(true);
+    // d158: os km da conta são ida e volta; o máximo é a distância até onde vai (só a ida).
+    expect(conta({}, { pessoas: 2, horas: 5, km: 250 }).km.acimaDoMaximo).toBe(true);
     expect(conta({}, EXEMPLO).km.acimaDoMaximo).toBe(false);
   });
 
   it("a taxa conta só sobre horas + km (as horas fraccionadas também)", () => {
-    const c = conta({}, { pessoas: 2, horas: 5.5, km: 33 });
+    const c = conta({}, { pessoas: 2, horas: 5.5, km: 53 });
     expect(c.horas.cent).toBe(22000);
     expect(c.taxa.cent).toBe(Math.round((22000 + 3960) * 0.1));
   });

@@ -20,6 +20,7 @@
  * AQUI (AAAA-MM-DD, hora de Lisboa).
  */
 export const ACTUALIZADO_EM: Record<string, string> = {
+  // 29-11-2026 (d158): nas mudanças, os km da tarifa de cada parceiro passam a ser «km incluídos» (ida e volta).
   // 27-11-2026 (d9, d13, d15): os passos do «como funciona» em «você» e o «recebe» do parceiro, /quero-ser-parceiro
   // com «parceiro», o aviso da zona e o redirect de /profissionais; os títulos de recolha de móveis com o IVA ao lado.
   // 26-11-2026 (d4): as páginas públicas passam a tratar por «você» (Descreva, Receba, Escolha, Peça); o texto de cada uma mudou.
@@ -81,7 +82,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 31-10-2026: o sem IVA nunca sozinho — cada preço com o com IVA ao lado (antes,
   // 29-10-2026: «parceiro»; e a garagem, o sótão e a cave na tabela do esvaziamento).
   "/precos/esvaziamento-de-casas": "2026-11-17",
-  "/precos/mudancas": "2026-11-17",
+  "/precos/mudancas": "2026-11-29",
   "/contactos": "2026-11-27",
   "/servicos/esvaziamento-apartamento": "2026-11-26",
   "/servicos/manutencao-casa": "2026-11-26",
@@ -98,10 +99,10 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/esvaziamento-de-casas": "2026-11-26",
   "/esvaziamento-de-casas-amadora": "2026-11-17",
   // 11-11-2026: as mudanças ao preço de cada parceiro (o «desde» dos parceiros da lista, ou a referência).
-  "/mudancas": "2026-11-26",
+  "/mudancas": "2026-11-29",
   "/transporte-de-moveis": "2026-11-16",
-  "/pequenas-mudancas": "2026-11-16",
-  "/mudancas-de-escritorio": "2026-11-16",
+  "/pequenas-mudancas": "2026-11-29",
+  "/mudancas-de-escritorio": "2026-11-29",
   // 31-10-2026 (d6 de 28-10): o primeiro ecrã, o número da semana, a app CLYON Pro.
   // 04-11-2026: as fotografias da carrinha no formulário (d17) e sem entulho na frase de abertura (d18).
   // 11-11-2026 (d7): a taxa das mudanças pela lista de parceiros, dita ao lado do exemplo.

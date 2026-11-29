@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { congelarTarifa, REGRAS_DAS_MUDANCAS, type TarifaDasMudancas } from "./conta-da-mudanca";
+import { congelarTarifa, kmACobrar, REGRAS_DAS_MUDANCAS, type TarifaDasMudancas } from "./conta-da-mudanca";
 import {
   contextoDaFolha,
   dinheiroDaFolha,
@@ -76,15 +76,16 @@ describe("a conta final, pela tarifa congelada", () => {
     expect(f.minutosTrabalhados).toBe(480);
     expect(f.conta.horas.cobradas).toBe(8);
     expect(f.conta.horas.cent).toBe(32000);
-    expect(f.conta.km.cent).toBe(3500);
+    // d158: 70 km ida e volta, 20 incluídos → 50 × 0,50.
+    expect(f.conta.km.cent).toBe(2500);
     expect(f.conta.materiais.cent).toBe(6500);
-    // A taxa só nas horas e nos km (10 % de 355 €), de dentro.
-    expect(f.conta.taxa.cent).toBe(3550);
-    expect(f.conta.semIvaCent).toBe(42000);
-    expect(f.conta.ivaCent).toBe(9660);
-    expect(f.conta.totalCent).toBe(51660);
+    // A taxa só nas horas e nos km (10 % de 345 €), de dentro.
+    expect(f.conta.taxa.cent).toBe(3450);
+    expect(f.conta.semIvaCent).toBe(41000);
+    expect(f.conta.ivaCent).toBe(9430);
+    expect(f.conta.totalCent).toBe(50430);
     // O material vai inteiro para o parceiro.
-    expect(f.conta.profissionalCent).toBe(32000 + 3500 - 3550 + 6500);
+    expect(f.conta.profissionalCent).toBe(32000 + 2500 - 3450 + 6500);
   });
 
   it("nunca abaixo do mínimo do parceiro (o da tarifa)", () => {
@@ -106,10 +107,22 @@ describe("a conta final, pela tarifa congelada", () => {
     expect(com.conta.horas.cobradas).toBe(5.25);
   });
 
-  it("os km mínimos: cobra-se max(km, km mínimos) × preço do km", () => {
+  it("d158: os km incluídos — abaixo deles a deslocação não se paga", () => {
     const f = folha({ inicio: "09:00", fim: "13:00", km: "5", motivoDosKm: "mudança na mesma rua" });
-    expect(f.conta.km.cobrados).toBe(20);
-    expect(f.conta.km.cent).toBe(1000);
+    expect(f.conta.km.cobrados).toBe(0);
+    expect(f.conta.km.cent).toBe(0);
+  });
+
+  it("d158: a folha usa a mesma conta (kmACobrar): 200 km ida e volta com 20 incluídos pagam 180", () => {
+    const f = folha({ inicio: "09:00", fim: "13:00", km: "200", motivoDosKm: "foi buscar uma peça a outra casa" });
+    expect(f.conta.km.cobrados).toBe(kmACobrar(200, 20));
+    expect(f.conta.km.cobrados).toBe(180);
+    expect(f.conta.km.cent).toBe(180 * 50);
+  });
+
+  it("d158: os km do percurso chegam à folha ida e volta (2 × origem → destino)", () => {
+    const c = contextoDaFolha({ tarifaCongeladaJson: JSON.stringify(CONGELADA), pessoasEscolhidas: 2, kmDoPercurso: 35, valorPorHoraAcordado: 40, diaPorOmissao: "2026-11-12" });
+    expect(c?.kmDoPercurso).toBe(70);
   });
 
   it("os km já vêm do percurso; mudar pede o motivo", () => {

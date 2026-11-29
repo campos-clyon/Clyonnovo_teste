@@ -61,7 +61,7 @@ export type ValorDaHora = { semIvaCent: number; comIvaCent: number };
 /**
  * UM EXEMPLO PELA LISTA — 11-11-2026 (d7). Uma casa, contada com a tarifa do
  * parceiro que a faz mais barata hoje: as horas da tipologia (nunca abaixo do
- * mínimo dele), a proteção que ele fornece e os km mínimos que ele cobra. É a
+ * mínimo dele), a proteção que ele fornece e os km incluídos dele. É a
  * conta do cartão da lista (`cartaoDoParceiro`), sem andares e sem distância.
  */
 export type ExemploDaMudanca = {
@@ -155,7 +155,7 @@ export function precoPublicoDosCandidatos(candidatos: readonly CandidatoDaMudanc
 /**
  * OS EXEMPLOS DA LISTA — 11-11-2026 (d7). Para cada casa de
  * `TIPOLOGIAS_DOS_EXEMPLOS`, o cartão de cada parceiro que a faz (a conta da
- * lista, com a proteção e os km mínimos dele), e fica o mais barato ao meio do
+ * lista, com a proteção e os km incluídos dele), e fica o mais barato ao meio do
  * intervalo. Pura: quem fala de preço (a Vitória, o aviso ao modelo) lê daqui
  * e não faz contas.
  */
@@ -372,7 +372,7 @@ export function exemploDaLista(p: PrecoPublicoDasMudancas, tipologia: Tipologia)
 /**
  * A ESTIMATIVA PELA LISTA para uma casa, sem ou com desmontagem: a conta do
  * cartão do parceiro que a faz mais barata hoje (as horas, nunca abaixo do
- * mínimo dele, a proteção que ele fornece e os km mínimos dele). É o que o
+ * mínimo dele, a proteção que ele fornece e os km incluídos dele). É o que o
  * passo 2 do simulador, a R12 e o motor dizem — o mesmo número do cartão do
  * passo 3. `null` sem parceiros, ou sem nenhum que faça essa casa.
  */
@@ -471,9 +471,9 @@ export function regrasDaMudancaParaOModelo(p: PrecoPublicoDasMudancas): string {
   ESTIMA PELO «DESDE» DA LISTA: as horas da tipologia × o preço por hora mais baixo da equipa (2 ou 3 pessoas), nunca abaixo do mínimo de horas do parceiro, mais a proteção e os km da tarifa dele. Diz sempre «desde» e que depende do parceiro que o cliente escolher.` +
       (exemplos
         ? `
-  EXEMPLOS DE HOJE (o parceiro com o preço mais baixo, com os km mínimos dele): ${exemplos}.`
+  EXEMPLOS DE HOJE (o parceiro com o preço mais baixo, com os km incluídos dele): ${exemplos}.`
         : "");
-    deslocacao = `Deslocação: os km são os da tarifa de cada parceiro (o preço por km e os km mínimos dele). Na referência: ${DESLOCACAO_DA_MUDANCA_PARA_O_MODELO}.`;
+    deslocacao = `Deslocação: os km são os da tarifa de cada parceiro (o preço por km e os km incluídos dele, ida e volta). Na referência: ${DESLOCACAO_DA_MUDANCA_PARA_O_MODELO}.`;
   } else {
     hora = `Sem parceiros na lista não há preço por hora para prometer: estima só pela REFERÊNCIA publicada — ${PRECO_POR_HORA_DUAS_PESSOAS} €/hora com 2 pessoas, ${PRECO_POR_HORA} €/hora com ${PESSOAS_NA_EQUIPA}, mínimo de ${MINIMO_DE_HORAS} horas da referência — e di-la sempre como referência («na referência…»), nunca como o preço da CLYON nem de um parceiro.`;
     deslocacao = `Deslocação (referência): ${DESLOCACAO_DA_MUDANCA_PARA_O_MODELO}.`;

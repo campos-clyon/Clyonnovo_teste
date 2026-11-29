@@ -148,12 +148,13 @@ describe("d26 — o quadro aparece sem horas", () => {
 describe("d26 — a conta é a mesma da app", () => {
   it("numa mudança com a lista: a folha gravada é a de lerFolha, e igual à que o parceiro enviaria", async () => {
     estado.tarifaJson = JSON.stringify(CONGELADA);
-    const corpo = { dia: "2026-11-11", inicio: "09:00", fim: "13:10", km: "20", materiais: { caixas: "10" } };
+    // d158: os 20 km do percurso chegam à folha ida e volta (40).
+    const corpo = { dia: "2026-11-11", inicio: "09:00", fim: "13:10", km: "40", materiais: { caixas: "10" } };
     const r = await preencherPelaEquipa({ linha: LINHA as never, porHora: true, trabalhoClyon: false, pelaEquipa: PELA_EQUIPA, corpo, agora: AGORA });
     expect(r.status).toBe(200);
     const pelaEquipa = estado.folhasGravadas[0][2] as { folhaJson: string; valorDasHoras: number };
 
-    const ctx: ContextoDaFolha = { tarifa: CONGELADA, pessoasEscolhidas: 2, kmDoPercurso: 20, valorPorHoraAcordado: 40, diaPorOmissao: "2026-11-11" };
+    const ctx: ContextoDaFolha = { tarifa: CONGELADA, pessoasEscolhidas: 2, kmDoPercurso: 40, valorPorHoraAcordado: 40, diaPorOmissao: "2026-11-11" };
     const daApp = lerFolha(corpo, ctx, AGORA);
     if (!daApp.ok) throw new Error(daApp.erro);
     expect(JSON.parse(pelaEquipa.folhaJson).conta).toEqual(daApp.folha.conta);
@@ -218,7 +219,7 @@ describe("d26 — o histórico diz quem a preencheu", () => {
       porHora: true,
       trabalhoClyon: false,
       pelaEquipa: PELA_EQUIPA,
-      corpo: { dia: "2026-11-11", inicio: "09:00", fim: "13:00", km: "20" },
+      corpo: { dia: "2026-11-11", inicio: "09:00", fim: "13:00", km: "40" },
       agora: AGORA,
     });
     const edicao = (estado.folhasGravadas[0][2] as { edicao: Record<string, unknown> }).edicao;

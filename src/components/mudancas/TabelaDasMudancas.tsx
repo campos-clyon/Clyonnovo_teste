@@ -113,7 +113,7 @@ export default function TabelaDasMudancas({
             ))}
           </ul>
           <p className="mt-2 text-xs text-slate-500">
-            Pelo parceiro com o preço mais baixo de hoje, com os km mínimos dele. Na lista vê a conta de cada parceiro
+            Pelo parceiro com o preço mais baixo de hoje, com os km incluídos dele. Na lista vê a conta de cada parceiro
             para o seu percurso.
           </p>
         </>

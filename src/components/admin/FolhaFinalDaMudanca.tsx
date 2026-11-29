@@ -401,7 +401,7 @@ export default function FolhaFinalDaMudanca({
               )}
               {d.tarifa ? (
                 <p className="text-[11px] text-slate-500">
-                  Tarifa congelada: mínimo de {virgula(d.tarifa.minimoHoras)} h, {virgula(d.tarifa.precoKm)} €/km, mínimo de {d.tarifa.kmMinimo} km. Vazio = o da tarifa.
+                  Tarifa congelada: mínimo de {virgula(d.tarifa.minimoHoras)} h, {virgula(d.tarifa.precoKm)} €/km, {d.tarifa.kmMinimo} km incluídos (ida e volta). Vazio = o da tarifa.
                 </p>
               ) : (
                 <p className="text-[11px] text-slate-500">Sem tarifa congelada: o preço da hora e o do km são obrigatórios.</p>

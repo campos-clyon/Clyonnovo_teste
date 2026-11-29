@@ -15,8 +15,9 @@
  *     (está entre o início e o fim); as pausas não se cobram;
  *   · ao quarto de hora, para cima, e nunca abaixo do mínimo do parceiro (o
  *     da tarifa congelada — quem o aplica é `valorDaMudanca`);
- *   · km: os do percurso já preenchidos; corrigir pede um motivo; cobra-se
- *     max(km, km mínimos) × preço do km;
+ *   · km: os do percurso ida e volta já preenchidos (d158: 2 × origem →
+ *     destino); corrigir pede um motivo; cobram-se os que passam dos km
+ *     incluídos da tarifa × preço do km (`kmACobrar`);
  *   · pessoas: as escolhidas pelo cliente; descer pode; subir só com o OK do
  *     cliente — e o OK é a confirmação da folha, que o diz por extenso;
  *     desde a d70 (17-11-2026) a equipa vai até 8: acima de 3, a hora de 3 +
@@ -38,6 +39,7 @@
 
 import {
   MATERIAIS,
+  kmIdaEVolta,
   tarifaCongeladaDeJson,
   valorDaMudanca,
   type ContaDaMudanca,
@@ -370,7 +372,7 @@ export function lerFolha(
   let motivoDosKm: string | null = null;
   if (ctx.kmDoPercurso != null && Math.abs(kmArredondados - ctx.kmDoPercurso) >= FOLGA_DOS_KM) {
     const m = lerMotivoDaContestacao(corpo.motivoDosKm);
-    if (!m.ok) return erro("motivoDosKm", `Diga porque os km são diferentes dos do percurso (${numeroEmTexto(ctx.kmDoPercurso)} km).`);
+    if (!m.ok) return erro("motivoDosKm", `Diga porque os km são diferentes dos do percurso, ida e volta (${numeroEmTexto(ctx.kmDoPercurso)} km).`);
     motivoDosKm = m.motivo;
   }
 
@@ -522,12 +524,15 @@ function linhasDaFolha(f: FolhaDaMudanca, para: "cliente" | "parceiro", novo: Co
       (aMais > 0 ? ` (equipa de 3 a ${eurCent(c.horas.precoHoraCent - aMais * precoPorPessoaCent)}/h + ${aMais} ${aMais === 1 ? "pessoa" : "pessoas"} a mais)` : "") +
       (minimo ? ` — trabalhou ${duracaoEmPalavras(f.minutosTrabalhados)}, conta o mínimo ${de}` : ` — trabalhou ${duracaoEmPalavras(f.minutosTrabalhados)}`),
   });
-  const kmMinimo = c.km.cobrados > c.km.feitos;
-  const corrigido = f.motivoDosKm ? ` (o percurso dá ${numeroEmTexto(f.kmDoPercurso ?? 0)} km: «${f.motivoDosKm}»)` : "";
+  const incluidos = c.km.incluidos ?? 0;
+  const corrigido = f.motivoDosKm ? ` (o percurso ida e volta dá ${numeroEmTexto(f.kmDoPercurso ?? 0)} km: «${f.motivoDosKm}»)` : "";
   l.push({
     rotulo: "Deslocação",
     valor: eurCent(c.km.cent),
-    nota: `${numeroEmTexto(c.km.cobrados)} km × ${eurCent(c.km.precoKmCent)}/km${kmMinimo ? ` — fez ${numeroEmTexto(c.km.feitos)} km, conta o mínimo ${de}` : ""}${corrigido}`,
+    nota:
+      (incluidos > 0
+        ? `${numeroEmTexto(c.km.feitos)} km ida e volta, ${numeroEmTexto(incluidos)} incluídos: ${numeroEmTexto(c.km.cobrados)} km × ${eurCent(c.km.precoKmCent)}/km`
+        : `${numeroEmTexto(c.km.cobrados)} km ida e volta × ${eurCent(c.km.precoKmCent)}/km`) + corrigido,
   });
   for (const m of c.materiais.linhas) {
     const q = MATERIAIS.find((x) => x.chave === m.chave)!.quantidade;
@@ -619,7 +624,7 @@ function ivaDa(c: ContaDaMudanca): number {
   return c.baseDoIvaCent > 0 ? Math.round((c.ivaCent / c.baseDoIvaCent) * 100) / 100 : 0.23;
 }
 
-/** «Das 09:00 às 17:30, 8 h com 2 pessoas, 70 km e material → 485,85 € com IVA (395,00 € sem IVA).» */
+/** «Das 09:00 às 17:30, 8 h com 2 pessoas, 70 km ida e volta e material → 485,85 € com IVA (395,00 € sem IVA).» */
 export function resumoDaFolha(f: FolhaDaMudanca, modelo?: ModeloDaFolha | null): string {
   const c = f.conta;
   const mat = c.materiais.linhas.length > 0 ? " e material" : "";
@@ -627,7 +632,7 @@ export function resumoDaFolha(f: FolhaDaMudanca, modelo?: ModeloDaFolha | null):
   const total = contaDaFolhaNoNovoModelo(f, modelo)?.totalAoClienteCent ?? c.totalCent;
   return (
     `Das ${f.inicio} às ${f.fim}, ${horasEmTexto(c.horas.cobradas)} h com ${f.pessoas} pessoas, ` +
-    `${numeroEmTexto(c.km.cobrados)} km${mat} → ${eurCent(total)} com IVA (${eurCent(c.semIvaCent)} sem IVA).`
+    `${numeroEmTexto(c.km.feitos)} km ida e volta${mat} → ${eurCent(total)} com IVA (${eurCent(c.semIvaCent)} sem IVA).`
   );
 }
 
@@ -911,7 +916,8 @@ export function contextoDaFolha(d: {
   return {
     tarifa,
     pessoasEscolhidas: Number(d.pessoasEscolhidas) === 3 ? 3 : 2,
-    kmDoPercurso: km != null && Number.isFinite(km) && km >= 0 ? Math.round(km * 10) / 10 : null,
+    // d158: a folha conta os km ida e volta — 2 × o percurso origem → destino.
+    kmDoPercurso: km != null && Number.isFinite(km) && km >= 0 ? kmIdaEVolta(km) : null,
     valorPorHoraAcordado: hora != null && Number.isFinite(hora) && hora > 0 ? hora : null,
     diaPorOmissao: d.diaPorOmissao,
     modelo: lerModeloDaMudanca(d.novoModelo, d.regime),

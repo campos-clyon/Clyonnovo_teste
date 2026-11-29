@@ -2,6 +2,7 @@ import { AJUDA_DO_PROCURAR_MAIS, LINHA_DAS_3_HORAS } from "./escolhidos-sem-resp
 import {
   MATERIAIS,
   congelarTarifa,
+  kmIdaEVolta,
   valorDaMudanca,
   type ContaDaMudanca,
   type QuantidadeDoMaterial,
@@ -467,7 +468,7 @@ export function cartaoDoParceiro(
   for (const [k, v] of Object.entries(emb.fornece) as Array<[QuantidadeDoMaterial, number]>) comEmbalamento[k] = (comEmbalamento[k] ?? 0) + v;
 
   const conta = (horas: number, materiais: Partial<Record<QuantidadeDoMaterial, number>>) =>
-    valorDaMudanca(t, { pessoas, horas, km: ctx.kmPercurso, materiais });
+    valorDaMudanca(t, { pessoas, horas, km: kmIdaEVolta(ctx.kmPercurso), materiais });
   const protMin = conta(hMin, prot.fornece);
   const protMax = conta(hMax, prot.fornece);
   if (!protMin.ok || !protMax.ok) return null;

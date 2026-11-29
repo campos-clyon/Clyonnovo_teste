@@ -3,6 +3,7 @@ import {
   REGRAS_DAS_MUDANCAS,
   congelarTarifa,
   contaDaFolhaFinal,
+  kmACobrar,
   valorDaMudanca,
   type ContaDaFolhaFinal,
   type EntradaDaFolhaFinal,
@@ -76,11 +77,14 @@ describe("contaDaFolhaFinal", () => {
     expect(nova.profissionalCent).toBe(antiga.profissionalCent);
   });
 
-  it("com tarifa, o mínimo de horas e de km contam; a equipa pode dar outro preço da hora", () => {
+  it("com tarifa, o mínimo de horas e os km incluídos contam (d158); a equipa pode dar outro preço da hora", () => {
     const t = congelarTarifa(TARIFA);
     const c = ok({ tarifa: t, pessoas: 2, horas: 2, deslocacao: { tipo: "km", km: 5 } });
     expect(c.horas.cobradas).toBe(3);
-    expect(c.deslocacao.kmCobrados).toBe(20);
+    expect(c.deslocacao.kmCobrados).toBe(0);
+    // A mesma conta da folha do dia: os km ida e volta menos os incluídos.
+    const longe = ok({ tarifa: t, pessoas: 2, horas: 2, deslocacao: { tipo: "km", km: 200 } });
+    expect(longe.deslocacao.kmCobrados).toBe(kmACobrar(200, t.kmMinimo));
     const outra = ok({ tarifa: t, pessoas: 2, horas: 4, precoHoraCent: 3500, deslocacao: { tipo: "euros", cent: 0 } });
     expect(outra.horas.cent).toBe(14000);
   });

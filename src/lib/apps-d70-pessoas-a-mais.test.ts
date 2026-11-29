@@ -62,7 +62,8 @@ const CONTEXTO = contextoDaFolha({
 })!;
 const CAMPOS: CamposDaFolha = camposDaFolha(null, CONTEXTO);
 const AGORA = new Date("2026-11-17T15:00:00Z");
-const HORAS = { dia: "2026-11-17", inicio: "09:00", fim: "13:00", km: "20" };
+// d158: os 20 km do percurso chegam à folha ida e volta (40).
+const HORAS = { dia: "2026-11-17", inicio: "09:00", fim: "13:00", km: "40" };
 
 const euros = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 

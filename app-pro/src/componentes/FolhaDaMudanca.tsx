@@ -329,7 +329,7 @@ export function FolhaDaMudanca({ t }: { t: Trabalho }) {
           ) : null}
 
           <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>
-            Km{campos.kmDoPercurso != null ? ` (o percurso dá ${String(campos.kmDoPercurso).replace(".", ",")} km)` : ""}
+            Km ida e volta{campos.kmDoPercurso != null ? ` (o percurso dá ${String(campos.kmDoPercurso).replace(".", ",")} km)` : ""}
           </Text>
           <TextInput
             value={km}

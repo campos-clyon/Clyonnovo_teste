@@ -61,14 +61,16 @@ describe("«O cliente escolheu-o» — o bloco do parceiro escolhido (meus-pedid
     expect(m.regraDaProposta).toBe(REGRA_DA_PROPOSTA_ESCOLHIDA);
   });
 
-  it("a estimativa é a de valorDaMudanca, com a tarifa congelada (as horas e os km mínimos dele contam)", () => {
+  it("a estimativa é a de valorDaMudanca, com a tarifa congelada (o mínimo de horas e os km incluídos dele contam)", () => {
     const m = mudancaEscolhida({ tarifaCongeladaJson: CONGELADA, pessoasEscolhidas: 2, prazoRespostaEm: null, horas: 2, km: 4, jaRespondeu: false }, AGORA)!;
-    const conta = valorDaMudanca(congelarTarifa(TARIFA, undefined, AGORA), { pessoas: 2, horas: 2, km: 4 });
+    // d158: 4 km de percurso = 8 ida e volta, dentro dos 10 incluídos.
+    const conta = valorDaMudanca(congelarTarifa(TARIFA, undefined, AGORA), { pessoas: 2, horas: 2, km: 8 });
     if (!conta.ok) throw new Error("conta");
     expect(m.estimativa?.horas).toBe(3); // o mínimo dele
-    expect(m.estimativa?.km).toBe(10); // os km mínimos
-    expect(conta.semIvaCent).toBe(3 * 5000 + 10 * 60);
-    expect(m.estimativa?.texto).toBe("Cerca de 3 h com 2 pessoas e 10 km: 156,00 € sem IVA (191,88 € com IVA), sem o material.");
+    expect(m.estimativa?.km).toBe(8); // ida e volta
+    expect(conta.km.cobrados).toBe(0);
+    expect(conta.semIvaCent).toBe(3 * 5000);
+    expect(m.estimativa?.texto?.replace(/\u00a0/g, " ")).toBe("Cerca de 3 h com 2 pessoas e 8 km ida e volta: 150,00 € sem IVA (184,50 € com IVA), sem o material.");
     expect(m.estimativa?.recebeTexto).toBe(`Fica-lhe cerca de ${(conta.profissionalCent / 100).toFixed(2).replace(".", ",")} €, depois da taxa da plataforma.`);
   });
 

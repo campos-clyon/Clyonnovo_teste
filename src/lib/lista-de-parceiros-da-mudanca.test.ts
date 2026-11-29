@@ -165,19 +165,20 @@ describe("o cartão", () => {
   it("a estimativa é a de valorDaMudanca nos dois extremos do intervalo, com a proteção e os km do percurso", () => {
     const t = congelarTarifa(TARIFA, undefined, agora);
     // T2 com 2 pessoas: 6,5–9 h; a proteção do T2 é 3 rolos de filme + 1 rolo de cartão (ele não fornece cartão).
-    const min = valorDaMudanca(t, { pessoas: 2, horas: 6.5, km: 20, materiais: { filmeRolos: 3 } });
-    const max = valorDaMudanca(t, { pessoas: 2, horas: 9, km: 20, materiais: { filmeRolos: 3 } });
+    // d158: os 20 km do percurso contam ida e volta (40), menos os 10 incluídos.
+    const min = valorDaMudanca(t, { pessoas: 2, horas: 6.5, km: 40, materiais: { filmeRolos: 3 } });
+    const max = valorDaMudanca(t, { pessoas: 2, horas: 9, km: 40, materiais: { filmeRolos: 3 } });
     if (!min.ok || !max.ok) throw new Error("conta");
     expect([cartao.horasMinimo, cartao.horasMaximo, cartao.horas]).toEqual([6.5, 9, 7.75]);
     expect(cartao.horasTexto).toBe("Entre 6,5 e 9 h com 2 pessoas");
     expect(cartao.estimativa.minimo).toEqual({ semIvaCent: min.semIvaCent, comIvaCent: min.totalCent });
     expect(cartao.estimativa.maximo).toEqual({ semIvaCent: max.semIvaCent, comIvaCent: max.totalCent });
-    // 6,5 h × 40 + 20 km × 0,50 + 3 × 10 = 300 € sem IVA; 9 h → 400 €.
-    expect([min.semIvaCent, max.semIvaCent]).toEqual([30000, 40000]);
+    // 6,5 h × 40 + (40 − 10) km × 0,50 + 3 × 10 = 305 € sem IVA; 9 h → 405 €.
+    expect([min.semIvaCent, max.semIvaCent]).toEqual([30500, 40500]);
     // Ordena-se pelo meio.
     expect(cartao.estimativa.comIvaCent).toBe(Math.round((min.totalCent + max.totalCent) / 2));
     // O Intl põe um espaço que não parte a linha antes do €.
-    expect(cartao.estimativa.texto.replace(/\u00a0/g, " ")).toBe("Estimativa: 369–492 € com IVA (300–400 € sem IVA), com a proteção");
+    expect(cartao.estimativa.texto.replace(/\u00a0/g, " ")).toBe("Estimativa: 375–498 € com IVA (305–405 € sem IVA), com a proteção");
   });
 
   it("a proteção entra por omissão (só o que ele fornece); as caixas e o embalamento ficam à parte", () => {
@@ -188,8 +189,8 @@ describe("o cartão", () => {
     // T2: 45 caixas + 2 rolos de plástico bolha = 45 × 2 + 2 × 20 = 130 € sem IVA, por cima.
     expect(cartao.embalamento?.linhas.map((l) => [l.nome, l.quantidade])).toEqual([["Caixas", 45], ["Plástico bolha", 2]]);
     expect(cartao.embalamento?.total?.semIvaCent).toBe(13000);
-    expect(cartao.estimativaComEmbalamento?.minimo.semIvaCent).toBe(30000 + 13000);
-    expect(cartao.estimativaComEmbalamento?.texto.replace(/\u00a0/g, " ")).toMatch(/^Com caixas e embalamento: \d+–\d+ € com IVA \(430–530 € sem IVA\)$/);
+    expect(cartao.estimativaComEmbalamento?.minimo.semIvaCent).toBe(30500 + 13000);
+    expect(cartao.estimativaComEmbalamento?.texto.replace(/\u00a0/g, " ")).toMatch(/^Com caixas e embalamento: \d+–\d+ € com IVA \(435–535 € sem IVA\)$/);
     // A app publicada lê «Com o kit: …».
     expect(cartao.estimativaComKit.texto).toMatch(/, se também precisar de caixas e embalamento$/);
     // Alguns móveis não levam caixas.

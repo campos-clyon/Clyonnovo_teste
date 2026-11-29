@@ -36,6 +36,11 @@ export const TEXTOS_DOS_PRECOS_DAS_MUDANCAS = Object.freeze({
   semTresPessoas: "Sem preço para 3 pessoas não aparece nas mudanças de T3 ou maiores.",
   faltaRotulo: "Preços das mudanças",
   faltaPorque: "Sem eles não aparece na lista que os clientes vêem.",
+  /** d158 (29-11-2026): o número gravado é de km INCLUÍDOS, contados ida e volta. */
+  kmIncluidos: "Km incluídos (ida e volta)",
+  kmIncluidosAjuda: "Até estes km o cliente não paga deslocação; a partir daí paga cada km.",
+  kmIncluidosCurto: "km incluídos (ida e volta)",
+  exemploDosKm: "km ida e volta",
 });
 
 /** O estado, como se lê na linha do menu. */

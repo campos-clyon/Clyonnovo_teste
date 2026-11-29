@@ -132,7 +132,7 @@ function comParceiros(preco: Extract<PrecoPublicoDasMudancas, { tipo: "parceiros
   const t0 = casaPelaLista(preco, "T0");
   const t1 = casaPelaLista(preco, "T1");
   const minimo = minimoDaListaEmTexto(preco);
-  const PELO_MAIS_BAIXO = "pelo parceiro com o preço mais baixo de hoje, com os km mínimos dele";
+  const PELO_MAIS_BAIXO = "pelo parceiro com o preço mais baixo de hoje, com os km incluídos dele";
   return {
     h1: "Quanto custa uma mudança?",
     resposta:
@@ -170,7 +170,7 @@ function comParceiros(preco: Extract<PrecoPublicoDasMudancas, { tipo: "parceiros
       {
         question: "Quanto custa uma mudança para longe?",
         answer:
-          "Os km contam pela tarifa de cada parceiro, e cada um diz até que distância vai: na lista vê o preço por km e os km mínimos de cada um, " +
+          "Os km contam pela tarifa de cada parceiro, e cada um diz até que distância vai: na lista vê o preço por km e os km incluídos (ida e volta) de cada um, " +
           "e a estimativa já feita para o seu percurso. As portagens somam-se.",
       },
       O_PRECO_E_FECHADO,

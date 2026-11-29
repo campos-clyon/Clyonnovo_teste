@@ -108,7 +108,7 @@ function pelaLista(preco: Extract<PrecoPublicoDasMudancas, { tipo: "parceiros" }
     ),
     paraTerUmaIdeia: `Hoje, na lista: ${desde}.${exemplos ? ` ${exemplos}` : ""}`,
     antesDasLinhas:
-      `Antes de alguém ver a casa, conta-se assim pela tipologia, ${PELO_MAIS_BAIXO} (com os km mínimos dele, sem andares a pé nem distâncias longas). ` +
+      `Antes de alguém ver a casa, conta-se assim pela tipologia, ${PELO_MAIS_BAIXO} (com os km incluídos dele, sem andares a pé nem distâncias longas). ` +
       "No fim pagam-se as horas confirmadas na folha do dia:",
     linhasPorTipologia: [...linhas, DESMONTAGEM],
     pequenasMudancas:

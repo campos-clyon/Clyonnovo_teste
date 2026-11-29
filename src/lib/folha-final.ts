@@ -329,7 +329,7 @@ const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 export function fraseDaFolhaFinal(f: FolhaFinalFeita, a: { porQuem: string; antes: number | null; jaPago: boolean; motivo: string | null; semFactura?: boolean }): string {
   const c = f.conta;
   const horas = `${String(Math.round(c.horas.cobradas * 100) / 100).replace(".", ",")} h a ${eur(c.horas.precoHoraCent / 100)}`;
-  const desl = c.deslocacao.tipo === "km" ? `${c.deslocacao.kmCobrados} km (${eur(c.deslocacao.cent / 100)})` : `deslocação ${eur(c.deslocacao.cent / 100)}`;
+  const desl = c.deslocacao.tipo === "km" ? `${c.deslocacao.kmCobrados} km a pagar, de ${c.deslocacao.km} ida e volta (${eur(c.deslocacao.cent / 100)})` : `deslocação ${eur(c.deslocacao.cent / 100)}`;
   const mat = c.materiais.cent > 0 ? `, material ${eur(c.materiais.cent / 100)} (sem taxa)` : "";
   const aMais = c.horas.pessoasAMais && c.horas.precoDaEquipaDe3Cent != null
     ? ` (hora de 3 ${eur(c.horas.precoDaEquipaDe3Cent / 100)} + ${c.horas.pessoasAMais} a mais${c.acordoDasPessoasAMais ? `, acordo do cliente registado por ${c.acordoDasPessoasAMais.nome ?? c.acordoDasPessoasAMais.por}` : ""})`

@@ -14,7 +14,7 @@ import {
  *
  * Cada profissional de mudanças põe na conta dele o preço da hora da equipa
  * (com 2 e com 3 pessoas), o mínimo de horas, o preço do quilómetro, os km
- * mínimos cobrados, a distância máxima que aceita e o preço do material
+ * incluídos (ida e volta, d158), a distância máxima que aceita e o preço do material
  * (caixas, cartão, filme, plástico bolha). Quando o cliente o escolhe, a
  * tarifa CONGELA-SE no pedido: o profissional pode mudar a conta dele depois,
  * mas aquele trabalho fica com os valores do dia em que foi escolhido.
@@ -93,7 +93,11 @@ export type TarifaDasMudancas = {
   precoHora3: number | null;
   minimoHoras: number;
   precoKm: number;
-  /** Km mínimos cobrados por trabalho. */
+  /**
+   * d158 (29-11-2026): os KM INCLUÍDOS (ida e volta). O nome da coluna ficou
+   * (sem migração); até estes km o cliente não paga deslocação, e a partir daí
+   * paga cada km — `kmACobrar`.
+   */
   kmMinimo: number;
   /** A distância máxima que aceita. */
   kmMaximo: number;
@@ -121,7 +125,7 @@ const NOMES_DOS_CAMPOS: Record<Campo, string> = {
   precoHora3: "O preço da hora com 3 pessoas",
   minimoHoras: "O mínimo de horas",
   precoKm: "O preço do quilómetro",
-  kmMinimo: "Os km mínimos",
+  kmMinimo: "Os km incluídos (ida e volta)",
   kmMaximo: "A distância máxima",
   caixa: "O preço da caixa",
   cartaoMetro: "O preço do metro de cartão",
@@ -279,9 +283,34 @@ export function tarifaCongeladaDeJson(texto: string | null | undefined): TarifaC
 
 /* ── A CONTA ──────────────────────────────────────────────────────────────── */
 
+/* ── OS KM — d158 (dono, 29-11-2026) ──────────────────────────────────────
+ * O número que o parceiro grava é de KM INCLUÍDOS: até lá o cliente não paga
+ * deslocação; daí para cima paga cada km. Conta-se sobre os km TOTAIS, ida e
+ * volta: num percurso de 200 km com 20 incluídos, pagam-se 180.
+ *
+ * O percurso medido é o de origem → destino (a rota do Google entre as duas
+ * moradas, `distanciaRodoviaria`); a base do parceiro não entra nele. Por
+ * isso ida e volta = 2 × origem → destino (`kmIdaEVolta`). É esta a conta da
+ * estimativa da lista, da folha do dia e da folha final — a mesma função. */
+
+/** Quantas vezes o percurso origem → destino conta: ida e volta. */
+export const KM_IDA_E_VOLTA = 2;
+
+/** Os km ida e volta de um percurso origem → destino (à décima). */
+export function kmIdaEVolta(kmDoPercurso: number): number {
+  return Math.round(kmDoPercurso * KM_IDA_E_VOLTA * 10) / 10;
+}
+
+/** Os km que se pagam: os totais (ida e volta) menos os incluídos, nunca abaixo de zero. */
+export function kmACobrar(kmTotais: number, kmIncluidos: number): number {
+  const incluidos = Number.isFinite(kmIncluidos) && kmIncluidos > 0 ? kmIncluidos : 0;
+  return Math.max(0, Math.round((kmTotais - incluidos) * 10) / 10);
+}
+
 export type UsoDaMudanca = {
   pessoas: 2 | 3;
   horas: number;
+  /** d158: os km TOTAIS, ida e volta. */
   km: number;
   materiais?: Partial<Record<QuantidadeDoMaterial, number>>;
 };
@@ -300,7 +329,8 @@ export type ContaDaMudanca = {
   /** 2 ou 3 no motor; na folha da mudança, 2 a 8 (d70). */
   pessoas: PessoasDaFolha;
   horas: { pedidas: number; cobradas: number; precoHoraCent: number; cent: number };
-  km: { feitos: number; cobrados: number; precoKmCent: number; cent: number; acimaDoMaximo: boolean };
+  /** d158: `feitos` são os km ida e volta; `incluidos` os da tarifa; `cobrados` os que passam deles. */
+  km: { feitos: number; incluidos?: number; cobrados: number; precoKmCent: number; cent: number; acimaDoMaximo: boolean };
   materiais: { linhas: LinhaDoMaterial[]; cent: number };
   /** Horas + km: o que leva a taxa. */
   servicoCent: number;
@@ -323,7 +353,7 @@ const naoNegativo = (n: unknown): n is number => typeof n === "number" && Number
  * O valor de uma mudança, em degraus, com a tarifa congelada.
  *
  * horas = max(horas, mínimo) × preço da equipa (2 ou 3 pessoas)
- * km = max(km, km mínimos) × preço do km
+ * km = max(0, km ida e volta − km incluídos) × preço do km (d158, `kmACobrar`)
  * materiais = quantidade × preço, sem taxa
  * taxa = fração × (horas + km), por cima ou de dentro, conforme as regras
  * IVA sobre o que o cliente paga (sem o material, se ele não levar IVA)
@@ -339,7 +369,7 @@ export function valorDaMudanca(t: TarifaCongelada, uso: UsoDaMudanca): ContaDaMu
   const horasCobradas = Math.max(uso.horas, t.minimoHoras);
   const horasCent = Math.round(horasCobradas * precoHoraCent);
 
-  const kmCobrados = Math.max(uso.km, t.kmMinimo);
+  const kmCobrados = kmACobrar(uso.km, t.kmMinimo);
   const kmCent = Math.round(kmCobrados * t.precoKmCent);
 
   const linhas: LinhaDoMaterial[] = [];
@@ -366,7 +396,7 @@ export function valorDaMudanca(t: TarifaCongelada, uso: UsoDaMudanca): ContaDaMu
     ok: true,
     pessoas: uso.pessoas,
     horas: { pedidas: uso.horas, cobradas: horasCobradas, precoHoraCent, cent: horasCent },
-    km: { feitos: uso.km, cobrados: kmCobrados, precoKmCent: t.precoKmCent, cent: kmCent, acimaDoMaximo: uso.km > t.kmMaximo },
+    km: { feitos: uso.km, incluidos: t.kmMinimo, cobrados: kmCobrados, precoKmCent: t.precoKmCent, cent: kmCent, acimaDoMaximo: uso.km > KM_IDA_E_VOLTA * t.kmMaximo },
     materiais: { linhas, cent: materiaisCent },
     servicoCent,
     taxa: { fracao: t.regras.taxa, modo: t.regras.modo, cent: taxaCent },
@@ -474,7 +504,7 @@ export function contaDaFolhaFinal(e: EntradaDaFolhaFinal): ContaDaFolhaFinal | E
     if (!naoNegativo(km)) return { ok: false, erro: "Os km têm de ser um número positivo." };
     const precoKmCent = e.deslocacao.precoKmCent ?? e.tarifa?.precoKmCent ?? null;
     if (precoKmCent == null || !inteiroNaoNegativo(precoKmCent)) return { ok: false, erro: "Indique o preço do km, ou a deslocação em euros." };
-    const kmCobrados = Math.max(km, e.tarifa?.kmMinimo ?? 0);
+    const kmCobrados = kmACobrar(km, e.tarifa?.kmMinimo ?? 0);
     deslocacao = { tipo: "km", km, kmCobrados, precoKmCent, cent: Math.round(kmCobrados * precoKmCent) };
   } else {
     if (!inteiroNaoNegativo(e.deslocacao.cent)) return { ok: false, erro: "A deslocação tem de ser um valor positivo." };
