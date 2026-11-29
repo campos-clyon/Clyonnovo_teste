@@ -221,7 +221,7 @@ export async function GET(req: NextRequest) {
     }
     /*
      * O TRABALHO SEM DIA — 27-11-2026 (d138). Contratado e sem dia (ou sem
-     * hora): o aviso ao parceiro para o marcar, o lembrete ao 2.º dia e, ao
+     * hora): o aviso ao parceiro para o marcar, o lembrete no dia seguinte (d149) e, ao
      * 4.º, a conversa à equipa e o cartão vermelho. Só das 9h às 20h. Ver
      * `trabalho-sem-dia.ts`. Uma falha aqui não estraga a passagem.
      */
@@ -236,8 +236,26 @@ export async function GET(req: NextRequest) {
         detalhe: { linhas: semDia.linhas.slice(0, 40) },
       });
     }
+    /*
+     * OS AVISOS DO DIA DO TRABALHO — 29-11-2026 (d149). O lembrete 2 h antes
+     * (nunca antes das 7h; os de antes das 8h na véspera às 20h), o «Já está
+     * feito?» depois da hora e, no dia seguinte às 10h, a equipa. Ver
+     * `avisos-do-dia-do-trabalho.ts`. Uma falha aqui não estraga a passagem.
+     */
+    const { correrOsAvisosDoDiaDoTrabalho } = await import("@/lib/avisos-do-dia-do-trabalho-na-base");
+    const doDia = await correrOsAvisosDoDiaDoTrabalho().catch(() => ({ linhas: [] as string[] }));
+    if (doDia.linhas.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "avisos do dia do trabalho",
+        resumo: `${doDia.linhas.length} aviso(s) do dia do trabalho: ${doDia.linhas.slice(0, 10).join("; ")}.`,
+        detalhe: { linhas: doDia.linhas.slice(0, 40) },
+      });
+    }
     return NextResponse.json({
       ok: true,
+      avisosDoDiaDoTrabalho: doDia.linhas.length,
       trabalhosSemDia: semDia.linhas.length,
       ruaDepoisDoAceite: daRua.linhas.length,
       perguntasSemResposta: semResposta.linhas.length,

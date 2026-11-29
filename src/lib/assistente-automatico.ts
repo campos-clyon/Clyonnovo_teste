@@ -7,7 +7,6 @@ import {
   esgotou,
   horaDeFalar,
   AVISOS_AO_PROFISSIONAL_POR_PASSAGEM,
-  LEMBRETES_POR_PASSAGEM,
 } from "./assistente-interruptores";
 import { taxasDaNegociacao } from "./taxas-plataforma";
 import { comIvaNaResposta, desdobramentoDoIva, precoDoCliente } from "./preco-do-cliente";
@@ -849,63 +848,13 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
   }
 
   /*
-   * ── O TRABALHO DE HOJE, LEMBRADO DE MANHÃ ───────────────────────────────
+   * ── O TRABALHO DO DIA ──────────────────────────────────────────────────
    *
-   * *«…e pedidos agendados, por exemplo: aviso CLYON, você tem um trabalho
-   * agendado para hoje na Costa da Caparica para as 10h00.»* — 29-09-2026.
-   *
-   * O MESMO INTERRUPTOR dos avisos de pedido novo, e a mesma vontade do
-   * profissional: é o mesmo acto — a CLYON a avisar um profissional que o
-   * pediu. Dois botões para a mesma coisa acabavam com um ligado e outro não.
-   *
-   * A JANELA É DELE, e não a do cliente: das 7h às 21h. Um trabalho das 8h
-   * tem de ser lembrado antes das 8h, e quem trabalha com uma carrinha
-   * começa cedo. Ver `deveLembrar` — um trabalho cuja hora já passou não
-   * leva lembrete, porque nessa altura já não é lembrar.
-   *
-   * RESERVA-SE ANTES DE ENVIAR. Duas passagens do cron que se cruzem não
-   * podem mandar o mesmo lembrete duas vezes, e é o índice (trabalho, dia)
-   * que o garante — não um `if`.
+   * O lembrete da manhã (29-09) passou para `avisos-do-dia-do-trabalho.ts`
+   * (d149, 29-11-2026): 2 h antes de cada trabalho com dia e hora, o
+   * «Já está feito?» depois da hora e a equipa no dia seguinte — corre na
+   * passagem do assistente (`/api/cron/assistente`), ao lado da d138.
    */
-  if (podeFazer("avisar_profissional")) {
-    const {
-      deveLembrar,
-      diaEmLisboa,
-      lembreteDoTrabalhoDeHoje,
-    } = await import("@/lib/lembrete-do-trabalho-de-hoje");
-    const { telemovelParaWhatsApp } = await import("@/lib/whatsapp-cloud");
-    const dia = diaEmLisboa(agora);
-    const candidatos = await db.trabalhosParaLembrar(dia, LEMBRETES_POR_PASSAGEM * 4).catch(() => []);
-    let enviados = 0;
-    for (const t of candidatos) {
-      if (enviados >= LEMBRETES_POR_PASSAGEM) break;
-      const { lembrar, quando } = deveLembrar(t, agora);
-      if (!lembrar || !quando) continue;
-      const telefone = telemovelParaWhatsApp(t.telefoneDoProfissional);
-      if (!telefone) continue;
-      if (!(await db.reservarLembrete(t.negociacaoId, dia))) continue;
-      const texto = lembreteDoTrabalhoDeHoje(
-        {
-          pedidoId: t.pedidoId,
-          profissional: t.profissional,
-          servico: t.servico,
-          localidade: t.localidade,
-          morada: t.morada,
-          cliente: t.cliente,
-          telefoneDoCliente: t.telefoneDoCliente,
-          quando,
-        },
-        agora,
-      );
-      const saiu = await enviarAvisoWhatsApp(telefone, texto).catch(() => false);
-      await db.fecharLembrete(t.negociacaoId, dia, saiu ? null : "nao saiu");
-      if (saiu) {
-        enviados++;
-        resumo.novidades++;
-        resumo.linhas.push(`Lembrado do trabalho de hoje #${t.pedidoId}: ${t.profissional}.`);
-      }
-    }
-  }
 
   /*
    * ── O DIA DO TRABALHO MUDOU — avisar o cliente e o profissional ─────────

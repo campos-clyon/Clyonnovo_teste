@@ -402,6 +402,30 @@ export function datasPassadasDoNossoLado(
   return out;
 }
 
+/** d149: um trabalho que passou à equipa sem «Está feito» (só o n.º e desde quando). */
+export type SemEstaFeitoParaOLado = { pedidoId: number; desde: string };
+
+/** O que diz a linha de um trabalho que passou à equipa sem «Está feito» (d149). */
+export const LINHA_DO_SEM_ESTA_FEITO = "perguntámos ao parceiro se está feito e não marcou «Está feito» — fale com ele";
+
+/**
+ * d149: os que passaram à equipa — a linha que já lá estava passa a dizer que o
+ * parceiro foi perguntado; os que a Mesa não carregou (só lê 60) entram. Pura.
+ */
+export function comOsSemEstaFeito(linhas: LinhaDoNossoLado[], semEstaFeito: readonly SemEstaFeitoParaOLado[], agora: Date): LinhaDoNossoLado[] {
+  if (semEstaFeito.length === 0) return linhas;
+  const porPedido = new Map(semEstaFeito.map((s) => [s.pedidoId, s]));
+  const out = linhas.map((l) => (l.pedidoId != null && porPedido.has(l.pedidoId) ? { ...l, oQue: LINHA_DO_SEM_ESTA_FEITO } : l));
+  const ja = new Set(out.map((l) => l.pedidoId));
+  for (const s of semEstaFeito) {
+    const t = instanteDaBase(s.desde)?.getTime();
+    if (ja.has(s.pedidoId) || t == null) continue;
+    ja.add(s.pedidoId);
+    out.push({ tipo: "data_passada", pedidoId: s.pedidoId, telefone: null, esperaS: Math.max(0, Math.floor((agora.getTime() - t) / 1000)), oQue: LINHA_DO_SEM_ESTA_FEITO });
+  }
+  return out;
+}
+
 /* ── 5. O parceiro escolhido que não respondeu ───────────────────────────── */
 
 /**
@@ -518,6 +542,12 @@ export function doNossoLado(fontes: {
   semPropostas?: readonly SemPropostasParaOLado[] | null;
   /** d14: as mudanças à hora sem o valor enviado há 3 h ou mais, lidas à parte. */
   mudancasSemValor?: readonly MudancaSemValorParaOLado[] | null;
+  /**
+   * d149 (29-11-2026): os trabalhos que passaram à equipa sem «Está feito»
+   * (`/api/admin/negociacoes/sem-esta-feito`) — o parceiro foi perguntado e
+   * não marcou. Ficam no «data passada», com a linha a dizê-lo.
+   */
+  semEstaFeito?: readonly SemEstaFeitoParaOLado[] | null;
   agora: Date;
 }): GrupoDoNossoLado[] {
   const porEspera = (l: LinhaDoNossoLado[]) =>
@@ -536,7 +566,7 @@ export function doNossoLado(fontes: {
     ["conversa", fontes.conversas ? conversasDoNossoLado(fontes.conversas) : []],
     ["preco_clyon", precosClyonDoNossoLado(fontes.trabalhosClyon, fontes.agora)],
     ["propostas", propostasDoNossoLado(fontes.pedidos, fontes.agora)],
-    ["data_passada", datasPassadasDoNossoLado(fontes.pedidos, fontes.trabalhosClyon, fontes.agora).filter((l) => !noFecho.has(l.pedidoId ?? -1))],
+    ["data_passada", comOsSemEstaFeito(datasPassadasDoNossoLado(fontes.pedidos, fontes.trabalhosClyon, fontes.agora), fontes.semEstaFeito ?? [], fontes.agora).filter((l) => !noFecho.has(l.pedidoId ?? -1))],
     ["sem_resposta", semRespostaDoNossoLado(fontes.pedidos, fontes.agora)],
     ["sem_fecho", semFecho],
     ["sem_propostas", semPropostasDoNossoLado(fontes.semPropostas ?? [], fontes.agora)],

@@ -10,7 +10,8 @@
  *
  *   · logo a seguir (e já, para os que existem): o aviso ao parceiro —
  *     «Combine o dia e a hora com o cliente e marque-os no pedido #N»;
- *   · ao 2.º dia sem data: um lembrete curto ao parceiro;
+ *   · 1 dia depois da contratação sem data (d149, 29-11-2026: antes era ao
+ *     2.º dia): o pedido curto ao parceiro para marcar o dia;
  *   · ao 4.º dia: o cartão fica VERMELHO na Agenda e no «Precisa de si»
  *     («Sem data há N dias — combine já») e a conversa passa à equipa;
  *   · com o dia mas sem a HORA (meia-noite, o que fica de um dia sem hora),
@@ -30,8 +31,8 @@
 import { naJanelaDeContacto } from "./janela-de-contacto";
 import { diaEmLisboa, instanteDaBase, pecasEmLisboa } from "./hora-de-lisboa";
 
-/** Ao 2.º dia sem data, o lembrete ao parceiro. */
-export const DIAS_PARA_O_LEMBRETE = 2;
+/** 1 dia depois da contratação sem data, o lembrete ao parceiro (d149; era ao 2.º dia). */
+export const DIAS_PARA_O_LEMBRETE = 1;
 /** Ao 4.º dia sem data, vermelho e à equipa. */
 export const DIAS_PARA_A_EQUIPA = 4;
 /** Mensagens a parceiros por passagem (de 10 em 10 min) — muitas de seguida fazem a Meta desconfiar do número. */
@@ -161,7 +162,7 @@ export function avisoAoParceiro(pedidos: readonly number[], falta: FaltaMarcar):
     : `CLYON · Combine o dia e a hora com os clientes e marque-os nos pedidos ${lista(pedidos)} (app ou painel).`;
 }
 
-/** O lembrete ao 2.º dia. */
+/** O lembrete, 1 dia depois da contratação (d149). */
 export function lembreteAoParceiro(pedidos: readonly number[], falta: FaltaMarcar): string {
   const um = pedidos.length === 1;
   if (falta === "hora") {

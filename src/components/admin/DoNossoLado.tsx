@@ -12,6 +12,7 @@ import {
   type ConversaParaOLado,
   type LinhaDoNossoLado,
   type PedidoParaOLado,
+  type SemEstaFeitoParaOLado,
   type SemPropostasParaOLado,
   type TipoDoNossoLado,
   type TrabalhoClyonParaOLado,
@@ -171,6 +172,32 @@ export default function DoNossoLado({
     void lerMudancasSemValor(true);
   }, [lerMudancasSemValor]);
 
+  /* d149: os trabalhos que passaram à equipa sem «Está feito» — lidos à parte, de 2 em 2 minutos. */
+  const [semEstaFeito, setSemEstaFeito] = useState<SemEstaFeitoParaOLado[] | null>(null);
+  const semEstaFeitoLidoEm = useRef(0);
+  const lerSemEstaFeito = useCallback(
+    async (forcar = false) => {
+      if (!token) return;
+      if (!forcar && Date.now() - semEstaFeitoLidoEm.current < CONVERSAS_DE_MS) return;
+      semEstaFeitoLidoEm.current = Date.now();
+      try {
+        const r = await fetch("/api/admin/negociacoes/sem-esta-feito", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!r.ok) return;
+        const d = await r.json();
+        setSemEstaFeito(Array.isArray(d?.pedidos) ? (d.pedidos as SemEstaFeitoParaOLado[]) : []);
+      } catch {
+        /* fica o que já se tinha lido */
+      }
+    },
+    [token],
+  );
+  useEffect(() => {
+    void lerSemEstaFeito(true);
+  }, [lerSemEstaFeito]);
+
   const lerConversas = useCallback(
     async (forcar = false) => {
       if (!token || !podeVerConversas) return;
@@ -204,10 +231,11 @@ export default function DoNossoLado({
     void lerSemFecho();
     void lerSemPropostas();
     void lerMudancasSemValor();
+    void lerSemEstaFeito();
     return lerConversas();
   });
 
-  const grupos = doNossoLado({ conversas: podeVerConversas ? conversas : null, pedidos, trabalhosClyon, semFecho, emSeguimento, semPropostas, mudancasSemValor, agora });
+  const grupos = doNossoLado({ conversas: podeVerConversas ? conversas : null, pedidos, trabalhosClyon, semFecho, emSeguimento, semPropostas, mudancasSemValor, semEstaFeito, agora });
   const visiveis = grupos.filter((g) => g.linhas.length > 0 || (g.tipo === "conversa" && podeVerConversas && conversasFalharam));
 
   const abrir = (l: LinhaDoNossoLado) => {

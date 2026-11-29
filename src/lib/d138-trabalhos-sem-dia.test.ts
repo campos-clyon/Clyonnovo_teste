@@ -109,8 +109,8 @@ describe("d138 — o que falta marcar e há quantos dias", () => {
     expect(semDiaDoTrabalho({ feito: true, criadaEm: lisboa("2026-11-01T10:00:00") }, agora)).toBeNull();
   });
 
-  it("os prazos são 2 e 4 dias; ao 4.º, «Sem data há N dias — combine já»", () => {
-    expect(DIAS_PARA_O_LEMBRETE).toBe(2);
+  it("os prazos são 1 e 4 dias (d149: o lembrete 1 dia depois); ao 4.º, «Sem data há N dias — combine já»", () => {
+    expect(DIAS_PARA_O_LEMBRETE).toBe(1);
     expect(DIAS_PARA_A_EQUIPA).toBe(4);
     expect(etiquetaSemDia("dia", 3)).toBe("Sem data há 3 dias");
     expect(etiquetaSemDia("dia", 0)).toBe("Sem data desde hoje");
@@ -177,12 +177,16 @@ describe("d138 — a decisão de cada passagem", () => {
     }
   });
 
-  it("o lembrete só ao 2.º dia, uma vez, e nunca no dia do aviso", () => {
+  it("d149: o lembrete 1 dia depois da contratação (não ao 2.º), uma vez, e nunca no dia do aviso", () => {
+    const d0 = lisboa("2026-11-20T15:00:00");
     const d1 = lisboa("2026-11-21T10:00:00");
     const d2 = lisboa("2026-11-22T10:00:00");
+    const s0b = semDiaDoTrabalho({ criadaEm: lisboa(CONTRATO) }, d0)!;
     const s1 = semDiaDoTrabalho({ criadaEm: lisboa(CONTRATO) }, d1)!;
     const s2 = semDiaDoTrabalho({ criadaEm: lisboa(CONTRATO) }, d2)!;
-    expect(oQueFazerAoTrabalho(s1, { avisoEm: lisboa(CONTRATO) }, d1).lembrar).toBe(false);
+    expect(oQueFazerAoTrabalho(s0b, { avisoEm: lisboa(CONTRATO) }, d0).lembrar).toBe(false);
+    expect(oQueFazerAoTrabalho(s1, { avisoEm: lisboa(CONTRATO) }, d1).lembrar).toBe(true);
+    expect(oQueFazerAoTrabalho(s1, { avisoEm: d1 }, d1).lembrar).toBe(false);
     expect(oQueFazerAoTrabalho(s2, { avisoEm: lisboa(CONTRATO) }, d2).lembrar).toBe(true);
     expect(oQueFazerAoTrabalho(s2, { avisoEm: d2 }, d2).lembrar).toBe(false);
     expect(oQueFazerAoTrabalho(s2, { avisoEm: lisboa(CONTRATO), lembreteEm: d2 }, d2).lembrar).toBe(false);
@@ -199,17 +203,19 @@ describe("d138 — a decisão de cada passagem", () => {
 });
 
 describe("d138 — a passagem, de ponta a ponta (base fingida)", () => {
-  it("0/2/4 dias: aviso no dia, lembrete ao 2.º, equipa ao 4.º — e nada repetido entre passagens", async () => {
+  it("0/1/4 dias: aviso no dia, lembrete no dia seguinte (d149), equipa ao 4.º — e nada repetido entre passagens", async () => {
     const m = mundo([trabalho()]);
     const passar = (iso: string) => correrOSemDia(m.deps(lisboa(iso)));
     await passar("2026-11-20T10:10:00");
     await passar("2026-11-20T10:20:00");
     expect(m.aoParceiro.map((x) => x.texto)).toEqual(["CLYON · Combine o dia e a hora com o cliente e marque-os no pedido #558 (app ou painel)."]);
-    await passar("2026-11-21T10:00:00");
+    await passar("2026-11-20T19:50:00");
     expect(m.aoParceiro).toHaveLength(1);
-    await passar("2026-11-22T10:00:00");
-    await passar("2026-11-22T15:00:00");
+    await passar("2026-11-21T10:00:00");
+    await passar("2026-11-21T15:00:00");
     expect(m.aoParceiro.map((x) => x.texto)[1]).toBe("CLYON · O trabalho #558 ainda não tem dia marcado. Marque-o hoje na app.");
+    expect(m.aoParceiro).toHaveLength(2);
+    await passar("2026-11-22T10:00:00");
     expect(m.aoParceiro).toHaveLength(2);
     await passar("2026-11-23T10:00:00");
     expect(m.equipa).toHaveLength(0);

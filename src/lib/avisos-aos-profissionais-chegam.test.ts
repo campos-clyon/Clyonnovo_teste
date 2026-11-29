@@ -53,10 +53,12 @@ describe("os avisos deixam de morrer à porta da conversa entregue", () => {
     expect(corpo).not.toContain("autorizadoAFalarCom(");
   });
 
-  it("os dois envios da passagem — pedido novo e lembrete — são avisos", () => {
+  it("os dois envios — pedido novo e lembrete (d149: `avisos-do-dia-do-trabalho`) — são avisos", () => {
     expect(CRON).toContain("enviarAvisoWhatsApp(aviso.telefone, aviso.texto)");
-    expect(CRON).toContain("enviarAvisoWhatsApp(telefone, texto)");
     expect(CRON).not.toContain("enviarTextoWhatsApp(aviso.telefone");
+    const DIA = semComentarios(ler("src/lib/avisos-do-dia-do-trabalho-na-base.ts"));
+    expect(DIA).toContain("enviarAvisoWhatsApp(telemovel, texto)");
+    expect(DIA).not.toContain("enviarTextoWhatsApp(");
   });
 
   it("a vontade do profissional continua a ser vista antes de sair", () => {
@@ -139,11 +141,12 @@ describe("o lembrete do trabalho de hoje", () => {
     expect(diaEmLisboa(new Date("2026-09-29T00:30:00+01:00"))).toBe("2026-09-29");
   });
 
-  it("reserva-se antes de enviar — dois crons cruzados não mandam dois", () => {
-    const CRON = semComentarios(ler("src/lib/assistente-automatico.ts"));
-    const i = CRON.indexOf("deveLembrar(t, agora)");
-    const reserva = CRON.indexOf("db.reservarLembrete(", i);
-    const envio = CRON.indexOf("enviarAvisoWhatsApp(telefone, texto)", i);
+  it("reserva-se antes de enviar — dois crons cruzados não mandam dois (d149)", () => {
+    const DIA = semComentarios(ler("src/lib/avisos-do-dia-do-trabalho.ts"));
+    const i = DIA.indexOf("diaParaLembrar(t, d.agora)");
+    const reserva = DIA.indexOf("d.reservarLembrete(t, dl.dia)", i);
+    const envio = DIA.indexOf("d.enviarAoParceiro(", i);
+    expect(i).toBeGreaterThan(-1);
     expect(reserva).toBeGreaterThan(i);
     expect(reserva).toBeLessThan(envio);
     expect(ler("src/lib/db.ts")).toContain("UNIQUE KEY uq_negociacao_dia (negociacaoId, dia)");
