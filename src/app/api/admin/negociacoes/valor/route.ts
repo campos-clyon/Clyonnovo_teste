@@ -4,6 +4,7 @@ import { lerForma, excedeONumerario, MAXIMO_EM_NUMERARIO } from "@/lib/forma-de-
 import { modeloDaNegociacao } from "@/lib/iva-incluido";
 import { valorEmNumerario } from "@/lib/divida-do-profissional";
 import { requireAdminGeral } from "@/lib/admin-auth-helper";
+import { acompanharOValorNaReferencia, referenciaParaOAviso } from "@/lib/cobrar-divida-do-profissional";
 import { assumirPedidoSeLivre } from "@/lib/assistentes";
 import { getPool, appendOrderHistory, registarSemFalhar } from "@/lib/db";
 import {
@@ -239,11 +240,25 @@ export async function POST(req: NextRequest) {
     const eur = (v: number) => v.toFixed(2).replace(".", ",") + " €";
 
     const porQuem = colab?.nome ?? "a CLYON";
-    const conta_ = 
+
+    /*
+     * A REFERÊNCIA DA TAXA ACOMPANHA O VALOR — d160 (CEO e dono, 29-11-2026).
+     * O #695 passou de 220 € para 145,75 € depois de confirmado e a Multibanco
+     * da confirmação ficou no valor antigo: se o parceiro a pagasse, pagava a
+     * mais. Havendo uma referência por pagar de outro valor, gera-se a do valor
+     * certo (mesmo prazo) e a antiga fica substituída. Nunca lança.
+     */
+    const novaReferencia = await acompanharOValorNaReferencia(negociacaoId, { tipo: "clyon", nome: porQuem });
+
+    const conta_ =
       `Valor de ${linha.profissionalNome} corrigido de ` +
       `${antigo != null ? eur(antigo) : "(sem valor)"} para ${eur(novo)} por ${porQuem}. ` +
       `Ele passa a receber ${eur(recebe)}; o cliente paga ${eur(conta.total)}.` +
       (linha.pagoEm ? " ATENÇÃO: o trabalho já estava pago." : "") +
+      (novaReferencia
+        ? ` A referência da taxa passou a ${eur(novaReferencia.pagamento.valor)} ` +
+          `(Ref. ${novaReferencia.pagamento.referencia ?? "—"}); a anterior ficou substituída.`
+        : "") +
       (motivo ? ` Motivo: ${motivo}` : "");
 
     await appendOrderHistory(linha.pedidoId, {
@@ -264,7 +279,12 @@ export async function POST(req: NextRequest) {
 
     // S19 (BO14): o cliente e o profissional ficam a saber do valor novo.
     await avisarCliente(Number(linha.pedidoId), "preco_mudou", { negociacaoId });
-    await avisarProfissional(Number(linha.providerId), "valor_corrigido", { pedidoId: Number(linha.pedidoId), negociacaoId });
+    // d160: com a referência nova da taxa, quando a correcção a substituiu.
+    await avisarProfissional(Number(linha.providerId), "valor_corrigido", {
+      pedidoId: Number(linha.pedidoId),
+      negociacaoId,
+      referencia: novaReferencia ? referenciaParaOAviso(novaReferencia.pagamento) : null,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -272,6 +292,7 @@ export async function POST(req: NextRequest) {
       recebe,
       clientePaga: conta.total,
       jaPago: Boolean(linha.pagoEm),
+      referenciaNova: novaReferencia ? referenciaParaOAviso(novaReferencia.pagamento) : null,
     });
   } catch (e) {
     console.error("[api/admin/negociacoes/valor]", e);

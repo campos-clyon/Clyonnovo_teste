@@ -225,8 +225,15 @@ export async function folhaFinalPelaEquipa(a: {
     valorProfissional: f.previa.profissional,
     resumo: frase,
   });
+  // d160: a referência da taxa por pagar acompanha o valor novo (mesmo prazo; a antiga fica substituída). Nunca lança.
+  const { acompanharOValorNaReferencia, referenciaParaOAviso } = await import("./cobrar-divida-do-profissional");
+  const novaReferencia = await acompanharOValorNaReferencia(a.negociacaoId, { tipo: "clyon", nome: a.porQuem });
   // O profissional fica a saber do valor novo, como no «Corrigir o valor». O cliente não: isso é o «Enviar o valor final».
-  await avisarProfissional(Number(a.linha.providerId), "valor_corrigido", { pedidoId: a.pedidoId, negociacaoId: a.negociacaoId }).catch(() => {});
+  await avisarProfissional(Number(a.linha.providerId), "valor_corrigido", {
+    pedidoId: a.pedidoId,
+    negociacaoId: a.negociacaoId,
+    referencia: novaReferencia ? referenciaParaOAviso(novaReferencia.pagamento) : null,
+  }).catch(() => {});
   return { status: 200, corpo: resposta({ gravado: true, id: gravou.id }) };
 }
 

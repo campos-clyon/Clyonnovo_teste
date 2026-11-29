@@ -31,11 +31,34 @@ export type TipoDeAvisoAoProfissional =
   | "horas_confirmadas_pela_clyon"
   | "horas_contestadas";
 
-export function avisoAoProfissional(tipo: TipoDeAvisoAoProfissional, pedidoId: number): { title: string; body: string } {
+/** A referência nova da taxa, quando a correcção do valor a substituiu (d160). */
+export type ReferenciaNoAviso = { entidade: string | null; referencia: string | null; valor: number };
+
+export function avisoAoProfissional(
+  tipo: TipoDeAvisoAoProfissional,
+  pedidoId: number,
+  extra: { referencia?: ReferenciaNoAviso | null } = {},
+): { title: string; body: string } {
   const id = pedidoId;
   switch (tipo) {
-    case "valor_corrigido":
+    case "valor_corrigido": {
+      /*
+       * COM A REFERÊNCIA NOVA — d160 (29-11-2026). Se a correcção mudou o que
+       * ele passa à CLYON e havia uma referência por pagar, o aviso leva a nova
+       * e diz que a anterior deixou de valer.
+       */
+      const r = extra.referencia;
+      if (r && r.referencia) {
+        const valor = `${r.valor.toFixed(2).replace(".", ",")} €`;
+        return {
+          title: `Valor do #${id} corrigido`,
+          body:
+            `A CLYON corrigiu o valor combinado do #${id}. Nova referência da taxa: ` +
+            `Ent. ${r.entidade ?? "—"}, Ref. ${r.referencia}, ${valor}. A anterior deixou de valer.`,
+        };
+      }
       return { title: `Valor do #${id} corrigido`, body: `A CLYON corrigiu o valor combinado do #${id}. Toque para ver.` };
+    }
     case "avaliado":
       return { title: "Tem uma avaliação nova", body: `A CLYON deixou a avaliação do cliente do #${id}. Toque para ver.` };
     case "oferta_retirada":
@@ -71,14 +94,14 @@ export function avisoAoProfissional(tipo: TipoDeAvisoAoProfissional, pedidoId: n
 export async function avisarProfissional(
   providerId: number,
   tipo: TipoDeAvisoAoProfissional,
-  c: { pedidoId: number; negociacaoId?: number | null },
+  c: { pedidoId: number; negociacaoId?: number | null; referencia?: ReferenciaNoAviso | null },
 ): Promise<void> {
   try {
     const { perfilDoProfissional } = await import("./db");
     const perfil = await perfilDoProfissional(providerId);
     const email = typeof perfil?.email === "string" ? perfil.email : null;
     if (!email) return;
-    const a = avisoAoProfissional(tipo, c.pedidoId);
+    const a = avisoAoProfissional(tipo, c.pedidoId, { referencia: c.referencia ?? null });
     let url = "/profissionais/painel";
     try {
       url = new URL(url, urlDeAccao()).toString();

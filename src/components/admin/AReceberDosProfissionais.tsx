@@ -475,7 +475,10 @@ function LinhaDoTrabalho({
       )}
 
       {/* d89: a referência para o profissional pagar já — só o administrador, só nos Trabalhos CLYON pagos ao profissional. */}
-      {eAdministrador && t.trabalhoClyonEmMao && t.porPagar > 0 && (
+      {/* d160: e quando o valor em atraso ficou sem referência viva do valor certo (o valor mudou depois de gerada). */}
+      {eAdministrador &&
+        t.porPagar > 0 &&
+        (t.trabalhoClyonEmMao || (t.valorEmAtraso != null && !t.valorEmAtraso.referencia?.referencia)) && (
         <GerarReferenciaDaDivida negociacaoId={t.negociacaoId} token={token} onMudou={onMudou} />
       )}
 

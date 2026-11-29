@@ -38,7 +38,14 @@ export function referenciaVivaDaDivida<L extends LinhaDaReferencia>(
       (p) =>
         p.estado === "pendente" &&
         p.referencia != null &&
-        (!d.aParte || (lerParte(p.parte) === "divida" && p.valor === d.total)) &&
+        (!d.aParte || lerParte(p.parte) === "divida") &&
+        /*
+         * DO VALOR QUE FALTA, EM TODAS — d160 (29-11-2026). Só se olhava ao valor
+         * nas dívidas à parte: no #695, corrigido depois de confirmado, o ecrã
+         * mostrava a Multibanco de 27,06 € de uma dívida que já era 17,93 €. A
+         * mesma regra da carteira dele.
+         */
+        Math.abs(p.valor - d.total) <= 0.005 &&
         (!p.expiraEm || new Date(p.expiraEm).getTime() > agora.getTime()),
     ) ?? null
   );

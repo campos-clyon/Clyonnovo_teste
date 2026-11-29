@@ -243,7 +243,10 @@ describe("d89 — a referência: a mesma porta, nunca duas vivas", () => {
     expect(rota).toContain("if (!eValorAPassarAClyon(d)) continue;");
     expect(rota).toContain("prazoDesde: d.prazoDesde ?? null");
     const ecra = semComentarios(ler("src/components/admin/AReceberDosProfissionais.tsx"));
-    expect(ecra).toContain("{eAdministrador && t.trabalhoClyonEmMao && t.porPagar > 0 && (");
+    // d160: o botão também aparece num valor em atraso sem referência viva do valor certo.
+    expect(ecra.replace(/\s+/g, " ")).toContain(
+      "{eAdministrador && t.porPagar > 0 && (t.trabalhoClyonEmMao || (t.valorEmAtraso != null && !t.valorEmAtraso.referencia?.referencia)) && (",
+    );
     expect(ecra).toContain('body: JSON.stringify({ accao: "gerar_referencia", negociacaoId, metodo }),');
     expect(ecra).toContain("linkDoWhatsApp(feito.telefone, feito.mensagem)");
   });

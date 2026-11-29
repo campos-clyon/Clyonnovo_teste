@@ -18,6 +18,7 @@ import {
   marcarFalhado,
   marcarPedido,
   pagamentosDaNegociacao,
+  substituirAsAnteriores,
   type Pagamento,
 } from "./pagamentos-na-base";
 import { dividaDoProfissional, temDividaDoProfissional, type DividaDoProfissional } from "./divida-do-profissional";
@@ -25,6 +26,7 @@ import { dividaACobrar, pagoAoProfissionalRegistado } from "./pago-em-mao";
 import { lerParte } from "./parte-do-pagamento";
 import { taxaAPassarAClyon } from "./taxa-a-passar-a-clyon";
 import { dividasDoProfissional } from "./cobrancas-na-base";
+import { motivoDaAnulacao } from "./anular-a-referencia";
 
 /**
  * A REFERÊNCIA COM QUE O PROFISSIONAL PAGA À CLYON O IVA E A COMISSÃO DE UM
@@ -81,6 +83,51 @@ export type ResultadoDaDivida =
     }
   | { ok: false; porque: string; divida?: DividaDoProfissional; jaPaga?: boolean };
 
+/** Um cêntimo de folga: o valor viaja em vírgula flutuante. */
+const CENTIMO = 0.005;
+/** Menos do que isto por correr, a referência nova leva o prazo de sempre (e não o da antiga). */
+const HORAS_MINIMAS_PARA_HERDAR_O_PRAZO = 12;
+
+/**
+ * AS REFERÊNCIAS QUE O VALOR DEIXOU PARA TRÁS — d160 (CEO e dono, 29-11-2026).
+ * Um trabalho corrigido depois de confirmado ficava com a Multibanco gerada na
+ * confirmação no valor antigo, e era essa que se mostrava. As pendentes desta
+ * dívida, vivas, de um valor que já não é o que falta. Puro.
+ */
+export function referenciasDeOutroValor<
+  L extends { estado: string; metodo: string; valor: number; referencia: string | null; expiraEm: Date | string | null },
+>(desta: ReadonlyArray<L>, total: number, agora: number): L[] {
+  return desta.filter(
+    (l) =>
+      l.estado === "pendente" &&
+      (l.metodo === "multibanco" || l.metodo === "mbway") &&
+      l.referencia != null &&
+      Math.abs(l.valor - total) > CENTIMO &&
+      (!l.expiraEm || new Date(l.expiraEm).getTime() > agora),
+  );
+}
+
+/**
+ * O PRAZO DA REFERÊNCIA NOVA QUANDO SUBSTITUI OUTRA — d160: o mesmo da antiga
+ * (uma correcção do valor não dá nem tira dias ao parceiro). Com menos de
+ * `HORAS_MINIMAS_PARA_HERDAR_O_PRAZO` horas por correr, o de sempre — uma
+ * referência que morre hoje não serve a ninguém. Puro.
+ */
+export function prazoHerdado(
+  antigas: ReadonlyArray<{ metodo: string; expiraEm: Date | string | null }>,
+  agora: number,
+): Date | null {
+  let melhor: Date | null = null;
+  for (const l of antigas) {
+    if (l.metodo !== "multibanco" || !l.expiraEm) continue;
+    const d = new Date(l.expiraEm);
+    if (Number.isNaN(d.getTime())) continue;
+    if (d.getTime() - agora < HORAS_MINIMAS_PARA_HERDAR_O_PRAZO * 3_600_000) continue;
+    if (!melhor || d.getTime() > melhor.getTime()) melhor = d;
+  }
+  return melhor;
+}
+
 export async function gerarReferenciaDaDivida(
   negociacaoId: number,
   opcoes: {
@@ -89,6 +136,14 @@ export async function gerarReferenciaDaDivida(
     telemovel?: string | null;
     /** Quem pediu, para o registo permanente. */
     autor: { tipo: "sistema" | "profissional" | "clyon"; nome: string };
+    /**
+     * SÓ PARA SUBSTITUIR — d160 (29-11-2026). Depois de o valor (ou a taxa) de
+     * um trabalho confirmado mudar: só se gera se houver uma referência
+     * pendente desta dívida de outro valor, e a nova (Multibanco, com o prazo
+     * da antiga) substitui-a. Sem nada para substituir, não se gera nada — o
+     * parceiro pede-a na carteira, como sempre. Ver `acompanharOValorNaReferencia`.
+     */
+    soParaSubstituir?: boolean;
   },
 ): Promise<ResultadoDaDivida> {
   try {
@@ -148,11 +203,28 @@ export async function gerarReferenciaDaDivida(
      */
     const marcas = (await marcasDasNegociacoes([negociacaoId])).get(negociacaoId) ?? [];
     const divida = oQueFaltaDaDivida(aCobrar.divida, marcas);
-    if (!aCobrar.jaPaga && !(divida.total > 0)) {
-      return { ok: false, porque: "Já está paga.", divida, jaPaga: true };
-    }
     // As referências DESTA dívida — num pago em mão, só as da parte «divida».
     const desta = jaHa.filter((l) => lerParte(l.parte) === aCobrar.parte);
+    // As pendentes vivas de um valor que já não é o que falta (d160).
+    const deOutroValor = referenciasDeOutroValor(desta, divida.total, Date.now());
+    if (!aCobrar.jaPaga && !(divida.total > 0)) {
+      /*
+       * JÁ NÃO HÁ NADA A PAGAR, E HAVIA UMA REFERÊNCIA — d160. Deixa de valer
+       * na plataforma com o motivo da anulação: se for paga na mesma, o aviso
+       * entra fora de vigor e fica à vista, para devolver.
+       */
+      if (opcoes.soParaSubstituir) {
+        for (const l of deOutroValor) {
+          await fecharSemPagar(l.id, "cancelado", {
+            motivo: motivoDaAnulacao(opcoes.autor.nome, "o valor do trabalho mudou e já não há nada a pagar"),
+          });
+        }
+      }
+      return { ok: false, porque: "Já está paga.", divida, jaPaga: true };
+    }
+    if (opcoes.soParaSubstituir && (aCobrar.jaPaga || deOutroValor.length === 0)) {
+      return { ok: false, porque: "Não há referência de outro valor para substituir.", divida, jaPaga: aCobrar.jaPaga };
+    }
     /*
      * SÓ DEPOIS DE FEITO. Antes da confirmação o cliente ainda não pagou nada
      * ao profissional — pedir-lhe o IVA de um dinheiro que não recebeu era
@@ -162,7 +234,7 @@ export async function gerarReferenciaDaDivida(
       return { ok: false, porque: "O trabalho ainda não foi confirmado.", divida };
     }
 
-    const metodo: MetodoDePagamento = opcoes.metodo ?? "multibanco";
+    const metodo: MetodoDePagamento = opcoes.soParaSubstituir ? "multibanco" : (opcoes.metodo ?? "multibanco");
     const recusa = porqueNaoPodeCobrar(metodo, divida.total);
     if (recusa) return { ok: false, porque: recusa, divida };
 
@@ -189,7 +261,11 @@ export async function gerarReferenciaDaDivida(
           l.referencia != null &&
           (!l.expiraEm || new Date(l.expiraEm).getTime() > Date.now()),
       );
-      if (viva) return { ok: true, pagamento: viva, divida, reaproveitada: true };
+      if (viva) {
+        // Havia também uma de outro valor ao lado: passa a substituída (d160) — nunca duas pendentes.
+        if (deOutroValor.length > 0) await substituirAsAnteriores(viva.id);
+        return { ok: true, pagamento: viva, divida, reaproveitada: true };
+      }
     } else {
       for (const l of desta) {
         if (l.estado === "pendente" && l.metodo === "mbway") {
@@ -201,10 +277,16 @@ export async function gerarReferenciaDaDivida(
     const telemovel =
       metodo === "mbway" ? (opcoes.telemovel ?? "").trim() || t.telefoneDoProfissional : null;
     const agora = Date.now();
+    /*
+     * UMA MULTIBANCO QUE SUBSTITUI OUTRA DE OUTRO VALOR LEVA O PRAZO DELA —
+     * d160. A antiga passa a `substituido` quando o euPago aceitar esta
+     * (`marcarPedido` → `substituirAsAnteriores`): nunca duas pendentes.
+     */
+    const herdado = metodo === "multibanco" ? prazoHerdado(deOutroValor, agora) : null;
     const expiraEm =
       metodo === "mbway"
         ? new Date(agora + MINUTOS_DO_MBWAY * 60_000)
-        : new Date(agora + DIAS_DE_PRAZO_DA_REFERENCIA * 86_400_000);
+        : (herdado ?? new Date(agora + DIAS_DE_PRAZO_DA_REFERENCIA * 86_400_000));
 
     const pagamentoId = await abrirPagamento({
       negociacaoId,
@@ -267,7 +349,13 @@ export async function gerarReferenciaDaDivida(
             : aCobrar.caso === "em_mao"
             ? "o cliente pagou-lhe em mão"
             : "trabalho pago em dinheiro") +
-        "). Ainda não está pago.",
+        ")" +
+        (deOutroValor.length > 0
+          ? `; substitui ${deOutroValor
+              .map((l) => `a ${l.referencia ?? l.metodo} de ${l.valor.toFixed(2).replace(".", ",")} €`)
+              .join(" e ")}, que deixa de valer`
+          : "") +
+        ". Ainda não está pago.",
       detalhe: {
         pagamentoId,
         metodo,
@@ -275,6 +363,7 @@ export async function gerarReferenciaDaDivida(
         iva: divida.iva,
         comissao: divida.comissao,
         ambiente: conf.config.ambiente,
+        substitui: deOutroValor.map((l) => l.id),
       },
     });
 
@@ -285,4 +374,40 @@ export async function gerarReferenciaDaDivida(
     console.error("[cobrar-divida-do-profissional]", e);
     return { ok: false, porque: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * A REFERÊNCIA DA DÍVIDA ACOMPANHA O VALOR CORRIGIDO — d160 (CEO e dono,
+ * 29-11-2026). Chama-se depois de gravar um valor (ou uma taxa) novo num
+ * trabalho fechado — «Corrigir o valor», a folha final, o Trabalho CLYON que
+ * fica com quem o tinha. Se o parceiro tinha uma referência por pagar de outro
+ * valor, gera-se a do valor certo, com o mesmo prazo, e a antiga fica
+ * `substituido`.
+ *
+ * O euPAGO NÃO FICA A SABER: a integração não tem forma documentada de anular
+ * uma referência (`anular-a-referencia.ts`). Se a antiga for paga na mesma, o
+ * aviso entra fora de vigor (`pagamentoForaDeVigor`), não fecha a dívida e
+ * fica à vista nos Pagamentos, para devolver.
+ *
+ * JÁ PAGA, NÃO SE MEXE: a dívida fica dada por paga (`dividaPagaEm`) e a
+ * diferença não vira crédito nem acerto sozinha.
+ *
+ * Nunca lança. Devolve a referência nova, ou `null` quando não houve nada a
+ * substituir.
+ */
+/** O que o aviso ao parceiro leva da referência nova. Puro. */
+export function referenciaParaOAviso(p: Pick<Pagamento, "entidade" | "referencia" | "valor">): {
+  entidade: string | null;
+  referencia: string | null;
+  valor: number;
+} {
+  return { entidade: p.entidade, referencia: p.referencia, valor: p.valor };
+}
+
+export async function acompanharOValorNaReferencia(
+  negociacaoId: number,
+  autor: { tipo: "sistema" | "profissional" | "clyon"; nome: string },
+): Promise<{ pagamento: Pagamento; divida: DividaDoProfissional } | null> {
+  const r = await gerarReferenciaDaDivida(negociacaoId, { metodo: "multibanco", autor, soParaSubstituir: true });
+  return r.ok && !r.reaproveitada ? { pagamento: r.pagamento, divida: r.divida } : null;
 }
