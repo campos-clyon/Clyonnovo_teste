@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
-import { faixaSemEComIva } from "@/lib/descricoes-seo";
+import { DESCRICAO_DO_HUB_DOS_MOVEIS, faixaSemEComIva } from "@/lib/descricoes-seo";
+import { TITULO_DO_HUB_DOS_MOVEIS } from "@/lib/titulos-seo";
 import GuiasDoServico from "@/components/GuiasDoServico";
 import { emTerra } from "@/lib/preposicao-da-terra";
 import { og } from "@/lib/open-graph";
@@ -34,7 +35,7 @@ import {
   NOTAS_EM_LINHA,
 } from "@/lib/seo-data";
 import { PRECOS, comMaiuscula } from "@/lib/precos-publicos";
-import { MOVEIS_POR_PECA, MOVEIS_POR_PECA_CURTO } from "@/lib/preco-de-referencia";
+import { MOVEIS_POR_PECA } from "@/lib/preco-de-referencia";
 import { PRESTADOR, validadeDoPreco } from "@/lib/dados-estruturados";
 import {
   DESMONTAGEM_A_PEDIDO,
@@ -55,10 +56,9 @@ import TrabalheConnosco from "@/components/TrabalheConnosco";
  */
 const PRECO_MOVEIS = PRECOS.recolha_moveis;
 
-const TITULO_DO_HUB = "Recolha de Móveis Usados: Grande Lisboa e Setúbal";
-const DESCRICAO_DO_HUB =
-  "A recolha grátis não leva? Parceiros tiram sofás, camas e armários de dentro de casa. " +
-  `${comMaiuscula(MOVEIS_POR_PECA_CURTO)}.`;
+// d21 (29-11-2026): o título e a descrição com o preço e o IVA ao lado, das fontes (titulos-seo.ts, descricoes-seo.ts).
+const TITULO_DO_HUB = TITULO_DO_HUB_DOS_MOVEIS;
+const DESCRICAO_DO_HUB = DESCRICAO_DO_HUB_DOS_MOVEIS;
 
 export const metadata: Metadata = {
   /*

@@ -1,5 +1,5 @@
 import { emTerra } from "./preposicao-da-terra";
-import { ENTULHO_ATE_10_SACOS, PRECOS, PRECO_MAXIMO_DA_PECA, PRECO_POR_ITEM, RECOLHA_MINIMA_DOS_MOVEIS, maisIva } from "./precos-publicos";
+import { ENTULHO_ATE_10_SACOS, PRECOS, PRECO_MAXIMO_DA_PECA, PRECO_POR_ITEM, RECOLHA_MINIMA_DOS_MOVEIS, comMaiuscula, maisIva } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
 import { SEM_PARCEIROS, precoDaMudancaNoTitulo, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 
@@ -70,6 +70,15 @@ const MOVEIS_DESDE = `Desde ${RECOLHA_MINIMA_DOS_MOVEIS} € + IVA`;
 // d13 (27-11-2026): o valor com IVA ao lado — o mínimo de uma recolha, sem IVA e com IVA (ex.: "60 € + IVA = 73,80 €"). Cabe nos nomes curtos; nos compridos fica o de cima.
 const MOVEIS_COM_IVA_AO_LADO = `${RECOLHA_MINIMA_DOS_MOVEIS} € + IVA = ${euros(comIva(RECOLHA_MINIMA_DOS_MOVEIS))}`;
 const SEM_PRECO = "Propostas Grátis";
+
+/*
+ * d21 (29-11-2026, o CEO e o dono): /recolha-monos-lisboa e /recolha-de-moveis com o preço no
+ * título, o sem IVA e o com IVA ao lado — a recolha mínima, das fontes. Tinham impressões e um
+ * CTR baixo. «60 € + IVA = 73,80 €» é a forma da d13 (o par entre parênteses não cabe nos 60).
+ */
+const DESDE_COM_IVA_AO_LADO = (v: number) => `desde ${v} € + IVA = ${euros(comIva(v))}`;
+/** «Recolha de Móveis Usados: Desde 60 € + IVA = 73,80 €» — o título de /recolha-de-moveis (d21). */
+export const TITULO_DO_HUB_DOS_MOVEIS = `Recolha de Móveis Usados: ${comMaiuscula(DESDE_COM_IVA_AO_LADO(RECOLHA_MINIMA_DOS_MOVEIS))}`;
 
 /*
  * O ENTULHO PELO PREÇO DE ENTRADA — 27-10-2026 (d9). «desde 120 €/m³» assustava
@@ -143,7 +152,8 @@ export const TITULO_PROPRIO: Readonly<Record<string, string>> = {
   "esvaziamento-casas-carnaxide": "Esvaziamento de Casas em Carnaxide e Queijas",
   "esvaziamento-casas-olivais": "Esvaziamento de Casas nos Olivais e na Encarnação",
   "recolha-entulho-loures": "Recolha de Entulho em Loures: SIMAR ou a Saco",
-  "recolha-monos-lisboa": "Monos em Lisboa: Câmara Grátis ou Parceiro em Casa",
+  // d21 (29-11-2026): com o preço e o IVA ao lado (era «Câmara Grátis ou Parceiro em Casa»).
+  "recolha-monos-lisboa": `Monos em Lisboa: Recolha ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
   "recolha-monos-cascais": "Monos em Cascais: Como Marcar a Recolha Grátis",
   "recolha-moveis-lisboa": "Recolha de Móveis em Lisboa: De Casa, Sem Esperar",
 };

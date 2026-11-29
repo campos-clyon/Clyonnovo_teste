@@ -129,6 +129,10 @@ const T2 = ESVAZIAMENTO_POR_TIPOLOGIA.find((t) => t.chave === "T2")!;
 const T2_NA_FRASE = faixaSemEComIva(T2.minimo, T2.maximo!);
 const MONOS_DESDE = desdeSemEComIva(PRECOS.recolha_monos.minimo!);
 
+/** A descrição de /recolha-de-moveis (d21, 29-11-2026): o serviço, as terras e a recolha mínima com o IVA ao lado. */
+export const DESCRICAO_DO_HUB_DOS_MOVEIS =
+  `Recolha de móveis usados na Grande Lisboa e Setúbal: parceiros tiram sofás, camas e armários de casa. Por peça, mínimo ${RECOLHA_MINIMA_COM_IVA}.`;
+
 export const DESCRICAO_PROPRIA: Readonly<Record<string, string>> = {
   "recolha-monos-odivelas": `Em Odivelas a junta ou os SIMAR levam os monos grátis, com marcação. Para os tirar de dentro de casa, um parceiro: ${MONOS_DESDE}.`,
   "recolha-monos-sesimbra": `Em Sesimbra a Câmara recolhe monos grátis até 1100 litros, com marcação. De dentro de casa, um parceiro: ${MONOS_DESDE}.`,
@@ -145,7 +149,8 @@ export const DESCRICAO_PROPRIA: Readonly<Record<string, string>> = {
   "esvaziamento-casas-carnaxide": `Esvaziar um apartamento em Carnaxide, Queijas ou na Outurela: parceiros levam o recheio todo. Um T2 ${T2_NA_FRASE}.`,
   "esvaziamento-casas-olivais": `Esvaziar um apartamento nos Olivais ou uma casa na Encarnação: parceiros levam o recheio todo. Um T2 ${T2_NA_FRASE}.`,
   "recolha-entulho-loures": `Entulho de obras em Loures: os SIMAR levam 1 m³ grátis aos clientes. Com um parceiro, sacos ou granel: ${ENTULHO_10_SACOS_NA_FRASE}.`,
-  "recolha-monos-lisboa": `Em Lisboa a Câmara leva monos grátis a particulares, pela Na Minha Rua LX. De dentro de casa, parceiros ${MONOS_DESDE}.`,
+  // d21 (29-11-2026): o preço primeiro, com o IVA ao lado; a via grátis da Câmara a seguir.
+  "recolha-monos-lisboa": `Recolha de monos em Lisboa, de dentro de casa: parceiros ${MONOS_DESDE}. A Câmara leva grátis a particulares, pela Na Minha Rua LX.`,
   // Sem o prazo de 24 h, como o título (ver TITULO_PROPRIO).
   "recolha-monos-cascais": `A Cascais Ambiente leva monos grátis, com marcação: 800 203 186. De dentro de casa, parceiros ${MONOS_DESDE}.`,
   "recolha-moveis-lisboa": `Recolha de móveis em Lisboa desde ${valorSemEComIva(PRECO_POR_ITEM.pequeno)} por peça; mínimo ${RECOLHA_MINIMA_COM_IVA}. ${NOTAS_EM_LINHA}.`,

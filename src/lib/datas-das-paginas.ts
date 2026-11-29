@@ -61,7 +61,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 18-11-2026 (d8): o guia novo para quem tem carrinha entra na lista dos artigos.
   "/blog": "2026-11-18",
   "/servicos": "2026-11-26",
-  "/recolha-de-moveis": "2026-11-26",
+  // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
+  "/recolha-de-moveis": "2026-11-29",
   "/recolha-de-sofas": "2026-11-26",
   "/recolha-de-camas": "2026-11-26",
   "/recolha-de-armarios": "2026-11-26",
@@ -130,7 +131,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/esvaziamento-casas-olivais": "2026-11-23",
   "/recolha-entulho-loures": "2026-11-23",
   // d96: o título e a descrição dos monos em Lisboa e em Cascais (o de móveis em Lisboa já está em cima).
-  "/recolha-monos-lisboa": "2026-11-23",
+  // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
+  "/recolha-monos-lisboa": "2026-11-29",
   "/recolha-monos-cascais": "2026-11-23",
   // d96: factos corrigidos que estas páginas mostram — o ecocentro de Loures e de Odivelas (é o do Lumiar),
   // os monos de Odivelas pelas juntas, Oeiras grátis até 1 m³, Moscavide fora dos Olivais, o Alto da Loba fora de Carnaxide.
