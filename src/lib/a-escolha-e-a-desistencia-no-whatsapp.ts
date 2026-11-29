@@ -272,6 +272,9 @@ export async function escolhaNumaConversaEntregue(telefone: string, textoCru: st
   if (!(await db.whatsappLigado().catch(() => false))) return false;
   if (await db.numeroBloqueadoWhatsApp(telefone).catch(() => true)) return false;
   if (!(await db.numeroInterrompidoWhatsApp(telefone).catch(() => false))) return false;
+  // d157: a resposta à lista de parceiros de uma mudança é uma escolha explícita — lê-se também aqui.
+  const { responderAListaDosParceiros } = await import("./lista-de-parceiros-no-whatsapp-na-base");
+  if (await responderAListaDosParceiros(telefone, texto, { entregue: true }).catch(() => false)) return true;
   const motivo = await db.motivoDaEntregaWhatsApp(telefone).catch(() => null);
   if (pedidoDoMotivoDoSeguimento(motivo) == null) return false;
   const fio = await fioDe(telefone, 40);
@@ -303,8 +306,14 @@ export async function escolhaNumaConversaEntregue(telefone: string, textoCru: st
 export async function oCodigoLeEstaResposta(
   texto: string,
   fio: ReadonlyArray<{ direccao: string; texto: string; haSegundos?: number | null }>,
+  /** d157: com o telefone, a resposta à lista de parceiros de uma mudança também fica com o código. */
+  telefone?: string | null,
 ): Promise<boolean> {
   try {
+    if (telefone) {
+      const { aListaDosParceirosLeEstaResposta } = await import("./lista-de-parceiros-no-whatsapp-na-base");
+      if (await aListaDosParceirosLeEstaResposta(telefone, texto)) return true;
+    }
     // Urgência 29-11: a lista que saiu à mão também é lida pelo código (e não pelo modelo).
     const daLista = ultimaSaidaComAListaDasPropostas(fio);
     if (daLista && typeof daLista.haSegundos === "number" && daLista.haSegundos <= HORAS_DA_LISTA * 3600) {

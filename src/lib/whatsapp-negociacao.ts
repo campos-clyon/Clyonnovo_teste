@@ -3158,6 +3158,14 @@ export async function tratarMensagemDoCliente(
       }
     }
     if (!soImagens) {
+      /*
+       * A RESPOSTA À LISTA DE PARCEIROS DE UMA MUDANÇA — d157 (29-11-2026). A
+       * equipa mandou ao cliente os parceiros da zona com os preços deles; o
+       * número, o nome ou a desistência lêem-se aqui, contra a lista que saiu
+       * (gravada com a tarifa de cada linha). Antes da lista das propostas.
+       */
+      const d157 = await import("@/lib/lista-de-parceiros-no-whatsapp-na-base");
+      if (await d157.responderAListaDosParceiros(telefone, conteudo.texto)) return;
       const d111 = await import("@/lib/a-escolha-e-a-desistencia-no-whatsapp");
       if (await d111.tratarADesistencia(telefone, conteudo.texto)) return;
       if (await d111.responderALista(telefone, conteudo.texto)) return;

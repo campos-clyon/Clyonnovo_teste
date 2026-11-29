@@ -90,7 +90,7 @@ export async function responderAoClienteAoVivo(
           interrompida,
           recolhaEmCurso,
           perguntaDeDadosAEspera: perguntaDeDadosAEspera(fio, passoDaPergunta),
-          oCodigoLe: pedidos.length > 0 && !interrompida ? await oCodigoLeEstaResposta(String(conteudo.texto ?? ""), fio) : false,
+          oCodigoLe: pedidos.length > 0 && !interrompida ? await oCodigoLeEstaResposta(String(conteudo.texto ?? ""), fio, telefone) : false,
         };
       },
       pendente: async () => (await import("./accoes-na-base")).pendenteDoTelefone(telefone, false),

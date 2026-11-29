@@ -85,7 +85,8 @@ export const temResposta = (n: NegociacaoDoPedido) =>
  */
 export function semRespostaDosEscolhidos(negociacoes: readonly NegociacaoDoPedido[], agora: Date): SemResposta | null {
   const escolhidas = negociacoes.filter(eEscolhida);
-  if (escolhidas.length === 0 || negociacoes.some(temResposta)) return null;
+  // d157: uma negociação que acabou antes («morta», ao passar o pedido à lista de parceiros) não é resposta dos escolhidos.
+  if (escolhidas.length === 0 || negociacoes.some((n) => n.estado !== "morta" && temResposta(n))) return null;
   const prazos = escolhidas.map((n) => instante(n.prazoRespostaEm)?.getTime()).filter((t): t is number => t != null);
   if (prazos.length === 0) return null;
   const ultimo = Math.max(...prazos);

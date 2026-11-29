@@ -1,6 +1,13 @@
 {
   "_nota": "As frases mais comuns da Vitória, já traduzidas e revistas: [português, inglês, francês, espanhol]. Saem quando o tradutor falha (decisão d35, 28-10-2026). Uma frase da Vitória que mude em português muda aqui também — o teste traducoes-fixas-da-vitoria.test.ts chumba se faltar. Ver traducoes-fixas-da-vitoria.ts.",
   "frases": [
+    ["👉 Responda com o número do parceiro.","👉 Reply with the partner's number.","👉 Répondez avec le numéro du partenaire.","👉 Responda con el número del colaborador."],
+    ["⏱️ Paga as horas reais do dia, ao parceiro, no fim.","⏱️ You pay the actual hours of the day, to the partner, at the end.","⏱️ Vous payez les heures réelles de la journée, au partenaire, à la fin.","⏱️ Paga las horas reales del día, al colaborador, al final."],
+    ["*IVA incluído*:","*VAT included*:","*TVA incluse* :","*IVA incluido*:"],
+    ["parceiros da sua zona têm preço à hora,","partners in your area charge by the hour,","partenaires de votre zone facturent à l'heure,","colaboradores de su zona cobran por hora,"],
+    ["parceiro da sua zona tem preço à hora,","partner in your area charges by the hour,","partenaire de votre zone facture à l'heure,","colaborador de su zona cobra por hora,"],
+    ["Não percebi qual dos parceiros quer escolher. Responda só com o número do parceiro.","I didn't understand which partner you want to choose. Just reply with the partner's number.","Je n'ai pas compris quel partenaire vous voulez choisir. Répondez simplement avec le numéro du partenaire.","No he entendido qué colaborador quiere elegir. Responda solo con el número del colaborador."],
+    ["Já escolheu um parceiro desta lista. Ele confirma o dia consigo em breve.","You have already chosen a partner from this list. They will confirm the day with you shortly.","Vous avez déjà choisi un partenaire de cette liste. Il vous confirmera le jour très bientôt.","Ya ha elegido un colaborador de esta lista. Le confirmará el día en breve."],
     ["Obrigada, fica atualizado no pedido. Confirma?","Thank you, your request has been updated. Do you confirm?","Merci, la demande est mise à jour. Vous confirmez ?","Gracias, el pedido queda actualizado. ¿Lo confirma?"],
     ["Aqui só consigo ajudar com os serviços e os pedidos da CLYON.","Here I can only help with CLYON's services and requests.","Ici, je ne peux vous aider qu'avec les services et les demandes de CLYON.","Aquí solo puedo ayudar con los servicios y los pedidos de CLYON."],
     ["Obrigada pela mensagem. Passo-a a uma pessoa da equipa da CLYON, que lhe responde por aqui.","Thank you for your message. I'm passing it to a person from the CLYON team, who will reply to you here.","Merci pour votre message. Je la transmets à une personne de l'équipe CLYON, qui vous répondra ici.","Gracias por su mensaje. Se lo paso a una persona del equipo de CLYON, que le responderá por aquí."],
@@ -374,6 +381,16 @@
     ["Não percebi qual das propostas quer escolher.","I didn't understand which of the quotes you want to choose.","Je n'ai pas compris lequel des devis vous voulez choisir.","No he entendido cuál de los presupuestos quiere elegir."]
   ],
   "moldes": [
+    ["^Para a sua mudança \\(\\*#(\\d+)\\*\\), estes$","For your move (*#$1*), these","Pour votre déménagement (*#$1*), ces","Para su mudanza (*#$1*), estos"],
+    ["^Para a sua mudança \\(\\*#(\\d+)\\*\\), este$","For your move (*#$1*), this","Pour votre déménagement (*#$1*), ce","Para su mudanza (*#$1*), este"],
+    ["^2 pessoas: \\*(\\d[\\d.]*,\\d{2} €/h)\\*$","      2 people: *$1*","      2 personnes : *$1*","      2 personas: *$1*"],
+    ["^3 pessoas: \\*(\\d[\\d.]*,\\d{2} €/h)\\*$","      3 people: *$1*","      3 personnes : *$1*","      3 personas: *$1*"],
+    ["^mínimo 1 hora$","      minimum 1 hour","      minimum 1 heure","      mínimo 1 hora"],
+    ["^mínimo (\\d+(?:,\\d+)?) horas$","      minimum $1 hours","      minimum $1 heures","      mínimo $1 horas"],
+    ["^inclui \\*(\\d+) km\\*, depois \\*(\\d[\\d.]*,\\d{2} €/km)\\*$","      includes *$1 km*, then *$2*","      inclut *$1 km*, puis *$2*","      incluye *$1 km*, después *$2*"],
+    ["^deslocação \\*(\\d[\\d.]*,\\d{2} €/km)\\*$","      travel *$1*","      déplacement *$1*","      desplazamiento *$1*"],
+    ["^📋 Veja tudo e escolha aqui: (\\S+)$","📋 See everything and choose here: $1","📋 Tout voir et choisir ici : $1","📋 Vea todo y elija aquí: $1"],
+    ["^Ficou com o parceiro (.+)\\. Ele confirma o dia consigo em breve\\.$","You've chosen the partner $1. They will confirm the day with you shortly.","Vous avez choisi le partenaire $1. Il vous confirmera le jour très bientôt.","Ha elegido al colaborador $1. Le confirmará el día en breve."],
     ["^Ficou a pensar no seu pedido #(\\d+) \\(([^)]+)\\)\\?$","Still thinking about your request #$1 ({s2})?","Vous réfléchissez encore à votre demande n° $1 ({s2}) ?","¿Sigue pensando en su pedido n.º $1 ({s2})?"],
     ["^Não queria que perdesse o orçamento do pedido #(\\d+) \\(([^)]+)\\)\\.$","I wouldn't want you to miss the quote for request #$1 ({s2}).","Je ne voudrais pas que vous perdiez le devis de la demande n° $1 ({s2}).","No querría que perdiera el presupuesto del pedido n.º $1 ({s2})."],
     ["^Como não tive notícias, fechei o pedido #(\\d+)\\.$","As I didn't hear from you, I closed request #$1.","Comme je n'ai pas eu de nouvelles, j'ai fermé la demande n° $1.","Como no he tenido noticias, he cerrado el pedido n.º $1."],

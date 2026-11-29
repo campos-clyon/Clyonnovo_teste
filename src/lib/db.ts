@@ -20609,6 +20609,8 @@ export type CandidatoDaMudancaNaBase = import("@/lib/lista-de-parceiros-da-mudan
   baseLng: number | null;
   /** O place_id da ficha do Google CONFIRMADA por um administrador (nunca a proposta). */
   googlePlaceId: string | null;
+  /** d157: quando o parceiro gravou a tarifa (o desempate da lista no WhatsApp). */
+  tarifaGravadaEm?: string | null;
 };
 
 export async function candidatosDaListaDasMudancas(): Promise<CandidatoDaMudancaNaBase[]> {
@@ -20628,7 +20630,7 @@ export async function candidatosDaListaDasMudancas(): Promise<CandidatoDaMudanca
             ${SQL_DO_VERIFICADO} AS parceiroVerificado,
             CASE WHEN p.googlePlaceConfirmadoEm IS NOT NULL THEN p.googlePlaceId END AS googlePlaceConfirmado,
             t.precoHora2, t.precoHora3, t.minimoHoras, t.precoKm, t.kmMinimo, t.kmMaximo,
-            t.caixa, t.cartaoMetro, t.filmeRolo, t.plasticoBolhaRolo, t.aparecerNaLista
+            t.caixa, t.cartaoMetro, t.filmeRolo, t.plasticoBolhaRolo, t.aparecerNaLista, t.actualizadoEm AS tarifaGravadaEm
        FROM providers p
        JOIN tarifasDasMudancas t ON t.providerId = p.id
       WHERE p.isActive = 1 AND p.estado = 'aprovado' AND p.isClyon = 0 AND t.aparecerNaLista = 1`,
@@ -20697,6 +20699,7 @@ export async function candidatosDaListaDasMudancas(): Promise<CandidatoDaMudanca
       regimeIva: (r.regimeIva as string | null) ?? null,
       regimeIvaConfirmadoEm: (r.regimeIvaConfirmadoEm as Date | null) ?? null,
       googlePlaceId: typeof r.googlePlaceConfirmado === "string" && r.googlePlaceConfirmado ? r.googlePlaceConfirmado : null,
+      tarifaGravadaEm: r.tarifaGravadaEm instanceof Date ? r.tarifaGravadaEm.toISOString() : r.tarifaGravadaEm ? String(r.tarifaGravadaEm) : null,
     };
   });
 }
@@ -20824,6 +20827,8 @@ const RESUMO_DA_ESCOLHA_SQL = `CASE WHEN JSON_VALID(o.escolhaDosParceirosJson) T
 
 export type PedidoComEscolhidosNaBase = {
   id: number;
+  /** d157: de onde veio a escolha (`escolhaDosParceirosJson.via`). */
+  via?: string | null;
   status: string | null;
   contactName: string | null;
   contactPhone: string | null;
@@ -20853,7 +20858,8 @@ export async function pedidosComEscolhidosPorResponder(limite = 200): Promise<Pe
   if (!pool) return [];
   const [pedidos] = (await pool.execute(
     `SELECT o.id, o.status, o.contactName, o.contactPhone, o.contactEmail,
-            JSON_UNQUOTE(JSON_EXTRACT(o.escolhaDosParceirosJson, '$.procurarMais')) AS procurarMais
+            JSON_UNQUOTE(JSON_EXTRACT(o.escolhaDosParceirosJson, '$.procurarMais')) AS procurarMais,
+            JSON_UNQUOTE(JSON_EXTRACT(o.escolhaDosParceirosJson, '$.via')) AS via
        FROM simulatorOrders o
       WHERE o.status NOT IN ('cancelado', 'concluido', 'arquivado', 'rejeitado')
         AND o.escolhaDosParceirosJson IS NOT NULL AND JSON_VALID(o.escolhaDosParceirosJson)
@@ -20882,6 +20888,8 @@ export async function pedidosComEscolhidosPorResponder(limite = 200): Promise<Pe
     contactPhone: (p.contactPhone as string) ?? null,
     contactEmail: (p.contactEmail as string) ?? null,
     procurarMais: String(p.procurarMais) === "true",
+    // d157: «lista_no_whatsapp» = a escolha veio da lista mandada pelo WhatsApp.
+    via: typeof p.via === "string" && p.via !== "null" ? p.via : null,
     jaAvisado: false,
     negociacoes: negs
       .filter((n) => Number(n.pedidoId) === Number(p.id))

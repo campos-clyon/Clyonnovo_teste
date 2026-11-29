@@ -23,6 +23,7 @@ import { rotuloDoValorPorBase, sufixoDaBase, minimoDasHorasEmPalavras } from "@/
 import { horasPrevistasDoPedido } from "@/lib/horas-do-trabalho";
 import { faltaOMotivoDaTaxa, mensagemDeValorComAtribuido } from "@/lib/oferta-clyon";
 import CaixaDeTextoQueCresce from "@/components/CaixaDeTextoQueCresce";
+import { ListaDeParceirosNaMesa } from "@/components/admin/ListaDeParceirosNaMesa";
 import { campoEmLisboa } from "@/lib/hora-de-lisboa";
 import { LOJA, LOJA_POR_EXTENSO, RES_DO_CHAO, eAoNivelDaRua, eLoja, eResDoChao } from "@/lib/res-do-chao";
 import type { SugestaoDoCampo } from "@/lib/campos-na-descricao";
@@ -1785,6 +1786,8 @@ export default function RegistarPedido({
           onNovo={copia ? fechar : limpar}
           oferta={clyonDaCopia && ofertaDaCopia ? (o) => ofertaDaCopia(o, clyonDaCopia) : oferta}
           escolherValorFixo={escolherValorFixo}
+          servico={f.serviceType}
+          telefone={f.contactPhone}
         />
       )}
       </>
@@ -1815,6 +1818,8 @@ function Resumo({
   onNovo,
   oferta,
   escolherValorFixo,
+  servico = "",
+  telefone = null,
 }: {
   r: Resultado;
   /** O que o valor MEDE — o trabalho todo, ou cada carga. */
@@ -1836,6 +1841,9 @@ function Resumo({
   oferta?: (r: { id: number; alcance: Alcance | null; valorDePartida: number | null; base: BaseDoPreco }) => ReactNode;
   /** A Mesa: «Valor fixo» ao lado da negociação — ver `RegistarPedido`. */
   escolherValorFixo?: (r: { id: number; alcance: Alcance | null; valorDePartida: number | null; base: BaseDoPreco }) => ReactNode;
+  /** d157: o serviço do pedido — numa mudança, o 3.º caminho, «Lista de parceiros». */
+  servico?: string;
+  telefone?: string | null;
 }) {
   const alcance = r.alcance;
   /** A oferta a valor fixo aberta por baixo da escolha. */
@@ -2128,7 +2136,12 @@ function Resumo({
         <>
         {escolherValorFixo && (
           <p className="mt-4 text-xs font-semibold text-slate-200">
-            Como segue? <span className="font-normal text-slate-400">Valor fixo ou negociação — ou fica no «Orçamentos novos» da Mesa.</span>
+            Como segue?{" "}
+            <span className="font-normal text-slate-400">
+              {servico === "mudanca"
+                ? "Valor fixo, negociação ou a lista de parceiros (o cliente escolhe pelos preços de cada um) — ou fica no «Orçamentos novos» da Mesa."
+                : "Valor fixo ou negociação — ou fica no «Orçamentos novos» da Mesa."}
+            </span>
           </p>
         )}
         <div className={`${escolherValorFixo ? "mt-2" : "mt-4"} flex flex-wrap items-center gap-2`}>
@@ -2164,6 +2177,8 @@ function Resumo({
           >
             {escolherValorFixo ? "Decidir depois" : "Deixar só no backoffice"}
           </button>
+          {/* d157: numa mudança, o 3.º caminho — a lista dos parceiros da zona, com os preços de cada um. */}
+          {servico === "mudanca" && !emEdicao && <ListaDeParceirosNaMesa pedidoId={r.id} telefone={telefone} />}
           {/*
             Corrigir ANTES de enviar, que é quando ainda não custa nada.
             Depois de sair para os profissionais, o erro já foi lido.

@@ -104,6 +104,15 @@ function dependencias(agora: Date): DependenciasDaRotina {
       await fecharAvisoSemResposta(pedidoId, marca);
       await appendOrderHistory(pedidoId, { type: "note", by: null, message: linha });
     },
+    // d157: a escolha da lista mandada pelo WhatsApp — a conversa vai à equipa, na Mesa.
+    passarAEquipa: async (pedido, semResposta) => {
+      const telefone = (pedido.contactPhone ?? "").trim();
+      if (telefone.replace(/\D/g, "").length < 9) return false;
+      const { interromperNumeroWhatsApp } = await import("./db");
+      const { motivoDaListaSemConfirmacao } = await import("./escolhidos-sem-resposta");
+      await interromperNumeroWhatsApp(telefone, motivoDaListaSemConfirmacao(pedido.id, semResposta).slice(0, 480));
+      return true;
+    },
   };
 }
 

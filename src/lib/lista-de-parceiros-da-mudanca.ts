@@ -213,11 +213,24 @@ export function modeloDoCartao(c: Pick<CandidatoDaMudanca, "regimeIva" | "regime
  * «51,15 €/h com IVA (50,00 €/h sem IVA · parceiro isento de IVA)» — o IVA que
  * fica é só o da taxa da plataforma.
  */
-function valorDoCartaoEmTexto(v: { semIvaCent: number; comIvaCent: number }, modelo: ModeloDaMudanca | null, sufixo = ""): string {
+export function valorDoCartaoEmTexto(v: { semIvaCent: number; comIvaCent: number }, modelo: ModeloDaMudanca | null, sufixo = ""): string {
   if (modelo?.regime === "isento") {
     return `${eur(v.comIvaCent)}${sufixo} com IVA (${eur(v.semIvaCent)}${sufixo} sem IVA · parceiro ${ISENTO_DE_IVA})`;
   }
   return valorEmTexto(v, sufixo);
+}
+
+/**
+ * UM PREÇO DO PARCEIRO QUE LEVA A TAXA (a hora, o km), como o cliente o paga —
+ * d157 (29-11-2026): a conta que o cartão fazia por dentro, aqui para a lista
+ * no WhatsApp e a página dela fazerem a mesma. Com o regime do parceiro (d3):
+ * isento, o IVA que fica é só o da taxa da plataforma.
+ */
+export function precoComTaxaAoCliente(cent: number, regras: RegrasDaConta, modelo: ModeloDaMudanca | null): { semIvaCent: number; comIvaCent: number } {
+  const antes = aoCliente(cent, regras, true);
+  // O que fica ao parceiro: de dentro, o preço menos a taxa; por cima, o preço.
+  const profissionalCent = regras.modo === "de_dentro" ? cent - Math.round(cent * regras.taxa) : cent;
+  return aoClienteNoModelo({ semIvaCent: antes.semIvaCent, profissionalCent, totalCent: antes.comIvaCent }, modelo);
 }
 
 export type ContextoDaMudanca = {
@@ -480,10 +493,7 @@ export function cartaoDoParceiro(
 
   const hora = (cent: number | null): ValorAoCliente | null => {
     if (cent == null) return null;
-    const antes = aoCliente(cent, regras, true);
-    // O que fica ao parceiro de uma hora: de dentro, a hora menos a taxa; por cima, a hora.
-    const profissionalCent = regras.modo === "de_dentro" ? cent - Math.round(cent * regras.taxa) : cent;
-    const v = aoClienteNoModelo({ semIvaCent: antes.semIvaCent, profissionalCent, totalCent: antes.comIvaCent }, modelo);
+    const v = precoComTaxaAoCliente(cent, regras, modelo);
     return { ...v, texto: valorDoCartaoEmTexto(v, modelo, "/h") };
   };
 

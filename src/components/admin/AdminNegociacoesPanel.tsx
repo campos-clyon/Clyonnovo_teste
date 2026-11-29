@@ -110,6 +110,7 @@ import MotivosDaSemana from "@/components/admin/MotivosDaSemana";
 import { dataEHoraEmLisboa, instanteDaBase } from "@/lib/hora-de-lisboa";
 import { rotuloDoPrazoTerminado, type EstadoNaMesa } from "@/lib/escolhidos-sem-resposta";
 import { EscolhidosNaMesa } from "./EscolhidosNaMesa";
+import { ListaDeParceirosNaMesa } from "./ListaDeParceirosNaMesa";
 import { ForaDaGrelhaNaMesa } from "./ForaDaGrelhaNaMesa";
 import { BORDA_FORA_DA_ZONA, ForaDaZonaNoCartao } from "./ForaDaZonaNoCartao";
 import type { ForaDaZona } from "@/lib/fora-da-zona";
@@ -4132,6 +4133,15 @@ export default function AdminNegociacoesPanel({
               onRegistar={() => registarQueOClientePediu(p)}
             />
           )}
+          {/* d157: numa mudança sem ninguém contratado, a lista de parceiros (ou passar a ela). */}
+          {p.serviceType === "mudanca" && !trabalhoFechado(p.negociacoes) && (
+            <ListaDeParceirosNaMesa
+              pedidoId={p.id}
+              telefone={p.contactPhone}
+              rotulo={p.negociacoes.some((n) => Number(n.escolhidoPeloCliente) === 1) ? "Lista de parceiros" : p.negociacoes.length > 0 ? "Passar a lista de parceiros" : "Lista de parceiros"}
+              onMudou={() => void carregar(true, temTudo)}
+            />
+          )}
           {/* Fora da grelha (d61, modo sombra): o custo real acima do tecto ou abaixo do chão. */}
           {p.foraDaGrelha && <ForaDaGrelhaNaMesa estado={p.foraDaGrelha} />}
           {/* Falta a rua (d69): o pedido só com a zona; a Vitória pede-a ao cliente quando ele aceita. */}
@@ -5957,6 +5967,17 @@ export default function AdminNegociacoesPanel({
                                       <span className="mb-1 inline-block rounded-md border border-magenta/50 bg-magenta/20 px-2 py-0.5 text-xs font-semibold text-magenta-texto">
                                         #{t.pedidoId} · {O_CLIENTE_RESPONDEU}
                                       </span>
+                                    </li>
+                                  )}
+                                  {/* d157: um Trabalho CLYON de mudança, sem ninguém atribuído, pode passar à lista de parceiros. */}
+                                  {t.servico === "mudanca" && !t.resumo.atribuida && (
+                                    <li className="list-none">
+                                      <ListaDeParceirosNaMesa
+                                        pedidoId={t.pedidoId}
+                                        telefone={t.telefone}
+                                        rotulo="Passar a lista de parceiros"
+                                        onMudou={() => void carregar(true, temTudo)}
+                                      />
                                     </li>
                                   )}
                                   <TrabalhoClyonComAccoes

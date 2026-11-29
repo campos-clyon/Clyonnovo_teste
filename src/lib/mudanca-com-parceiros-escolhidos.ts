@@ -252,11 +252,13 @@ export async function enviarAosEscolhidos(
   pedido: PedidoParaOsEscolhidos,
   e: EscolhaPreparada,
   agora: Date = new Date(),
+  /** d157: o que se junta à prova (a escolha pela lista mandada no WhatsApp: `via`, `listaId`). */
+  maisNaProva: Record<string, unknown> = {},
 ): Promise<void> {
   const prazo = prazoDeResposta(agora);
 
   // A prova primeiro: se a distribuição falhar a meio, o que o cliente viu já está escrito.
-  await gravarEscolhaDosParceiros(pedido.id, provaDaEscolha(e, prazo, agora)).catch((err) =>
+  await gravarEscolhaDosParceiros(pedido.id, { ...provaDaEscolha(e, prazo, agora), ...maisNaProva }).catch((err) =>
     console.error("[mudança escolhida] a prova não se gravou:", err),
   );
 

@@ -321,6 +321,12 @@ export type PedidoComEscolhidos = {
   /** O aviso já saiu (ou está a sair) para este pedido. */
   jaAvisado: boolean;
   negociacoes: NegociacaoDoPedido[];
+  /**
+   * d157 (29-11-2026): de onde veio a escolha. «lista_no_whatsapp» = a lista de
+   * parceiros que a equipa mandou pelo WhatsApp: sem confirmação em 3 h (ou com
+   * um «não»), a conversa passa à equipa na Mesa — não sai o aviso das três saídas.
+   */
+  via?: string | null;
 };
 
 const FECHADOS: ReadonlySet<string> = new Set(["cancelado", "concluido", "arquivado", "rejeitado"]);
@@ -355,6 +361,11 @@ export type DependenciasDaRotina = {
   app: (pedido: PedidoComEscolhidos, aviso: AvisoSemRespostaAoCliente["app"]) => Promise<boolean>;
   /** Fecha a marca com os canais por onde saiu, e escreve a linha do histórico. */
   registar: (pedidoId: number, marca: MarcaSemResposta, linha: string) => Promise<void>;
+  /**
+   * d157: a escolha veio da lista mandada pelo WhatsApp — a conversa passa à
+   * equipa (a Mesa manda o cliente escolher outro da mesma lista). Devolve se passou.
+   */
+  passarAEquipa?: (pedido: PedidoComEscolhidos, semResposta: SemResposta) => Promise<boolean>;
 };
 
 export type ResultadoDaRotina = {
@@ -400,6 +411,17 @@ export async function correrOsEscolhidosSemResposta(deps: DependenciasDaRotina, 
       // Se a reserva falhar ou outro a tiver feito, cala-se: repetir um aviso é pior do que esperar uma hora.
       if (!(await deps.reservar(pedido.id, marca))) continue;
 
+      // d157: da lista mandada pelo WhatsApp, sem confirmação — a conversa vai à equipa, na Mesa.
+      if (pedido.via === VIA_DA_LISTA_NO_WHATSAPP && deps.passarAEquipa) {
+        const passou = await deps.passarAEquipa(pedido, semResposta).catch(() => false);
+        const fechada: MarcaSemResposta = { ...marca, canais: [], saiu: passou };
+        await deps
+          .registar(pedido.id, fechada, linhaDaListaSemConfirmacao(semResposta, passou))
+          .catch((e) => r.falhas.push(`registo #${pedido.id}: ${e instanceof Error ? e.message : String(e)}`));
+        (passou ? r.avisados : r.semCanal).push(pedido.id);
+        continue;
+      }
+
       const ligacao = await deps.ligacao(pedido).catch(() => "");
       const aviso = avisoSemRespostaAoCliente({
         pedidoId: pedido.id,
@@ -425,6 +447,28 @@ export async function correrOsEscolhidosSemResposta(deps: DependenciasDaRotina, 
     }
   }
   return r;
+}
+
+/** d157: a escolha que veio da lista de parceiros mandada pelo WhatsApp (`escolhaDosParceirosJson.via`). */
+export const VIA_DA_LISTA_NO_WHATSAPP = "lista_no_whatsapp";
+
+/** d157: a linha do histórico quando o escolhido da lista do WhatsApp não confirmou (ou disse que não). */
+export function linhaDaListaSemConfirmacao(s: SemResposta, passou: boolean): string {
+  const quem = s.nomes.length > 0 ? s.nomes.join(", ") : "O escolhido";
+  const porque = s.caso === "disseram_que_nao" ? "disse que não" : "não confirmou em 3 horas";
+  return (
+    `Lista de parceiros pelo WhatsApp: ${quem} ${porque}. ` +
+    (passou
+      ? "A conversa passou à equipa — na Mesa, «Mandar escolher outro da lista»."
+      : "A conversa NÃO passou à equipa (sem telefone): falar com o cliente e, na Mesa, «Mandar escolher outro da lista».")
+  );
+}
+
+/** d157: o motivo com que a conversa vai à equipa. */
+export function motivoDaListaSemConfirmacao(pedidoId: number, s: SemResposta): string {
+  const quem = s.nomes.length > 0 ? s.nomes.join(", ") : "o escolhido";
+  const porque = s.caso === "disseram_que_nao" ? "disse que não" : "não confirmou em 3 h";
+  return `Pedido #${pedidoId}: ${quem} ${porque} (lista de parceiros) — mandar o cliente escolher outro da lista, na Mesa`;
 }
 
 export function resumoDaRotinaSemResposta(r: ResultadoDaRotina): string {
