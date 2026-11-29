@@ -182,7 +182,8 @@ describe("d1 — «Pronto para receber pedidos» no Início da app", () => {
     const termos = ler("app-pro/src/componentes/AceitarOsTermos.tsx");
     expect(termos).toContain("export function abrirOsTermos(): void {");
     expect(termos).toContain("quemAbre.add(ler);");
-    expect(termos).toContain("void recarregarCarteira();");
+    // d153: depois de aceitar, relê a carteira (e o perfil) para todos os ecrãs.
+    expect(termos).toContain("void depoisDeGravar();");
   });
 
   it("sem pílula com ícone por cima do título: o título é a primeira coisa do cartão", () => {

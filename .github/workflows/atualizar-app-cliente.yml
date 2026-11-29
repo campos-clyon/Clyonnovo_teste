@@ -86,6 +86,7 @@ jobs:
             src/lib/erros-da-app.ts
             src/lib/frases-do-pedido.ts
             src/lib/hora-de-lisboa.ts
+            src/lib/leituras-guardadas.ts
             src/lib/link-de-whatsapp.ts
             src/lib/palavra-passe-minima.ts
             src/lib/palavras-do-pagamento.ts

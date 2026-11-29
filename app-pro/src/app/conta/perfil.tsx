@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
-import { Botao, Caixa, CaixaComErro, CampoDeTexto, FormularioComErros, Linha, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { Botao, Caixa, ContornosDoFormulario, CaixaComErro, CampoDeTexto, FormularioComErros, Linha, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
 import { escolherFotografias, reduzirFotografia } from "../../componentes/Fotografias";
 import { VerFotografias } from "../../componentes/VerFotografias";
 import { useConta } from "../../estado/Conta";
@@ -35,11 +35,12 @@ type Sugestao = { placeId: string; mainText: string; secondaryText: string; desc
 export default function EcraDoPerfil() {
   const c = useCores();
   const margens = useSafeAreaInsets();
-  const { perfil, recarregarPerfil } = useConta();
+  const { perfil, perfilDoSite, depoisDeGravar } = useConta();
+  // Na primeira vez, sem nada guardado: os contornos dos campos, para o ecrã não saltar (d153).
   if (!perfil) {
     return (
-      <View style={[estilos.vazio, { backgroundColor: c.fundo }]}>
-        <Text style={{ color: c.suave }}>A carregar…</Text>
+      <View style={[estilos.pagina, { flex: 1, backgroundColor: c.fundo }]}>
+        <ContornosDoFormulario campos={5} />
       </View>
     );
   }
@@ -49,8 +50,9 @@ export default function EcraDoPerfil() {
       contentContainerStyle={[estilos.pagina, { paddingBottom: margens.bottom + ESPACO.xxl }]}
       keyboardShouldPersistTaps="handled"
     >
-      <Dados perfil={perfil} aoGravar={recarregarPerfil} />
-      <FotosDaViatura perfil={perfil} aoMudar={recarregarPerfil} />
+      {/* O guardado no telemóvel mostra-se logo; quando o do site chega, o formulário recomeça uma vez com ele (d153). */}
+      <Dados key={perfilDoSite ? "site" : "telemovel"} perfil={perfil} aoGravar={depoisDeGravar} />
+      <FotosDaViatura perfil={perfil} aoMudar={depoisDeGravar} />
     </RolagemComTeclado>
   );
 }

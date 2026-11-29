@@ -1,19 +1,22 @@
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Entrada } from "../../componentes/Entrada";
 import { Grupo, Linha, LinhasDaAjuda } from "../../componentes/Linhas";
 import { PalavraPasseDaConta } from "../../componentes/PalavraPasseDaConta";
 import { Text } from "../../componentes/Texto";
-import { Aviso, Botao, Campo, Confirmacao, Ecra, Paragrafo, Titulo } from "../../componentes/ui";
+import { Aviso, Botao, Campo, Confirmacao, ContornoDoCampo, Ecra, Paragrafo, Titulo } from "../../componentes/ui";
 import { ProcurarActualizacao, VersaoNova } from "../../componentes/VersaoNova";
 import { useCatalogo } from "../../estado/Catalogo";
 import { usePedidos } from "../../estado/Pedidos";
 import { useSessao } from "../../estado/Sessao";
+import { useLeitura } from "../../estado/useLeitura";
 
 import { ErroDaApi, mensagemDe, pedir, versaoDestaApp } from "../../lib/api";
 import { avisosLigados, desligarAvisos, ligarAvisos } from "../../lib/avisos";
+import { camposDaConta, lerCarteira, lerConta, type Carteira, type Conta } from "../../lib/conta";
+import { CHAVES, leituras } from "../../lib/leituras";
 import { seguirDepoisDeEntrar } from "../../lib/depois-de-entrar";
 import { mascararEmail } from "../../lib/entrada";
 import { quantosComNovidade } from "../../lib/pedidos";
@@ -32,21 +35,44 @@ import { CORES } from "../../tema";
  *
  * Sair tira o telemóvel da conta no site, apaga o token, a lista guardada e o
  * rascunho, e deita fora o código do aparelho.
+ *
+ * ABRE CHEIO — d153 (29-11-2026). Os dados e a carteira vêm da camada das
+ * leituras (`lib/conta.ts`): aparecem logo os da última vez e os do site
+ * substituem-nos por trás (os campos seguem a conta enquanto ele não escreve).
+ * Na primeira vez, os contornos dos campos com a mesma altura, para o ecrã
+ * não saltar. Depois de «Guardar», a conta relê-se e todos os ecrãs que a
+ * mostram mudam no mesmo instante.
  */
-type Conta = {
-  name: string | null;
-  phone: string | null;
-  addressLine: string | null;
-  nif: string | null;
-  billingName?: string | null;
-  billingNif?: string | null;
-  billingAddress?: string | null;
-  billingPostalCode?: string | null;
-  billingCity?: string | null;
-  notifOrderStatus?: number | boolean;
-  notifWeeklyDigest?: number | boolean;
-};
-type Carteira = { linhas?: Array<{ rotulo: string; texto: string }>; rotuloDoTotal?: string; total?: string } | null;
+
+/** Os dois grupos de campos, só com os contornos, enquanto a conta não chega pela primeira vez. */
+function ContornosDaConta() {
+  return (
+    <>
+      <Grupo titulo="Os seus dados">
+        <View style={{ gap: 12, paddingVertical: 10 }}>
+          <ContornoDoCampo />
+          <ContornoDoCampo />
+          <ContornoDoCampo />
+        </View>
+      </Grupo>
+      <Grupo titulo="Faturação">
+        <View style={{ gap: 12, paddingVertical: 10 }}>
+          <ContornoDoCampo />
+          <ContornoDoCampo />
+          <ContornoDoCampo />
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <ContornoDoCampo />
+            </View>
+            <View style={{ flex: 1 }}>
+              <ContornoDoCampo />
+            </View>
+          </View>
+        </View>
+      </Grupo>
+    </>
+  );
+}
 
 function Interruptor({ titulo, ligado, aoMudar, ultima = false }: { titulo: string; ligado: boolean; aoMudar: (v: boolean) => void; ultima?: boolean }) {
   return (
@@ -122,44 +148,40 @@ const comoBool = (v: number | boolean | undefined) => v === true || v === 1;
 
 function ComConta() {
   const { email, entrada, sair } = useSessao();
-  const [conta, setConta] = useState<Conta | null>(null);
-  const [f, setF] = useState<Record<string, string>>({});
+  const conta = useLeitura<Conta>(CHAVES.conta)?.valor ?? null;
+  const [f, setF] = useState<Record<string, string>>(() => camposDaConta(conta));
+  // Ele já escreveu alguma coisa: a leitura que chega por trás não lhe apaga o que escreveu.
+  const sujo = useRef(false);
   const [guardando, setGuardando] = useState(false);
   const [mensagem, setMensagem] = useState<{ texto: string; tom: "bom" | "mau" } | null>(null);
   const [avisos, setAvisos] = useState<boolean | null>(null);
   const [avisoDosAvisos, setAvisoDosAvisos] = useState<string | null>(null);
   const [aTestar, setATestar] = useState(false);
   const [teste, setTeste] = useState<{ texto: string; tom: "bom" | "mau" } | null>(null);
-  const [carteira, setCarteira] = useState<Carteira>(null);
+  const carteira = useLeitura<Carteira>(CHAVES.carteira)?.valor ?? null;
   const [aApagar, setAApagar] = useState<0 | 1 | 2>(0);
   const [apagando, setApagando] = useState(false);
   const [erroAoApagar, setErroAoApagar] = useState<string | null>(null);
 
   useEffect(() => {
-    pedir<{ user?: Conta }>("/api/users/me")
-      .then((r) => {
-        const u = r.user ?? { name: null, phone: null, addressLine: null, nif: null };
-        setConta(u);
-        setF({
-          name: u.name ?? "",
-          phone: u.phone ?? "",
-          addressLine: u.addressLine ?? "",
-          billingName: u.billingName ?? "",
-          billingNif: u.billingNif ?? u.nif ?? "",
-          billingAddress: u.billingAddress ?? "",
-          billingPostalCode: u.billingPostalCode ?? "",
-          billingCity: u.billingCity ?? "",
-        });
-      })
-      .catch((e) => setMensagem({ texto: mensagemDe(e, "Não foi possível ler a conta."), tom: "mau" }));
+    // Com a conta da última vez no ecrã, uma leitura que falha não pinta erro: a seguinte tenta outra vez.
+    lerConta().catch((e) => {
+      if (!leituras.ultima(CHAVES.conta)) setMensagem({ texto: mensagemDe(e, "Não foi possível ler a conta."), tom: "mau" });
+    });
     void avisosLigados().then(setAvisos);
     // A carteira (S22): só aparece quando a rota responde.
-    pedir<Carteira>("/api/cliente/carteira")
-      .then((c) => setCarteira(c && (c.linhas?.length || c.total) ? c : null))
-      .catch(() => setCarteira(null));
+    lerCarteira().catch(() => {});
   }, []);
 
-  const campo = (k: string) => (v: string) => setF((a) => ({ ...a, [k]: v }));
+  // Os campos seguem a conta (a guardada, depois a do site, depois a relida ao gravar) enquanto ele não escreve.
+  useEffect(() => {
+    if (!sujo.current) setF(camposDaConta(conta));
+  }, [conta]);
+
+  const campo = (k: string) => (v: string) => {
+    sujo.current = true;
+    setF((a) => ({ ...a, [k]: v }));
+  };
 
   async function guardar() {
     setGuardando(true);
@@ -180,6 +202,9 @@ function ComConta() {
           billingCity: vazio("billingCity"),
         },
       });
+      // Relê a conta: o Perfil e o novo pedido mostram já o que ficou gravado no site (d153).
+      sujo.current = false;
+      await lerConta().catch(() => {});
       setMensagem({ texto: "Guardado.", tom: "bom" });
     } catch (e) {
       setMensagem({ texto: mensagemDe(e, "Não foi possível guardar."), tom: "mau" });
@@ -189,11 +214,13 @@ function ComConta() {
   }
 
   async function mudarNotificacao(chave: "notifOrderStatus" | "notifWeeklyDigest", valor: boolean) {
-    setConta((c) => (c ? { ...c, [chave]: valor } : c));
+    const antes = conta;
+    if (antes) leituras.pousar(CHAVES.conta, { ...antes, [chave]: valor });
     try {
       await pedir("/api/users/me", { metodo: "PATCH", corpo: { [chave]: valor } });
+      void lerConta().catch(() => {});
     } catch (e) {
-      setConta((c) => (c ? { ...c, [chave]: !valor } : c));
+      if (antes) leituras.pousar(CHAVES.conta, antes);
       setMensagem({ texto: mensagemDe(e, "Não foi possível guardar."), tom: "mau" });
     }
   }
@@ -316,7 +343,9 @@ function ComConta() {
           {avisos ? <Botao titulo="Enviar um aviso de teste" tipo="secundario" ocupado={aTestar} aoCarregar={() => void enviarTeste()} /> : null}
           {teste ? <Aviso texto={teste.texto} tom={teste.tom} /> : null}
         </>
-      ) : null}
+      ) : mensagem?.tom === "mau" ? null : (
+        <ContornosDaConta />
+      )}
 
       {carteira ? (
         <Grupo titulo="A minha carteira">

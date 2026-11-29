@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import { router, Stack, useSegments, type ErrorBoundaryProps } from "expo-router";
 import * as Notifications from "expo-notifications";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as Updates from "expo-updates";
 import { useEffect, useRef } from "react";
@@ -8,9 +9,9 @@ import { Platform, Pressable, View } from "react-native";
 import { ActualizacaoAutomatica } from "../componentes/ActualizacaoAutomatica";
 import { Text } from "../componentes/Texto";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ContaProvider } from "../estado/Conta";
+import { ContaProvider, useConta } from "../estado/Conta";
 import { SessaoProvider, useSessao } from "../estado/Sessao";
-import { TrabalhosProvider } from "../estado/Trabalhos";
+import { TrabalhosProvider, useTrabalhos } from "../estado/Trabalhos";
 import { SITE } from "../lib/api";
 import { EM_DEMO } from "../lib/demo";
 import { caminhoDe, destinoDoAviso } from "../lib/destino";
@@ -34,8 +35,41 @@ import { lerModoGuardado, useCores, useEscuro, useModoLido } from "../tema";
  */
 const contarOErro = contadorDeErros((corpo) => enviarErroDaApp(SITE, corpo));
 
+/*
+ * O LOGOTIPO FICA ATÉ HAVER DADOS, NO MÁXIMO UM SEGUNDO — d153 (29-11-2026).
+ * Enquanto o logotipo está no ecrã, a app traz do telemóvel o perfil e a
+ * lista da última vez e começa a ler o site (`Sessao.tsx`, `Conta.tsx`,
+ * `Trabalhos.tsx`). Sai quando a conta e a lista estão prontas a mostrar, ou
+ * ao fim de `LOGOTIPO_NO_MAXIMO_MS` — a app continua a abrir logo.
+ */
+const LOGOTIPO_NO_MAXIMO_MS = 1000;
+const ARRANQUE = Date.now();
+let logotipoEscondido = false;
+function esconderOLogotipo(): void {
+  if (logotipoEscondido) return;
+  logotipoEscondido = true;
+  SplashScreen.hideAsync().catch(() => {});
+}
+try {
+  SplashScreen.preventAutoHideAsync().catch(() => {});
+} catch {
+  /* sem o módulo (o navegador da demonstração): não há logotipo a segurar */
+}
+
+/** Esconde o logotipo quando a conta e a lista já se podem mostrar (as guardadas servem). */
+function LogotipoAteHaverDados({ ligado }: { ligado: boolean }) {
+  const { perfil } = useConta();
+  const { carregando } = useTrabalhos();
+  const pronto = !ligado || (perfil !== null && !carregando);
+  useEffect(() => {
+    if (pronto) esconderOLogotipo();
+  }, [pronto]);
+  return null;
+}
+
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const segmentos = useSegments();
+  useEffect(() => esconderOLogotipo(), []);
   // Só quando o erro muda: o mesmo ecrã de erro a redesenhar-se não conta outra vez.
   useEffect(() => {
     if (EM_DEMO || Platform.OS === "web") return;
@@ -66,6 +100,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 export default function Raiz() {
   useEffect(() => {
     void lerModoGuardado();
+    const t = setTimeout(esconderOLogotipo, Math.max(0, LOGOTIPO_NO_MAXIMO_MS - (Date.now() - ARRANQUE)));
+    return () => clearTimeout(t);
   }, []);
   return (
     <SafeAreaProvider>
@@ -124,6 +160,7 @@ function Navegacao() {
     <TrabalhosProvider activo={ligado}>
       <ContaProvider activo={ligado}>
         <StatusBar style={escuro ? "light" : "dark"} />
+        <LogotipoAteHaverDados ligado={ligado} />
         <Stack
           screenOptions={{
             headerShown: false,

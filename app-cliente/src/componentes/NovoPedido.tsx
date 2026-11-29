@@ -18,6 +18,8 @@ import { usePedidos } from "../estado/Pedidos";
 import { useSessao } from "../estado/Sessao";
 import { whatsappDaClyon } from "../lib/abrir";
 import { ErroDaApi, mensagemDe, pedir } from "../lib/api";
+import { lerConta, type Conta } from "../lib/conta";
+import { CHAVES, leituras } from "../lib/leituras";
 import { jaPerguntouPelosAvisos, ligarAvisos, marcarQueJaPerguntou } from "../lib/avisos";
 import { mascararEmail } from "../lib/entrada";
 import { enviarFotografia, escolherFotografias, escolherVideo, reduzirFotografia, reduzirFotografiaDoEndereco, type FotografiaReduzida } from "../lib/fotografias";
@@ -1270,10 +1272,14 @@ function Formulario({ deParte, recomecar }: { deParte: RefObject<ParametrosPosto
   // Com conta: o nome e o telefone da conta, se ainda não os escreveu.
   useEffect(() => {
     if (!ligado || !r || r.nome || r.telefone) return;
-    pedir<{ user?: { name?: string | null; phone?: string | null } }>("/api/users/me")
-      .then((u) => {
-        if (!rascunho.current?.nome && !rascunho.current?.telefone) mudar({ nome: u.user?.name ?? "", telefone: u.user?.phone ?? "" });
-      })
+    // A conta vem da camada das leituras (d153): a mesma que o Perfil mostra e relê ao gravar.
+    const guardada = leituras.ultima<Conta>(CHAVES.conta)?.valor;
+    const usar = (u: Conta | null | undefined) => {
+      if (u && !rascunho.current?.nome && !rascunho.current?.telefone) mudar({ nome: u.name ?? "", telefone: u.phone ?? "" });
+    };
+    usar(guardada);
+    lerConta()
+      .then(usar)
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ligado, r === null]);

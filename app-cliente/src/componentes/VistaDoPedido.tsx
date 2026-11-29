@@ -28,6 +28,7 @@ import { useCatalogo } from "../estado/Catalogo";
 import { usePedidos } from "../estado/Pedidos";
 import { abrirNoNavegador, whatsappDaClyon } from "../lib/abrir";
 import { ErroDaApi, mensagemDe, pedir as pedirComConta } from "../lib/api";
+import { CHAVES, leituras } from "../lib/leituras";
 import type { Pedir } from "../lib/erros";
 import { abreOPagamentoDepoisDeContratar } from "../lib/pagamento";
 import { LINK } from "../lib/pedido-do-link";
@@ -102,9 +103,17 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
   useEffect(() => {
     if (novidadeDaLista) marcarVistas([{ id: pedidoId, novidade: novidadeDaLista }]);
   }, [pedidoId, novidadeDaLista, marcarVistas]);
-  const [r, setR] = useState<Resposta | null>(null);
+  /*
+   * O PEDIDO DA ÚLTIMA VEZ APARECE LOGO — d153 (29-11-2026). Com conta, a
+   * última leitura deste pedido fica na camada das leituras (apaga-se ao
+   * sair): abre-se cheio e a leitura do site corre por trás, sem a roda.
+   * O convidado (pelo link, sem conta) não guarda nada.
+   */
+  const guardado = convidado || !Number.isInteger(pedidoId) ? null : (leituras.ultima<Resposta>(CHAVES.pedido(pedidoId))?.valor ?? null);
+  const comGuardado = useRef(guardado !== null);
+  const [r, setR] = useState<Resposta | null>(guardado);
   const [erro, setErro] = useState<string | null>(null);
-  const [aLer, setALer] = useState(true);
+  const [aLer, setALer] = useState(guardado === null);
   const [avisoDaAccao, setAvisoDaAccao] = useState<string | null>(null);
   const [feito, setFeito] = useState(false);
   // De cada vez que o pedido se relê, o cartão dos parceiros escolhidos relê-se com ele (d6, 11-11-2026).
@@ -132,6 +141,7 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
     if (!silencioso) setALer(true);
     try {
       const lido = await pedir<Resposta>(ROTA_DO_PEDIDO(pedidoId));
+      if (!convidado) leituras.pousar(CHAVES.pedido(pedidoId), lido);
       setR(lido);
       setErro(null);
       setReleitura((n) => n + 1);
@@ -146,7 +156,8 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
   }, [pedidoId, pedir, convidado]);
 
   useEffect(() => {
-    void carregar();
+    // Com o da última vez no ecrã, a primeira leitura é silenciosa (sem a roda de puxar).
+    void carregar(comGuardado.current);
   }, [carregar]);
 
   /*

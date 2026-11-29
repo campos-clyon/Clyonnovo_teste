@@ -358,6 +358,21 @@ export function descerAteOCampo(
   );
 }
 
+/**
+ * O CONTORNO DE UM CAMPO ANTES DOS DADOS — d153 (29-11-2026). Na primeira vez
+ * (sem nada guardado no telemóvel), em vez de um campo vazio que depois se
+ * enche: a mesma altura do rótulo e da caixa de um `Campo`, para o ecrã não
+ * saltar quando os dados chegam.
+ */
+export function ContornoDoCampo() {
+  return (
+    <View style={{ gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={{ height: 19, width: 120, borderRadius: 6, backgroundColor: CORES.linha }} />
+      <View style={{ minHeight: 50, borderWidth: 1, borderColor: CORES.linha, borderRadius: 12, backgroundColor: CORES.superficie }} />
+    </View>
+  );
+}
+
 export function Campo({
   rotulo,
   valor,

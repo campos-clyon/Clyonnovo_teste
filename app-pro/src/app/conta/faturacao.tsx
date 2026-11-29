@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
-import { Botao, Caixa, CampoDeTexto, Escolhas, FormularioComErros, GrupoComErro, Interruptor, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { Botao, Caixa, ContornosDoFormulario, CampoDeTexto, Escolhas, FormularioComErros, GrupoComErro, Interruptor, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
 import { useConta } from "../../estado/Conta";
 import { escolherFotografias, reduzirFotografiaDaCandidatura } from "../../componentes/Fotografias";
 import { enviarFicheiro, ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
@@ -37,11 +37,12 @@ import { ESPACO, LETRA, useCores } from "../../tema";
 export default function EcraDaFaturacao() {
   const c = useCores();
   const margens = useSafeAreaInsets();
-  const { perfil, recarregarPerfil } = useConta();
+  const { perfil, perfilDoSite, depoisDeGravar } = useConta();
+  // Na primeira vez, sem nada guardado: os contornos dos campos, para o ecrã não saltar (d153).
   if (!perfil) {
     return (
-      <View style={[estilos.vazio, { backgroundColor: c.fundo }]}>
-        <Text style={{ color: c.suave }}>A carregar…</Text>
+      <View style={[estilos.pagina, { flex: 1, backgroundColor: c.fundo }]}>
+        <ContornosDoFormulario campos={5} />
       </View>
     );
   }
@@ -51,7 +52,8 @@ export default function EcraDaFaturacao() {
       contentContainerStyle={[estilos.pagina, { paddingBottom: margens.bottom + ESPACO.xxl }]}
       keyboardShouldPersistTaps="handled"
     >
-      <Formulario perfil={perfil} aoGravar={recarregarPerfil} />
+      {/* O guardado no telemóvel mostra-se logo; quando o do site chega, o formulário recomeça uma vez com ele (d153). */}
+      <Formulario key={perfilDoSite ? "site" : "telemovel"} perfil={perfil} aoGravar={depoisDeGravar} />
     </RolagemComTeclado>
   );
 }

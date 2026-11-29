@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { listaValida, vistasValidas, type PedidoNaLista } from "./pedidos";
 import { rascunhoValido, type Rascunho } from "./novo-pedido";
 import { copiasParaApagar } from "./pedido-a-meio";
+import { leituras } from "./leituras";
 
 /**
  * O QUE FICA NUM FICHEIRO DA APP — a última lista de pedidos (para a mostrar
@@ -152,6 +153,8 @@ export function apagarTudoDaConta(): void {
   apagar(CONTAGEM);
   apagar(DEPOIS_DE_ENTRAR);
   apagar(VISTAS);
+  // A conta, a carteira e os pedidos abertos guardados (d153).
+  leituras.esquecerTudo();
 }
 
 /*

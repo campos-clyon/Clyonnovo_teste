@@ -3,7 +3,9 @@ import { pedir, quandoPerderASessao, SESSAO_TERMINOU } from "../lib/api";
 import { registarSeJaAutorizado, tirarTelemovelDaConta } from "../lib/avisos";
 import { esquecerCodigoDoAparelho } from "../lib/codigo-do-aparelho";
 import type { ComoEntrou, SessaoNova } from "../lib/entrada";
+import { lerAContaAoArrancar } from "../lib/conta";
 import { apagarTudoDaConta } from "../lib/guardado";
+import { CHAVES_DO_ARRANQUE, leituras } from "../lib/leituras";
 import {
   esquecerSessao,
   guardarEmail,
@@ -29,6 +31,11 @@ import {
  *
  * SAIR: o mesmo, e o código do aparelho deita-se fora (o seguinte nasce no
  * próximo pedido de link).
+ *
+ * AS LEITURAS GUARDADAS — d153 (29-11-2026). Ao abrir com sessão, a conta e a
+ * carteira da última vez vêm do telemóvel e as do site começam a vir, com o
+ * logotipo ainda no ecrã. Sair ou trocar de conta esquece-as
+ * (`apagarTudoDaConta`).
  */
 
 export type AvisoDaEntrada = { texto: string; tom: "bom" | "mau" | "aviso" };
@@ -91,7 +98,13 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        if (!(await lerToken())) return;
+        if (!(await lerToken())) {
+          // Sem sessão não ficam leituras de ninguém (uma saída que não chegou a apagar).
+          leituras.esquecerTudo();
+          return;
+        }
+        await leituras.doTelemovel(CHAVES_DO_ARRANQUE);
+        lerAContaAoArrancar();
         setEmail(await lerEmail());
         const e = await lerEntrada();
         setEntrada(e === "google" || e === "link" || e === "palavra-passe" ? e : null);
@@ -126,6 +139,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     setEntrada(s.entrada);
     setAviso(null);
     setLigado(true);
+    lerAContaAoArrancar();
     void registarSeJaAutorizado();
   }, []);
 

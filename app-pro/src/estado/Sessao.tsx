@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ErroDaApi, pedir, quandoPerderASessao } from "../lib/api";
+import { pedir, quandoPerderASessao } from "../lib/api";
 import { esquecerToken, guardarToken, lerToken } from "../lib/sessao";
 import { desligarAvisos, ligarAvisosSeQuiser } from "../lib/avisos";
 import { esquecerDestino } from "../lib/destino-pendente";
 import { apagarImagensGuardadas } from "../lib/imagens-guardadas";
+import { CHAVES_DO_ARRANQUE, leituras } from "../lib/leituras";
 
 /**
  * A SESSÃO DO PROFISSIONAL NA APP.
@@ -12,6 +13,12 @@ import { apagarImagensGuardadas } from "../lib/imagens-guardadas";
  * trinta dias passam a contar de hoje, e uma conta suspensa fica logo à porta.
  * Sem rede, fica com o token que tem — sair por falta de internet seria
  * obrigá-lo a escrever a palavra-passe no meio da rua.
+ *
+ * ABRE LOGO DENTRO — d153 (29-11-2026). Com token, a app traz do telemóvel o
+ * perfil e a carteira da última vez e entra já, com o logotipo no ecrã a
+ * esconder a troca; a renovação corre por trás (um 401 faz sair, como antes).
+ * Antes esperava pela renovação com o ecrã vazio. Ao sair, a camada das
+ * leituras esquece tudo: nada desta conta fica para a seguinte.
  */
 
 type Sessao = {
@@ -41,6 +48,8 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     esquecerDestino();
     // Os mapas e as fotografias dos trabalhos não ficam no telemóvel de quem saiu.
     apagarImagensGuardadas();
+    // O perfil, a carteira e o resto das leituras guardadas (d153).
+    leituras.esquecerTudo();
     await desligarAvisos();
     await esquecerToken();
     setLigado(false);
@@ -55,17 +64,24 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        if (!(await lerToken())) return;
+        if (!(await lerToken())) {
+          // Sem sessão não ficam leituras de ninguém (uma saída que não chegou a apagar).
+          leituras.esquecerTudo();
+          return;
+        }
+        await leituras.doTelemovel(CHAVES_DO_ARRANQUE);
+        setLigado(true);
+        setCarregando(false);
         try {
           const r = await pedir<{ nome: string; token: string }>("/api/profissionais/sessao", { metodo: "POST" });
           await guardarToken(r.token);
           setNome(r.nome);
-          setLigado(true);
           void ligarAvisosSeQuiser();
-        } catch (e) {
-          // 401 já fez sair; qualquer outra falha (rede, servidor) mantém-no dentro.
-          if (!(e instanceof ErroDaApi && e.estado === 401)) setLigado(true);
+        } catch {
+          // 401 já fez sair (quandoPerderASessao); qualquer outra falha (rede, servidor) mantém-no dentro.
         }
+      } catch {
+        /* o cofre não respondeu: abre sem sessão */
       } finally {
         setCarregando(false);
       }
@@ -78,6 +94,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
       corpo: { email: email.trim(), palavraPasse, paraApp: true },
       semSessao: true,
     });
+    leituras.esquecerTudo();
     await guardarToken(r.token);
     setNome(r.nome);
     setLigado(true);
@@ -85,6 +102,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const entrarComToken = useCallback(async (token: string, nomeDele: string) => {
+    leituras.esquecerTudo();
     await guardarToken(token);
     setNome(nomeDele);
     setLigado(true);

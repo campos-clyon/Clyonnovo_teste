@@ -4,7 +4,7 @@ import { RefreshControl, StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, TextInput } from "../../componentes/Texto";
-import { Botao, Caixa, Mensagem, TituloDaCaixa } from "../../componentes/ui";
+import { Botao, Caixa, ContornosDoFormulario, Mensagem, TituloDaCaixa } from "../../componentes/ui";
 import { useConta } from "../../estado/Conta";
 import { ErroDaApi, pedir } from "../../lib/api";
 import {
@@ -84,7 +84,8 @@ export default function Carteira() {
         erroDaCarteira ? (
           <Mensagem texto={erroDaCarteira} />
         ) : (
-          <Text style={{ color: c.suave }}>A carregar…</Text>
+          // A primeira vez, sem nada guardado: os contornos, para o ecrã não saltar (d153).
+          <ContornosDoFormulario campos={3} caixas={2} />
         )
       ) : (
         <Conteudo c={carteira} aTransferir={aTransferir} setATransferir={setATransferir} aoMudar={recarregarCarteira} />

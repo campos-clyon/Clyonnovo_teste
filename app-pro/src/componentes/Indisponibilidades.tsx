@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./Texto";
 import { Botao, Caixa, CampoDeTexto, Mensagem, TituloDaCaixa } from "./ui";
 import { ErroDaApi, pedir } from "../lib/api";
+import { CHAVES, leituras } from "../lib/leituras";
 import {
   corpoDaMarcacao,
   DIAS_DA_SEMANA,
@@ -43,7 +44,11 @@ import { ESPACO, LETRA, RAIO, useCores } from "../tema";
  */
 export function Indisponibilidades() {
   const c = useCores();
-  const [lista, setLista] = useState<Indisponibilidade[] | null>(null);
+  // As da última vez aparecem logo; a leitura do site substitui-as (d153).
+  const [lista, setLista] = useState<Indisponibilidade[] | null>(() => {
+    const guardada = leituras.ultima<RespostaDasIndisponibilidades>(CHAVES.indisponibilidades);
+    return guardada ? listaDe(guardada.valor) : null;
+  });
   const [aberto, setAberto] = useState(false);
   const [escolha, setEscolha] = useState<EscolhaDaIndisponibilidade>(() => escolhaInicial());
   const [mes, setMes] = useState(() => mesDe(diaEmLisboa(new Date())));
@@ -56,12 +61,13 @@ export function Indisponibilidades() {
 
   useEffect(() => {
     let vivo = true;
-    pedir<RespostaDasIndisponibilidades>(ROTA_DAS_INDISPONIBILIDADES)
+    leituras
+      .ler(CHAVES.indisponibilidades, () => pedir<RespostaDasIndisponibilidades>(ROTA_DAS_INDISPONIBILIDADES))
       .then((r) => {
         if (vivo) setLista(listaDe(r));
       })
       .catch(() => {
-        if (vivo) setLista([]);
+        if (vivo) setLista((antes) => antes ?? []);
       });
     return () => {
       vivo = false;
@@ -92,6 +98,7 @@ export function Indisponibilidades() {
         metodo: "POST",
         corpo: corpoDaMarcacao(escolha, confirmar),
       });
+      leituras.pousar(CHAVES.indisponibilidades, r);
       setLista(listaDe(r));
       setPergunta(null);
       setAberto(false);
@@ -109,6 +116,7 @@ export function Indisponibilidades() {
     setATirar(id);
     try {
       const r = await pedir<RespostaDasIndisponibilidades>(`${ROTA_DAS_INDISPONIBILIDADES}?id=${id}`, { metodo: "DELETE" });
+      leituras.pousar(CHAVES.indisponibilidades, r);
       setLista(listaDe(r));
     } catch (e) {
       setErro(e instanceof ErroDaApi && e.message ? e.message : T.naoDesmarcou);

@@ -21,6 +21,10 @@ import {
  * fechados no fim): a app junta as páginas e não reordena. Sem rede, mostra a
  * última lista guardada no telemóvel, e di-lo.
  *
+ * E COM REDE TAMBÉM ABRE LOGO — d153 (29-11-2026): ao abrir, a lista da última
+ * vez aparece já (sem o aviso de «sem rede», que é só para quando o site não
+ * responde), e a do site substitui-a em silêncio quando chega.
+ *
  * O NÚMERO DOS SELOS (sino, Início, Perfil) é `porVer`: as novidades que ele
  * ainda não viu (02-11-2026). Antes era `quantosComNovidade`, que contava
  * «Por pagar» enquanto o pedido estivesse por pagar, mesmo depois de aberto.
@@ -128,6 +132,12 @@ export function PedidosProvider({ activo, conta, children }: { activo: boolean; 
     setMudanca(null);
     anterior.current = null;
     if (!activo) return;
+    let vivo = true;
+    void lerListaGuardada().then((guardada) => {
+      // O site já respondeu (ou a sessão mudou): a guardada nunca passa por cima.
+      if (!vivo || !guardada || anterior.current) return;
+      setPedidos((agora) => (agora.length > 0 ? agora : guardada.pedidos));
+    });
     void recarregar();
     /*
      * A LISTA RELÊ-SE SOZINHA (02-11-2026): de 30 em 30 s com a app em
@@ -157,6 +167,7 @@ export function PedidosProvider({ activo, conta, children }: { activo: boolean; 
             void ler(true);
           });
     return () => {
+      vivo = false;
       sub.remove();
       aviso?.remove();
       desligarRelogio();

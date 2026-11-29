@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { Text } from "../../componentes/Texto";
-import { Botao, Caixa, CaixaComErro, CampoDeTexto, FormularioComErros, Interruptor, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { Botao, Caixa, CaixaComErro, ContornosDoFormulario, CampoDeTexto, FormularioComErros, Interruptor, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { useConta } from "../../estado/Conta";
 import { ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { euros } from "../../lib/trabalhos";
 import {
@@ -113,6 +114,7 @@ const ROTULOS_DAS_MUDANCAS: Record<string, string> = {
 
 export default function EcraDosPrecosDasMudancas() {
   const c = useCores();
+  const { depoisDeGravar } = useConta();
   const margens = useSafeAreaInsets();
   const [campos, setCampos] = useState<Campos>(VAZIO);
   const [deFora, setDeFora] = useState<Record<Opcional, boolean>>(SEM_NADA_DE_FORA);
@@ -235,6 +237,8 @@ export default function EcraDosPrecosDasMudancas() {
       encher(d.tarifa ?? null);
       // A frase da rota; a de um site de antes sai da mesma lib.
       setGravado(typeof d.mensagem === "string" ? d.mensagem : mensagemDeGravado(Boolean(d.tarifa?.aparecerNaLista), podeAparecer));
+      // «Preços das mudanças» no menu da Conta e o que falta no perfil mudam já (d153).
+      void depoisDeGravar();
     } catch (e) {
       const porCampo = errosPorCampo(e);
       formulario.mostrarErros(porCampo);
@@ -247,8 +251,8 @@ export default function EcraDosPrecosDasMudancas() {
 
   if (aCarregar) {
     return (
-      <View style={[estilos.vazio, { backgroundColor: c.fundo }]}>
-        <Text style={{ color: c.suave }}>A carregar…</Text>
+      <View style={[estilos.pagina, { flex: 1, backgroundColor: c.fundo }]}>
+        <ContornosDoFormulario campos={4} caixas={2} />
       </View>
     );
   }

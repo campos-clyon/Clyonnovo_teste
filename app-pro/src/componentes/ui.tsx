@@ -354,6 +354,36 @@ export function CampoDeTexto({
   );
 }
 
+/**
+ * OS CONTORNOS DO ECRÃ ANTES DOS DADOS — d153 (29-11-2026). Na primeira vez
+ * (sem nada guardado no telemóvel), em vez de «A carregar…» e de um ecrã que
+ * depois salta: os contornos dos campos, com a mesma altura do rótulo e da
+ * caixa de um `CampoDeTexto`, dentro de uma `Caixa` como a do formulário.
+ */
+export function ContornoDoCampo() {
+  const c = useCores();
+  return (
+    <View style={{ gap: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[estilos.contornoDoRotulo, { backgroundColor: c.linha }]} />
+      <View style={[estilos.caixaDoCampo, estilos.contornoDaCaixa, { borderColor: c.linha, backgroundColor: c.fundo }]} />
+    </View>
+  );
+}
+
+export function ContornosDoFormulario({ campos = 4, caixas = 1 }: { campos?: number; caixas?: number }) {
+  return (
+    <View style={{ gap: ESPACO.l }} accessibilityLabel="A carregar">
+      {Array.from({ length: caixas }, (_, i) => (
+        <Caixa key={i}>
+          {Array.from({ length: campos }, (_, j) => (
+            <ContornoDoCampo key={j} />
+          ))}
+        </Caixa>
+      ))}
+    </View>
+  );
+}
+
 /** Uma linha com interruptor: o nome à esquerda, e por baixo o que muda. */
 export function Interruptor({
   rotulo,
@@ -461,6 +491,9 @@ const estilos = StyleSheet.create({
   caixaDoCampo: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, borderWidth: 1, borderRadius: RAIO.m, paddingHorizontal: ESPACO.m },
   entrada: { flex: 1, minHeight: 48, fontSize: LETRA.media },
   entradaAlta: { minHeight: 96, paddingTop: ESPACO.s, textAlignVertical: "top" },
+  // A altura do rótulo (LETRA.normal a 1,2×) e a da caixa (`entrada`, 48 + a borda).
+  contornoDoRotulo: { height: LETRA.normal + 4, width: 120, borderRadius: RAIO.s },
+  contornoDaCaixa: { minHeight: 50 },
   interruptor: { flexDirection: "row", alignItems: "center", gap: ESPACO.m, paddingVertical: ESPACO.xs },
   escolhas: { flexDirection: "row", borderWidth: 1, borderRadius: RAIO.m, padding: 3, gap: 3 },
   escolha: { flex: 1, minHeight: 40, borderRadius: RAIO.s + 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },

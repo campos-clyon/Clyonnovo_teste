@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
-import { Botao, Caixa, CampoDeTexto, FormularioComErros, Mensagem, useFormulario } from "../../componentes/ui";
+import { Botao, Caixa, ContornosDoFormulario, CampoDeTexto, FormularioComErros, Mensagem, useFormulario } from "../../componentes/ui";
 import { useConta } from "../../estado/Conta";
 import { contaSemPalavraPasse, eDaPalavraPasse, ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { faltasEm, type Perfil } from "../../lib/conta";
@@ -40,11 +40,12 @@ const SO_O_CLIENTE_CONTRATADO_VE =
 export default function EcraDoBanco() {
   const c = useCores();
   const margens = useSafeAreaInsets();
-  const { perfil, recarregarPerfil, recarregarCarteira } = useConta();
+  const { perfil, perfilDoSite, depoisDeGravar } = useConta();
+  // Na primeira vez, sem nada guardado: os contornos dos campos, para o ecrã não saltar (d153).
   if (!perfil) {
     return (
-      <View style={[estilos.vazio, { backgroundColor: c.fundo }]}>
-        <Text style={{ color: c.suave }}>A carregar…</Text>
+      <View style={[estilos.pagina, { flex: 1, backgroundColor: c.fundo }]}>
+        <ContornosDoFormulario campos={4} />
       </View>
     );
   }
@@ -54,13 +55,8 @@ export default function EcraDoBanco() {
       contentContainerStyle={[estilos.pagina, { paddingBottom: margens.bottom + ESPACO.xxl }]}
       keyboardShouldPersistTaps="handled"
     >
-      <Formulario
-        perfil={perfil}
-        aoGravar={async () => {
-          await recarregarPerfil();
-          await recarregarCarteira();
-        }}
-      />
+      {/* O guardado no telemóvel mostra-se logo; quando o do site chega, o formulário recomeça uma vez com ele (d153). */}
+      <Formulario key={perfilDoSite ? "site" : "telemovel"} perfil={perfil} aoGravar={depoisDeGravar} />
     </RolagemComTeclado>
   );
 }

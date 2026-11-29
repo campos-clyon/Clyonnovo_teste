@@ -39,7 +39,7 @@ export function abrirOsTermos(): void {
 
 export function AceitarOsTermos() {
   const c = useCores();
-  const { recarregarCarteira } = useConta();
+  const { depoisDeGravar } = useConta();
   const [estado, setEstado] = useState<EstadoDosTermos | null>(null);
   const [marcada, setMarcada] = useState(false);
   const [aGravar, setAGravar] = useState(false);
@@ -81,7 +81,8 @@ export function AceitarOsTermos() {
       await pedir(ROTA_DOS_TERMOS, { metodo: "POST", corpo: { versao: estado.versao, aceito: true } });
       setEstado(null);
       // d1: a linha «Termos» do cartão «Pronto para receber pedidos» passa a feita.
-      void recarregarCarteira();
+      // Os Termos são uma linha do cartão «Pronto para receber pedidos»: muda já em todos os ecrãs (d153).
+      void depoisDeGravar();
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : "Não foi possível guardar. Tente novamente.");
     } finally {

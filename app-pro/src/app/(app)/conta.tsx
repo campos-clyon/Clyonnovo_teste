@@ -75,7 +75,7 @@ export default function Conta() {
   const modo = useModo();
   const margens = useSafeAreaInsets();
   const { nome, sair } = useSessao();
-  const { perfil, recarregarPerfil } = useConta();
+  const { perfil, recarregarPerfil, depoisDeGravar } = useConta();
   const [aSair, setASair] = useState(false);
   const mudancas = estadoDasMudancasNoMenu(perfil);
 
@@ -111,7 +111,7 @@ export default function Conta() {
     >
       <Cabecalho perfil={perfil} nome={nome} />
       {perfil ? <PorCompletar perfil={perfil} /> : null}
-      {perfil ? <AvisosNoWhatsApp perfil={perfil} aoMudar={recarregarPerfil} /> : null}
+      {perfil ? <AvisosNoWhatsApp perfil={perfil} aoMudar={depoisDeGravar} /> : null}
 
       <Text style={[estilos.seccao, { color: c.suave }]}>A MINHA CONTA</Text>
       <Caixa estilo={estilos.menu}>
