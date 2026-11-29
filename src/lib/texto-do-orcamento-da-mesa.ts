@@ -13,8 +13,8 @@ import { mensagemDoValorUnico } from "./valor-unico";
  * MESMA função. Uma regra mudada aqui muda nos dois.
  *
  *   · com o valor único (d39) e nada fechado: o valor único, sem nomes;
- *   · com propostas a escolher: as propostas, cada uma com o valor sem e com
- *     IVA, e a validade (d62: «Esta proposta é válida até…», 3 dias depois);
+ *   · com propostas a escolher: as propostas em cartões (d152), cada uma com o
+ *     total com IVA, e a validade (d62: «⏳ Válido até…», 3 dias depois);
  *   · já contratado: «Está combinado com…», sem validade.
  *
  * PURA: os dados e o relógio vêm de quem chama.
@@ -93,7 +93,9 @@ export function textoDoOrcamentoDaMesa(
    * pagar…», «Inclui o que está nas fotografias…»), quando a rotina das
    * propostas já diz o mesmo em 3 a 5 linhas (d123, `propostas-curtas.ts`).
    * Agora a Mesa manda a mesma mensagem curta, com a validade (d62) no fim. O
-   * «Está combinado com…» (já fechado) fica como estava.
+   * «Está combinado com…» (já fechado) fica como estava. Desde a d152
+   * (29-11-2026), em cartões (`propostas-em-cartoes.ts`): um valor só por
+   * parceiro, o total com IVA.
    */
   const pedidoId = Number(p.id);
   if (comPropostas && Number.isInteger(pedidoId) && pedidoId > 0) {
@@ -118,8 +120,10 @@ export function textoDoOrcamentoDaMesa(
       unidade: base === "carga" || base === "hora" ? base : null,
       nova: false,
       variante: escolherAVariante(tipoDaMensagem(false, curtas.length), pedidoId, 0),
+      // d152: em cartões, com a validade (d62) na linha «⏳ Válido até …» do próprio cartão.
+      validaDesde: agora,
     });
-    if (curto) return comValidade(curto, agora);
+    if (curto) return curto;
   }
   const texto = mensagemDasPropostas({
     nomeCliente: p.contactName,

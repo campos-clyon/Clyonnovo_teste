@@ -275,21 +275,25 @@ const pedido = (o: Partial<PedidoDoOrcamento> = {}): PedidoDoOrcamento => ({
 });
 
 describe("a Mesa manda a mensagem curta da d123", () => {
-  it("sem a lista longa: o cumprimento, uma linha por proposta e o fecho, com a validade", () => {
+  it("sem a lista longa: em cartões (d152), um valor só por parceiro, com a validade", () => {
     const t = textoDoOrcamentoDaMesa(pedido(), QUINTA);
     expect(t).not.toContain("O valor de cada uma é o total a pagar");
     expect(t).not.toContain("Inclui o que está nas fotografias");
-    expect(t).toMatch(/^Boa tarde, Ana!/);
-    expect(t).toContain("#9136 (recolha de monos)");
-    expect(t).toContain("1) Recolhas Exemplo: 98,40 € (80 € + IVA)");
-    expect(t).toContain("2) Transportes Exemplo: 123 € (100 € + IVA)");
-    expect(t.split("\n").at(-1)).toMatch(/^Esta proposta é válida até [a-zç-]+, \d{2}\/\d{2}\.$/);
-    expect(t.split("\n").length).toBeLessThanOrEqual(6);
+    expect(t).toMatch(/^(Olá|Boa tarde), Ana!/);
+    expect(t).toContain("O seu pedido *#9136* (recolha de monos)");
+    expect(t).toContain("1️⃣ *Recolhas Exemplo*\n      *98,40 €*");
+    expect(t).toContain("2️⃣ *Transportes Exemplo*\n      *123,00 €*");
+    expect(t).not.toContain("+ IVA");
+    // A validade (d62) é a linha do cartão, e uma só.
+    expect(t.split("\n").at(-1)).toBe("⏳ Válido até domingo, 29/11.");
+    expect(t).not.toContain("Esta proposta é válida até");
   });
 
-  it("uma proposta só, também curta", () => {
+  it("uma proposta só, também em cartão", () => {
     const t = textoDoOrcamentoDaMesa(pedido({ negociacoes: [negociacao(1, "Recolhas Exemplo", 80)] }), QUINTA);
-    expect(t).toContain("Recolhas Exemplo: 98,40 € (80 € + IVA)");
+    expect(t).toContain("já tem *1 proposta*.");
+    expect(t).toContain("1️⃣ *Recolhas Exemplo*\n      *98,40 €*");
+    expect(t).toContain("👉 Responda *1* para aceitar.");
     expect(t).not.toContain("O valor é o total a pagar");
   });
 });

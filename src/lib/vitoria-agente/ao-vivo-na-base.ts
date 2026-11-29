@@ -138,6 +138,8 @@ export async function responderAoClienteAoVivo(
         const saiu = await (await import("../whatsapp-cloud")).enviarTextoWhatsApp(telefone, texto);
         // d114: as propostas que a conversa livre nomeou ficam ditas — a rotina não as repete sozinha.
         if (saiu) await (await import("../envio-das-propostas-ao-cliente-na-base")).marcarAsPropostasNomeadas(telefone, texto);
+        // d152: a lista em cartões dita pelo agente fica gravada com os ids, como as outras — o «1» lê-se dela.
+        if (saiu) await (await import("../listas-das-propostas-enviadas-na-base")).gravarAListaEnviada(telefone, texto, "vitoria");
         return saiu;
       },
       passarAEquipa: async (motivo, mensagem) => {

@@ -270,7 +270,9 @@ describe("os pormenores só na confirmação, depois de aceitar", () => {
 
   it("o aviso ao modelo: as propostas curtas e sem pormenores antes de aceitar", () => {
     expect(AVISO_AO_MODELO).toContain("AS PROPOSTAS, CURTAS");
-    expect(AVISO_AO_MODELO).toContain("«1) Parceiro: 98,40 € (80 € + IVA)»");
+    // d152: a lista em cartões, copiada de propostas_vivas, um só valor por parceiro.
+    expect(AVISO_AO_MODELO).toContain("copia a listaParaOCliente de propostas_vivas tal e qual");
+    expect(AVISO_AO_MODELO).toContain("«👉 Responda só com o número (ex.: *1*).»");
     expect(AVISO_AO_MODELO).toContain("vão na confirmação, depois de aceitar");
   });
 });

@@ -179,47 +179,48 @@ describe("os textos — 5 maneiras por tipo, curtas, com marketing honesto", () 
     for (const c of CASOS) expect(new Set(textosDe(c)).size, c.tipo).toBe(VARIANTES_POR_TIPO);
   });
 
-  it("3 a 5 linhas, o pedido, o valor com IVA e o sem IVA ao lado, a chamada à acção", () => {
+  it("d152: o corpo é sempre o dos cartões — as 5 maneiras mudam só a saudação", () => {
     for (const c of CASOS) {
-      for (const t of textosDe(c)) {
+      const textos = textosDe(c);
+      const corpos = new Set(textos.map((t) => t.split("\n").slice(1).join("\n")));
+      expect(corpos.size, c.tipo).toBe(1);
+      for (const t of textos) {
         const linhas = t.split("\n");
-        expect(linhas.length, t).toBeGreaterThanOrEqual(3);
-        expect(linhas.length, t).toBeLessThanOrEqual(5);
-        expect(linhas[0]).toContain("#9123 (recolha de monos)");
-        expect(t).toContain(c.propostas.includes(TEJO) ? "98,40 € (80 € + IVA)" : "123 € (100 € + IVA)");
-        expect(t).toMatch(c.propostas.length === 1 ? /[Rr]esponda 1|responder 1/ : /respond(?:a|er) com o número|o número da que/i);
-        expect(FECHOS_DAS_PROPOSTAS).toContain(linhas[linhas.length - 1]);
+        expect(linhas[0]).toMatch(/Joana! .*👋$/);
+        expect(t).toContain("O seu pedido *#9123* (recolha de monos)");
+        expect(t).toContain(c.propostas.length === 1 ? "já tem *1 proposta*." : `já tem *${c.propostas.length} propostas*.`);
+        // Um só valor por parceiro: o total com IVA, com 2 casas.
+        expect(t).toContain(c.propostas.includes(TEJO) ? "*Recolhas Inventadas*\n      *98,40 €*" : "*Transportes Exemplo*\n      *123,00 €*");
+        expect(t).toContain(c.propostas.length === 1 ? "👉 Responda *1* para aceitar." : "👉 Responda só com o número (ex.: *1*).");
+        expect(t).toContain("✅ Não paga nada adiantado:\n     paga ao parceiro no fim.");
       }
     }
   });
 
-  it("a nova diz só a nova (ou as novas) — nunca a lista toda outra vez", () => {
-    for (const t of textosDe(CASOS[2])) {
-      expect(t).toContain("1) Transportes Exemplo: 123 € (100 € + IVA)");
-      expect(t).not.toContain("Recolhas Inventadas");
-      expect(t).not.toContain("2)");
+  it("d152: a nova abre com a lista atualizada (quem chama passa a lista inteira)", () => {
+    for (const t of textosDe(CASOS[3])) {
+      expect(t.split("\n")[1]).toBe("Chegou uma nova proposta. Esta é a lista atualizada:");
+      expect(t).toContain("1️⃣ *Mudanças Fictícias*\n      *86,96 €*");
+      expect(t).toContain("2️⃣ *Transportes Exemplo*\n      *123,00 €*");
     }
+    const duas = mensagemDasPropostasVariada({ pedidoId: 9123, nome: "Joana", propostas: [SADO, TEJO, ISENTO], agora: AGORA, nova: true, novas: 2, variante: "n1" });
+    expect(duas).toContain("Chegaram 2 novas propostas. Esta é a lista atualizada:");
   });
 
-  it("as regras de língua: «parceiro», um emoji no máximo, sem promessas que não se fazem, nada sem IVA sozinho", () => {
-    const emojis = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu;
+  it("as regras de língua: «parceiro», sem promessas que não se fazem, sem a conta do IVA nem o sem IVA", () => {
     for (const c of CASOS) {
       for (const t of textosDe(c)) {
         expect(t).not.toMatch(/profissiona/i);
-        expect(t).not.toMatch(/no próprio dia|contentor|big ?bag|grátis/i);
-        expect((t.match(emojis) ?? []).length, t).toBeLessThanOrEqual(1);
-        // O sem IVA só entre parênteses, ao lado do total.
-        for (const m of t.matchAll(/(\d[\d.]*(?:,\d{2})? €) \+ IVA/g)) expect(t).toContain(`(${m[1]} + IVA)`);
-        expect(t).not.toMatch(/válida até|fatura|taxa/i);
+        expect(t).not.toMatch(/no próprio dia|contentor|big ?bag|grátis|black friday|sexta-feira negra/i);
+        expect(t).not.toMatch(/\+ IVA|de IVA\)|sem IVA/);
+        expect(t).not.toMatch(/fatura|taxa/i);
+        expect(t).toContain("*IVA incluído*");
       }
     }
   });
 
-  it("«verificado(s)» só quando todos os parceiros da mensagem têm as três confirmações", () => {
-    for (const c of CASOS) {
-      for (const t of textosDe(c)) expect(t).not.toMatch(/verificad/);
-      expect(textosDe(c, "Joana", true).some((t) => /verificad/.test(t)), c.tipo).toBe(true);
-    }
+  it("«verificado» já não vai na mensagem (a saudação é o que varia; a regra q fica cumprida)", () => {
+    for (const c of CASOS) for (const t of textosDe(c, "Joana", true)) expect(t).not.toMatch(/verificad/);
   });
 
   it("a maneira: pelo pedido e pelo n.º da mensagem, e nunca a mesma duas vezes seguidas", () => {
@@ -338,7 +339,7 @@ describe("na base: a nova sozinha, e o orçamento à mão já não fecha a porta
     expect(c.estado).toMatchObject({ tipo: "sai", agora: true });
   });
 
-  it("uma proposta nova depois da 1.ª mensagem: só ela, 2 h depois da última", async () => {
+  it("uma proposta nova depois da 1.ª mensagem: a lista inteira outra vez (d152), 2 h depois da última", async () => {
     // A 1.ª proposta já foi dita há 3 h; a 2.ª chegou há 30 min.
     base.ditas = ["proposta:1:1"];
     base.linhaDoEnvio = { pedidoId: 9123, estado: "enviado", motivo: null, ultimo: naBase(mais(AGORA, -180)), envios: 1, ultimaVariante: "u2" };
@@ -348,8 +349,10 @@ describe("na base: a nova sozinha, e o orçamento à mão já não fecha a porta
     expect(c.nova).toBe(true);
     expect(c.porDizer).toBe(1);
     expect(c.variante).toMatch(/^n[1-5]$/);
-    expect(c.texto).toContain("1) Transportes Exemplo: ");
-    expect(c.texto).not.toContain("Recolhas Inventadas");
+    // d152: a lista completa, com os números de agora (a mais barata é a 1).
+    expect(c.texto).toContain("Chegou uma nova proposta. Esta é a lista atualizada:");
+    expect(c.texto).toContain("1️⃣ *Recolhas Inventadas*");
+    expect(c.texto).toContain("2️⃣ *Transportes Exemplo*");
     expect(c.estado).toMatchObject({ tipo: "sai", agora: true });
   });
 
@@ -359,8 +362,10 @@ describe("na base: a nova sozinha, e o orçamento à mão já não fecha a porta
     const [c] = await candidatosAoEnvio(AGORA);
     expect(c.envio.jaEnviado).toBe(false);
     expect(c.nova).toBe(true);
+    expect(c.porDizer).toBe(1);
+    // d152: a lista inteira outra vez.
     expect(c.texto).toContain("Transportes Exemplo");
-    expect(c.texto).not.toContain("Recolhas Inventadas");
+    expect(c.texto).toContain("Recolhas Inventadas");
     expect(c.estado).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "intervalo" });
   });
 

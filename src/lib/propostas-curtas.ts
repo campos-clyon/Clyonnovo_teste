@@ -39,6 +39,13 @@
 import { horaEmLisboa } from "./hora-de-lisboa";
 import { AVISO_DA_GUIA_NO_ENTULHO, lerAPerguntaDaGuia } from "./guia-no-entulho";
 import { ordenarAsPropostas } from "./ordem-das-propostas";
+import {
+  lerOsCartoes,
+  mensagemEmCartoes,
+  novasPropostasListaAtualizada,
+  saudacaoDoCartao,
+  validadeNoCartao,
+} from "./propostas-em-cartoes";
 
 /** A proposta nova e o «o parceiro aceitou» já não saem um a um: diz-os a rotina das propostas (d114). */
 export const A_ROTINA_DIZ_AS_PROPOSTAS = true;
@@ -209,6 +216,9 @@ export type LinhaCurta = { n: number; parceiro: string; valor: string };
  */
 export function lerAMensagemCurtaDasPropostas(texto: string | null | undefined): { pedidoId: number; linhas: LinhaCurta[] } | null {
   const t = String(texto ?? "").replace(/\r/g, "");
+  // d152: os cartões primeiro; depois as mensagens de antes (as que ainda estão nas conversas).
+  const cartoes = lerOsCartoes(t);
+  if (cartoes) return cartoes;
   // d123: as mensagens variadas lêem-se primeiro.
   const variada = lerAMensagemVariada(t);
   if (variada) return variada;
@@ -260,8 +270,12 @@ export function oTextoNomeia(texto: string, parceiro: string): boolean {
  *
  *   · «u» — a 1.ª mensagem, com uma proposta;
  *   · «v» — a 1.ª mensagem, com duas ou mais;
- *   · «n» — uma proposta NOVA, depois disso: só a nova (ou as novas), nunca a
- *     lista toda outra vez.
+ *   · «n» — uma proposta NOVA, depois disso (desde a d152, 29-11-2026: a
+ *     lista INTEIRA outra vez, com os números de agora — `propostas-em-cartoes.ts`).
+ *
+ * Desde a d152 o corpo é sempre o dos cartões e as 5 maneiras mudam só a
+ * saudação. O texto abaixo (os fechos) é o de antes, que fica para ler as
+ * mensagens que ainda estão nas conversas.
  *
  * Sempre o mesmo esqueleto, para a d111 ler a escolha e as traduções fixas
  * servirem: 1.ª linha o cumprimento e a abertura (com «#pedido (serviço)»),
@@ -278,51 +292,12 @@ export type TipoDaMensagemDasPropostas = "u" | "v" | "n";
 /** Quantas maneiras de dizer cada tipo. */
 export const VARIANTES_POR_TIPO = 5;
 
-/**
- * A abertura: `p` é «seu pedido #682 (recolha de monos)», `n` quantas vão, `v`
- * se todos os parceiros da mensagem têm as três confirmações — só então se diz
- * «verificado(s)» (a regra q da orquestra, «Selo só nos que tiverem os 3»).
- */
-type Abertura = (p: string, n: number, v: boolean) => string;
 type Fecho = { uma: string; varias: string };
 
-const ABERTURAS: Record<TipoDaMensagemDasPropostas, readonly Abertura[]> = {
-  u: [
-    (p, _n, v) => (v ? `Já tem a primeira proposta para o ${p}, de um parceiro verificado:` : `Já tem a primeira proposta para o ${p}:`),
-    (p) => `Boas notícias: chegou a primeira proposta para o ${p}:`,
-    (p, _n, v) => (v ? `O ${p} já tem uma proposta de um parceiro verificado:` : `O ${p} já tem uma proposta:`),
-    (p, _n, v) =>
-      v ? `Há novidades para o ${p}, com a proposta de um parceiro verificado:` : `Há novidades para o ${p}, com a primeira proposta:`,
-    (p, _n, v) => (v ? `Um parceiro verificado já respondeu ao ${p}:` : `Um parceiro já respondeu ao ${p}:`),
-  ],
-  v: [
-    (p, n, v) => (v ? `Já tem ${n} propostas de parceiros verificados para o ${p}:` : `Já tem ${n} propostas para o ${p}:`),
-    (p, n) => `Boas notícias: o ${p} já tem ${n} propostas:`,
-    (p, n, v) => (v ? `Chegaram ${n} propostas de parceiros verificados para o ${p}:` : `Chegaram ${n} propostas para o ${p}:`),
-    (p, n) => `Aqui ficam as ${n} propostas para o ${p}, a começar pela mais em conta:`,
-    (p, n, v) =>
-      v ? `Os parceiros verificados já responderam ao ${p} com ${n} propostas:` : `Os parceiros já responderam ao ${p} com ${n} propostas:`,
-  ],
-  n: [
-    (p, n) => (n === 1 ? `Chegou mais uma proposta para o ${p}:` : `Chegaram mais ${n} propostas para o ${p}:`),
-    (p, n, v) =>
-      n === 1
-        ? v
-          ? `Novidade no ${p}, mais uma proposta de um parceiro verificado:`
-          : `Novidade no ${p}, mais uma proposta:`
-        : v
-          ? `Novidade no ${p}, mais ${n} propostas de parceiros verificados:`
-          : `Novidade no ${p}, mais ${n} propostas:`,
-    (p, n, v) =>
-      n === 1
-        ? `Mais um parceiro${v ? " verificado" : ""} respondeu ao ${p}:`
-        : `Mais ${n} parceiros${v ? " verificados" : ""} responderam ao ${p}:`,
-    (p, n) => (n === 1 ? `Há uma proposta nova para o ${p}:` : `Há ${n} propostas novas para o ${p}:`),
-    (p, n) => (n === 1 ? `Acabou de chegar uma proposta nova para o ${p}:` : `Acabaram de chegar ${n} propostas novas para o ${p}:`),
-  ],
-};
-
-/** A última linha: a confiança, a urgência honesta e o pedido de resposta — com uma proposta («uma») ou várias. */
+/**
+ * A última linha das mensagens de ANTES da d152 — com uma proposta («uma») ou
+ * várias. Já não sai; fica para ler as que ainda estão nas conversas (48 h).
+ */
 const FECHOS: Record<TipoDaMensagemDasPropostas, readonly Fecho[]> = {
   u: [
     { uma: "Não paga nada adiantado: paga ao parceiro no fim do trabalho. Quer avançar? Responda 1.", varias: "" },
@@ -394,41 +369,43 @@ function indiceDoCodigo(codigo: string, tipo: TipoDaMensagemDasPropostas): numbe
 }
 
 export type DadosDaMensagemVariada = Omit<DadosDaMensagemCurta, "primeira"> & {
-  /** Só as propostas novas (depois de a 1.ª mensagem ter saído). */
+  /**
+   * Uma proposta nova, depois de a 1.ª mensagem ter saído. Desde a d152 a
+   * mensagem leva a lista INTEIRA (todas as propostas de agora, com os números
+   * de agora), com «Chegou uma nova proposta. Esta é a lista atualizada:».
+   */
   nova: boolean;
-  /** O código de `escolherAVariante`. */
+  /** O código de `escolherAVariante`: desde a d152 muda só a saudação. */
   variante: string;
+  /** d152: quantas são novas (para «Chegou uma nova proposta» / «Chegaram 2 novas propostas»). */
+  novas?: number;
+  /** d152: o instante do envio, para a linha «⏳ Válido até …» (a conta da d62). Sem ele, sem a linha. */
+  validaDesde?: Date | null;
 };
 
 /**
- * A MENSAGEM DAS PROPOSTAS (d123) — 3 a 5 linhas: o cumprimento e a abertura,
- * uma linha por proposta (a mais barata primeiro) e o fecho. O valor com IVA
- * leva sempre o sem IVA ao lado; um emoji no máximo; «parceiro», nunca
- * «profissional».
+ * A MENSAGEM DAS PROPOSTAS — desde a d152 (29-11-2026), EM CARTÕES
+ * (`propostas-em-cartoes.ts`): um cartão por proposta, pela ordem única, com
+ * o total com IVA e nada mais. As 5 maneiras da d123 mudam só a saudação; a
+ * proposta nova reenvia a lista inteira. «Parceiro», nunca «profissional».
  */
 export function mensagemDasPropostasVariada(d: DadosDaMensagemVariada): string {
   const lista = pelaMaisBarata(d.propostas);
   if (lista.length === 0) return "";
   const tipo = tipoDaMensagem(d.nova, lista.length);
   const i = indiceDoCodigo(d.variante, tipo);
-  const pedido = `seu pedido #${d.pedidoId}${d.servico?.trim() ? ` (${d.servico.trim()})` : ""}`;
-  const verificados = lista.every((p) => p.verificado === true);
-  const abertura = ABERTURAS[tipo][i](pedido, lista.length, verificados);
-  const fecho = lista.length === 1 ? FECHOS[tipo][i].uma : FECHOS[tipo][i].varias;
-  const linhas = lista.flatMap((p, k) => {
-    const comGuia = p.comGuia && lista.some((x) => x.semGuia) ? COM_GUIA : "";
-    return [
-      `${k + 1}) ${limpo(p.parceiro)}: ${valorCurto(p, d.unidade)}${comGuia}`,
-      // d118: o aviso da guia ANTES de aceitar, junto à proposta de entulho de um parceiro sem guia.
-      p.semGuia ? AVISO_DA_GUIA_NO_ENTULHO : "",
-      p.aceitou ? `O parceiro ${limpo(p.parceiro)} aceitou o valor que propôs.` : "",
-      lista.length === 1 ? notaCurta(p.nota) : "",
-    ].filter(Boolean);
+  return mensagemEmCartoes({
+    saudacao: saudacaoDoCartao(i, d.agora, d.nome),
+    abertura: d.nova ? novasPropostasListaAtualizada(Math.max(1, Math.trunc(Number(d.novas) || 1))) : null,
+    pedidoId: d.pedidoId,
+    servico: d.servico,
+    propostas: lista.map((p) => ({ parceiro: p.parceiro, total: p.total, semGuia: p.semGuia, comGuia: p.comGuia })),
+    unidade: d.unidade,
+    validade: d.validaDesde ? validadeNoCartao(d.validaDesde) : null,
   });
-  return [`${cumprimento(d.agora, d.nome)} ${abertura}`, ...linhas, fecho].join("\n");
 }
 
-/** A mensagem variada, lida do texto que saiu: o pedido e as linhas numeradas; ou null. */
+/** A mensagem variada de antes da d152 («1) X: …»), lida do texto que saiu: o pedido e as linhas numeradas; ou null. */
 function lerAMensagemVariada(t: string): { pedidoId: number; linhas: LinhaCurta[] } | null {
   if (!FECHOS_DAS_PROPOSTAS.some((f) => t.includes(f))) return null;
   const cabeca = /#(\d+)\b/.exec(t.split("\n")[0] ?? "");

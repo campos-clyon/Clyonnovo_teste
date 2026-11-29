@@ -432,14 +432,13 @@ describe("passo 3: a mesma função do botão", () => {
   it("o texto é o do «Enviar pela CLYON»: as propostas e a validade", () => {
     const p = pedidoDaMesa();
     const t = textoDoOrcamentoDaMesa(p, AGORA);
-    // d136: a mensagem curta da d123 (a mesma da rotina), com a validade (d62) no fim.
-    expect(t).toContain("Esta proposta é válida até");
-    expect(t).toContain("Recolhas Inventadas");
-    expect(t).toMatch(/^(Bom dia|Boa tarde|Boa noite), Joana!/);
-    expect(t).toContain(`#${p.id}`);
+    // d136: a mensagem curta da d123 (a mesma da rotina); d152: em cartões, com a validade (d62) na última linha.
+    expect(t.split("\n").at(-1)).toMatch(/^⏳ Válido até [a-zçá]+, \d{2}\/\d{2}\.$/);
+    expect(t).toContain("*Recolhas Inventadas*");
+    expect(t).toMatch(/^(Olá|Bom dia|Boa tarde|Boa noite), Joana!/);
+    expect(t).toContain(`O seu pedido *#${p.id}*`);
     expect(t).not.toContain("O valor de cada uma é o total a pagar");
     expect(t).not.toContain("Inclui o que está nas fotografias");
-    expect(t.split("\n").length).toBeLessThanOrEqual(7);
     void comValidade;
     void mensagemDasPropostas;
     void propostasParaOCliente;
@@ -450,7 +449,8 @@ describe("passo 3: a mesma função do botão", () => {
     expect(painel).toContain("return textoDoOrcamentoDaMesa(p, new Date(), propostas);");
     const naBase = ler("src/lib/envio-das-propostas-ao-cliente-na-base.ts");
     expect(naBase).toContain("const texto = textoDasPropostasDoPedido(");
-    expect(naBase).toContain("{ nova, variante, soAs: new Set(porDizer.map((v) => v.negociacaoId)) },");
+    // d152: a lista inteira, também na proposta nova.
+    expect(naBase).toContain("{ nova, variante, novas: porDizer.length }");
     expect(naBase).toContain("const texto = c.texto;");
     expect(naBase).toContain("enviarTextoManualWhatsApp(telefone, texto, { semLinguaErrada: true })");
     expect(naBase).toContain("db.marcarOrcamentoEnviado(pedidoId)");
@@ -474,11 +474,12 @@ describe("passo 3: o envio, com a base fingida", { timeout: 60_000 }, () => {
     const r = await enviarAsPropostasAoCliente(9102, AGORA);
     expect(r).toEqual({ ok: true, feito: "Orçamento enviado ao cliente pela Vitória (WhatsApp) — 3 propostas, mensagem curta (d114)." });
     expect(base.enviados).toHaveLength(1);
-    // d123: uma das 5 maneiras de dizer a 1.ª com várias; os pormenores (validade, fatura, taxa) só depois de aceitar.
-    expect(base.enviados[0].split("\n")[0]).toContain("seu pedido #9102 (recolha de monos)");
-    expect(base.enviados[0]).toContain("1) Recolhas Inventadas: ");
-    expect(base.enviados[0]).toMatch(/respond(?:a|er) com o número|o número da que/i);
-    expect(base.enviados[0]).not.toMatch(/válida até|fatura|taxa/);
+    // d152: em cartões, com a validade; os pormenores (fatura, taxa) só depois de aceitar.
+    expect(base.enviados[0]).toContain("O seu pedido *#9102* (recolha de monos)");
+    expect(base.enviados[0]).toContain("1️⃣ *Recolhas Inventadas*");
+    expect(base.enviados[0]).toContain("👉 Responda só com o número (ex.: *1*).");
+    expect(base.enviados[0]).toContain("⏳ Válido até");
+    expect(base.enviados[0]).not.toMatch(/fatura|taxa/);
     expect(base.marcados).toEqual([9102]);
     expect(base.historico).toEqual(["Orçamento enviado ao cliente pela Vitória (WhatsApp) — 3 propostas, mensagem curta (d114)."]);
     expect(base.ditas).toEqual(["proposta:1:1", "proposta:2:1", "proposta:3:1"]);
@@ -607,10 +608,11 @@ describe("o orçamento sai na língua da conversa — uma conversa em inglês (o
     const en = traducaoFixa(pt, "en");
     expect(en).not.toBeNull();
     expect(en).toContain("(bulky items removal)");
-    expect(en).toContain("Recolhas Inventadas: ");
-    expect(en).toContain("+ VAT)");
-    expect(en).toContain("This quote is valid until Thursday, 26/11.");
-    expect(en).not.toMatch(/\b(Olá|propostas|Já recebemos|válida até)\b/);
+    // d152: os cartões traduzidos — o nome tal e qual, o total, «VAT included» e a validade.
+    expect(en).toContain("1️⃣ *Recolhas Inventadas*");
+    expect(en).toContain("Final prices, *VAT included*:");
+    expect(en).toContain("⏳ Valid until Thursday, 26/11.");
+    expect(en).not.toMatch(/\b(Olá|propostas|Já recebemos|válida até|Válido até)\b/);
     expect(traducaoFixa(pt, "fr")).not.toBeNull();
     expect(traducaoFixa(pt, "es")).not.toBeNull();
   });

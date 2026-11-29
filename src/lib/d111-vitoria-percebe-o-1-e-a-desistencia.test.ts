@@ -214,11 +214,26 @@ describe("o «1» ao seguimento", () => {
     expect(estado.fechos).toEqual([]);
     expect(estado.passadas).toEqual([]);
     const lista = estado.enviados.at(-1) ?? "";
-    // A cabeça numa linha à parte: o nome da empresa (inventado) não fica ao lado do número do pedido.
-    const cabeca = "Tem 2 propostas para o pedido #612:";
+    // d152: em cartões — o nome da empresa (inventado) numa linha, o total com IVA por baixo, e mais nada.
     expect(lista).toBe(
-      [cabeca, "1. Recolhas Tejo: 74,85 € + IVA = 92,07 €", "2. Monos do Sul: 90,00 € + IVA = 110,70 €", QUAL_QUER_ESCOLHER].join("\n"),
+      [
+        "Aqui tem as propostas 👇",
+        "O seu pedido *#612*",
+        "já tem *2 propostas*.",
+        "Valores finais, *IVA incluído*:",
+        "",
+        "1️⃣ *Recolhas Tejo*",
+        "      *92,07 €*",
+        "",
+        "2️⃣ *Monos do Sul*",
+        "      *110,70 €*",
+        "",
+        "👉 Responda só com o número (ex.: *1*).",
+        "✅ Não paga nada adiantado:",
+        "     paga ao parceiro no fim.",
+      ].join("\n"),
     );
+    expect(lista).not.toContain(QUAL_QUER_ESCOLHER);
     expect(lerAListaDasPropostas(lista)?.linhas.map((l) => l.parceiro)).toEqual(["Recolhas Tejo", "Monos do Sul"]);
     estado.entradas.push("2");
     expect(await responderALista(TEL, "2")).toBe(true);
@@ -250,7 +265,7 @@ describe("o «1» ao seguimento", () => {
   it("à lista, um número que não está nela pergunta outra vez (com a lista); uma pergunta qualquer segue a conversa de sempre", async () => {
     await seguimento("1");
     expect(await responderALista(TEL, "5")).toBe(true);
-    expect(estado.enviados.at(-1)?.startsWith("Não percebi qual das propostas do pedido #612 quer escolher:")).toBe(true);
+    expect(estado.enviados.at(-1)?.startsWith("Não percebi qual das propostas quer escolher.\nO seu pedido *#612*")).toBe(true);
     expect(estado.fechos).toEqual([]);
     expect(await responderALista(TEL, "Inclui o transporte até ao ecocentro?")).toBe(false);
   });
@@ -462,12 +477,12 @@ describe("os textos, as traduções fixas e as portas", () => {
     }
   });
 
-  it("sem «profissional», sem emoji, e a CLYON não faz o trabalho", () => {
+  it("sem «profissional», e a CLYON não faz o trabalho; sem emoji fora dos cartões (d152)", () => {
     for (const t of [mensagemDaDesistencia(612), textoDaListaDasPropostas(612, [TEJO, SUL]), textoDaListaDasPropostas(612, [TEJO], true)]) {
       expect(t).not.toMatch(/profissional/i);
-      expect(t).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
       expect(t).not.toMatch(/\b(carregamos|levamos|fazemos o trabalho)\b/i);
     }
+    expect(mensagemDaDesistencia(612)).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
 
   it("a que pedido responde a desistência: o seguimento, a lista, uma proposta", () => {

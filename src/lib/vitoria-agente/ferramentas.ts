@@ -43,6 +43,8 @@ import {
 import { pendenteEmPalavras, type Pendente } from "./pendentes";
 import { mensagemDeDisponibilidade, PARCEIROS_POR_RONDA, rondaDe, VOU_PERGUNTAR_AOS_PARCEIROS } from "./disponibilidade";
 import { condicaoJaIncluida, motivoParaAfirmarOQueInclui, oQueOServicoInclui } from "./o-que-o-servico-inclui";
+import { mensagemEmCartoes } from "../propostas-em-cartoes";
+import { nomeDoServicoDoOrcamento } from "../texto-do-orcamento-da-mesa";
 
 /** O pedido como a base o tem (as colunas que as ferramentas lêem). */
 export type PedidoParaOAgente = PedidoParaOQueFalta & {
@@ -137,7 +139,7 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
   {
     name: "propostas_vivas",
     description:
-      "As propostas dos parceiros a um pedido deste cliente: como o cliente as vê, e para cada uma o regime de IVA do parceiro (com IVA, isento, a confirmar), a conta (trabalho do parceiro, taxa da plataforma, o IVA de cada um, o total) e uma explicação do IVA em palavras simples. Usa-a para qualquer pergunta sobre os valores ou o IVA de uma proposta.",
+      "As propostas dos parceiros a um pedido deste cliente: como o cliente as vê, e para cada uma o regime de IVA do parceiro (com IVA, isento, a confirmar), a conta (trabalho do parceiro, taxa da plataforma, o IVA de cada um, o total) e uma explicação do IVA em palavras simples; e listaParaOCliente, a lista das propostas em cartões (d152), pronta a ir ao cliente tal e qual. Usa-a para qualquer pergunta sobre os valores ou o IVA de uma proposta.",
     input_schema: objecto({ pedido: PEDIDO }, ["pedido"]),
     strict: true,
   },
@@ -362,6 +364,29 @@ async function fotografiasAEsperar(deps: DependenciasDasFerramentas): Promise<nu
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+/**
+ * d152 (29-11-2026): A LISTA EM CARTÕES PARA O AGENTE — o mesmo corpo da rotina,
+ * da Mesa e da lista da Vitória (`propostas-em-cartoes.ts`), pela ordem em que
+ * o cliente as vê (`n`), sem a saudação (o agente põe a dele). Sem propostas, null.
+ */
+export function listaEmCartoesDoAgente(
+  pedidoId: number,
+  servicoId: string | null,
+  lista: ReadonlyArray<Pick<PropostaComOValorDoParceiro, "n" | "parceiro" | "conta" | "base">>,
+): string | null {
+  if (lista.length === 0) return null;
+  const base = lista[0]?.base;
+  return (
+    mensagemEmCartoes({
+      saudacao: "",
+      pedidoId,
+      servico: nomeDoServicoDoOrcamento(servicoId),
+      propostas: [...lista].sort((a, b) => a.n - b.n).map((x) => ({ parceiro: x.parceiro, total: x.conta.total })),
+      unidade: base === "carga" || base === "hora" ? base : null,
+    }).trim() || null
+  );
+}
+
 function comAsQueEstaoAChegar<T extends { fotografias: number }>(lido: T, aChegar: number) {
   if (aChegar <= 0) return lido;
   return { ...lido, fotografias: lido.fotografias + aChegar, fotografiasNoPedido: lido.fotografias, fotografiasAChegar: aChegar };
@@ -473,6 +498,8 @@ export async function correrFerramenta(
           {
             pedido: p.id,
             comoOClienteVe: await deps.propostasDoPedido(p.id),
+            // d152: a lista em cartões, a mesma da rotina e da Mesa — um valor só por parceiro, o total com IVA.
+            listaParaOCliente: listaEmCartoesDoAgente(p.id, p.serviceType ?? null, lista),
             propostas: lista.map(semOValorDoParceiro),
             dataCombinada: p.dataAgendada ? String(p.dataAgendada) : null,
             dataPreferida,

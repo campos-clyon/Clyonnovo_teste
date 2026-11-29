@@ -579,15 +579,16 @@ function propostasCurtasDoPedido(p: PedidoDaMesa, notas: NotasDosParceiros, guia
 }
 
 /**
- * A MENSAGEM DAS PROPOSTAS DESTE PEDIDO, tal como sai (d123): só as propostas
- * que o cliente ainda não ouviu (`soAs`, as negociações), a 1.ª ou a nova, na
- * maneira escolhida.
+ * A MENSAGEM DAS PROPOSTAS DESTE PEDIDO, tal como sai (d152: em cartões) —
+ * todas as propostas de agora, pela ordem única; a 1.ª ou a nova (a lista
+ * atualizada, `novas` a dizer quantas chegaram), na maneira escolhida. `soAs`
+ * (as negociações) limita a lista — já não o usa a rotina.
  */
 export function textoDasPropostasDoPedido(
   p: PedidoDaMesa,
   agora: Date,
   notas: NotasDosParceiros,
-  como: { nova: boolean; variante: string; soAs?: ReadonlySet<number> | null },
+  como: { nova: boolean; variante: string; soAs?: ReadonlySet<number> | null; novas?: number },
   guias: Map<number, boolean> | null = null,
 ): string {
   const base = lerBase(p.baseDoPreco);
@@ -602,6 +603,9 @@ export function textoDasPropostasDoPedido(
     unidade: base === "carga" || base === "hora" ? base : null,
     nova: como.nova,
     variante: como.variante,
+    novas: como.novas,
+    // d152: «⏳ Válido até …» — o envio recomeça a validade (d62: 3 dias a contar de agora).
+    validaDesde: agora,
   });
 }
 
@@ -724,18 +728,16 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       if (aPropostaJaFoiDita(ditas.has(v.chave) ? (ditas.get(v.chave) ?? null) : undefined, t)) return false;
       return enviadoEm == null || t == null || t > enviadoEm.getTime();
     });
-    // A 1.ª mensagem diz todas; depois, só as novas — nunca a lista toda outra vez.
+    /*
+     * A 1.ª mensagem diz todas. d152 (29-11-2026): a proposta nova também — a
+     * lista INTEIRA outra vez, com os números de agora («Chegou uma nova
+     * proposta. Esta é a lista atualizada:»), e é essa a lista gravada que vale.
+     */
     const nova = porDizer.length > 0 && porDizer.length < vivas.length;
     const tipo = tipoDaMensagem(nova, porDizer.length);
     const anterior = temTelemovel ? await ultimaVarianteDoCliente(pool, telefone) : null;
     const variante = escolherAVariante(tipo, Number(p.id), (linha?.envios ?? 0) + 1, anterior ?? linha?.ultimaVariante ?? null);
-    const texto = textoDasPropostasDoPedido(
-      p,
-      agora,
-      notas,
-      { nova, variante, soAs: new Set(porDizer.map((v) => v.negociacaoId)) },
-      await guiasDosParceiros(pool, p),
-    );
+    const texto = textoDasPropostasDoPedido(p, agora, notas, { nova, variante, novas: porDizer.length }, await guiasDosParceiros(pool, p));
     const cliente = temTelemovel
       ? await oCliente(pool, telefone, texto)
       : { comUmaPessoa: false, comAEquipa: false, queixa: false, linguaSemTraducao: null, bloqueado: false, naoContactar: false };

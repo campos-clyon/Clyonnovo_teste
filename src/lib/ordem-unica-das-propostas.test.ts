@@ -165,13 +165,15 @@ describe("a Mesa, a mensagem e a Vitória com os mesmos números", () => {
 });
 
 describe("o valor mostrado é o da proposta gravada", () => {
-  it("o isento: a proposta dele e o IVA só da taxa da plataforma; o normal: a proposta + 23 %", () => {
+  it("o isento: a proposta dele e o IVA só da taxa da plataforma; o normal: a proposta + 23 % — um só valor por cartão (d152)", () => {
     const texto = aMensagem(NEGOCIACOES);
     // 145,75 € isento, taxa de 10 % (14,575 €) → IVA da taxa 3,35 € → 149,10 € a pagar.
-    expect(texto).toContain("1) Parceiro Alfa Exemplo: 149,10 € (145,75 € + 3,35 € de IVA)");
-    expect(texto).toContain("2) Parceiro Beta Exemplo: 199,49 € (195 € + 4,49 € de IVA)");
-    expect(texto).toContain("3) Parceiro Gama Exemplo: 225,06 € (220 € + 5,06 € de IVA)");
-    expect(texto).toContain("4) Parceiro Delta Exemplo: 270,60 € (220 € + IVA)");
+    expect(texto).toContain("1️⃣ *Parceiro Alfa Exemplo*\n      *149,10 €*");
+    expect(texto).toContain("2️⃣ *Parceiro Beta Exemplo*\n      *199,49 €*");
+    expect(texto).toContain("3️⃣ *Parceiro Gama Exemplo*\n      *225,06 €*");
+    // O do regime normal: 220 € + 23 % = 270,60 € — e sem a decomposição.
+    expect(texto).toContain("4️⃣ *Parceiro Delta Exemplo*\n      *270,60 €*");
+    expect(texto).not.toMatch(/de IVA\)|\+ IVA/);
     // E a Vitória agente conta o mesmo total para cada uma.
     const doAgente = propostasParaOAgente(PEDIDO, paraOAgente(NEGOCIACOES), new Set(NEGOCIACOES.map((n) => n.id)));
     expect(doAgente.map((p) => p.conta.total)).toEqual([149.1, 199.49, 225.06, 270.6]);

@@ -36,10 +36,14 @@ import { haQuantoFalouAEquipa } from "./pedido-em-curso";
 import { identificarProposta, type PropostaDoAgente } from "./vitoria-agente/propostas-do-agente";
 import { unidadeDaBase } from "./base-do-preco";
 import { lerAMensagemCurtaDasPropostas, totalDoValorEscrito } from "./propostas-curtas";
+import { AQUI_TEM_AS_PROPOSTAS, mensagemEmCartoes, NAO_PERCEBI_QUAL } from "./propostas-em-cartoes";
 
 /** Sem acentos, minúsculas, sem pontuação nem apóstrofos, espaços simples. */
 function normalizar(texto: string): string {
   return String(texto ?? "")
+    // d152: o número em tecla — «1️⃣» é «1», «🔟» é «10» (antes de os emojis saírem).
+    .replace(/\u{1F51F}/gu, " 10 ")
+    .replace(/⃣/g, "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -202,13 +206,13 @@ export function comOsIdsDaListaGravada(linhas: readonly LinhaDaLista[], gravada:
 }
 
 /**
- * O NÚMERO DE UMA ESCOLHA PELA POSIÇÃO — «1», «1)», «2.», «a 2», «opção 3»,
- * «a primeira» —, ou null. Pura. É a resposta que só se lê com uma lista.
+ * O NÚMERO DE UMA ESCOLHA PELA POSIÇÃO — «1», «1)», «2.», «1️⃣» (d152), «a 2»,
+ * «opção 3», «a primeira» —, ou null. Pura. É a resposta que só se lê com uma lista.
  */
 export function numeroDaEscolha(texto: string | null | undefined): number | null {
   const t = normalizar(texto ?? "");
   if (!t) return null;
-  const m = /^(?:a |o |e a |e o |opcao |opcao n |numero |n |no |proposta |a proposta |escolho a |quero a |fico com a )?([1-9])(?: obrigad[oa]| por favor| pf| please)?$/.exec(t);
+  const m = /^(?:a |o |e a |e o |opcao |opcao n |numero |n |no |proposta |a proposta |escolho a |quero a |fico com a )?(10|[1-9])(?: obrigad[oa]| por favor| pf| please)?$/.exec(t);
   if (m) return Number(m[1]);
   const ordinais: Array<[RegExp, number]> = [
     [/^(?:a |o )?(?:primeir[ao]|1a|1o)(?: proposta| opcao)?$/, 1],
@@ -233,14 +237,24 @@ export function valorNaLista(p: Pick<PropostaDoAgente, "comoOClienteVe" | "base"
  */
 export function textoDaListaDasPropostas(
   pedidoId: number,
-  propostas: ReadonlyArray<Pick<PropostaDoAgente, "parceiro" | "comoOClienteVe" | "base">>,
+  propostas: ReadonlyArray<Pick<PropostaDoAgente, "parceiro" | "comoOClienteVe" | "base"> & { conta?: { total: number } }>,
   deNovo = false,
 ): string {
-  const cabeca = deNovo
-    ? `Não percebi qual das propostas do pedido #${pedidoId} quer escolher:`
-    : `Tem ${propostas.length} propostas para o pedido #${pedidoId}:`;
-  const linhas = propostas.map((p, i) => `${i + 1}. ${p.parceiro.replace(/\s+/g, " ").trim()}: ${valorNaLista(p)}`);
-  return [cabeca, ...linhas, QUAL_QUER_ESCOLHER].join("\n");
+  /*
+   * d152 (29-11-2026): EM CARTÕES, como a rotina e a Mesa — um valor só por
+   * parceiro, o total com IVA (`propostas-em-cartoes.ts`), pela ordem em que
+   * vêm (a ordem única, `propostasParaEscolherDeVerdade`).
+   */
+  const base = propostas[0]?.base;
+  return mensagemEmCartoes({
+    saudacao: deNovo ? NAO_PERCEBI_QUAL : AQUI_TEM_AS_PROPOSTAS,
+    pedidoId,
+    propostas: propostas.map((p) => ({
+      parceiro: p.parceiro,
+      total: p.conta?.total ?? totalDoValorEscrito(p.comoOClienteVe) ?? 0,
+    })),
+    unidade: base === "carga" || base === "hora" ? base : null,
+  });
 }
 
 /**
