@@ -2077,7 +2077,19 @@ async function alvosAccionaveis(pedidos: number[]): Promise<AlvoComValor[]> {
       });
     }
   }
-  return lista;
+  /*
+   * URGÊNCIA 29-11-2026 (o #695): em cada pedido, a ORDEM ÚNICA — o que o
+   * cliente paga e, no empate, a que chegou primeiro. Era a ordem das
+   * negociações na base, e o leitor das respostas (o modelo) tomava o «1» do
+   * cliente pela primeira desta lista: fechou com a 4.ª da mensagem.
+   */
+  const { chegadaDaProposta, ordenarAsPropostas } = await import("@/lib/ordem-das-propostas");
+  return pedidos.flatMap((id) =>
+    ordenarAsPropostas(
+      lista.filter((x) => x.pedidoId === id),
+      { total: (x) => (x.precoNaMesa != null ? Number(x.precoNaMesa) : 1e9), chegada: (x) => chegadaDaProposta(x.estado.propostas) },
+    ),
+  );
 }
 
 /**
@@ -2843,6 +2855,9 @@ export async function ecraDoPedido(pedidoId: number): Promise<string> {
    * profissional apareceria como se ele tivesse respondido.
    */
   const propostas: LinhaDaMesa[] = [];
+  // Urgência 29-11 (o #695): a lista diz-se pela ORDEM ÚNICA (o total e, no empate, a que chegou primeiro).
+  const { chegadaDaProposta: chegadaDaPropostaDoEcra, ordenarAsPropostas } = await import("@/lib/ordem-das-propostas");
+  const chegadas = new Map<LinhaDaMesa, number | null>();
   let aVer = 0;
   // d17: o modelo de cada uma, para o preço dito ser o do pedido.
   const novas = await nasNovoModelo(linhas);
@@ -2869,6 +2884,7 @@ export async function ecraDoPedido(pedidoId: number): Promise<string> {
       ).aPagar,
       aSuaEspera: ultima?.por === "profissional" && ultima.estado === "pendente",
     });
+    chegadas.set(propostas[propostas.length - 1], chegadaDaPropostaDoEcra(lista));
   }
   /*
    * ⚠️ O QUE LHE DISSEMOS E JÁ NÃO ESTÁ DE PÉ — diz-se, em vez de o calar.
@@ -2885,6 +2901,7 @@ export async function ecraDoPedido(pedidoId: number): Promise<string> {
    * acusa ninguém: diz só que já não está disponível, que é verdade nos dois
    * casos.
    */
+  propostas.splice(0, propostas.length, ...ordenarAsPropostas(propostas, { total: (x) => Number(x.valor), chegada: (x) => chegadas.get(x) ?? null }));
   const mesa = textoDaMesa(pedidoId, propostas, aVer, base);
   const aviso = avisoDasRetiradas(linhas, novas);
   return aviso ? `${aviso}\n\n${mesa}` : mesa;
@@ -3696,6 +3713,17 @@ export async function tratarMensagemDoCliente(
     }
     const doPedido = [...new Set(comPropostas.map((a) => a.pedidoId))];
     if (doPedido.length === 1 && (await tentarOVaiPensar(telefone, conteudo.texto, doPedido[0]))) return;
+  }
+
+  /*
+   * O NÚMERO SÓ SE LÊ COM A LISTA — urgência 29-11-2026 (o #695). «1», «a 2»,
+   * «a primeira» com várias propostas: lê-se da lista que foi enviada (gravada
+   * com os ids), ou manda-se a lista outra vez — nunca o modelo a adivinhar a
+   * posição pela ordem das negociações na base.
+   */
+  if (conteudo.tipo === "texto") {
+    const d111 = await import("@/lib/a-escolha-e-a-desistencia-no-whatsapp");
+    if (await d111.responderAoNumeroSemLista(telefone, conteudo.texto, pedidos)) return;
   }
 
   const {

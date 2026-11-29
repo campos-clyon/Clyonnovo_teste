@@ -287,6 +287,9 @@ export async function POST(req: NextRequest) {
       );
     }
     await marcarRespondidaWhatsApp(telefone, true).catch(() => {});
+    // Urgência 29-11: uma lista das propostas escrita à mão também vale como a lista enviada.
+    const { gravarAListaEnviada } = await import("@/lib/listas-das-propostas-enviadas-na-base");
+    await gravarAListaEnviada(telefone, texto, "resposta");
     return NextResponse.json({ ok: true, sinal });
   }
 
@@ -335,6 +338,9 @@ export async function POST(req: NextRequest) {
     }
 
     await retomarNumeroWhatsApp(telefone);
+    // Urgência 29-11 (o #695): a lista das propostas que saiu fica gravada com os ids — a resposta lê-se dela.
+    const { gravarAListaEnviada } = await import("@/lib/listas-das-propostas-enviadas-na-base");
+    await gravarAListaEnviada(telefone, texto, "mesa");
     // Foi uma pessoa a dar a conversa ao assistente: vale como «Devolver ao site» (d73).
     const { marcarDevolvidaWhatsApp } = await import("@/lib/pedido-em-curso-na-base");
     await marcarDevolvidaWhatsApp(telefone).catch(() => {});

@@ -31,7 +31,7 @@
 
 import { eMensagemDoSeguimento } from "./seguimento-do-cliente";
 import { aUltimaSaidaE } from "./validade-do-orcamento";
-import { eDaEquipa } from "./rajada-do-whatsapp";
+import { eDaEquipa, semMarcaDeMao } from "./rajada-do-whatsapp";
 import { haQuantoFalouAEquipa } from "./pedido-em-curso";
 import { identificarProposta, type PropostaDoAgente } from "./vitoria-agente/propostas-do-agente";
 import { unidadeDaBase } from "./base-do-preco";
@@ -149,7 +149,77 @@ export const QUAL_QUER_ESCOLHER = "Qual quer escolher? Responda com o número ou
 /** Quanto tempo vale a lista: a resposta depois disto já não é a ela. */
 export const HORAS_DA_LISTA = 48;
 
-export type LinhaDaLista = { n: number; parceiro: string; valor: string };
+export type LinhaDaLista = {
+  n: number;
+  parceiro: string;
+  valor: string;
+  /**
+   * Urgência 29-11-2026 (o #695): a negociação que estava nesta linha QUANDO A
+   * LISTA SAIU (a lista gravada, `listas-das-propostas-enviadas-na-base.ts`).
+   * Com ela, o número lê-se por aqui e nunca por outra ordem.
+   */
+  negociacaoId?: number | null;
+};
+
+/** Uma linha da lista gravada no envio: o número, a negociação, o parceiro e o total que o cliente viu. */
+export type LinhaEnviada = { n: number; negociacaoId: number | null; parceiro: string; total: number | null };
+
+/**
+ * AS LINHAS DA LISTA, COM A NEGOCIAÇÃO DE CADA UMA — pura (urgência 29-11). No
+ * envio, cada linha do texto liga-se à proposta que lhe deu origem: pelo nome
+ * do parceiro (único entre as propostas do pedido) e, havendo dois com o mesmo
+ * nome, pelo total ao cêntimo. Sem par seguro, null (essa linha lê-se pelo nome).
+ */
+export function idsDasLinhas(
+  linhas: readonly LinhaDaLista[],
+  propostas: ReadonlyArray<Pick<PropostaDoAgente, "negociacaoId" | "parceiro"> & { conta?: { total: number } }>,
+): LinhaEnviada[] {
+  const mesmo = (a: string, b: string) => normalizar(a) === normalizar(b);
+  return linhas.map((l) => {
+    const total = totalDoValorEscrito(l.valor);
+    const peloNome = propostas.filter((p) => mesmo(p.parceiro, l.parceiro));
+    const certo =
+      peloNome.length === 1
+        ? peloNome[0]
+        : peloNome.filter((p) => total != null && p.conta && Math.abs(p.conta.total - total) < 0.005).length === 1
+          ? peloNome.find((p) => total != null && p.conta && Math.abs(p.conta.total - total) < 0.005)
+          : undefined;
+    return { n: l.n, negociacaoId: certo ? Number(certo.negociacaoId) : null, parceiro: l.parceiro, total };
+  });
+}
+
+/**
+ * A LISTA LIDA DO TEXTO, COM OS IDS DA LISTA GRAVADA — pura. Só quando a linha
+ * gravada tem o mesmo número e o mesmo parceiro (é a mesma lista); senão a
+ * linha fica como o texto a dá.
+ */
+export function comOsIdsDaListaGravada(linhas: readonly LinhaDaLista[], gravada: readonly LinhaEnviada[] | null | undefined): LinhaDaLista[] {
+  if (!gravada || gravada.length === 0) return [...linhas];
+  return linhas.map((l) => {
+    const g = gravada.find((x) => x.n === l.n && normalizar(x.parceiro) === normalizar(l.parceiro));
+    return g && g.negociacaoId != null ? { ...l, negociacaoId: g.negociacaoId } : { ...l };
+  });
+}
+
+/**
+ * O NÚMERO DE UMA ESCOLHA PELA POSIÇÃO — «1», «1)», «2.», «a 2», «opção 3»,
+ * «a primeira» —, ou null. Pura. É a resposta que só se lê com uma lista.
+ */
+export function numeroDaEscolha(texto: string | null | undefined): number | null {
+  const t = normalizar(texto ?? "");
+  if (!t) return null;
+  const m = /^(?:a |o |e a |e o |opcao |opcao n |numero |n |no |proposta |a proposta |escolho a |quero a |fico com a )?([1-9])(?: obrigad[oa]| por favor| pf| please)?$/.exec(t);
+  if (m) return Number(m[1]);
+  const ordinais: Array<[RegExp, number]> = [
+    [/^(?:a |o )?(?:primeir[ao]|1a|1o)(?: proposta| opcao)?$/, 1],
+    [/^(?:a |o )?(?:segund[ao]|2a|2o)(?: proposta| opcao)?$/, 2],
+    [/^(?:a |o )?(?:terceir[ao]|3a|3o)(?: proposta| opcao)?$/, 3],
+    [/^(?:a |o )?(?:quart[ao]|4a|4o)(?: proposta| opcao)?$/, 4],
+    [/^(?:a |o )?(?:quint[ao]|5a|5o)(?: proposta| opcao)?$/, 5],
+  ];
+  for (const [re, n] of ordinais) if (re.test(t)) return n;
+  return null;
+}
 
 /** O valor como na mensagem das propostas: «75,00 € + IVA = 92,07 €» (com « por carga» ou « por hora», se for). */
 export function valorNaLista(p: Pick<PropostaDoAgente, "comoOClienteVe" | "base">): string {
@@ -242,18 +312,27 @@ export function escolhaNaLista<P extends PropostaDoAgente>(
   texto: string | null | undefined,
   linhas: readonly LinhaDaLista[],
   propostas: readonly P[],
-): { tipo: "escolheu"; proposta: P; linha: LinhaDaLista | null } | { tipo: "duvida" } | { tipo: "nada" } {
+): { tipo: "escolheu"; proposta: P; linha: LinhaDaLista | null } | { tipo: "ja_nao_esta"; linha: LinhaDaLista } | { tipo: "duvida" } | { tipo: "nada" } {
   const cru = String(texto ?? "").trim();
   if (!cru || cru.length > 300) return { tipo: "nada" };
   const t = normalizar(cru);
   const mesmo = (a: string, b: string) => normalizar(a) === normalizar(b);
-  const linhaDe = (p: P) => linhas.find((l) => mesmo(l.parceiro, p.parceiro)) ?? null;
+  // Urgência 29-11: a linha com a negociação gravada liga-se por ela; as outras, pelo nome.
+  const linhaDe = (p: P) =>
+    linhas.find((l) => l.negociacaoId != null && Number(l.negociacaoId) === Number(p.negociacaoId)) ??
+    linhas.find((l) => l.negociacaoId == null && mesmo(l.parceiro, p.parceiro)) ??
+    null;
   // d114/d118: a mensagem de uma só proposta («Quer avançar? É só responder 1.») — o «sim» também a aceita.
   const sim = /^(?:sim|s|yes|oui|si|ok|okay|pode ser|avanc\w*|confirmo|aceito|quero)(?: obrigad[oa]| por favor| pf| please)?$/.test(t);
   const numero = linhas.length === 1 && sim ? "1" : /^(?:a |o |e a |e o |opcao |opcao n |numero |n |no )?(\d{1,2})(?: obrigad[oa]| por favor| pf| please)?$/.exec(t)?.[1];
   if (numero != null) {
     const l = linhas.find((x) => x.n === Number(numero));
     if (!l) return { tipo: "duvida" };
+    // Urgência 29-11 (o #695): o número é a negociação que estava nessa linha quando a lista saiu.
+    if (l.negociacaoId != null) {
+      const p = propostas.find((x) => Number(x.negociacaoId) === Number(l.negociacaoId));
+      return p ? { tipo: "escolheu", proposta: p, linha: l } : { tipo: "ja_nao_esta", linha: l };
+    }
     const p = propostas.find((x) => mesmo(x.parceiro, l.parceiro));
     return p ? { tipo: "escolheu", proposta: p, linha: l } : { tipo: "duvida" };
   }
@@ -357,6 +436,23 @@ export function pedidoDaEntregaPeloSeguimento(e: {
   const daEquipa = haQuantoFalouAEquipa(e.fio, e.respondidaHaSegundos ?? null);
   if (daEquipa != null && daEquipa <= ancora.haSegundos) return null;
   return id;
+}
+
+/**
+ * A ÚLTIMA MENSAGEM QUE LHE SAIU, SE FOR UMA LISTA DAS PROPOSTAS — pura
+ * (urgência 29-11-2026, o #695). Também a que saiu «à mão» (o «Enviar
+ * orçamento» da Mesa, mandado do telemóvel da CLYON, fica no fio com a marca):
+ * é o texto da plataforma, e o cliente responde-lhe com o número. Devolve a
+ * mensagem com o texto sem a marca, ou null.
+ */
+export function ultimaSaidaComAListaDasPropostas<M extends MensagemDoFio>(fio: ReadonlyArray<M>): (M & { semMarca: string }) | null {
+  for (let i = fio.length - 1; i >= 0; i -= 1) {
+    const m = fio[i];
+    if (m.direccao !== "out") continue;
+    const semMarca = semMarcaDeMao(m.texto);
+    return lerAListaDasPropostas(semMarca) ? { ...m, semMarca } : null;
+  }
+  return null;
 }
 
 /** A última mensagem que saiu da Vitória (não à mão), com a idade. */

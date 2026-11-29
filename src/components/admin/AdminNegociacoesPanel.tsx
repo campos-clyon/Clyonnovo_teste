@@ -4179,9 +4179,27 @@ export default function AdminNegociacoesPanel({
           {(() => {
             const valorDe = (n: Negociacao): number | null =>
               n.valorAcordado != null ? Number(n.valorAcordado) : (propostasDe(n.propostasJson).at(-1)?.valor ?? null);
+            /*
+              URGÊNCIA 29-11-2026 (o #695): a ORDEM ÚNICA e o n.º de cada
+              proposta — os mesmos da mensagem ao cliente e da leitura da
+              resposta (`propostasParaOCliente`, `ordem-das-propostas.ts`): o
+              total com IVA que o cliente paga e, no empate, a que chegou
+              primeiro. Era o valor do parceiro sem a conta do cliente, e a
+              ordem daqui não era a da mensagem.
+            */
+            const numeroNaLista = new Map(
+              propostasParaOCliente(p.negociacoes).map((x, i) => [Number(x.negociacaoId), i + 1] as const),
+            );
             const comValor = p.negociacoes
               .filter((n) => valorDe(n) != null)
-              .sort((a, b) => (valorDe(a) as number) - (valorDe(b) as number));
+              .sort((a, b) => {
+                const na = numeroNaLista.get(Number(a.id));
+                const nb = numeroNaLista.get(Number(b.id));
+                if (na != null && nb != null) return na - nb;
+                if (na != null) return -1;
+                if (nb != null) return 1;
+                return (valorDe(a) as number) - (valorDe(b) as number);
+              });
             const semValor = p.negociacoes.filter((n) => valorDe(n) == null);
             const verSem = semPropostaAVista.has(p.id);
             const linhaDoProfissional = (n: Negociacao) => {
@@ -4208,6 +4226,14 @@ export default function AdminNegociacoesPanel({
                       agendamento para aquele profissional na mesma data e horário,
                       porém quando abre não mostra.»* — ver `choques-de-agenda.ts`.
                     */}
+                    {numeroNaLista.has(Number(n.id)) && (
+                      <span
+                        className="text-sm font-bold tabular-nums text-slate-400"
+                        title="O número desta proposta na mensagem ao cliente — é o que ele responde"
+                      >
+                        {numeroNaLista.get(Number(n.id))}.
+                      </span>
+                    )}
                     <span className={`text-sm font-medium ${n.choques?.length ? "text-red-300" : "text-slate-100"}`}>
                       {n.profissionalNome}
                     </span>

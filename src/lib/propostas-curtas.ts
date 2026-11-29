@@ -38,6 +38,7 @@
  */
 import { horaEmLisboa } from "./hora-de-lisboa";
 import { AVISO_DA_GUIA_NO_ENTULHO, lerAPerguntaDaGuia } from "./guia-no-entulho";
+import { ordenarAsPropostas } from "./ordem-das-propostas";
 
 /** A proposta nova e o «o parceiro aceitou» já não saem um a um: diz-os a rotina das propostas (d114). */
 export const A_ROTINA_DIZ_AS_PROPOSTAS = true;
@@ -70,6 +71,8 @@ export type PropostaCurta = {
    * A mensagem variada só diz «verificado(s)» quando todos os que vão nela o são.
    */
   verificado?: boolean;
+  /** Urgência 29-11: quando chegou a proposta (ms) — o desempate da ordem única (`ordem-das-propostas.ts`). */
+  chegadaEm?: number | null;
 };
 
 export type DadosDaMensagemCurta = {
@@ -106,9 +109,13 @@ export function valorCurto(p: Pick<PropostaCurta, "semIva" | "total" | "isento">
   return `${eurosCurtos(p.total)}${por} (${eurosCurtos(p.semIva)} + IVA)`;
 }
 
-/** A mais barata primeiro (pelo total); o empate, pela ordem de chegada. */
-export function pelaMaisBarata<P extends Pick<PropostaCurta, "total">>(lista: readonly P[]): P[] {
-  return lista.map((p, i) => ({ p, i })).sort((a, b) => a.p.total - b.p.total || a.i - b.i).map(({ p }) => p);
+/**
+ * A mais barata primeiro (pelo total); o empate, pela que chegou primeiro — a
+ * ORDEM ÚNICA (urgência 29-11-2026, `ordenarAsPropostas`), a mesma da Mesa e
+ * da leitura da resposta.
+ */
+export function pelaMaisBarata<P extends Pick<PropostaCurta, "total"> & { chegadaEm?: number | null }>(lista: readonly P[]): P[] {
+  return ordenarAsPropostas(lista, { total: (p) => p.total, chegada: (p) => p.chegadaEm ?? null });
 }
 
 /** «Bom dia, Ana!» — pela hora de Lisboa. */

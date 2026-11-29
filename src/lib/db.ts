@@ -5004,7 +5004,7 @@ export async function passarOTrabalhoAOutroProfissional(
   pedidoId: number,
   novoProviderId: number,
 ): Promise<
-  | { ok: true; negociacaoId: number; deQuem: string; paraQuem: string; valor: number | null }
+  | { ok: true; negociacaoId: number; deQuem: string; paraQuem: string; valor: number | null; daPropostaDele?: boolean }
   | { ok: false; porque: string }
 > {
   await ensureNegociacoesTable();
@@ -5059,6 +5059,14 @@ export async function passarOTrabalhoAOutroProfissional(
   }
 
   let paraId = 0;
+  /*
+   * URGÊNCIA 29-11-2026 (o #695): quem recebe o trabalho e tem a SUA proposta
+   * de pé neste pedido fica com ela (e com as taxas da negociação dele) — é a
+   * que o cliente escolheu. Sem ela, o valor do trabalho anterior, como sempre.
+   * Ver `passar-o-trabalho.ts`.
+   */
+  let valorFicou: number | null = antes.valorAcordado != null ? Number(antes.valorAcordado) : null;
+  let daPropostaDele = false;
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -5066,10 +5074,29 @@ export async function passarOTrabalhoAOutroProfissional(
     // A linha dele neste pedido — a que já tinha, ou uma nova. O acesso é pelo
     // painel; o token desta linha não sai para lado nenhum.
     const [dele] = (await conn.execute(
-      "SELECT id FROM negociacoes WHERE pedidoId = ? AND providerId = ? LIMIT 1 FOR UPDATE",
+      "SELECT id, estado, propostasJson, taxaCliente, taxaProfissional FROM negociacoes WHERE pedidoId = ? AND providerId = ? LIMIT 1 FOR UPDATE",
       [pedidoId, novoProviderId],
-    )) as [Array<{ id: number }>, unknown];
+    )) as [Array<{ id: number; estado: string | null; propostasJson: string | null; taxaCliente: unknown; taxaProfissional: unknown }>, unknown];
     paraId = dele[0] ? Number(dele[0].id) : 0;
+    if (dele[0] && !antes.ofertaClyon) {
+      const { valorDeQuemRecebe } = await import("./passar-o-trabalho");
+      let propostasDele: import("./negociacao").Proposta[] = [];
+      try {
+        const l = JSON.parse(String(dele[0].propostasJson ?? "[]"));
+        propostasDele = Array.isArray(l) ? (l as import("./negociacao").Proposta[]) : [];
+      } catch {
+        propostasDele = [];
+      }
+      const v = valorDeQuemRecebe({ estado: dele[0].estado, propostas: propostasDele }, valorFicou);
+      if (v.daPropostaDele && v.valor != null) {
+        daPropostaDele = true;
+        valorFicou = v.valor;
+        comoEstava[0] = v.valor;
+        if (dele[0].taxaCliente != null) comoEstava[1] = dele[0].taxaCliente as string | number;
+        if (dele[0].taxaProfissional != null) comoEstava[2] = dele[0].taxaProfissional as string | number;
+        await conn.execute("UPDATE negociacoes SET propostasJson = ? WHERE id = ?", [JSON.stringify(v.propostas ?? propostasDele), paraId]);
+      }
+    }
     if (!paraId) {
       const { randomBytes, createHash } = await import("crypto");
       const hash = createHash("sha256").update(randomBytes(32)).digest("hex");
@@ -5140,7 +5167,8 @@ export async function passarOTrabalhoAOutroProfissional(
     negociacaoId: paraId,
     deQuem: String(antes.profissionalNome ?? ""),
     paraQuem: String(novo.name ?? ""),
-    valor: antes.valorAcordado != null ? Number(antes.valorAcordado) : null,
+    valor: valorFicou,
+    daPropostaDele,
   };
 }
 

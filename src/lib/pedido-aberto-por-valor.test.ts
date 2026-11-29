@@ -17,7 +17,11 @@ describe("o pedido aberto", () => {
   });
 
   it("os profissionais por valor, do menor para o maior, e os sem proposta no fim, atrás de «Ver todos»", () => {
-    expect(P).toContain(".sort((a, b) => (valorDe(a) as number) - (valorDe(b) as number));");
+    // Urgência 29-11-2026: pela ORDEM ÚNICA (o total com IVA, o empate pela chegada) e com o n.º da mensagem ao cliente.
+    expect(P).toContain("propostasParaOCliente(p.negociacoes).map((x, i) => [Number(x.negociacaoId), i + 1] as const)");
+    expect(P).toContain("if (na != null && nb != null) return na - nb;");
+    expect(P).toContain("{numeroNaLista.get(Number(n.id))}.");
+    expect(P).toContain("return (valorDe(a) as number) - (valorDe(b) as number);");
     expect(P).toContain("{[...comValor, ...(verSem ? semValor : [])].map(linhaDoProfissional)}");
     expect(P).toContain("`Ver todos — mais ${semValor.length} sem proposta`");
     expect(P).not.toContain("{p.negociacoes.map((n) => {");

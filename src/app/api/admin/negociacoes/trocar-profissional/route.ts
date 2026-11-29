@@ -51,9 +51,12 @@ export async function POST(req: NextRequest) {
 
     const porQuem = colab?.nome ?? "a equipa";
     const valor = r.valor != null ? ` (${r.valor.toFixed(2).replace(".", ",")} €)` : "";
-    const resumo =
-      `Trabalho passado de ${r.deQuem || "—"} para ${r.paraQuem} por CLYON (${porQuem})${valor}. ` +
-      `Mesmo valor e mesmas taxas; ${r.deQuem || "o anterior"} deixa de o ter.`;
+    // Urgência 29-11 (o #695): quem tinha a sua proposta de pé fica com ela — o resumo diz qual.
+    const resumo = r.daPropostaDele
+      ? `Trabalho passado de ${r.deQuem || "—"} para ${r.paraQuem} por CLYON (${porQuem})${valor}. ` +
+        `Pelo valor da proposta de ${r.paraQuem} neste pedido (e as taxas dela); ${r.deQuem || "o anterior"} deixa de o ter.`
+      : `Trabalho passado de ${r.deQuem || "—"} para ${r.paraQuem} por CLYON (${porQuem})${valor}. ` +
+        `Mesmo valor e mesmas taxas; ${r.deQuem || "o anterior"} deixa de o ter.`;
 
     await appendOrderHistory(pedidoId, { type: "created", by: null, message: resumo });
     if (semGuia) await appendOrderHistory(pedidoId, { type: "note", by: null, message: notaSemGuia(porQuem) }).catch(() => {});

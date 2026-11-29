@@ -78,6 +78,8 @@ describe("quem entra na lista de propostas", () => {
         modelo: "sem_iva",
         aPagar: 283.5,
         forma: "na_plataforma",
+        // Urgência 29-11: a hora da proposta, o desempate da ordem única.
+        chegadaEm: Date.parse("2026-08-29T10:00:00Z"),
       },
     ]);
   });
@@ -105,6 +107,7 @@ describe("quem entra na lista de propostas", () => {
         modelo: "sem_iva",
         aPagar: 346.5,
         forma: "na_plataforma",
+        chegadaEm: Date.parse("2026-08-29T10:00:00Z"),
       },
     ]);
   });

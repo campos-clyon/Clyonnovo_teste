@@ -104,6 +104,8 @@ export function textoDoOrcamentoDaMesa(
       parceiro: x.profissional,
       semIva: x.semIva,
       total: x.total,
+      // Urgência 29-11: o desempate da ordem única.
+      chegadaEm: x.chegadaEm ?? null,
       isento: x.contaDoNovoModelo?.regime === "isento",
       aceitou: (daNegociacao.get(Number(x.negociacaoId)) as { estado?: unknown } | undefined)?.estado === "aguarda_contratacao",
     }));

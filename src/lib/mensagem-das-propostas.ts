@@ -14,6 +14,7 @@ import {
   type FormaDePagamento,
 } from "./forma-de-pagamento";
 import { totalEmPalavras } from "./conta-em-palavras";
+import { chegadaDaProposta, ordenarAsPropostas } from "./ordem-das-propostas";
 import { ORCAMENTOS_A_DISTANCIA, ORCAMENTO_A_DISTANCIA } from "./orcamento-a-distancia";
 import { unidadeDaBase, type BaseDoPreco } from "./base-do-preco";
 import { MINIMO_DE_HORAS } from "./tabela-das-mudancas";
@@ -212,6 +213,8 @@ export type PropostaParaOCliente = {
   contaDoNovoModelo?: { taxas: Taxas; regime: RegimeDoProfissional };
   /** d91: o IVA da taxa da plataforma dentro do total (o que um isento leva). Só com o total do modelo novo. */
   ivaDaTaxa?: number;
+  /** Urgência 29-11: quando chegou a proposta que está de pé (ms) — o desempate da ordem única (`ordem-das-propostas.ts`). */
+  chegadaEm?: number | null;
 };
 
 type NegociacaoParaLer = {
@@ -380,7 +383,7 @@ export function propostasParaOCliente(
     /* Uma proposta recusada já não está em cima da mesa. */
     if (ultima.estado === "recusada" || ultima.estado === "expirada") continue;
 
-    saida.push(paraOCliente(n, Number(ultima.valor)));
+    saida.push({ ...paraOCliente(n, Number(ultima.valor)), chegadaEm: chegadaDaProposta(propostas) });
   }
 
   /*
@@ -396,7 +399,12 @@ export function propostasParaOCliente(
    * lista aparecia desordenada aos olhos de quem a lia, porque os números à
    * vista não eram os números da ordenação. Ordena-se pelo que se mostra.
    */
-  return saida.sort((a, b) => a.aPagar - b.aPagar);
+  /*
+   * URGÊNCIA 29-11-2026 (o #695): a ORDEM ÚNICA (`ordenarAsPropostas`) — pelo
+   * total com IVA que o cliente paga e, no empate, pela que chegou primeiro. A
+   * mesma da mensagem ao cliente, da Mesa e da leitura da resposta.
+   */
+  return ordenarAsPropostas(saida, { total: (p) => p.total, chegada: (p) => p.chegadaEm ?? null });
 }
 
 /**

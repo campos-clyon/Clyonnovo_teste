@@ -482,6 +482,9 @@ export async function POST(req: NextRequest) {
     if (daMao) {
       const { registarMensagemWhatsApp } = await import("@/lib/db");
       await registarMensagemWhatsApp(telefone, "out", `${MARCA_DE_MAO} ${daMao}`).catch(() => {});
+      // Urgência 29-11 (o #695): o «Enviar orçamento» mandado do telemóvel da CLYON — a lista fica gravada com os ids.
+      const { gravarAListaEnviada } = await import("@/lib/listas-das-propostas-enviadas-na-base");
+      await gravarAListaEnviada(telefone, daMao, "a_mao");
     }
     /*
      * O ENVIO DE MODELO NÃO ENTREGA A CONVERSA — 22-11-2026 (decisão d86). O

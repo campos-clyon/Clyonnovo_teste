@@ -29,6 +29,7 @@ import { semEComIva } from "../preco-do-cliente";
 import { modeloDaNegociacao } from "../iva-incluido";
 import { taxasDaNegociacao } from "../taxas-plataforma";
 import { lerBase, type BaseDoPreco } from "../base-do-preco";
+import { chegadaDaProposta, ordenarAsPropostas } from "../ordem-das-propostas";
 
 /** Acima disto (com IVA), o agente não propõe o fecho: passa à equipa (decidido a 22-11). */
 export const LIMITE_DO_FECHO_PELO_AGENTE = 500;
@@ -85,6 +86,8 @@ export type PropostaDoAgente = {
   base: BaseDoPreco;
   mudouEm: string | null;
   trabalhoClyon: boolean;
+  /** Urgência 29-11: quando chegou a proposta que está de pé (ms) — o desempate da ordem única. */
+  chegadaEm?: number | null;
 };
 
 /** O que fica só no código (nunca vai ao modelo): o valor que o parceiro escreveu. */
@@ -191,10 +194,17 @@ export function propostasParaOAgente(
       base,
       mudouEm: mudou > 0 ? new Date(mudou).toISOString() : null,
       trabalhoClyon: Boolean(l.ofertaClyon),
+      chegadaEm: chegadaDaProposta(lista),
       valorDoParceiro: valor,
     });
   }
-  return out;
+  /*
+   * URGÊNCIA 29-11-2026 (o #695): o «n» é o da ORDEM ÚNICA — o total com IVA,
+   * e no empate a que chegou primeiro —, o mesmo da mensagem ao cliente e da
+   * Mesa. Era a ordem das negociações na base: o «1» do cliente (a mais
+   * barata) era aqui a 4.ª.
+   */
+  return ordenarAsPropostas(out, { total: (p) => p.conta.total, chegada: (p) => p.chegadaEm ?? null }).map((p, i) => ({ ...p, n: i + 1 }));
 }
 
 /** O que vai ao modelo: tudo menos o valor que o parceiro escreveu. */

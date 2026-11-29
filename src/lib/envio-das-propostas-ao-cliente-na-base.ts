@@ -567,6 +567,8 @@ function propostasCurtasDoPedido(p: PedidoDaMesa, notas: NotasDosParceiros, guia
       parceiro: x.profissional,
       semIva: x.semIva,
       total: x.total,
+      // Urgência 29-11: o desempate da ordem única.
+      chegadaEm: x.chegadaEm ?? null,
       isento: x.contaDoNovoModelo?.regime === "isento",
       aceitou: n?.estado === "aguarda_contratacao",
       nota: n ? (notas.get(Number(n.providerId))?.nota ?? null) : null,
@@ -982,6 +984,9 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
   );
   // d114: o cliente ouviu estas propostas — nenhum caminho as volta a dizer sozinho.
   await marcarPropostasDitas(telefone, pedidoId, c.chaves);
+  // Urgência 29-11 (o #695): a lista que saiu fica gravada com os ids — a resposta («1») lê-se dela.
+  const { gravarAListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
+  await gravarAListaEnviada(telefone, texto, "rotina");
   const feito = `${historicoDoEnvioAutomatico(c.porDizer, actualizacao)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
   await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
   return { ok: true, feito };

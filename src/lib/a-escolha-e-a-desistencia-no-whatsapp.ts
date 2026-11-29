@@ -30,6 +30,9 @@ import {
   mesmoValorNaLista,
   ultimaSaidaDaVitoria,
   valorNaLista,
+  comOsIdsDaListaGravada,
+  numeroDaEscolha,
+  ultimaSaidaComAListaDasPropostas,
 } from "./a-escolha-e-a-desistencia";
 import type { PropostaComOValorDoParceiro, PropostaDoAgente } from "./vitoria-agente/propostas-do-agente";
 import { MENSAGEM_DE_PASSAR_A_UMA_PESSOA } from "./voz-da-vitoria";
@@ -92,6 +95,9 @@ async function mandarALista(telefone: string, pedidoId: number, propostas: reado
   if (await enviar(telefone, texto)) {
     const { marcarAsPropostasNomeadas } = await import("./envio-das-propostas-ao-cliente-na-base");
     await marcarAsPropostasNomeadas(telefone, texto);
+    // Urgência 29-11 (o #695): a lista que saiu fica gravada com os ids — a resposta lê-se dela.
+    const { gravarAListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
+    await gravarAListaEnviada(telefone, texto, "vitoria");
   }
   if (!deNovo) await nota(pedidoId, `A Vitória mandou ao cliente a lista das ${propostas.length} propostas para escolher (d111).`);
 }
@@ -199,10 +205,20 @@ export async function tratarADesistencia(telefone: string, texto: string): Promi
  * (devolve false).
  */
 export async function responderALista(telefone: string, texto: string): Promise<boolean> {
-  const ultima = ultimaSaidaDaVitoria(await fioDe(telefone, 10));
+  /*
+   * URGÊNCIA 29-11-2026 (o #695): a lista que saiu «à mão» (o «Enviar
+   * orçamento» da Mesa, mandado do telemóvel da CLYON) também é a lista — o
+   * cliente responde-lhe com o número. Era ignorada (`ultimaSaidaDaVitoria`
+   * só via as da Vitória), e o «1)» caía no leitor de sempre, que o tomou pela
+   * 1.ª negociação da base: a 4.ª da lista.
+   */
+  const ultima = ultimaSaidaComAListaDasPropostas(await fioDe(telefone, 10));
   if (!ultima || ultima.haSegundos == null || ultima.haSegundos > HORAS_DA_LISTA * 3600) return false;
-  const lista = lerAListaDasPropostas(ultima.texto);
-  if (!lista) return false;
+  const lida = lerAListaDasPropostas(ultima.semMarca);
+  if (!lida) return false;
+  // As linhas com as negociações de quando a lista saiu (a lista gravada) — o número lê-se por elas.
+  const { ultimaListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
+  const lista = { ...lida, linhas: comOsIdsDaListaGravada(lida.linhas, await ultimaListaEnviada(telefone, lida.pedidoId)) };
   const { pedidosDoTelefone } = await import("./whatsapp-negociacao");
   if (!(await pedidosDoTelefone(telefone).catch(() => [] as number[])).includes(lista.pedidoId)) return false;
   if (desisteClaramente(texto)) {
@@ -212,6 +228,13 @@ export async function responderALista(telefone: string, texto: string): Promise<
   const propostas = await propostasDoPedido(lista.pedidoId);
   const r = escolhaNaLista(texto, lista.linhas, propostas);
   if (r.tipo === "nada") return false;
+  if (r.tipo === "ja_nao_esta") {
+    await passarAEquipa(
+      telefone,
+      `Pedido #${lista.pedidoId}: respondeu «${r.linha.n}» à lista das propostas (${r.linha.parceiro}), mas essa proposta já não está de pé — confirmar`,
+    );
+    return true;
+  }
   if (r.tipo === "duvida") {
     if (propostas.length === 0) {
       await passarAEquipa(telefone, `Pedido #${lista.pedidoId}: respondeu à lista das propostas, mas já não há propostas para escolher — confirmar`);
@@ -282,6 +305,12 @@ export async function oCodigoLeEstaResposta(
   fio: ReadonlyArray<{ direccao: string; texto: string; haSegundos?: number | null }>,
 ): Promise<boolean> {
   try {
+    // Urgência 29-11: a lista que saiu à mão também é lida pelo código (e não pelo modelo).
+    const daLista = ultimaSaidaComAListaDasPropostas(fio);
+    if (daLista && typeof daLista.haSegundos === "number" && daLista.haSegundos <= HORAS_DA_LISTA * 3600) {
+      const l = lerAListaDasPropostas(daLista.semMarca);
+      if (l && (desisteClaramente(texto) || escolhaNaLista(texto, l.linhas, await propostasDoPedido(l.pedidoId)).tipo !== "nada")) return true;
+    }
     const ultima = ultimaSaidaDaVitoria(fio);
     if (!ultima || typeof ultima.haSegundos !== "number") return false;
     const pedidoId = pedidoDaUltimaSaida(ultima.texto);
@@ -297,4 +326,66 @@ export async function oCodigoLeEstaResposta(
   } catch {
     return false;
   }
+}
+
+/**
+ * O NÚMERO SEM A LISTA À VISTA — urgência 29-11-2026 (o #695). O cliente
+ * responde «1», «a 2», «a primeira» e a última mensagem que lhe saiu já não é a
+ * lista (a Vitória respondeu a uma pergunta pelo meio, por exemplo). O número
+ * só se lê com uma lista: nunca o modelo a adivinhar pela ordem da base.
+ *
+ *   · um pedido com várias propostas e a lista dele gravada há menos de 48 h:
+ *     o número é a linha dessa lista (a negociação que lá estava), com o valor
+ *     que ele viu — se a proposta já não está de pé, ou mudou de valor, a
+ *     equipa confirma;
+ *   · sem lista gravada: a lista outra vez («Não percebi qual…»), pela ordem
+ *     única, e gravada — é a ela que ele responde a seguir;
+ *   · propostas em mais do que um pedido: a equipa.
+ *
+ * Uma proposta só (ou nenhuma) segue o caminho de sempre. Devolve true quando
+ * tratou. Corre depois do lembrete da validade e do seguimento, que têm o seu
+ * próprio «1».
+ */
+export async function responderAoNumeroSemLista(telefone: string, texto: string, pedidos: readonly number[]): Promise<boolean> {
+  const numero = numeroDaEscolha(texto);
+  if (numero == null) return false;
+  const comPropostas: Array<{ pedidoId: number; propostas: PropostaComOValorDoParceiro[] }> = [];
+  for (const pedidoId of pedidos.slice(0, 5)) {
+    const propostas = await propostasDoPedido(pedidoId);
+    if (propostas.length > 0) comPropostas.push({ pedidoId, propostas });
+  }
+  const total = comPropostas.reduce((s, x) => s + x.propostas.length, 0);
+  // Só um número que pode ser uma linha («8» com 4 propostas segue o caminho de sempre).
+  if (total <= 1 || numero > total) return false;
+  if (comPropostas.length > 1) {
+    await passarAEquipa(
+      telefone,
+      `Respondeu «${numero}» com propostas em ${comPropostas.length} pedidos (#${comPropostas.map((x) => x.pedidoId).join(", #")}) — confirmar qual`,
+    );
+    return true;
+  }
+  const { pedidoId, propostas } = comPropostas[0];
+  const { ultimaListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
+  const gravada = await ultimaListaEnviada(telefone, pedidoId);
+  const linha = gravada?.find((l) => l.n === numero) ?? null;
+  if (!gravada || !linha || linha.negociacaoId == null) {
+    await mandarALista(telefone, pedidoId, propostas, true);
+    return true;
+  }
+  const p = propostas.find((x) => Number(x.negociacaoId) === Number(linha.negociacaoId));
+  if (!p) {
+    await passarAEquipa(telefone, `Pedido #${pedidoId}: respondeu «${numero}» (${linha.parceiro}), mas essa proposta já não está de pé — confirmar`);
+    return true;
+  }
+  if (linha.total != null && Math.abs(linha.total - p.conta.total) >= 0.005) {
+    const { mensagemDaPropostaMudada } = await import("./vitoria-agente/ao-vivo");
+    await passarAEquipa(
+      telefone,
+      `Pedido #${pedidoId}: escolheu ${p.parceiro} («${numero}»), mas a proposta mudou (${valorNaLista(p)}) — confirmar`,
+      mensagemDaPropostaMudada(p.parceiro),
+    );
+    return true;
+  }
+  await aceitarAEscolha(telefone, pedidoId, p, "resposta à lista das propostas (gravada)");
+  return true;
 }
