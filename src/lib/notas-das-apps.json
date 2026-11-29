@@ -3,7 +3,9 @@
     {
       "id": "pro-2026-11-29-4",
       "nota": "Em «Preços das mudanças», os km passam a ser «Km incluídos (ida e volta)»: até esses km o cliente não paga deslocação; a partir daí paga cada km. Na folha da mudança, os km já vêm ida e volta.",
-      "updates": []
+      "updates": [
+        "01a2284b-fb9f-71ae-803e-0ee8b521dbfd"
+      ]
     },
     {
       "id": "pro-2026-11-29-3",
