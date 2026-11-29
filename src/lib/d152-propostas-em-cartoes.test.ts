@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -395,6 +397,11 @@ describe("a proposta nova depois de uma lista", () => {
     const r = escolhaNaLista("1️⃣", comOsIdsDaListaGravada(nova.linhas, gravada), propostas as never);
     expect(r.tipo === "escolheu" && r.proposta.negociacaoId).toBe(1);
     expect(mensagem(agora, { nova: true, novas: 2 })).toContain("Chegaram 2 novas propostas. Esta é a lista atualizada:");
+  });
+
+  it("as traduções fixas não levam escapes de meio emoji (o build da Vercel parte com eles)", () => {
+    const json = readFileSync(join(process.cwd(), "src/lib/traducoes-fixas-da-vitoria.json"), "utf8");
+    expect(json).not.toMatch(/\\\\u[dD][89a-fA-F][0-9a-fA-F]{2}/);
   });
 
   it("sem propostas, nada sai", () => {

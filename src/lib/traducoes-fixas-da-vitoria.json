@@ -580,7 +580,7 @@
     ["^O seu pedido \\*#(\\d+)\\*$","Your request *#$1*","Votre demande *#$1*","Su pedido *#$1*"],
     ["^já tem \\*1 proposta\\*\\.$","already has *1 quote*.","a déjà *1 devis*.","ya tiene *1 presupuesto*."],
     ["^já tem \\*(\\d+) propostas\\*\\.$","already has *$1 quotes*.","a déjà *$1 devis*.","ya tiene *$1 presupuestos*."],
-    ["^((?:\\d{1,2}\\uFE0F?\\u20E3)|\\uD83D\\uDD1F) \\*(.+)\\*$","$1 *$2*","$1 *$2*","$1 *$2*"],
+    ["^((?:\\d{1,2}\\uFE0F?\\u20E3)|🔟) \\*(.+)\\*$","$1 *$2*","$1 *$2*","$1 *$2*"],
     ["^\\*(\\d[\\d.]*,\\d{2} €)\\*$","      *$1*","      *$1*","      *$1*"],
     ["^\\*(\\d[\\d.]*,\\d{2} €)\\*, com guia$","      *$1*, with transfer note","      *$1*, avec bordereau","      *$1*, con guía"],
     ["^⏳ Válido até segunda, (\\d{2}/\\d{2})\\.$","⏳ Valid until Monday, $1.","⏳ Valable jusqu'au lundi $1.","⏳ Válido hasta el lunes, $1."],
