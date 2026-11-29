@@ -92,7 +92,9 @@ describe("a guarda: uma lição nunca muda um preço, uma taxa ou uma promessa",
   });
 
   it("os preços do site, com o IVA ao lado, passam", () => {
-    expect(motivoParaBloquear("A recolha de móveis fica entre 40 – 120 € sem IVA (49,20 – 147,60 € com IVA).")).toBeNull();
+    expect(motivoParaBloquear("A recolha mínima fica em 60 € sem IVA (73,80 € com IVA).")).toBeNull();
+    // d154 (29-11-2026): a faixa «40 – 120 €» dos móveis acabou na d6 (03-11-2026); já não passa.
+    expect(motivoParaBloquear("A recolha de móveis fica entre 40 – 120 € sem IVA (49,20 – 147,60 € com IVA).")).toMatch(/faixa antiga dos móveis/);
     expect(motivoParaBloquear("Cada item a mais conta pela tabela das peças: média 30 € + IVA (36,90 € com IVA).")).toBeNull();
     // Os 32 € por item de antes da d7 (04-11-2026) já não batem.
     expect(motivoParaBloquear("Cada item a mais acresce 32 € + IVA = 39,36 €.")).toMatch(/32 €.*não bate com os preços do site/);

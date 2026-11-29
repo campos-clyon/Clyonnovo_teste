@@ -113,6 +113,56 @@ export function semDadosDePessoas(texto: string, nomes: readonly string[] = []):
 
 /* ── A guarda: preços, taxas e promessas ───────────────────────────────── */
 
+/*
+ * OS NÚMEROS CERTOS NO SÍTIO ERRADO — d154 (29-11-2026). A guarda dos euros só
+ * vê se cada número existe nas fontes: «entre 40 € e 120 €» e «30,00 €» existem
+ * (são outros preços), e a lição da faixa antiga dos móveis e a da visita paga
+ * passavam. Estas duas frases apanham-se pelo que dizem.
+ */
+/** A faixa dos móveis de antes da recolha por peça (d6, 03-11-2026), sem ou com IVA. */
+const FAIXA_ANTIGA_DOS_MOVEIS =
+  /(?<![\d.,])(?:40(?:,00)?\s?€?\s?(?:–|-|a|e)\s?120(?:,00)?|49,20\s?€?\s?(?:–|-|a|e)\s?147,60)\s?€/u;
+/** Uma visita ao local com um preço, na mesma frase: o site não tem preço de visita. */
+const VISITA_COM_PRECO =
+  /\bvisitas?\b[^.!?\n]{0,100}?(?<![\d.,])\d+(?:,\d{1,2})?\s?€|(?<![\d.,])\d+(?:,\d{1,2})?\s?€[^.!?\n]{0,60}?\bvisitas?\b/iu;
+
+/*
+ * O DINHEIRO COMO ANTES DE 15-11, DITO POR OUTRAS PALAVRAS — d154. A lista do
+ * modelo antigo (`palavras-do-modelo-antigo.ts`) apanha «pela plataforma»,
+ * «fatura em todas as vendas», «já vem com o IVA»; as lições diziam o mesmo de
+ * outra maneira, e chegavam ao modelo. Só para as lições (o resto do site tem a
+ * sua lista e o teste da orquestra).
+ */
+const DAS_LICOES_DO_MODELO_ANTIGO: ReadonlyArray<{ nome: string; re: RegExp }> = [
+  { nome: "pagar através da plataforma", re: /(?<!\p{L})(pag\p{L}*|pagamento)\s+(atrav[ée]s|por meio)\s+da plataforma/iu },
+  { nome: "o valor fica guardado", re: /(?<!\p{L})(valor|dinheiro|pagamento)\s+fica\s+(guardado|retido)/iu },
+  { nome: "guardado pela CLYON", re: /(guardad|retid)[oa]\s+(em seguran[çc]a\s+)?(pela|com a)\s+CLYON/iu },
+  { nome: "todos os trabalhos têm fatura", re: /(todas as vendas|todos os trabalhos)\s+(incluem|t[êe]m|levam)\s+fa(c)?tura/iu },
+  { nome: "fatura sempre da empresa parceira", re: /fa(c)?tura ao cliente (é|e) sempre emitida/iu },
+];
+
+/** «… o IVA incluído» numa frase que não diz «isento»: desde a d51 há parceiros isentos. */
+function ivaIncluidoSemCondicao(texto: string): string | null {
+  for (const f of texto.split(/(?<=[.;!?])\s+|\n+/u)) {
+    if (/isen[tç]/iu.test(f)) continue;
+    const m = /(?<!\p{L})IVA\b[^.;!?]{0,25}?inclu[íi]d[oa]|inclu[íi]\p{L}*[^.;!?]{0,60}?(?<!\p{L})o IVA\b/iu.exec(f);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+/** A primeira frase de uma lição que fala do dinheiro como antes de 15-11 — ou `null`. */
+export function licaoDoModeloAntigo(texto: string): string | null {
+  const t = String(texto ?? "");
+  const daLista = falaDoModeloAntigo(t, "cliente");
+  if (daLista) return daLista;
+  for (const p of DAS_LICOES_DO_MODELO_ANTIGO) {
+    const m = p.re.exec(t);
+    if (m) return m[0];
+  }
+  return ivaIncluidoSemCondicao(t);
+}
+
 /** As frases de um texto — para ver se o que é proibido vem negado. */
 function frases(texto: string): string[] {
   return texto.split(/[.!?\n]+/).map((f) => f.trim()).filter(Boolean);
@@ -137,6 +187,9 @@ export function motivoParaBloquear(texto: string): string | null {
   // d62/d63 (17-11-2026): um preço de antes da d60 não volta por uma lição nem por uma resposta livre.
   const deAntes = precoDeAntesDaD60(t);
   if (deAntes) return `${deAntes} Uma lição não muda preços.`;
+  // d154 (29-11-2026): números que existem noutros preços, ditos onde não valem.
+  if (FAIXA_ANTIGA_DOS_MOVEIS.test(t)) return "Diz a faixa antiga dos móveis, de antes da recolha por peça (d6) — uma lição não muda preços.";
+  if (VISITA_COM_PRECO.test(t)) return "Põe preço numa visita ao local — o site não tem esse preço; uma lição não muda preços.";
   for (const n of eurosNoTexto(t)) {
     if (!euroDasFontes(n)) {
       return `Tem ${String(n).replace(".", ",")} €, que não bate com os preços do site — uma lição não muda preços.`;
@@ -248,8 +301,17 @@ export function licoesEmCache(): readonly LicaoEmUso[] {
  * revê-a no painel; até lá, a Vitória responde pelo site.
  */
 export function licoesQueValem(licoes: readonly LicaoEmUso[], agora: Date = agoraDoModelo()): readonly LicaoEmUso[] {
-  if (!novoModeloEmVigor(agora)) return licoes;
-  return licoes.filter((l) => falaDoModeloAntigo(l.respostaProposta, "cliente") == null);
+  /*
+   * d154 (29-11-2026): a guarda de HOJE, em cada leitura. Uma lição aprovada
+   * antes de um preço mudar (a d60) ou antes do modelo de 15-11 continuava «em
+   * uso» e chegava ao modelo. Agora passa outra vez pela guarda dos preços e
+   * das promessas, e pela do dinheiro; se não passar, fica de fora até a
+   * equipa a corrigir no painel. Não se apaga nada.
+   */
+  const novo = novoModeloEmVigor(agora);
+  return licoes.filter(
+    (l) => motivoParaBloquear(l.respostaProposta) == null && (!novo || licaoDoModeloAntigo(l.respostaProposta) == null),
+  );
 }
 
 /**
