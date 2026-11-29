@@ -18,6 +18,7 @@ import {
   Loader2,
   MessageCircle,
   Pencil,
+  RefreshCw,
   RotateCcw,
   StickyNote,
   UserCheck,
@@ -466,6 +467,8 @@ export function TrabalhoClyonComAccoes({
   onAviso,
   onErro,
   onRestaurado,
+  onRedistribuir,
+  aRedistribuir = false,
 }: {
   t: TrabalhoClyon;
   cor?: CorDoProfissional | null;
@@ -482,6 +485,9 @@ export function TrabalhoClyonComAccoes({
   onErro: (texto: string) => void;
   /** Restaurado: quem o mostra leva o ecrã até ele. */
   onRestaurado?: (pedidoId: number) => void;
+  /** d151: o «Redistribuir» da Mesa — a mesma função e a mesma rota das negociações. */
+  onRedistribuir?: () => void;
+  aRedistribuir?: boolean;
 }) {
   const { token } = useAdminAuth();
   const [ocupado, setOcupado] = useState<number | null>(null);
@@ -928,6 +934,8 @@ Valor de partida, sem IVA (o que o cliente paga). Corrija-o se o cliente aceitou
       corDoBloco={corDoBloco}
       abrirAoInicio={abrirAoInicio}
       onPassarANegociacao={() => void passarANegociacao()}
+      onRedistribuir={onRedistribuir}
+      aRedistribuir={aRedistribuir}
       onEmpresaTirada={empresaTirada}
       ocupado={ocupado}
       comTipo={comTipo}
@@ -1084,6 +1092,8 @@ function CartaoDoTrabalho({
   comTipo = false,
   corDoBloco,
   onPassarANegociacao,
+  onRedistribuir,
+  aRedistribuir = false,
   onEmpresaTirada,
   janelas,
 }: {
@@ -1131,6 +1141,9 @@ function CartaoDoTrabalho({
   corDoBloco?: string;
   /** Ninguém aceitou: passa a negociação (20-10-2026, fase 4). */
   onPassarANegociacao?: () => void;
+  /** d151: voltar a enviar aos parceiros que o alcançam e ainda não o têm, com o mesmo valor fixo. */
+  onRedistribuir?: () => void;
+  aRedistribuir?: boolean;
   /** d137: a empresa saiu do trabalho (e se o dia já passou). */
   onEmpresaTirada?: (r: { feito: string; diaPassou: boolean }) => void;
   /** As janelas do cartão (cancelar, a ficha, o editor) — `TrabalhoClyonComAccoes`. */
@@ -2183,6 +2196,27 @@ function CartaoDoTrabalho({
               PASSAR A NEGOCIAÇÃO — 20-10-2026 (fase 4). Só enquanto ninguém o
               aceitou: a oferta sai, e vai aos profissionais para proporem.
             */}
+            {/*
+              REDISTRIBUIR — d151 (29-11-2026), «Coloca a opção de redistribuir
+              aqui». O mesmo botão das negociações da Mesa: chega aos parceiros
+              que o alcançam e ainda não o têm, com o mesmo valor fixo e a mesma
+              taxa (`ofertaAoRedistribuir`); quem já o tem não é tocado.
+            */}
+            {onRedistribuir && !a && (r.fase === "a_espera" || r.fase === "sem_ninguem") && (
+              <button
+                onClick={onRedistribuir}
+                disabled={aRedistribuir || ocupado === t.pedidoId}
+                title="Voltar a enviar aos parceiros elegíveis que ainda não o têm, com o mesmo valor fixo"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800/60 disabled:opacity-40"
+              >
+                {aRedistribuir ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                Redistribuir
+              </button>
+            )}
             {onPassarANegociacao && (r.fase === "a_espera" || r.fase === "sem_ninguem") && (
               <button
                 onClick={onPassarANegociacao}

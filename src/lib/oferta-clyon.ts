@@ -358,3 +358,34 @@ export function mensagemDeValorComAtribuido(profissional: string | null | undefi
   const quem = (profissional ?? "").trim() || "o profissional atribuído";
   return `Mantém-se com ${quem}; só o valor muda e ${quem} é avisado. Não volta a ser oferecido a mais ninguém.`;
 }
+
+/**
+ * REDISTRIBUIR UM DE VALOR FIXO — d151 (29-11-2026). *«Coloca a opção de
+ * redistribuir aqui»* — o dono, no cartão de valor fixo da Mesa.
+ *
+ * O «Redistribuir» da Mesa é a rota de sempre (`negociacoes/redistribuir`):
+ * alcança quem ainda não tem o pedido pela regra do raio e das categorias, e
+ * não toca em quem já o tem. Num de valor fixo, os novos recebem A MESMA
+ * OFERTA — o valor fixo e a taxa do trabalho, para aceitar ou recusar — e não
+ * uma negociação aberta. Sem isto, chegavam-lhes «proponha o seu valor».
+ *
+ * A vários: quem aceita fica na lista e a CLYON escolhe («distribuída»).
+ * Taxa por escrever (os trabalhos antigos): as da oferta antiga, zero.
+ * `null` quando o pedido não é de valor fixo — segue como negociação.
+ */
+export function ofertaAoRedistribuir(pedido: {
+  valorFixoClyon?: unknown;
+  taxaClyon?: unknown;
+  dataAgendada?: Date | null;
+}): { valor: number; modo: ModoDaOferta; taxas?: Taxas; quando: Date | null } | null {
+  if (pedido.valorFixoClyon == null || pedido.valorFixoClyon === "") return null;
+  const valor = Number(pedido.valorFixoClyon);
+  if (!Number.isFinite(valor) || valor <= 0) return null;
+  const taxa = pedido.taxaClyon == null || pedido.taxaClyon === "" ? null : Number(pedido.taxaClyon);
+  return {
+    valor,
+    modo: "distribuida",
+    ...(taxa != null && Number.isFinite(taxa) ? { taxas: taxasDoTrabalhoClyon(taxa) } : {}),
+    quando: pedido.dataAgendada ?? null,
+  };
+}

@@ -1,4 +1,4 @@
-import { lerBase } from "@/lib/base-do-preco";
+import { lerBase, unidadeDaBase } from "@/lib/base-do-preco";
 import { lerForma } from "@/lib/forma-de-pagamento";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth-helper";
@@ -9,6 +9,7 @@ import {
   gravarNegociacao,
 } from "@/lib/db";
 import { distribuirPedido, resumoDaDistribuicao } from "@/lib/distribuir-pedido";
+import { ofertaAoRedistribuir } from "@/lib/oferta-clyon";
 import { urlDeAccaoDoPedido } from "@/lib/url-do-site";
 import { coordenadasDoPedido } from "@/lib/coordenadas-do-pedido";
 import { pedidoArrumado, PEDIDO_ARRUMADO_NAO_SE_ENVIA } from "@/lib/pedido-arrumado";
@@ -254,7 +255,14 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  if (pedido.valorDesejadoCliente == null) {
+  /*
+   * UM DE VALOR FIXO VAI COMO OFERTA — d151 (29-11-2026). O mesmo botão e a
+   * mesma regra do raio e das categorias; os novos recebem o valor fixo e a
+   * taxa do trabalho para aceitar ou recusar (`ofertaAoRedistribuir`).
+   */
+  const oferta = ofertaAoRedistribuir(pedido as unknown as Record<string, unknown> & { dataAgendada?: Date | null });
+
+  if (pedido.valorDesejadoCliente == null && !oferta) {
     return NextResponse.json(
       { error: "Este pedido não tem valores — não é um pedido da plataforma." },
       { status: 400 },
@@ -296,20 +304,26 @@ export async function POST(req: NextRequest) {
       city: pedido.city ?? null,
       urgency: pedido.urgency ?? null,
       quantidadeDeFotos: fotos,
-      valorDesejadoCliente: Number(pedido.valorDesejadoCliente),
+      valorDesejadoCliente: oferta ? oferta.valor : Number(pedido.valorDesejadoCliente),
       precisaFatura: Boolean(pedido.precisaFatura),
       precisaGuiaTransporte: Boolean(pedido.precisaGuiaTransporte),
       baseDoPreco: lerBase(pedido.baseDoPreco),
-      formaDePagamento: lerForma(pedido.formaDePagamento),
+      formaDePagamento: oferta ? "na_plataforma" : lerForma(pedido.formaDePagamento),
       lat,
       lng,
       baseUrl: urlDeAccaoDoPedido(req.headers),
-    });
+    }, oferta ? { oferta } : undefined);
 
     await appendOrderHistory(pedidoId, {
       type: "created",
       by: null,
-      message: `Redistribuído. ` + resumoDaDistribuicao(r),
+      message:
+        `Redistribuído` +
+        (oferta
+          ? ` com o mesmo valor fixo (${oferta.valor.toFixed(2).replace(".", ",")} €${unidadeDaBase(lerBase(pedido.baseDoPreco))})`
+          : "") +
+        `. ` +
+        resumoDaDistribuicao(r),
     });
     // A pedido do cliente (d6): fica escrito quando e a quantos, e o selo da Mesa apaga-se.
     if (escolhidos && !soVoltaAMandar && r.receberam > 0) await registarEnvioAMais(pedidoId, r.receberam);

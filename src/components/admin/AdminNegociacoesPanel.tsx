@@ -5971,6 +5971,9 @@ export default function AdminNegociacoesPanel({
                                     // No lote da Mesa, como as negociações (fase 3).
                                     marcado={marcados.has(t.pedidoId)}
                                     onMarcar={() => marcar(t.pedidoId)}
+                                    // d151: o «Redistribuir» das negociações, no de valor fixo.
+                                    onRedistribuir={() => void redistribuir(t.pedidoId)}
+                                    aRedistribuir={ocupado === `r${t.pedidoId}`}
                                   />
                                   {/* O seguimento do cliente (d83): o «Falei com o cliente» no «Precisa de si», e o passo. */}
                                   {(b.chave === "n1" || seguimentos[t.pedidoId]) && (
