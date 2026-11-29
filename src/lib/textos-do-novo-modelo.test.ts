@@ -100,7 +100,7 @@ describe("a inscrição pede o IBAN, o MB WAY e o regime a partir de 15-11", () 
     telefone: "912345678",
     cidade: "Almada",
     categorias: ["recolha"],
-    raioKm: "30",
+    raioKm: "100",
     tipoVeiculo: "",
   };
   it("antes, não os pede", () => {

@@ -38,7 +38,7 @@ const CHEIO: PerfilParaCompletar = {
   codigoPostalFiscal: "2845-000",
   localidadeFiscal: "Amora",
   categorias: ["recolha_moveis"],
-  raioKm: 30,
+  raioKm: 100,
   custoKm: 0.5,
   custoHoraPessoa: 8,
   pessoasNaEquipa: 2,

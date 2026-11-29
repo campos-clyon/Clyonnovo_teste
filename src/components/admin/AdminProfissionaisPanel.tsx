@@ -31,7 +31,7 @@ import { Miniatura } from "@/components/Anexo";
 import MoradaDaBase, { type BaseEscolhida } from "@/app/profissionais/painel/MoradaDaBase";
 import { CATEGORIAS_DOS_PROFISSIONAIS, nomeDaCategoria, normalizarCategorias } from "@/lib/service-categories";
 import { porqueNaoRecebeu, regraDoEnvio } from "@/lib/regra-do-envio";
-import { RAIO_MAXIMO_KM, RAIO_MINIMO_KM } from "@/lib/inscricao-profissional";
+import { AJUDA_DO_RAIO, RAIO_MAXIMO_KM, RAIO_MINIMO_KM, RAIO_POR_OMISSAO_KM } from "@/lib/inscricao-profissional";
 import { ESTADOS_DO_PROFISSIONAL, type EstadoDoProfissional } from "@/lib/edicao-profissional";
 import {
   HORAS_DO_LINK_DE_REPOR,
@@ -1116,7 +1116,7 @@ function Editor({
     "mt-1 w-full rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-500";
 
   const [categorias, setCategorias] = useState<string[]>(categoriasDe(p.categorias));
-  const [raioKm, setRaioKm] = useState(String(p.raioKm ?? 30));
+  const [raioKm, setRaioKm] = useState(String(p.raioKm ?? RAIO_POR_OMISSAO_KM));
   const [emiteFatura, setEmiteFatura] = useState(p.emiteFatura === 1);
   const [regimeIva, setRegimeIva] = useState(p.regimeIva === "normal" ? "normal" : "isento");
   const [emiteGuia, setEmiteGuia] = useState(p.emiteGuiaTransporte === 1);
@@ -1427,7 +1427,7 @@ function Editor({
       <div>
         <label className="block sm:w-1/2">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Raio (km)
+            Raio (km) · {RAIO_MINIMO_KM}–{RAIO_MAXIMO_KM} · {AJUDA_DO_RAIO.toLowerCase()}
           </span>
           <input
             type="number"

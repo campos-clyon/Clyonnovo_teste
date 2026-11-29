@@ -13,6 +13,7 @@ import type { AppDoAparelho } from "@/lib/push-nativo";
 import { inicioDoSegundo } from "@/lib/inicio-do-segundo";
 import { normalizarCategorias } from "@/lib/service-categories";
 import { migrarCategoriasParaGrupos } from "@/lib/categorias-em-grupos";
+import { acertarRaiosForaDosLimites } from "@/lib/raio-entre-limites";
 import { limparZonasAntigas } from "@/lib/zonas-limpas";
 import { SQL_DAS_FATURAS_POR_EMITIR } from "@/lib/faturas-por-emitir";
 import { horasPrevistasDaLinha } from "@/lib/horas-do-trabalho";
@@ -907,7 +908,7 @@ let providersSchemaEnsured = false;
 // deixava as migrações correr em arranques frios — um processo já quente
 // continuava a servir pedidos contra uma tabela sem as colunas novas, e a
 // falhar em consultas que as nomeiam.
-const VERSAO_DOS_PROFISSIONAIS = 11;
+const VERSAO_DOS_PROFISSIONAIS = 12;
 let versaoDosProfissionais = 0;
 
 /**
@@ -1398,6 +1399,13 @@ export async function ensureProvidersSchema(): Promise<void> {
       await limparZonasAntigas(conn as unknown as Parameters<typeof limparZonasAntigas>[0]);
     } catch (err) {
       console.error("[ensureProvidersSchema] zonas antigas:", String(err).slice(0, 160));
+    }
+
+    // O raio vai de 60 a 500 km (d150, 29-11-2026), com cópia antes — ver raio-entre-limites.ts.
+    try {
+      await acertarRaiosForaDosLimites(conn as unknown as Parameters<typeof acertarRaiosForaDosLimites>[0]);
+    } catch (err) {
+      console.error("[ensureProvidersSchema] raio d150:", String(err).slice(0, 160));
     }
   });
 

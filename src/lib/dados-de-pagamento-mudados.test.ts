@@ -131,7 +131,7 @@ describe("a rota do perfil pede a palavra-passe para os dados de pagamento", () 
   });
 
   it("os outros campos do perfil continuam sem palavra-passe", async () => {
-    const r = await PUT(pedido({ telefone: "912345678", raioKm: 30 }));
+    const r = await PUT(pedido({ telefone: "912345678", raioKm: 100 }));
     expect(r.status).toBe(200);
     expect(palavraPasseConfere).not.toHaveBeenCalled();
   });

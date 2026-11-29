@@ -155,7 +155,7 @@ describe("o nome e a cidade não aceitam < nem >", () => {
     telefone: "912345678",
     cidade: "Almada",
     categorias: ["recolha_moveis"],
-    raioKm: 30,
+    raioKm: 100,
     tipoVeiculo: "carrinha_media",
   };
 

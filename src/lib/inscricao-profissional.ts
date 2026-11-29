@@ -56,7 +56,40 @@ export const TIPOS_DE_VEICULO_VALIDOS: string[] = [
   "varios",
   "sem_veiculo",
 ];
-export const RAIO_MINIMO_KM = 1;
+/**
+ * O RAIO VAI DE 60 A 500 KM, E O RECOMENDADO É 100 — 29-11-2026 (d150, dono).
+ *
+ * O mínimo era 1 e a conta nascia com 30: um parceiro que marcava 20 km
+ * perdia quase todos os pedidos e não percebia porquê. Abaixo de 60 não se
+ * aceita; quem já tinha menos (ou nada) subiu para 60, e quem tinha mais de
+ * 500 desceu para 500 (`raio-entre-limites.ts`, com cópia antes).
+ *
+ * Estes três números são a única fonte: o site, o painel, a inscrição, o
+ * backoffice e a app Pro (pelo GET do perfil) lêem-nos daqui.
+ */
+export const RAIO_MINIMO_KM = 60;
+
+/** O que se recomenda a quem escolhe o raio, e com que uma conta nova nasce. */
+export const RAIO_RECOMENDADO_KM = 100;
+
+/** A frase de quando o raio sai dos limites — a mesma em todo o lado. */
+export const MENSAGEM_DO_RAIO = `O raio vai de ${RAIO_MINIMO_KM} a ${RAIO_MAXIMO_KM} km.`;
+
+/** O texto de ajuda ao lado de onde se escolhe o raio. */
+export const AJUDA_DO_RAIO = `Recomendado: ${RAIO_RECOMENDADO_KM} km`;
+
+/** Um raio dentro dos limites (arredondado a km inteiros); `null` se não for número. */
+export function raioDentroDosLimites(v: unknown): number | null {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  if (typeof n !== "number" || !Number.isFinite(n)) return null;
+  return Math.min(RAIO_MAXIMO_KM, Math.max(RAIO_MINIMO_KM, Math.round(n)));
+}
+
+/** Se o raio escrito está entre o mínimo e o máximo. */
+export function raioValido(v: unknown): boolean {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  return typeof n === "number" && Number.isFinite(n) && Math.round(n) >= RAIO_MINIMO_KM && Math.round(n) <= RAIO_MAXIMO_KM;
+}
 
 /**
  * O raio com que uma conta nasce quando ninguém o escreveu.
@@ -71,11 +104,10 @@ export const RAIO_MINIMO_KM = 1;
  * são seis campos — e a aprovação gravava `null`. Sete profissionais
  * aprovados, e os pedidos a chegar a três ou quatro (12-09-2026).
  *
- * Trinta é o mesmo número com que o formulário de inscrição já nascia
- * preenchido. Não é uma escolha nova: é a que já existia, a deixar de se
- * perder no caminho.
+ * Era 30 até 29-11-2026; desde a d150 é o recomendado (100 km), o mesmo com
+ * que o formulário de inscrição nasce preenchido.
  */
-export const RAIO_POR_OMISSAO_KM = 30;
+export const RAIO_POR_OMISSAO_KM = RAIO_RECOMENDADO_KM;
 
 export type ErroDeInscricao = { campo: string; mensagem: string };
 
@@ -302,7 +334,7 @@ export function validarInscricao(corpo: unknown, agora: Date = new Date()): Resu
   if (!Number.isFinite(raioKm) || raioKm < RAIO_MINIMO_KM || raioKm > RAIO_MAXIMO_KM) {
     erros.push({
       campo: "raioKm",
-      mensagem: `Indique até quantos quilómetros se desloca (${RAIO_MINIMO_KM} a ${RAIO_MAXIMO_KM}).`,
+      mensagem: MENSAGEM_DO_RAIO,
     });
   }
 

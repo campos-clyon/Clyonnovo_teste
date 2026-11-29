@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { CATEGORIAS_DOS_PROFISSIONAIS } from "@/lib/service-categories";
-import { RAIO_MAXIMO_KM, type ErroDeInscricao } from "@/lib/inscricao-profissional";
+import {
+  AJUDA_DO_RAIO,
+  MENSAGEM_DO_RAIO,
+  RAIO_MAXIMO_KM,
+  RAIO_MINIMO_KM,
+  RAIO_POR_OMISSAO_KM,
+  raioValido,
+  type ErroDeInscricao,
+} from "@/lib/inscricao-profissional";
 import { TIPOS_DE_VEICULO } from "@/lib/convite-profissional";
 import {
   AJUDA_DA_PROVA_DA_GUIA,
@@ -85,7 +93,7 @@ export default function InscricaoForm({
     codigoPostalFiscal: "",
     localidadeFiscal: "",
     categorias: [] as string[],
-    raioKm: "30",
+    raioKm: String(RAIO_POR_OMISSAO_KM),
     emiteFatura: novoModeloEmVigor(),
     regimeIva: "" as "" | "isento" | "normal",
     iban: "",
@@ -137,6 +145,13 @@ export default function InscricaoForm({
     setAEnviar(true);
     setErroGeral("");
     setErros([]);
+
+    // O raio vai de 60 a 500 km (d150): fora disso nem se envia.
+    if (!raioValido(form.raioKm)) {
+      setErros([{ campo: "raioKm", mensagem: MENSAGEM_DO_RAIO }]);
+      setAEnviar(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/profissionais/inscricao", {
@@ -424,13 +439,19 @@ export default function InscricaoForm({
             <input
               id="raio"
               type="number"
-              min={1}
+              min={RAIO_MINIMO_KM}
               max={RAIO_MAXIMO_KM}
               value={form.raioKm}
               onChange={(e) => set("raioKm", e.target.value)}
               className={`mt-1.5 ${inputCls(erro("raioKm"))}`}
             />
-            {erro("raioKm") && <p className="mt-1 text-xs text-red-600">{erro("raioKm")}</p>}
+            {erro("raioKm") ? (
+              <p className="mt-1 text-xs text-red-600">{erro("raioKm")}</p>
+            ) : (
+              <p className="mt-1 text-xs text-gray-500">
+                {AJUDA_DO_RAIO} · de {RAIO_MINIMO_KM} a {RAIO_MAXIMO_KM} km
+              </p>
+            )}
           </div>
         </div>
 

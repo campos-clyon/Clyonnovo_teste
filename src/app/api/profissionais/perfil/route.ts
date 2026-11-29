@@ -53,6 +53,9 @@ import {
   categoriasDoCorpo,
   RAIO_MAXIMO_KM,
   RAIO_MINIMO_KM,
+  RAIO_RECOMENDADO_KM,
+  RAIO_POR_OMISSAO_KM,
+  MENSAGEM_DO_RAIO,
   pareceMorada,
   temSinaisDeHtml,
   MENSAGEM_SEM_SINAIS,
@@ -191,7 +194,11 @@ export async function GET(req: NextRequest) {
         // Em grupos (29-10-2026): um serviço antigo gravado conta pelo seu grupo.
         categorias: categoriasDele,
         precosDasMudancas,
-        raioKm: p.raioKm != null ? Number(p.raioKm) : 30,
+        raioKm: p.raioKm != null ? Number(p.raioKm) : RAIO_POR_OMISSAO_KM,
+        // Os limites do raio (d150, 29-11-2026), para a app Pro não os escrever à mão.
+        raioMinimoKm: RAIO_MINIMO_KM,
+        raioMaximoKm: RAIO_MAXIMO_KM,
+        raioRecomendadoKm: RAIO_RECOMENDADO_KM,
         // Os custos dele, para a sugestão de valor. Nulos = referência da CLYON.
         custoKm: p.custoKm != null ? Number(p.custoKm) : null,
         custoHoraPessoa: p.custoHoraPessoa != null ? Number(p.custoHoraPessoa) : null,
@@ -414,7 +421,7 @@ export async function PUT(req: NextRequest) {
   if ("raioKm" in corpo) {
     const r = Number(corpo.raioKm);
     if (!Number.isFinite(r) || r < RAIO_MINIMO_KM || r > RAIO_MAXIMO_KM) {
-      erros.push({ campo: "raioKm", mensagem: `O raio vai de ${RAIO_MINIMO_KM} a ${RAIO_MAXIMO_KM} km.` });
+      erros.push({ campo: "raioKm", mensagem: MENSAGEM_DO_RAIO });
     } else {
       mudancas.raioKm = Math.round(r);
     }

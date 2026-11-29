@@ -5,6 +5,7 @@ import {
   type RegimeDeIva,
   RAIO_MAXIMO_KM,
   RAIO_MINIMO_KM,
+  MENSAGEM_DO_RAIO,
   type ErroDeInscricao,
   nifValido,
   telefoneValido,
@@ -117,7 +118,7 @@ export function validarEdicao(corpo: unknown): ResultadoDeEdicao {
     if (!Number.isFinite(raio) || raio < RAIO_MINIMO_KM || raio > RAIO_MAXIMO_KM) {
       erros.push({
         campo: "raioKm",
-        mensagem: `O raio tem de ser entre ${RAIO_MINIMO_KM} e ${RAIO_MAXIMO_KM} km.`,
+        mensagem: MENSAGEM_DO_RAIO,
       });
     } else {
       alteracoes.raioKm = raio;

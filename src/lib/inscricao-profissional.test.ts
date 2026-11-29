@@ -8,6 +8,8 @@ import {
   telefoneValido,
   pareceMorada,
   RAIO_MAXIMO_KM,
+  RAIO_MINIMO_KM,
+  RAIO_RECOMENDADO_KM,
 } from "./inscricao-profissional";
 import { ANTES_DO_MODELO, DEPOIS_DO_MODELO, comORelogioEm } from "./relogio-dos-testes";
 
@@ -23,7 +25,7 @@ const valida = {
   tipoVeiculo: "carrinha_grande",
   categorias: ["recolha_moveis", "recolha_monos"],
   zonas: ["Lisboa", "Sintra"],
-  raioKm: 30,
+  raioKm: RAIO_RECOMENDADO_KM,
   emiteFatura: true,
   regimeIva: "isento",
   emiteGuiaTransporte: false,
@@ -120,15 +122,16 @@ describe("validarInscricao", () => {
   describe("raio", () => {
     it("recusa raios absurdos ou em falta", () => {
       expect(erros(com({ raioKm: 0 }))).toContain("raioKm");
+      expect(erros(com({ raioKm: RAIO_MINIMO_KM - 1 }))).toContain("raioKm");
       expect(erros(com({ raioKm: RAIO_MAXIMO_KM + 1 }))).toContain("raioKm");
       expect(erros(com({ raioKm: "muitos" }))).toContain("raioKm");
       expect(erros(com({ raioKm: undefined }))).toContain("raioKm");
     });
 
     it("aceita raio vindo como texto do formulário", () => {
-      const r = com({ raioKm: "45" });
+      const r = com({ raioKm: "145" });
       expect(r.ok).toBe(true);
-      if (r.ok) expect(r.dados.raioKm).toBe(45);
+      if (r.ok) expect(r.dados.raioKm).toBe(145);
     });
   });
 

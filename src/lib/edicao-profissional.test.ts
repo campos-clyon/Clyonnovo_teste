@@ -5,7 +5,7 @@ import {
   estadoValido,
   ESTADOS_DO_PROFISSIONAL,
 } from "./edicao-profissional";
-import { RAIO_MAXIMO_KM } from "./inscricao-profissional";
+import { RAIO_MAXIMO_KM, RAIO_MINIMO_KM } from "./inscricao-profissional";
 
 function erros(r: ReturnType<typeof validarEdicao>) {
   return r.ok ? [] : r.erros.map((e) => e.campo);
@@ -55,20 +55,21 @@ describe("validarEdicao", () => {
   describe("zonas (saíram a 29-10-2026)", () => {
     // O envio usa só a base e o raio: uma lista de zonas que ainda chegue é ignorada.
     it("ignora as zonas e não grava nada delas", () => {
-      const r = validarEdicao({ zonas: ["Lisboa"], raioKm: 40 });
+      const r = validarEdicao({ zonas: ["Lisboa"], raioKm: 140 });
       expect(r.ok).toBe(true);
-      if (r.ok) expect(r.alteracoes).toEqual({ raioKm: 40 });
+      if (r.ok) expect(r.alteracoes).toEqual({ raioKm: 140 });
     });
   });
 
   describe("raio", () => {
     it("aceita texto do formulário", () => {
-      const r = validarEdicao({ raioKm: "45" });
-      if (r.ok) expect(r.alteracoes.raioKm).toBe(45);
+      const r = validarEdicao({ raioKm: "145" });
+      if (r.ok) expect(r.alteracoes.raioKm).toBe(145);
     });
 
     it("recusa fora dos limites", () => {
       expect(erros(validarEdicao({ raioKm: 0 }))).toContain("raioKm");
+      expect(erros(validarEdicao({ raioKm: RAIO_MINIMO_KM - 1 }))).toContain("raioKm");
       expect(erros(validarEdicao({ raioKm: RAIO_MAXIMO_KM + 1 }))).toContain("raioKm");
       expect(erros(validarEdicao({ raioKm: "muito" }))).toContain("raioKm");
     });

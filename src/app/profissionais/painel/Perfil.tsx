@@ -25,7 +25,7 @@ import {
 } from "@/lib/guia-de-residuos";
 import AjudaDaGuia from "@/components/AjudaDaGuia";
 import ApagarContaModal, { LinhaApagarConta } from "@/components/ApagarContaModal";
-import { RAIO_MAXIMO_KM, RAIO_MINIMO_KM } from "@/lib/inscricao-profissional";
+import { AJUDA_DO_RAIO, RAIO_MAXIMO_KM, RAIO_MINIMO_KM, raioDentroDosLimites } from "@/lib/inscricao-profissional";
 import { MINIMO_DA_PALAVRA_PASSE } from "@/lib/palavra-passe-minima";
 import { haQuantoTempo, mudancaDosDadosDePagamento } from "@/lib/dados-de-pagamento-mudados";
 import { instanteDaBase } from "@/lib/hora-de-lisboa";
@@ -683,8 +683,8 @@ export default function Perfil({
                 type="range"
                 min={RAIO_MINIMO_KM}
                 max={RAIO_MAXIMO_KM}
-                value={dados.raioKm}
-                onChange={(e) => mudar("raioKm", Number(e.target.value))}
+                value={raioDentroDosLimites(dados.raioKm) ?? RAIO_MINIMO_KM}
+                onChange={(e) => mudar("raioKm", raioDentroDosLimites(e.target.value) ?? RAIO_MINIMO_KM)}
                 /* `h-11`: a calha nativa tem 16 px, e e ela que decide que trabalhos lhe chegam. */
                 className="mt-2 h-11 w-full cursor-pointer accent-cyan-600"
                 aria-label="Raio de ação em quilómetros"
@@ -693,6 +693,7 @@ export default function Perfil({
                 <span>{RAIO_MINIMO_KM} km</span>
                 <span>{RAIO_MAXIMO_KM} km</span>
               </div>
+              <p className="mt-1 text-xs text-slate-500">{AJUDA_DO_RAIO}</p>
             </div>
 
             {/*
