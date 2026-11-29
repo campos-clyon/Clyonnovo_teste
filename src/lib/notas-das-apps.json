@@ -3,7 +3,9 @@
     {
       "id": "pro-2026-11-29",
       "nota": "Em «Serviços e raio», o raio de ação vai agora de 60 a 500 km. O recomendado é 100 km, e pode pô-lo com um toque.",
-      "updates": []
+      "updates": [
+        "01a22750-ad41-7339-9d74-48bb6bc67cc3"
+      ]
     },
     {
       "id": "pro-2026-11-27-2",
