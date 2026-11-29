@@ -298,7 +298,7 @@ export type EscolhaNaListaDosParceiros =
 
 /**
  * O QUE O CLIENTE ESCOLHEU: o número («2», «a 2», «2️⃣», «a segunda») ou o nome
- * («a do Jorge», «Praia do Sol»). Um nome que bate em mais do que uma linha não
+ * («a do Rui», «Mudanças Exemplo»). Um nome que bate em mais do que uma linha não
  * é escolha (fica «nada»: segue a conversa de sempre).
  */
 export function escolhaNaListaDosParceiros(texto: string | null | undefined, linhas: ReadonlyArray<LinhaDaListaDosParceiros>): EscolhaNaListaDosParceiros {
@@ -317,7 +317,7 @@ export function escolhaNaListaDosParceiros(texto: string | null | undefined, lin
     return n.length >= 3 && dito.includes(` ${n} `);
   });
   if (inteiro.length === 1) return { tipo: "linha", linha: inteiro[0] };
-  // Uma palavra do nome que só esta linha tem («Jorge», «Cavalcante»).
+  // Uma palavra do nome que só esta linha tem («Exemplo», «Fictícias»).
   const porPalavra = linhas.filter((l) =>
     normalizar(l.nome)
       .split(" ")

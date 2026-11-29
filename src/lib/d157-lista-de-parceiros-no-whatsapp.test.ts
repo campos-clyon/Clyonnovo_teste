@@ -74,21 +74,21 @@ function candidato(id: number, nome: string, tarifa: Partial<TarifaDasMudancas>,
   } as CandidatoDaMudanca & { tarifa: TarifaDasMudancas; tarifaGravadaEm: string };
 }
 
-const NORMAL = candidato(11, "Jorge Exemplo Mudanças", {});
+const NORMAL = candidato(11, "Tiago Exemplo Mudanças", {});
 const ISENTO = candidato(12, "mudanças fictícias", { precoHora2: 40, precoHora3: 58, minimoHoras: 4 }, { regimeIva: "isento" });
 const SEM_TRES = candidato(13, "Transportes Inventados", { precoHora2: 50, precoHora3: null, precoKm: 0.8, kmMinimo: 0 });
 
 const linhaDe = (c: ReturnType<typeof candidato>) => linhaDoParceiro({ candidato: c, id: `id-${c.id}`, assinatura: `ass-${c.id}` }, AGORA);
 const LINHAS = ordenarALista([linhaDe(NORMAL), linhaDe(SEM_TRES), linhaDe(ISENTO)]);
 const LINK = "https://clyon.pt/pedido/parceiros/TokenDeExemploComMaisDeVinteCaracteres";
-const MENSAGEM = mensagemDaListaDosParceiros({ pedidoId: 704, nomeDoCliente: "Vinícius Exemplo", linhas: LINHAS, enviadaEm: AGORA, link: LINK });
+const MENSAGEM = mensagemDaListaDosParceiros({ pedidoId: 704, nomeDoCliente: "Rui Exemplo", linhas: LINHAS, enviadaEm: AGORA, link: LINK });
 
 const comIva = (c: ReturnType<typeof candidato>, cent: number) =>
   precoComTaxaAoCliente(cent, congelarTarifa(c.tarifa, REGRAS_DAS_MUDANCAS, AGORA).regras, modeloDoCartao(c, AGORA)).comIvaCent;
 
 describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem preço de 3 pessoas)", () => {
   it("sai em cartões, pelo preço da hora com 2 pessoas com IVA (o isento paga só o IVA da taxa)", () => {
-    expect(LINHAS.map((l) => l.nome)).toEqual(["mudanças fictícias", "Jorge Exemplo Mudanças", "Transportes Inventados"]);
+    expect(LINHAS.map((l) => l.nome)).toEqual(["mudanças fictícias", "Tiago Exemplo Mudanças", "Transportes Inventados"]);
     // O isento: só o IVA da taxa da plataforma entra no preço.
     expect(LINHAS[0].hora2ComIvaCent).toBe(comIva(ISENTO, 4000));
     expect(LINHAS[0].hora2ComIvaCent).toBe(4092);
@@ -103,7 +103,7 @@ describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem pre�
   it("o texto é o do modelo do dono", () => {
     expect(MENSAGEM).toBe(
       [
-        "Olá, Vinícius! 👋",
+        "Olá, Rui! 👋",
         "Para a sua mudança (*#704*), estes",
         "parceiros da sua zona têm preço à hora,",
         "*IVA incluído*:",
@@ -114,7 +114,7 @@ describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem pre�
         "      mínimo 4 horas",
         "      inclui *20 km* · depois *0,51 €/km*",
         "",
-        "2️⃣ *Jorge Exemplo Mudanças*",
+        "2️⃣ *Tiago Exemplo Mudanças*",
         "      2 pessoas: *55,36 €/h*",
         "      3 pessoas: *79,96 €/h*",
         "      mínimo 3 horas",
@@ -156,8 +156,8 @@ describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem pre�
       expect(pedidoDaMensagemDaLista(t), lingua).toBe(704);
       expect(t, lingua).toContain(LINK);
     }
-    expect(traducaoFixa(ficouComOParceiro("Jorge Exemplo Mudanças"), "en")).toBe(
-      "You've chosen the partner Jorge Exemplo Mudanças. They will confirm the day with you shortly.",
+    expect(traducaoFixa(ficouComOParceiro("Tiago Exemplo Mudanças"), "en")).toBe(
+      "You've chosen the partner Tiago Exemplo Mudanças. They will confirm the day with you shortly.",
     );
   });
 
@@ -199,14 +199,14 @@ describe("d157 — a resposta do cliente", () => {
     expect(escolhaNaListaDosParceiros("2", LINHAS)).toMatchObject({ tipo: "linha", linha: { n: 2 } });
     expect(escolhaNaListaDosParceiros("2️⃣", LINHAS)).toMatchObject({ tipo: "linha", linha: { n: 2 } });
     expect(escolhaNaListaDosParceiros("a segunda", LINHAS)).toMatchObject({ tipo: "linha", linha: { n: 2 } });
-    expect(escolhaNaListaDosParceiros("Quero o Jorge", LINHAS)).toMatchObject({ tipo: "linha", linha: { providerId: 11 } });
+    expect(escolhaNaListaDosParceiros("Quero o Tiago", LINHAS)).toMatchObject({ tipo: "linha", linha: { providerId: 11 } });
     expect(escolhaNaListaDosParceiros("transportes inventados", LINHAS)).toMatchObject({ tipo: "linha", linha: { providerId: 13 } });
     expect(escolhaNaListaDosParceiros("9", LINHAS)).toEqual({ tipo: "fora", numero: 9 });
     expect(escolhaNaListaDosParceiros("Qual é o mais rápido?", LINHAS)).toEqual({ tipo: "nada" });
   });
 
   it("a resposta depois da escolha é curta, sem preços", () => {
-    expect(ficouComOParceiro("L cavalcante")).toBe("Ficou com o parceiro L Cavalcante. Ele confirma o dia consigo em breve.");
+    expect(ficouComOParceiro("l exemplo")).toBe("Ficou com o parceiro L Exemplo. Ele confirma o dia consigo em breve.");
   });
 });
 
@@ -313,9 +313,9 @@ describe("d157 — escolher congela a tarifa da linha que o cliente viu", () => 
 
   it("«2» congela a tarifa do 2.º DA LISTA ENVIADA, mesmo que o parceiro tenha mudado o preço depois", async () => {
     // O parceiro mudou o preço na conta depois de a lista sair: a lista não é refeita.
-    db.candidatos.mockResolvedValue([candidato(11, "Jorge Exemplo Mudanças", { precoHora2: 99, precoHora3: 120 })]);
+    db.candidatos.mockResolvedValue([candidato(11, "Tiago Exemplo Mudanças", { precoHora2: 99, precoHora3: 120 })]);
     const r = await escolherDaLista(gravada(), 2, "whatsapp", AGORA);
-    expect(r).toEqual({ ok: true, nome: "Jorge Exemplo Mudanças", pedidoId: 704 });
+    expect(r).toEqual({ ok: true, nome: NORMAL.nome, pedidoId: 704 });
     expect(db.candidatos).not.toHaveBeenCalled();
     const [, escolha, , prova] = envio.chamadas[0] as [unknown, { escolhidos: Array<{ providerId: number; tarifa: TarifaDasMudancas }> }, Date, Record<string, unknown>];
     expect(escolha.escolhidos).toHaveLength(1);
@@ -380,7 +380,7 @@ describe("d157 — o escolhido que não confirma em 3 h passa à Mesa", () => {
       procurarMais: false,
       jaAvisado: false,
       via: VIA_DA_LISTA_NO_WHATSAPP,
-      negociacoes: [{ estado: "aberta", propostasJson: "[]", confirmadoEm: null, escolhidoPeloCliente: 1, prazoRespostaEm: "2026-12-01T09:00:00Z", profissionalNome: "Jorge Exemplo Mudanças" }],
+      negociacoes: [{ estado: "aberta", propostasJson: "[]", confirmadoEm: null, escolhidoPeloCliente: 1, prazoRespostaEm: "2026-12-01T09:00:00Z", profissionalNome: "Tiago Exemplo Mudanças" }],
     };
     const passou: number[] = [];
     const linhas: string[] = [];
@@ -404,6 +404,6 @@ describe("d157 — o escolhido que não confirma em 3 h passa à Mesa", () => {
     expect(passou).toEqual([704]);
     expect(canal).not.toHaveBeenCalled();
     expect(r.avisados).toEqual([704]);
-    expect(linhas[0]).toMatch(/Jorge Exemplo Mudanças não confirmou em 3 horas.*Mandar escolher outro da lista/);
+    expect(linhas[0]).toMatch(/Tiago Exemplo Mudanças não confirmou em 3 horas.*Mandar escolher outro da lista/);
   });
 });
