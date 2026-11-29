@@ -345,7 +345,12 @@ export async function POST(req: NextRequest) {
           return "normal" as const;
         }
       })();
-      if (horaConfirmada) textoDoEscolhido = textoDepoisDeConfirmar(horaConfirmada.cent, horaConfirmada.iva, depoisDoPrazo, regime);
+      if (horaConfirmada) {
+        // d157b: da lista mandada pelo WhatsApp, o cliente já o escolheu — a equipa fecha a contratação.
+        const { viaDaEscolhaDoPedido } = await import("@/lib/db");
+        const daLista = (await viaDaEscolhaDoPedido(linha.pedidoId).catch(() => null)) === "lista_no_whatsapp";
+        textoDoEscolhido = textoDepoisDeConfirmar(horaConfirmada.cent, horaConfirmada.iva, depoisDoPrazo, regime, daLista);
+      }
       else if (doEscolhido && corpo.accao === "propor") {
         const tarifa = tarifaCongeladaDeJson(
           (await tarifaCongeladaDaNegociacao(negociacaoId, sessao.providerId).catch(() => null))?.tarifaCongeladaJson ?? null,

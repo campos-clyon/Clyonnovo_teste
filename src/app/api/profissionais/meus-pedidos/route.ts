@@ -918,6 +918,8 @@ export async function GET(req: NextRequest) {
               estado: l.estado,
               propostasJson: l.propostasJson,
               modelo: modeloDaMudanca(Number(l.id)),
+              // d157b: da lista mandada pelo WhatsApp, o texto de depois de confirmar é outro.
+              daLista: m.via === "lista_no_whatsapp",
             },
             agora,
           );

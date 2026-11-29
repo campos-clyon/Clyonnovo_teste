@@ -3068,3 +3068,58 @@ describe("d17) um só «desde» para a mudança à hora", () => {
     expect(ler("src/app/api/cliente/catalogo/route.ts")).toContain("await precoPublicoDasMudancas()");
   });
 });
+
+describe("d157b) a lista de parceiros e o «desde» dão o mesmo valor com IVA para a mesma tarifa", () => {
+  it("45 €/h → 55,35 € na lista do WhatsApp, na página, no cartão do simulador e no «desde»", async () => {
+    const { desdeDaMudanca } = await import("./tabela-das-mudancas");
+    const { precoPublicoDosCandidatos } = await import("./preco-publico-das-mudancas");
+    const { cartaoDoParceiro } = await import("./lista-de-parceiros-da-mudanca");
+    const { linhaDoParceiro } = await import("./lista-de-parceiros-no-whatsapp");
+    const agora = new Date("2026-12-01T11:00:00Z");
+    const achados: string[] = [];
+    for (const hora of [45, 40, 37.5, 41.35, 52.65, 65]) {
+      const c = {
+        id: 1,
+        nome: "Mudanças Exemplo",
+        isActive: true,
+        estado: "aprovado",
+        categorias: ["mudancas"],
+        raioKm: 60,
+        emiteFatura: true,
+        emiteGuiaTransporte: false,
+        guiaVerificadaEm: null,
+        contaDeTeste: false,
+        verificado: true,
+        notaMedia: null,
+        avaliacoes: 0,
+        regimeIva: "normal",
+        regimeIvaConfirmadoEm: "2026-11-16T10:00:00Z",
+        tarifa: {
+          precoHora2: hora,
+          precoHora3: hora + 15,
+          minimoHoras: 3,
+          precoKm: 0.5,
+          kmMinimo: 20,
+          kmMaximo: 100,
+          caixa: null,
+          cartaoMetro: null,
+          filmeRolo: null,
+          plasticoBolhaRolo: null,
+          aparecerNaLista: true,
+        },
+      };
+      const desde = desdeDaMudanca(precoPublicoDosCandidatos([c])).comIvaCent;
+      const lista = linhaDoParceiro({ candidato: c, id: "x", assinatura: "y" }, agora).hora2ComIvaCent;
+      const cartao = cartaoDoParceiro(
+        c,
+        { tipologia: "T1", desmontagem: false, pessoas: 2, kmPercurso: 10, formaDePagamento: "na_plataforma", cidade: null },
+        "x",
+        agora,
+      )?.precoHora[2].comIvaCent;
+      if (lista !== desde || cartao !== desde) achados.push(`${hora} €/h: «desde» ${desde}, lista ${lista}, cartão ${cartao}`);
+    }
+    expect(achados).toEqual([]);
+    const c45 = desdeDaMudanca({ tipo: "parceiros", parceiros: 1, desde: { semIvaCent: 4500, comIvaCent: 5535 } });
+    expect(c45.comIvaCent).toBe(5535);
+  });
+});

@@ -5944,6 +5944,8 @@ export type MudancaEscolhidaNaBase = {
   prazoRespostaEm: Date | string | null;
   horas: string | null;
   km: string | null;
+  /** d157b: de onde veio a escolha (`escolhaDosParceirosJson.via`). */
+  via?: string | null;
   /** A folha da mudança (v18) e o histórico dela. */
   folhaJson: string | null;
   folhaHistoricoJson: string | null;
@@ -5968,6 +5970,8 @@ export async function mudancasEscolhidasDoProfissional(providerId: number): Prom
                  THEN JSON_UNQUOTE(JSON_EXTRACT(o.escolhaDosParceirosJson, '$.horas')) END AS horas,
             CASE WHEN JSON_VALID(o.escolhaDosParceirosJson)
                  THEN JSON_UNQUOTE(JSON_EXTRACT(o.escolhaDosParceirosJson, '$.kmPercurso')) END AS km,
+            CASE WHEN JSON_VALID(o.escolhaDosParceirosJson)
+                 THEN JSON_UNQUOTE(JSON_EXTRACT(o.escolhaDosParceirosJson, '$.via')) END AS via,
             n.folhaJson, n.folhaHistoricoJson, n.folhaNaMesaEm, n.folhaRascunhoJson, o.percursoJson,
             CASE WHEN JSON_VALID(o.rawOrderJson)
                  THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.originAddress.city')) END AS cidadeOrigem,
@@ -5986,6 +5990,7 @@ export async function mudancasEscolhidasDoProfissional(providerId: number): Prom
       prazoRespostaEm: r.prazoRespostaEm ?? null,
       horas: r.horas ?? null,
       km: r.km ?? null,
+      via: r.via && r.via !== "null" ? String(r.via) : null,
       folhaJson: r.folhaJson ?? null,
       folhaHistoricoJson: r.folhaHistoricoJson ?? null,
       folhaNaMesaEm: r.folhaNaMesaEm ?? null,
@@ -20800,6 +20805,20 @@ export async function retirarFichaDoGoogle(providerId: number): Promise<boolean>
 }
 
 /** Grava no pedido a lista que o cliente viu e o que escolheu (a prova). */
+/** d157b: de onde veio a escolha dos parceiros deste pedido (`escolhaDosParceirosJson.via`), ou null. */
+export async function viaDaEscolhaDoPedido(pedidoId: number): Promise<string | null> {
+  await ensureSimulatorOrdersTable();
+  const pool = await getPool();
+  if (!pool) return null;
+  const [rows] = (await pool.execute(
+    `SELECT JSON_UNQUOTE(JSON_EXTRACT(escolhaDosParceirosJson, '$.via')) AS via
+       FROM simulatorOrders WHERE id = ? AND JSON_VALID(escolhaDosParceirosJson) LIMIT 1`,
+    [pedidoId],
+  )) as [Array<{ via: string | null }>, unknown];
+  const v = rows[0]?.via;
+  return v && v !== "null" ? String(v) : null;
+}
+
 export async function gravarEscolhaDosParceiros(pedidoId: number, escolha: unknown): Promise<void> {
   await ensureSimulatorOrdersTable();
   const pool = await getPool();

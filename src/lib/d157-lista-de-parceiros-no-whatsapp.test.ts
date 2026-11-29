@@ -93,10 +93,10 @@ describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem pre�
     expect(LINHAS[0].hora2ComIvaCent).toBe(comIva(ISENTO, 4000));
     expect(LINHAS[0].hora2ComIvaCent).toBe(4092);
     expect(LINHAS[0].isento).toBe(true);
-    // O normal: 45 €/h → 55,36 com IVA (a conta do pagamento directo, peça a peça, como no cartão); 65 → 79,96.
+    // O normal (d157b): 45 €/h → 55,35 com IVA, o mesmo do «desde» (um só arredondamento); 65 → 79,95.
     expect(LINHAS[1].hora2ComIvaCent).toBe(comIva(NORMAL, 4500));
-    expect(LINHAS[1].hora2ComIvaCent).toBe(5536);
-    expect(LINHAS[1].hora3ComIvaCent).toBe(7996);
+    expect(LINHAS[1].hora2ComIvaCent).toBe(5535);
+    expect(LINHAS[1].hora3ComIvaCent).toBe(7995);
     expect(LINHAS[2].hora3ComIvaCent).toBeNull();
   });
 
@@ -115,15 +115,15 @@ describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem pre�
         "      inclui *20 km* · depois *0,51 €/km*",
         "",
         "2️⃣ *Tiago Exemplo Mudanças*",
-        "      2 pessoas: *55,36 €/h*",
-        "      3 pessoas: *79,96 €/h*",
+        "      2 pessoas: *55,35 €/h*",
+        "      3 pessoas: *79,95 €/h*",
         "      mínimo 3 horas",
-        "      inclui *20 km* · depois *0,61 €/km*",
+        "      inclui *20 km* · depois *0,62 €/km*",
         "",
         "3️⃣ *Transportes Inventados*",
         "      2 pessoas: *61,50 €/h*",
         "      mínimo 3 horas",
-        "      deslocação *0,99 €/km*",
+        "      deslocação *0,98 €/km*",
         "",
         "👉 Responda com o número do parceiro.",
         "⏱️ Paga as horas reais do dia, ao parceiro, no fim.",
@@ -141,7 +141,7 @@ describe("d157 — a mensagem com 3 parceiros (um isento, um normal, um sem pre�
     expect(soTres.map((l) => l.providerId)).toEqual([11]);
     const m = mensagemDaListaDosParceiros({ pedidoId: 9, linhas: soTres, soComTres: true, enviadaEm: AGORA, link: LINK });
     expect(m).not.toContain("2 pessoas:");
-    expect(m).toContain("3 pessoas: *79,96 €/h*");
+    expect(m).toContain("3 pessoas: *79,95 €/h*");
     expect(m).toContain("Para a sua mudança (*#9*), este\nparceiro da sua zona tem preço à hora,");
   });
 
@@ -405,5 +405,19 @@ describe("d157 — o escolhido que não confirma em 3 h passa à Mesa", () => {
     expect(canal).not.toHaveBeenCalled();
     expect(r.avisados).toEqual([704]);
     expect(linhas[0]).toMatch(/Tiago Exemplo Mudanças não confirmou em 3 horas.*Mandar escolher outro da lista/);
+  });
+});
+
+describe("d157b — o que o escolhido lê depois de confirmar", () => {
+  it("no caminho da lista: a equipa fecha a contratação; no simulador, o texto de sempre", async () => {
+    const { textoDepoisDeConfirmar, CONFIRMADO_NA_LISTA } = await import("./escolhidos-sem-resposta-do-escolhido");
+    expect(textoDepoisDeConfirmar(4500, 0.23, false, "normal", true)).toBe(
+      "Confirmado. O cliente escolheu-o na lista; a equipa da CLYON fecha a contratação consigo em breve.",
+    );
+    expect(textoDepoisDeConfirmar(4500, 0.23, true, "normal", true)).toBe(CONFIRMADO_NA_LISTA);
+    expect(textoDepoisDeConfirmar(4500, 0.23, false)).toMatch(/O cliente está a escolher — avisamos assim que decidir\.$/);
+    const rota = ler("src/app/api/profissionais/negociacao/route.ts");
+    expect(rota).toMatch(/viaDaEscolhaDoPedido\(linha\.pedidoId\)[^;]*=== "lista_no_whatsapp"/);
+    expect(ler("src/app/api/profissionais/meus-pedidos/route.ts")).toMatch(/daLista: m\.via === "lista_no_whatsapp"/);
   });
 });

@@ -228,9 +228,20 @@ export function valorDoCartaoEmTexto(v: { semIvaCent: number; comIvaCent: number
  */
 export function precoComTaxaAoCliente(cent: number, regras: RegrasDaConta, modelo: ModeloDaMudanca | null): { semIvaCent: number; comIvaCent: number } {
   const antes = aoCliente(cent, regras, true);
-  // O que fica ao parceiro: de dentro, o preço menos a taxa; por cima, o preço.
-  const profissionalCent = regras.modo === "de_dentro" ? cent - Math.round(cent * regras.taxa) : cent;
-  return aoClienteNoModelo({ semIvaCent: antes.semIvaCent, profissionalCent, totalCent: antes.comIvaCent }, modelo);
+  /*
+   * d157b (CEO e dono, 29-11-2026): UM SÓ NÚMERO. Com IVA, o preço da hora (ou
+   * do km) arredonda UMA vez, sobre o total — a conta do «desde» da d17
+   * (`aoCliente`): 45 €/h → 55,35 € na lista, na página, na Mesa e no «desde».
+   * A conta do pagamento directo, peça a peça, dava 55,36. A conta interna (o
+   * que o parceiro recebe, a taxa) não muda. Só o parceiro isento tem outra
+   * conta: o IVA é só o da taxa.
+   */
+  if (modelo?.novoModelo && modelo.regime === "isento") {
+    // O que fica ao parceiro: de dentro, o preço menos a taxa; por cima, o preço.
+    const profissionalCent = regras.modo === "de_dentro" ? cent - Math.round(cent * regras.taxa) : cent;
+    return aoClienteNoModelo({ semIvaCent: antes.semIvaCent, profissionalCent, totalCent: antes.comIvaCent }, modelo);
+  }
+  return antes;
 }
 
 export type ContextoDaMudanca = {

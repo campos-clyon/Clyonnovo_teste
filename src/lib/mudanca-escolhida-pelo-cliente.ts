@@ -97,6 +97,8 @@ export type DadosDaMudancaEscolhida = {
    * trabalho (só o da taxa), como o valor final. Sem ele, a conta antiga.
    */
   modelo?: ModeloDaMudanca | null;
+  /** d157b: a escolha veio da lista de parceiros mandada pelo WhatsApp. */
+  daLista?: boolean;
 };
 
 const eur = (cent: number) => formatarEuros(cent / 100);
@@ -198,7 +200,7 @@ export function mudancaEscolhida(d: DadosDaMudancaEscolhida, agora: Date = new D
 
   const prazo = !d.jaRespondeu && d.prazoRespostaEm ? textoDoPrazo(d.prazoRespostaEm, agora) : null;
   const aberta = (d.estado ?? "aberta") === "aberta";
-  const respostaTexto = aberta ? textoDaResposta(d.propostasJson, horaCent, t.regras.iva, d.prazoRespostaEm, regime) : null;
+  const respostaTexto = aberta ? textoDaResposta(d.propostasJson, horaCent, t.regras.iva, d.prazoRespostaEm, regime, d.daLista === true) : null;
 
   return {
     titulo: TITULO_DA_MUDANCA_ESCOLHIDA,
@@ -244,6 +246,7 @@ function textoDaResposta(
   iva: number,
   prazo: Date | null,
   regime: "normal" | "isento" = "normal",
+  daLista = false,
 ): string | null {
   if (!propostasJson) return null;
   let lista: Array<{ por?: string; valor?: number; estado?: string; criadaEm?: string }>;
@@ -259,7 +262,7 @@ function textoDaResposta(
   const valorCent = Math.round(Number(ultima.valor) * 100);
   if (valorCent !== horaCent) return textoDaPropostaMaisBaixa(valorCent, iva, regime);
   const quando = ultima.criadaEm ? new Date(ultima.criadaEm).getTime() : NaN;
-  return textoDepoisDeConfirmar(horaCent, iva, !!prazo && Number.isFinite(quando) && quando > prazo.getTime(), regime);
+  return textoDepoisDeConfirmar(horaCent, iva, !!prazo && Number.isFinite(quando) && quando > prazo.getTime(), regime, daLista);
 }
 
 /**

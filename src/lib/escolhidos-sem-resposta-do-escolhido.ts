@@ -50,7 +50,18 @@ function horaDita(cent: number, iva: number, regime: RegimeDoProfissional): stri
 }
 
 /** D2. Depois de confirmar (a variante tardia quando confirmou depois do prazo). */
-export function textoDepoisDeConfirmar(horaCent: number, iva: number, depoisDoPrazo: boolean, regime: RegimeDoProfissional = "normal"): string {
+/** d157b: no caminho da lista mandada pelo WhatsApp, o cliente já escolheu — a equipa fecha a contratação. */
+export const CONFIRMADO_NA_LISTA = "Confirmado. O cliente escolheu-o na lista; a equipa da CLYON fecha a contratação consigo em breve.";
+
+export function textoDepoisDeConfirmar(
+  horaCent: number,
+  iva: number,
+  depoisDoPrazo: boolean,
+  regime: RegimeDoProfissional = "normal",
+  /** d157b: a escolha veio da lista de parceiros mandada pelo WhatsApp (só um escolhido). */
+  daLista = false,
+): string {
+  if (daLista) return CONFIRMADO_NA_LISTA;
   const valores = horaDita(horaCent, iva, regime);
   return depoisDoPrazo
     ? `Confirmou depois do prazo: ${valores}. O cliente já tinha sido avisado de que não havia resposta; recebe agora a sua confirmação.`
