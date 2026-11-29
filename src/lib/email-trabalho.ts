@@ -340,8 +340,7 @@ export async function pedirConfirmacaoAoCliente(p: PedidoDeConfirmacao): Promise
     </p>
 
     <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#94a3b8;">
-      Esta ligação substitui a anterior, por segurança. Guarde-a: é por aqui que volta ao
-      seu pedido.
+      Guarde esta ligação: é por aqui que volta ao seu pedido.
     </p>`;
 
   return enviar(

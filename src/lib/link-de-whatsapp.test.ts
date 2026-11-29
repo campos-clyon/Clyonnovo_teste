@@ -262,13 +262,14 @@ describe("a ordem que faz o separador abrir", () => {
      * cortado à mão logo a seguir, que dá a mesma garantia.
      */
     // Desde a d47 (15-11-2026) abre-se vazio no clique e vai à conversa com o texto na língua do cliente.
+    // Desde a d161 (29-11-2026) esse texto é o que o servidor devolveu, feito na hora do clique.
     expect(CORPO).toContain('window.open("about:blank", "_blank")');
-    expect(CORPO).toContain("janela.location.href = linkDeWhatsApp(p.contactPhone, final) ?? destino");
+    expect(CORPO).toContain('janela.location.href = linkDeWhatsApp(p.contactPhone, texto) ?? "about:blank"');
     expect(CORPO).toContain("janela.opener = null");
     expect(CORPO).not.toContain("noopener");
   });
 
-  it("não roda o link do cliente, nem espera pelo servidor — 03-10-2026", () => {
+  it("não roda o link do cliente — 03-10-2026 (e desde a d161 o texto vem do servidor, com o separador já aberto)", () => {
     /*
      * A mensagem deixou de levar o link, e o botão deixou de o gerar. Era
      * essa ida ao servidor que obrigava ao separador vazio e à recarga da

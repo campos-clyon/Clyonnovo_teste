@@ -45,7 +45,8 @@ describe("o destaque de por ver", () => {
     expect(MESA).toContain('accao: "concluido_visto"');
     // Com o «orçamento enviado» ao lado, desde 21-10-2026.
     // E «enviar_pela_clyon» desde 23-10-2026 (as negociações enviam pela CLYON).
-    expect(ROTA).toContain('["concluido_visto", "orcamento_enviado", "enviar_pela_clyon"].includes(String(corpo.accao))');
+    // E «preparar_orcamento» desde a d161 (29-11-2026): o texto do «Enviar orçamento» feito no servidor.
+    expect(ROTA).toContain('["concluido_visto", "orcamento_enviado", "enviar_pela_clyon", "preparar_orcamento"].includes(String(corpo.accao))');
     expect(ROTA).toContain("marcarConcluidoComoVisto");
     expect(DB).toContain("CREATE TABLE IF NOT EXISTS concluidosVistos");
   });

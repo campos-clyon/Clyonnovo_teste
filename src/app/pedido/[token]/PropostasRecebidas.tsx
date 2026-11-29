@@ -33,6 +33,7 @@ import { legendaDaContraproposta } from "@/lib/frase-da-contraproposta";
 import { AINDA_SEM_PROPOSTAS } from "@/lib/promessas-publicas";
 import { linkDeWhatsApp } from "@/lib/link-de-whatsapp";
 import { TELEFONE_DA_CLYON } from "@/lib/telefone-da-clyon";
+import { LIGACAO_JA_NAO_VALIDA, pedidoDeNovaLigacao, respostaDeLigacaoMorta } from "@/lib/ligacao-ja-nao-valida";
 import { servicoEParceiro } from "@/lib/frases-do-pagamento";
 
 /**
@@ -115,6 +116,15 @@ export default function PropostasRecebidas({
   useEffect(() => setNegociacoes(negociacoesIniciais), [negociacoesIniciais]);
   const [aEnviar, setAEnviar] = useState<number | null>(null);
   const [erro, setErro] = useState("");
+  /*
+   * O CLIQUE NUNCA FICA MUDO — d161 (29-11-2026, o #705). O cliente carregou
+   * em «Aceitar» e «nada acontece»: a ligação tinha morrido e o erro saía no
+   * topo da lista, longe do botão. Agora o erro sai no cartão onde carregou
+   * (`erroNoCartao`) e, se foi a ligação que deixou de valer, uma faixa fixa
+   * no fundo do ecrã diz-lho com o botão do WhatsApp da CLYON.
+   */
+  const [erroNoCartao, setErroNoCartao] = useState<number | null>(null);
+  const [ligacaoMorta, setLigacaoMorta] = useState(false);
   // O pedido cancelado nesta sessão: o ecrã tem de mudar sem esperar por um
   // recarregamento, senão ele carrega, some o botão e nada parece ter mudado.
   const [cancelado, setCancelado] = useState(false);
@@ -182,6 +192,8 @@ export default function PropostasRecebidas({
       }
 
       if (!res.ok || !dados?.ok) {
+        if (respostaDeLigacaoMorta(res.status, !!token)) setLigacaoMorta(true);
+        setErroNoCartao(null);
         setErro(dados?.error ?? "Não foi possível cancelar o pedido.");
         return;
       }
@@ -198,6 +210,7 @@ export default function PropostasRecebidas({
   async function agir(id: number, accao: string, preco?: string, motivo?: string) {
     setAEnviar(id);
     setErro("");
+    setErroNoCartao(null);
     try {
       const res = await fetch(urlDaAccao, {
         method: "POST",
@@ -220,8 +233,14 @@ export default function PropostasRecebidas({
             : {}),
         }),
       });
-      const dados = await res.json();
+      const dados = await res.json().catch(() => ({}) as { error?: string });
       if (!res.ok) {
+        setErroNoCartao(id);
+        if (respostaDeLigacaoMorta(res.status, !!token)) {
+          setLigacaoMorta(true);
+          setErro(LIGACAO_JA_NAO_VALIDA);
+          return;
+        }
         setErro(dados.error ?? "Não foi possível.");
         // 409: o outro lado mudou entretanto — mostra-se como ficou.
         if (res.status === 409) recarregar();
@@ -241,11 +260,32 @@ export default function PropostasRecebidas({
       );
       recarregar();
     } catch {
-      setErro("Erro de rede.");
+      setErroNoCartao(id);
+      setErro("Não foi possível falar com a CLYON. Verifique a ligação à internet e tente outra vez.");
     } finally {
       setAEnviar(null);
     }
   }
+
+  /** A faixa fixa da ligação que deixou de valer — com o botão do WhatsApp da CLYON (d161). */
+  const faixaDaLigacaoMorta = ligacaoMorta ? (
+    <div
+      role="alert"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-red-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+    >
+      <div className="mx-auto max-w-md">
+        <p className="text-sm font-semibold text-red-700">{LIGACAO_JA_NAO_VALIDA}</p>
+        <a
+          href={linkDeWhatsApp(TELEFONE_DA_CLYON, pedidoDeNovaLigacao(pedidoId ?? null)) ?? "/contactos"}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#25D366] text-sm font-semibold text-whatsapp-tinta"
+        >
+          Pedir uma ligação nova no WhatsApp
+        </a>
+      </div>
+    </div>
+  ) : null;
 
   const acordada = negociacoes.find((n) => n.estado === "acordada");
 
@@ -268,6 +308,7 @@ export default function PropostasRecebidas({
       <section
         className={`mt-4 rounded-2xl border p-5 text-center ${comBloco ? "border-slate-200 bg-white" : "border-emerald-200 bg-emerald-50"}`}
       >
+        {faixaDaLigacaoMorta}
         {/* O ajuste no local por responder vem antes de tudo — ver AjusteNoLocal.tsx. */}
         {acordada.ajuste && (
           <AjusteNoLocal
@@ -695,14 +736,22 @@ export default function PropostasRecebidas({
         {ORCAMENTOS_A_DISTANCIA}
       </p>
 
-      {erro && (
+      {erro && erroNoCartao == null && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {erro}
         </p>
       )}
+      {faixaDaLigacaoMorta}
 
       <div className="space-y-3">
-        {activas.map((n) => {
+        {/*
+          A ORDEM ÚNICA (d152 e urgência 6fd81bd0; d161): o servidor já as manda
+          pela ordem das mensagens — a mais barata primeiro
+          (`ordenarAsPropostas`, em `negociacoesDaVistaDoCliente`) — e o n.º
+          ao lado do nome é o mesmo do «1)» do WhatsApp. Cada botão leva o id
+          da negociação do PRÓPRIO cartão.
+        */}
+        {activas.map((n, i) => {
           const p = n.profissional;
           return (
             <article
@@ -713,7 +762,10 @@ export default function PropostasRecebidas({
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-tinta">{p.nome}</h3>
+                  <h3 className="text-base font-bold text-tinta">
+                    {activas.length > 1 ? `${i + 1}. ` : ""}
+                    {p.nome}
+                  </h3>
                   {/*
                     A homepage promete "vê o nome, a nota e os trabalhos antes
                     de aceitar" — isto cumpre-a com o que É VERDADE. Sem
@@ -834,6 +886,13 @@ export default function PropostasRecebidas({
               {n.aguardaContratacao && (
                 <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
                   <strong>Aceitou o seu valor.</strong> Falta confirmar que o contrata.
+                </p>
+              )}
+
+              {/* d161: o erro do clique sai AQUI, junto do botão em que carregou — nunca um clique mudo. */}
+              {erro && erroNoCartao === n.id && (
+                <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {erro}
                 </p>
               )}
 

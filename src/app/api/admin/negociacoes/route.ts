@@ -26,7 +26,8 @@ import { avisarClienteDoValorUnico } from "@/lib/email-proposta";
 import { aceitesDoValorUnico, marcarValorUnicoAceite, type AceiteDoValorUnico } from "@/lib/valor-unico-no-whatsapp-na-base";
 import { lerBase } from "@/lib/base-do-preco";
 import { servicoEmPalavras } from "@/lib/servico-em-palavras";
-import { notaDaVariante } from "@/lib/mensagem-das-propostas";
+import { notaDaVariante, propostasParaOCliente } from "@/lib/mensagem-das-propostas";
+import { textoDoOrcamentoDaMesa, type PedidoDoOrcamento } from "@/lib/texto-do-orcamento-da-mesa";
 import { foraDaGrelhaDosPedidos } from "@/lib/custo-do-trabalho-no-servidor";
 import type { ForaDaGrelhaNaMesa } from "@/lib/custo-do-trabalho";
 import { ruaEmFaltaDosPedidos } from "@/lib/rua-depois-do-aceite-na-base";
@@ -67,8 +68,22 @@ export async function GET(req: NextRequest) {
   const tudo = new URL(req.url).searchParams.get("tudo") === "1";
 
   try {
+    return NextResponse.json({ pedidos: await aMesaCompleta(tudo ? 500 : 60) });
+  } catch (error) {
+    console.error("[api/admin/negociacoes GET]", error);
+    return NextResponse.json({ error: "Erro ao listar" }, { status: 500 });
+  }
+}
+
+/**
+ * A MESA COMPLETA — o que o GET devolve, e o que o «Enviar orçamento» lê no
+ * servidor na hora do clique (d161): os pedidos com as negociações e tudo o
+ * que a mensagem precisa (o modelo de 15-11, o regime, a reserva…). Com
+ * `soOPedido`, só esse pedido.
+ */
+async function aMesaCompleta(limite: number, soOPedido?: number) {
     // Quem já tem outro trabalho a essa hora fica a vermelho ao escolher (21-10-2026).
-    const pedidos = await comOsChoquesDaAgenda(await pedidosComNegociacoes(tudo ? 500 : 60));
+    const pedidos = await comOsChoquesDaAgenda(await pedidosComNegociacoes(limite, soOPedido));
     /*
      * A CONFIANÇA — 04-11-2026 (d10.1, d10.3): a guia por verificar trava o
      * aceitar e o contratar, e o cliente e o parceiro com o mesmo contacto dão
@@ -136,8 +151,7 @@ export async function GET(req: NextRequest) {
     // d88: o envio automático das propostas ao cliente — a linha do cartão (quando a Vitória envia, ou porque fica com uma pessoa).
     const { linhasDoEnvioNaMesa } = await import("@/lib/envio-das-propostas-ao-cliente-na-base");
     const envioAutomatico = await linhasDoEnvioNaMesa(agora, pedidos).catch(() => new Map<number, string>());
-    return NextResponse.json({
-      pedidos: pedidos.map((p) => ({
+    return pedidos.map((p) => ({
         ...p,
         envioAutomatico: envioAutomatico.get(Number(p.id)) ?? null,
         valorUnicoAceite: aceites.get(Number(p.id)) ?? null,
@@ -163,12 +177,32 @@ export async function GET(req: NextRequest) {
             ? { regimeParaOTotal: regimes.get(Number(n.id)) }
             : {}),
         })),
-      })),
-    });
-  } catch (error) {
-    console.error("[api/admin/negociacoes GET]", error);
-    return NextResponse.json({ error: "Erro ao listar" }, { status: 500 });
+      }));
+}
+
+/**
+ * O ORÇAMENTO FRESCO, FEITO NO SERVIDOR NA HORA DO CLIQUE — d161 (29-11-2026,
+ * o #705). O «Enviar orçamento» montava a mensagem no browser, com o que a
+ * Mesa tinha carregado: um separador aberto antes da d152 mandou ao cliente o
+ * formato antigo, e sem a proposta que tinha chegado 17 segundos antes. Agora
+ * o texto sai daqui — o pedido lido agora da base, a função de sempre
+ * (`textoDoOrcamentoDaMesa`, a da Vitória e da rotina), a ordem única — e o
+ * browser só o mostra ou o leva ao WhatsApp.
+ */
+async function orcamentoFresco(
+  pedidoId: number,
+  agora: Date = new Date(),
+): Promise<{ ok: true; texto: string; telefone: string | null } | { ok: false; status: number; error: string }> {
+  const [p] = JSON.parse(JSON.stringify(await aMesaCompleta(1, pedidoId))) as Array<
+    PedidoDoOrcamento & { id: number; contactPhone: string | null }
+  >;
+  if (!p) return { ok: false, status: 404, error: "Pedido não encontrado na Mesa." };
+  const propostas = propostasParaOCliente(p.negociacoes);
+  // Como o botão sempre fez: sem proposta para escolher, não sai nada.
+  if (propostas.length === 0) {
+    return { ok: false, status: 409, error: "Este pedido ainda não tem nenhuma proposta para mandar ao cliente." };
   }
+  return { ok: true, texto: textoDoOrcamentoDaMesa(p, agora, propostas), telefone: p.contactPhone ?? null };
 }
 
 /**
@@ -179,7 +213,7 @@ export async function POST(req: NextRequest) {
   const { err, colab } = await requireAdmin(req);
   if (err) return err;
 
-  let corpo: { accao?: unknown; pedidoId?: unknown; texto?: unknown; marcarEnviado?: unknown; valor?: unknown; email?: unknown; outraVez?: unknown };
+  let corpo: { accao?: unknown; pedidoId?: unknown; texto?: unknown; marcarEnviado?: unknown; valor?: unknown; email?: unknown; outraVez?: unknown; doServidor?: unknown };
   try {
     corpo = await req.json();
   } catch {
@@ -273,7 +307,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, valor, email });
   }
   if (
-    !["concluido_visto", "orcamento_enviado", "enviar_pela_clyon"].includes(String(corpo.accao)) ||
+    !["concluido_visto", "orcamento_enviado", "enviar_pela_clyon", "preparar_orcamento"].includes(String(corpo.accao)) ||
     !Number.isInteger(Number(corpo.pedidoId))
   ) {
     return NextResponse.json({ error: "Ação desconhecida." }, { status: 400 });
@@ -283,6 +317,42 @@ export async function POST(req: NextRequest) {
    * WhatsApp com as propostas, ou «Já enviei» (seguiu por outro canal): o
    * pedido passa a «A aguardar cliente», e fica no histórico quem foi.
    */
+  /*
+   * «ENVIAR ORÇAMENTO» — d161 (29-11-2026): o texto feito aqui, fresco, na
+   * língua do cliente; a lista que sai fica gravada com os ids
+   * (`listasDasPropostasEnviadas`) — o «1» da resposta lê-se dela; e, se o
+   * WhatsApp abriu (`marcarEnviado`), o pedido passa a «A aguardar cliente».
+   */
+  if (corpo.accao === "preparar_orcamento") {
+    const pedidoId = Number(corpo.pedidoId);
+    const fresco = await orcamentoFresco(pedidoId);
+    if (!fresco.ok) return NextResponse.json({ error: fresco.error }, { status: fresco.status });
+    let texto = fresco.texto;
+    try {
+      const { linguaDoNumero } = await import("@/lib/db");
+      const tel = fresco.telefone ?? "";
+      const lingua = tel.replace(/\D/g, "").length >= 9 ? await linguaDoNumero(tel) : null;
+      if (lingua && lingua !== "pt") {
+        const { traduzirParaOCliente } = await import("@/lib/traduzir-para-o-cliente");
+        texto = await traduzirParaOCliente(fresco.texto, lingua);
+      }
+    } catch (e) {
+      console.error("[api/admin/negociacoes preparar_orcamento] língua:", e);
+    }
+    if (fresco.telefone) {
+      const { gravarAListaEnviada } = await import("@/lib/listas-das-propostas-enviadas-na-base");
+      await gravarAListaEnviada(fresco.telefone, fresco.texto, "mesa");
+    }
+    if (corpo.marcarEnviado === true) {
+      await marcarOrcamentoEnviado(pedidoId);
+      await appendOrderHistory(pedidoId, {
+        type: "note",
+        by: colab ? { id: colab.id, nome: colab.nome, role: colab.papel } : null,
+        message: `Orçamento enviado ao cliente, por ${colab?.nome ?? "a CLYON"} — à espera da resposta dele (texto feito no servidor na hora do clique).${notaDaVariante(fresco.texto)}`,
+      });
+    }
+    return NextResponse.json({ ok: true, texto, textoEmPortugues: fresco.texto });
+  }
   if (corpo.accao === "orcamento_enviado") {
     const pedidoId = Number(corpo.pedidoId);
     await marcarOrcamentoEnviado(pedidoId);
@@ -304,7 +374,13 @@ export async function POST(req: NextRequest) {
    */
   if (corpo.accao === "enviar_pela_clyon") {
     const pedidoId = Number(corpo.pedidoId);
-    const texto = typeof corpo.texto === "string" ? corpo.texto.trim() : "";
+    let texto = typeof corpo.texto === "string" ? corpo.texto.trim() : "";
+    // d161: com `doServidor`, o texto é o fresco daqui — nunca o que o separador tinha carregado.
+    if (corpo.doServidor === true) {
+      const fresco = await orcamentoFresco(pedidoId);
+      if (!fresco.ok) return NextResponse.json({ error: fresco.error }, { status: fresco.status });
+      texto = fresco.texto;
+    }
     if (!texto || texto.length > 4000) {
       return NextResponse.json({ error: "A mensagem está vazia, ou é longa demais." }, { status: 400 });
     }
@@ -364,6 +440,11 @@ export async function POST(req: NextRequest) {
       );
     }
     await retomarNumeroWhatsApp(telefone);
+    // d161: a lista que saiu fica gravada com os ids — o «1» da resposta lê-se dela.
+    {
+      const { gravarAListaEnviada } = await import("@/lib/listas-das-propostas-enviadas-na-base");
+      await gravarAListaEnviada(telefone, texto, "mesa");
+    }
     if (corpo.marcarEnviado === true) await marcarOrcamentoEnviado(pedidoId);
     const resumo = `Orçamento enviado ao cliente pelo WhatsApp da CLYON, por ${colab?.nome ?? "a CLYON"}.`;
     await appendOrderHistory(pedidoId, {

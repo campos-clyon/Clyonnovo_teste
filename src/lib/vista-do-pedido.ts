@@ -5,6 +5,7 @@ import { lerBase } from "@/lib/base-do-preco";
 import { horasPrevistasDaLinha } from "@/lib/horas-do-trabalho";
 import { trabalhoExigeGuia } from "@/lib/guia-antes-de-contratar";
 import { negociacaoParaOEcra, type NegociacaoNoEcra } from "@/lib/negociacao-no-ecra";
+import { chegadaDaProposta, ordenarAsPropostas } from "@/lib/ordem-das-propostas";
 import {
   negociacaoParaAVista,
   type NegociacaoDoCliente,
@@ -120,13 +121,37 @@ export async function negociacoesDaVistaDoCliente(
    * Trabalho CLYON); o resto da regra — 48 h, os pagamentos — confere-se na base.
    */
   const { perguntaDoFechoNaBase } = await import("@/lib/fecho-do-modelo-novo-na-base");
-  return Promise.all(
+  const prontas = await Promise.all(
     vistas.map(async (v) =>
       v.estado === "acordada" && v.novoModelo != null && !v.execucaoEnviadaEm && !v.confirmadoEm
         ? { ...v, perguntaDoFecho: await perguntaDoFechoNaBase({ negociacaoId: v.id, pedidoId: pedido.id }, agora) }
         : v,
     ),
   );
+  const base = lerBase(pedido.baseDoPreco);
+  return pelaOrdemUnica(prontas, (n) => negociacaoParaOEcra(n, base, agora).valores?.total ?? null);
+}
+
+/**
+ * A ORDEM ÚNICA NO ECRÃ DO CLIENTE — d161 (29-11-2026, o #705). A página do
+ * pedido mostrava os cartões pela ordem da base (a negociação mexida há menos
+ * tempo primeiro): a que acabava de chegar aparecia em 1.º, e o «1» da
+ * mensagem do WhatsApp era outra. Agora é a ordem das mensagens
+ * (`ordenarAsPropostas`): o total que o cliente paga, do mais barato para o
+ * mais caro; no empate, a que chegou primeiro. Sem valor, no fim.
+ */
+export function pelaOrdemUnica<T extends { propostas?: Parameters<typeof chegadaDaProposta>[0] }>(
+  lista: readonly T[],
+  totalDe: (n: T) => number | null | undefined,
+): T[] {
+  const SEM_VALOR = Number.MAX_SAFE_INTEGER / 1000;
+  return ordenarAsPropostas(lista, {
+    total: (n) => {
+      const t = totalDe(n);
+      return typeof t === "number" && Number.isFinite(t) ? t : SEM_VALOR;
+    },
+    chegada: (n) => chegadaDaProposta(n.propostas),
+  });
 }
 
 /**

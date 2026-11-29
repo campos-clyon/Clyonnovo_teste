@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, FileText } from "lucide-react";
 import { getSimulatorOrderByAcessoTokenHash } from "@/lib/db";
-import { hashDeToken, verificarTokenDeAcesso } from "@/lib/pedido-acesso";
+import { hashDeToken } from "@/lib/pedido-acesso";
+import { ligacaoDoPedidoValida } from "@/lib/ligacoes-do-pedido";
+import { LIGACAO_JA_NAO_VALIDA, pedidoDeNovaLigacao } from "@/lib/ligacao-ja-nao-valida";
 import { BUSINESS_PHONE } from "@/lib/seo-data";
 import VistaDoPedido from "./VistaDoPedido";
 
@@ -46,103 +48,40 @@ export default async function PaginaDoPedido({
   const focarNoPagamento = (Array.isArray(pagar) ? pagar[0] : pagar) === "1";
 
   const pedido = await getSimulatorOrderByAcessoTokenHash(hashDeToken(token));
-  const resultado = verificarTokenDeAcesso(
-    token,
-    pedido?.acessoTokenHash ?? null,
-    pedido?.acessoTokenExpiraEm ?? null,
-  );
+  /*
+   * d161 (29-11-2026, o #705): a ligação confere-se pela regra das ligações
+   * (`ligacoes-do-pedido.ts`) — a de agora ou uma anterior do mesmo pedido,
+   * no prazo dela, com o pedido aberto. Uma proposta nova já não a mata.
+   */
+  const resultado = ligacaoDoPedidoValida(token, pedido);
 
   /*
-   * O LINK QUE JÁ NÃO ABRE NADA — e que até aqui dava um 404 genérico.
+   * A LIGAÇÃO QUE JÁ NÃO ABRE — uma frase só, e o caminho para uma nova.
    *
-   * Dizia "A página que procura não existe ou foi movida". A pessoa tem o
-   * email aberto ao lado, com o link lá dentro, mandado por nós. Dizer-lhe que
-   * a página nunca existiu põe-na a duvidar de si — ou de nós — e deixa-a sem
-   * saída nenhuma, porque o 404 do site não tem contacto de apoio.
+   * Dava um 404 genérico («A página que procura não existe»), depois um ecrã
+   * para o pedido apagado e outro para a ligação expirada, cada um com a sua
+   * frase. Desde a d161 o cliente lê sempre o mesmo — «Esta ligação já não
+   * está válida — peça uma nova no WhatsApp» — com o botão do WhatsApp da
+   * CLYON, e por baixo o porquê, quando se pode dizer.
    *
-   * E isto vai deixar de ser raro: os pedidos são apagados 60 dias depois de
-   * criados. Daqui a dois meses, TODOS os links antigos caem aqui.
-   *
-   * PORQUE É QUE NÃO DIZ QUAL ERA O PEDIDO
-   *
-   * Não dá para saber, e é de propósito. O registo permanente guarda o que se
-   * passou, mas não guarda o hash do token — seria manter viva a credencial de
-   * um recurso que já não existe, para nada.
-   *
-   * E MOSTRA O MESMO A QUEM ADIVINHA TOKENS
-   *
-   * Um pedido apagado e um token inventado dão exactamente este ecrã. Se
-   * dessem ecrãs diferentes, quem fosse tentando à sorte ficava a saber quais
-   * dos seus palpites acertaram num pedido real. A diferença entre os dois não
-   * vale nada a quem tem o link certo, e valia demasiado a quem não tem.
-   *
-   * O link expirado continua a ter ecrã próprio, mais abaixo: esse já provou
-   * que o token confere, e a diferença é-lhe útil.
+   * E MOSTRA O MESMO A QUEM ADIVINHA TOKENS. Um pedido apagado e um token
+   * inventado dão exactamente este ramo, sem porquê. Só o prazo passado e o
+   * pedido fechado dizem a razão — esses já provaram que o token confere.
    */
-  if (!pedido || (!resultado.valido && resultado.motivo !== "expirado")) {
-    const numeroWhatsapp = BUSINESS_PHONE.replace(/[^\d]/g, "");
-    return (
-      <main className="mx-auto flex min-h-[60vh] max-w-md items-center px-4">
-        <div className="w-full rounded-2xl border border-[#E2EEF3] bg-white p-6 text-center">
-          <FileText className="mx-auto h-8 w-8 text-tinta-fraca" aria-hidden="true" />
-          <h1 className="mt-3 text-lg font-bold text-tinta">Esta ligação já não abre nenhum pedido</h1>
-          <p className="mt-2 text-sm leading-relaxed text-tinta-fraca">
-            Os pedidos são apagados 60 dias depois de criados, e este pode ter
-            passado esse prazo ou ter sido removido a pedido. A ligação também pode
-            ter vindo partido do email.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-tinta-fraca">
-            Se estava à espera de encontrar aqui um pedido, diga-nos — conseguimos
-            confirmar o que aconteceu.
-          </p>
-
-          <div className="mt-5 flex flex-col gap-2.5">
-            <a
-              href={`https://wa.me/${numeroWhatsapp}?text=${encodeURIComponent(
-                "Olá! A ligação do meu pedido já não abre. Podem verificar?",
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center rounded-xl bg-[#25D366] px-5 py-3 text-sm font-semibold text-whatsapp-tinta"
-            >
-              Falar connosco por WhatsApp
-            </a>
-            <Link
-              href="/contactos"
-              className="inline-flex items-center justify-center rounded-xl border border-[#E2EEF3] px-5 py-3 text-sm font-semibold text-tinta"
-            >
-              Outras formas de contacto
-            </Link>
-            <Link
-              href="/simulador"
-              className="py-2 text-sm text-tinta-fraca underline underline-offset-4 hover:text-acao"
-            >
-              Fazer um pedido novo
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
+  if (!pedido || (!resultado.valido && resultado.motivo !== "expirado" && resultado.motivo !== "fechado")) {
+    return <LigacaoQueJaNaoAbre porque={null} />;
   }
 
   if (!resultado.valido) {
     return (
-      <main className="mx-auto flex min-h-[60vh] max-w-md items-center px-4">
-        <div className="w-full rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
-          <Clock className="mx-auto h-8 w-8 text-amber-600" aria-hidden="true" />
-          <h1 className="mt-3 text-lg font-bold text-amber-900">Esta ligação expirou</h1>
-          <p className="mt-2 text-sm leading-relaxed text-amber-800">
-            As ligações de acesso duram 30 dias, por segurança. Fale connosco e enviamos
-            um novo para o mesmo email.
-          </p>
-          <Link
-            href="/contactos"
-            className="mt-4 inline-flex rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white"
-          >
-            Pedir nova ligação
-          </Link>
-        </div>
-      </main>
+      <LigacaoQueJaNaoAbre
+        pedidoId={Number(pedido.id)}
+        porque={
+          resultado.motivo === "fechado"
+            ? "Este pedido já foi fechado ou cancelado."
+            : "Esta ligação expirou. As ligações têm prazo, por segurança."
+        }
+      />
     );
   }
   /*
@@ -158,4 +97,51 @@ export default async function PaginaDoPedido({
    * coisas certas quando ele já não abre nada.
    */
   return <VistaDoPedido pedido={pedido} token={token} focarNoPagamento={focarNoPagamento} />;
+}
+
+/**
+ * O ECRÃ DA LIGAÇÃO QUE JÁ NÃO ABRE (d161): a frase da regra, o botão do
+ * WhatsApp da CLYON com o pedido já escrito, e o porquê quando se pode dizer.
+ */
+function LigacaoQueJaNaoAbre({ porque, pedidoId = null }: { porque: string | null; pedidoId?: number | null }) {
+  const numeroWhatsapp = BUSINESS_PHONE.replace(/[^\d]/g, "");
+  const Icone = porque ? Clock : FileText;
+  return (
+    <main className="mx-auto flex min-h-[60vh] max-w-md items-center px-4">
+      <div className="w-full rounded-2xl border border-[#E2EEF3] bg-white p-6 text-center">
+        <Icone className="mx-auto h-8 w-8 text-tinta-fraca" aria-hidden="true" />
+        <h1 className="mt-3 text-lg font-bold text-tinta">{LIGACAO_JA_NAO_VALIDA}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-tinta-fraca">
+          {porque ??
+            "Pode ter passado o prazo, o pedido pode ter sido fechado, ou a ligação pode ter chegado cortada."}
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-tinta-fraca">
+          Escreva-nos e mandamos uma ligação nova para o mesmo pedido.
+        </p>
+
+        <div className="mt-5 flex flex-col gap-2.5">
+          <a
+            href={`https://wa.me/${numeroWhatsapp}?text=${encodeURIComponent(pedidoDeNovaLigacao(pedidoId))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center rounded-xl bg-[#25D366] px-5 py-3 text-sm font-semibold text-whatsapp-tinta"
+          >
+            Pedir uma ligação nova no WhatsApp
+          </a>
+          <Link
+            href="/contactos"
+            className="inline-flex items-center justify-center rounded-xl border border-[#E2EEF3] px-5 py-3 text-sm font-semibold text-tinta"
+          >
+            Outras formas de contacto
+          </Link>
+          <Link
+            href="/simulador"
+            className="py-2 text-sm text-tinta-fraca underline underline-offset-4 hover:text-acao"
+          >
+            Fazer um pedido novo
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
 }

@@ -1739,8 +1739,8 @@ export default function AdminNegociacoesPanel({
         `Gerar a ligação do pedido #${p.id} para mandar ao cliente?
 
 ` +
-          `Se já lhe mandou uma ligação antes, essa deixa de funcionar — a nova passa ` +
-          `a ser o único que abre este pedido.
+          `Se já lhe mandou uma ligação antes, essa continua a abrir o pedido — ` +
+          `uma ligação nova não mata as anteriores (d161).
 
 ` +
           `O email não é enviado: a ligação fica aqui para copiar.`,
@@ -1885,6 +1885,8 @@ export default function AdminNegociacoesPanel({
         body: JSON.stringify({
           accao: "enviar_pela_clyon",
           pedidoId: p.id,
+          // d161: o servidor faz o texto, fresco, na hora — este fica só de reserva.
+          doServidor: true,
           texto: textoDoOrcamento(p),
           // Fechado, a mensagem diz «Está combinado com…»: não há orçamento à espera.
           marcarEnviado: !trabalhoFechado(p.negociacoes),
@@ -1913,73 +1915,66 @@ export default function AdminNegociacoesPanel({
     }
   }
 
+  /**
+   * «ENVIAR ORÇAMENTO» — o texto vem SEMPRE do servidor, fresco (d161,
+   * 29-11-2026, o #705).
+   *
+   * Montava-se aqui, com o que a Mesa tinha carregado. A 29-11 um separador
+   * aberto antes da d152 mandou ao cliente o formato antigo — e sem a proposta
+   * que tinha chegado 17 segundos antes. Agora o separador abre no clique
+   * (vazio, para o browser não o recusar), o servidor lê o pedido da base nesse
+   * instante, faz a mensagem com a função de sempre (`textoDoOrcamentoDaMesa`),
+   * na língua do cliente, grava a lista que sai com os ids e marca o pedido
+   * como enviado; o separador só leva ao WhatsApp o que o servidor devolveu.
+   * Se o servidor falhar, não sai nada — nunca o texto deste separador.
+   */
   async function enviarOrcamento(p: Pedido) {
-    const propostas = propostasParaOCliente(p.negociacoes);
-    if (propostas.length === 0) {
+    if (!token) return;
+    const temTelemovel = linkDeWhatsApp(p.contactPhone, "-") != null;
+    const janela = temTelemovel ? window.open("about:blank", "_blank") : null;
+    setAvisoDoOrcamento((a) => {
+      const c = { ...a };
+      delete c[p.id];
+      return c;
+    });
+    let dados: { texto?: string; error?: string } = {};
+    let ok = false;
+    try {
+      const res = await fetch("/api/admin/negociacoes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ accao: "preparar_orcamento", pedidoId: p.id, marcarEnviado: janela != null }),
+      });
+      dados = (await res.json().catch(() => ({}))) as typeof dados;
+      ok = res.ok && typeof dados.texto === "string" && dados.texto.trim().length > 0;
+    } catch {
+      dados = { error: "Erro de rede." };
+    }
+
+    if (!ok) {
+      try {
+        janela?.close();
+      } catch {
+        /* já fechou */
+      }
       setAvisoDoOrcamento((a) => ({
         ...a,
-        [p.id]: "Este pedido ainda não tem nenhuma proposta para mandar ao cliente.",
+        [p.id]: `Não saiu nada: ${dados.error ?? "o servidor não preparou o orçamento"}. Tente outra vez.`,
       }));
       return;
     }
+    const texto = String(dados.texto);
 
-    /*
-     * SEM LINK DESDE 03-10-2026 — *«Não coloque a mensagem do link e nem o
-     * link, vamos fazer manualmente.»*
-     *
-     * A mensagem deixou de levar o link, e com isso este botão deixou de o
-     * gerar — e de matar, ao gerá-lo, o link que o cliente já tinha na mão. Sem
-     * ida nenhuma ao servidor antes de abrir, o separador abre no próprio
-     * clique e o browser não o recusa: o truque do separador vazio aberto no
-     * gesto (21-09-2026) deixou de ser preciso.
-     *
-     * Se mesmo assim não abrir — ou se o cliente não tem um telemóvel que abra
-     * no WhatsApp —, a mensagem vai para a área de transferência, e o cartão
-     * diz-lho. O que conta aqui é a mensagem; o WhatsApp é só o transporte.
-     */
-    const texto = textoDoOrcamento(p, propostas);
-    const destino = linkDeWhatsApp(p.contactPhone, texto);
-
-    if (destino) {
-      /*
-       * NA LÍNGUA DO CLIENTE, UMA VEZ SÓ — 15-11-2026 (d47). Ia sempre em
-       * português; ao #623 (inglês) saiu o português por aqui e o inglês pelo
-       * número da CLYON. O separador abre-se no clique, vazio, e vai à
-       * conversa com o texto já traduzido (`abrirWhatsAppNaLingua`).
-       */
-      const janela = window.open("about:blank", "_blank");
-      if (janela) {
-        void (async () => {
-          let final = texto;
-          try {
-            const res = await fetch("/api/admin/whatsapp/na-lingua", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ telefone: p.contactPhone, texto }),
-            });
-            const d = (await res.json().catch(() => ({}))) as { texto?: string };
-            if (res.ok && typeof d.texto === "string" && d.texto.trim()) final = d.texto;
-          } catch {
-            /* sem rede: o texto como estava */
-          }
-          janela.location.href = linkDeWhatsApp(p.contactPhone, final) ?? destino;
-        })();
+    if (janela) {
+      try {
+        janela.opener = null;
+      } catch {
+        /* já abriu — é o que interessa */
       }
-      if (janela) {
-        try {
-          janela.opener = null;
-        } catch {
-          /* já abriu — é o que interessa */
-        }
-        setAvisoDoOrcamento((a) => {
-          const c = { ...a };
-          delete c[p.id];
-          return c;
-        });
-        // Abriu: conta como enviado, e o pedido espera pelo cliente (21-10-2026).
-        void marcarOrcamentoEnviado(p);
-        return;
-      }
+      janela.location.href = linkDeWhatsApp(p.contactPhone, texto) ?? "about:blank";
+      setAviso(`#${p.id}: orçamento enviado — fica em «A aguardar cliente».`);
+      await carregar(true, temTudo);
+      return;
     }
 
     let copiou = false;
@@ -1992,7 +1987,7 @@ export default function AdminNegociacoesPanel({
     setAvisoDoOrcamento((a) => ({
       ...a,
       [p.id]:
-        (destino
+        (temTelemovel
           ? "O browser bloqueou o separador do WhatsApp. "
           : "Este cliente não tem um telemóvel que abra no WhatsApp. ") +
         (copiou ? "A mensagem ficou copiada — cole-a na conversa." : `Copie a mensagem:\n\n${texto}`),
@@ -3886,7 +3881,7 @@ export default function AdminNegociacoesPanel({
           <button
             onClick={() => linkParaOCliente(p)}
             disabled={ocupado === `c${p.id}`}
-            title="Gera a ligação do pedido para lhe mandar por WhatsApp ou SMS. O anterior deixa de funcionar."
+            title="Gera a ligação do pedido para lhe mandar por WhatsApp ou SMS. As anteriores continuam a abrir o pedido."
             className="flex items-center gap-1.5 rounded-lg border border-cyan-700/60 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-50"
           >
             {ocupado === `c${p.id}` ? (
@@ -4060,38 +4055,13 @@ export default function AdminNegociacoesPanel({
         )}
 
         {/*
-          O LINK, E SE AINDA ESTÁ VIVO.
-
-          "Continua a dar erro." E dava: o link que ele copiou do ecrã já
-          estava morto há três horas. Uma proposta da Sthefanny tinha rodado o
-          token — cada aviso de proposta a um cliente sem conta gera um link
-          novo, e cada link novo mata o anterior — e a caixa continuou a
-          mostrar o velho, sem nada que o denunciasse.
-
-          Comparar a validade resolve-o com exactidão: cada token novo põe uma
-          data nova, por isso datas diferentes são tokens diferentes. Se a que
-          temos em mão já não é a da base, o link morreu, e diz-se em vez de o
-          deixar copiar.
+          O LINK DO CLIENTE — d161 (29-11-2026, o #705). Já não morre: uma
+          proposta nova ou outra ligação gerada depois não a invalidam (ver
+          `ligacoes-do-pedido.ts`), por isso a caixa mostra-se sempre e não há
+          aviso de «substituída». Antes, cada aviso de proposta a um cliente com
+          email gerava uma ligação nova que matava a que ele tinha na mão.
         */}
-        {linksEmClaro[chaveCliente] &&
-          versaoDoLink[chaveCliente] &&
-          p.linkExpiraEm &&
-          String(p.linkExpiraEm) !== versaoDoLink[chaveCliente] && (
-            <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
-              <p className="text-xs font-semibold text-amber-200">
-                Esta ligação já não serve — foi substituída entretanto.
-              </p>
-              <p className="mt-0.5 text-xs text-amber-300/80">
-                Um profissional respondeu e o aviso ao cliente gerou uma ligação nova, que matou
-                este. Carregue em &ldquo;Ligação para o cliente&rdquo; e mande a nova.
-              </p>
-            </div>
-          )}
-
-        {linksEmClaro[chaveCliente] &&
-          (!versaoDoLink[chaveCliente] ||
-            !p.linkExpiraEm ||
-            String(p.linkExpiraEm) === versaoDoLink[chaveCliente]) && (
+        {linksEmClaro[chaveCliente] && (
           <LinkEmClaro
             caminho={`/pedido/${linksEmClaro[chaveCliente]}`}
             telefone={p.contactPhone}

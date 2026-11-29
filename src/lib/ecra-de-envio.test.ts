@@ -93,7 +93,7 @@ describe("a ligação do pedido que já não abre", () => {
      * real — um oráculo dado de graça.
      */
     expect(PEDIDO).toContain(
-      'if (!pedido || (!resultado.valido && resultado.motivo !== "expirado"))',
+      'if (!pedido || (!resultado.valido && resultado.motivo !== "expirado" && resultado.motivo !== "fechado"))',
     );
   });
 

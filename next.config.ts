@@ -46,6 +46,14 @@ const paraAsMudancasDoConcelho = (prefixo: string) =>
 
 const nextConfig: NextConfig = {
   compress: true,
+  /*
+   * A VERSÃO PUBLICADA, DENTRO DO BROWSER — d161 (29-11-2026). O backoffice
+   * compara-a com a do servidor (`/api/admin/versao`) e, quando há uma nova,
+   * recarrega sozinho ou pede para recarregar (`VersaoNovaDoBackoffice`).
+   */
+  env: {
+    VERSAO_DO_SITE: process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || "",
+  },
   // d2 (23-11-2026): sem o cabeçalho X-Powered-By — não diz a ninguém que corre Next.js.
   poweredByHeader: false,
   /*

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { emailDoCliente } from "@/lib/cliente-auth";
 import { limitarPorConta, limitarRotaPublica } from "@/lib/limite-rota-publica";
 import { getSimulatorOrderByAcessoTokenHash, getSimulatorOrderById } from "@/lib/db";
-import { hashDeToken, verificarTokenDeAcesso } from "@/lib/pedido-acesso";
+import { hashDeToken } from "@/lib/pedido-acesso";
+import { ligacaoDoPedidoValida } from "@/lib/ligacoes-do-pedido";
 import { convidadoDoPedido } from "@/lib/sessao-de-convidado";
 import { lerAlteracao } from "@/lib/alteracoes-do-cliente";
 import { pedirAlteracao, type PorOnde } from "@/lib/alteracoes-na-base";
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } else if (typeof corpo?.token === "string") {
     const t = corpo.token;
     const pedido = /^[A-Za-z0-9_-]{20,200}$/.test(t) ? await getSimulatorOrderByAcessoTokenHash(hashDeToken(t)) : undefined;
-    const r = verificarTokenDeAcesso(t, pedido?.acessoTokenHash ?? null, pedido?.acessoTokenExpiraEm ?? null);
+    const r = ligacaoDoPedidoValida(t, pedido);
     if (!pedido || !r.valido || pedido.id !== pedidoId) {
       return NextResponse.json({ ok: false, error: "Ligação inválida ou expirada." }, { status: 403 });
     }

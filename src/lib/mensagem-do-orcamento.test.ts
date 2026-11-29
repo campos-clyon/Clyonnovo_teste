@@ -162,7 +162,8 @@ describe("uma só língua por envio", () => {
     expect(ler("src/components/admin/TrabalhoClyon.tsx")).toContain("abrirWhatsAppNaLingua(t.telefone, proposta.texto, token)");
     expect(ler("src/components/admin/EnviarAdjudicacao.tsx")).toContain("abrirWhatsAppNaLingua(adjudicacao.telefone");
     const painel = ler("src/components/admin/AdminNegociacoesPanel.tsx");
-    expect(painel).toContain('fetch("/api/admin/whatsapp/na-lingua"');
+    // d161: o «Enviar orçamento» traz o texto do servidor, já traduzido lá (`preparar_orcamento`).
+    expect(ler("src/app/api/admin/negociacoes/route.ts")).toContain("traduzirParaOCliente(fresco.texto, lingua)");
     expect(painel).toContain("abrirWhatsAppNaLingua(telefone, mensagem, token)");
     const rota = ler("src/app/api/admin/whatsapp/na-lingua/route.ts");
     expect(rota).toContain("traduzirParaOCliente(texto, lingua)");

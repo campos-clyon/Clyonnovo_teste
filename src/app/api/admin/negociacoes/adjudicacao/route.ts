@@ -136,10 +136,10 @@ export async function POST(req: NextRequest) {
       type: "note",
       by: por,
       message: noNovoModelo
-        ? "Adjudicação preparada com a ligação do pedido, onde estão os dados para pagar ao parceiro (modelo de 15-11). A ligação anterior deixou de funcionar."
+        ? "Adjudicação preparada com a ligação do pedido, onde estão os dados para pagar ao parceiro (modelo de 15-11). As ligações anteriores continuam a abrir o pedido (d161)."
         : gerado.endsWith("/conta")
           ? "Adjudicação preparada com o pagamento pela plataforma (a conta do cliente)."
-          : "Adjudicação preparada com a ligação do pedido, para o cliente pagar pela plataforma. A ligação anterior deixou de funcionar.",
+          : "Adjudicação preparada com a ligação do pedido, para o cliente pagar pela plataforma. As ligações anteriores continuam a abrir o pedido (d161).",
     });
   }
   if (motivo?.ok) {

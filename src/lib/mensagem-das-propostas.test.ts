@@ -319,10 +319,12 @@ describe("o link volta a aparecer para copiar", () => {
     );
   });
 
-  it("o guarda da versão CONTINUA a existir", () => {
-    // Serve para apanhar um token rodado noutro sítio — foi o que matou o link
-    // da D. Albertina. Só precisava de comparar com dados frescos.
-    expect(MESA).toContain("String(p.linkExpiraEm) !== versaoDoLink[chaveCliente]");
+  it("d161: o guarda da versão saiu — uma ligação nova já não mata a anterior", () => {
+    // Servia para apanhar um token rodado noutro sítio (o link da D. Albertina).
+    // Desde a d161 (29-11-2026, o #705) as ligações anteriores continuam a abrir
+    // o pedido: não há ligação «substituída» a esconder.
+    expect(MESA).not.toContain("String(p.linkExpiraEm) !== versaoDoLink[chaveCliente]");
+    expect(MESA).toContain("{linksEmClaro[chaveCliente] && (");
   });
 
   it("a caixa traz a mensagem pronta, e um botão só para ela", () => {

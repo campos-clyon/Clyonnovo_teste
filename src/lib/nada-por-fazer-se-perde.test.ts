@@ -58,7 +58,9 @@ describe("o limite corta pela cauda do que já acabou", () => {
 describe("quem procura procura em tudo", () => {
   it("a rota sabe trazer a mesa inteira", () => {
     expect(ROTA).toContain('searchParams.get("tudo") === "1"');
-    expect(ROTA).toContain("pedidosComNegociacoes(tudo ? 500 : 60)");
+    // d161: a leitura passou para `aMesaCompleta`, que o «Enviar orçamento» também usa.
+    expect(ROTA).toContain("aMesaCompleta(tudo ? 500 : 60)");
+    expect(ROTA).toContain("pedidosComNegociacoes(limite, soOPedido)");
   });
 
   it("e o painel pede-a assim que alguém escreve na caixa", () => {

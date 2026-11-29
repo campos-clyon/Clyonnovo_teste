@@ -35,7 +35,8 @@ describe("o orçamento enviado", () => {
 
   it("«Enviar orçamento» marca ao abrir o WhatsApp, e «Já enviei» marca sem abrir nada", () => {
     const f = M.slice(M.indexOf("async function enviarOrcamento("), M.indexOf("let copiou = false;"));
-    expect(f).toContain("void marcarOrcamentoEnviado(p);");
+    // d161: o servidor marca-o na mesma ida em que faz o texto, só se o separador abriu.
+    expect(f).toContain('body: JSON.stringify({ accao: "preparar_orcamento", pedidoId: p.id, marcarEnviado: janela != null }),');
     expect(M).toContain("onClick={() => void marcarOrcamentoEnviado(p)}");
     expect(M).toContain("Já enviei");
     expect(M).toContain('body: JSON.stringify({ accao: "orcamento_enviado", pedidoId: p.id, texto: textoDoOrcamento(p) }),');

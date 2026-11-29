@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
           by: null,
           message:
             "Ligação de acesso do cliente gerada para envio à mão (WhatsApp ou SMS). " +
-            "O anterior deixou de funcionar.",
+            "As anteriores continuam a abrir o pedido (d161).",
         });
         /*
          * `expiraEm` volta com o token, e é a marca de versão dele.
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
         type: "created",
         by: null,
         message: enviado
-          ? "Ligação de acesso do cliente reenviada. A anterior deixou de funcionar."
+          ? "Ligação de acesso do cliente reenviada. As anteriores continuam a abrir o pedido (d161)."
           : "Ligação de acesso do cliente regenerada, mas o email NÃO saiu.",
       });
 

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { emailDoCliente } from "@/lib/cliente-auth";
 import { abrirSessaoDeConvidado, getSimulatorOrderByAcessoTokenHash, getSimulatorOrderById } from "@/lib/db";
-import { hashDeToken, verificarTokenDeAcesso } from "@/lib/pedido-acesso";
+import { hashDeToken } from "@/lib/pedido-acesso";
+import { ligacaoDoPedidoValida } from "@/lib/ligacoes-do-pedido";
 import { limitarPorConta, limitarRotaPublica } from "@/lib/limite-rota-publica";
 import { mascararEmail } from "@/lib/mascarar-email";
 import { nomeDoServico } from "@/lib/service-categories";
@@ -34,6 +35,7 @@ export const runtime = "nodejs";
  */
 
 const NAO_ABRE = "Esta ligação já não abre nenhum pedido.";
+const FECHADO = "Esta ligação já não está válida — peça uma nova no WhatsApp. O pedido foi fechado ou cancelado.";
 const EXPIROU = "Esta ligação expirou. As ligações de acesso duram 30 dias.";
 const JA_LIGADO = "Este pedido já está ligado a uma conta.";
 const MUITOS_APARELHOS = "Esta ligação já foi aberta noutros telemóveis. Para a abrir aqui, peça ajuda à CLYON pelo WhatsApp.";
@@ -47,11 +49,15 @@ async function pedidoDoToken(token: unknown): Promise<{ pedido: Pedido; expiraEm
     return { erro: NextResponse.json({ ok: false, error: NAO_ABRE }, { status: 404 }) };
   }
   const pedido = await getSimulatorOrderByAcessoTokenHash(hashDeToken(t));
-  const r = verificarTokenDeAcesso(t, pedido?.acessoTokenHash ?? null, pedido?.acessoTokenExpiraEm ?? null);
-  if (!pedido || (!r.valido && r.motivo !== "expirado")) {
+  // d161: a ligação actual ou uma anterior do pedido, no prazo, com o pedido aberto.
+  const r = ligacaoDoPedidoValida(t, pedido);
+  if (!pedido || (!r.valido && r.motivo !== "expirado" && r.motivo !== "fechado")) {
     return { erro: NextResponse.json({ ok: false, error: NAO_ABRE }, { status: 404 }) };
   }
-  if (!r.valido) return { erro: NextResponse.json({ ok: false, error: EXPIROU }, { status: 410 }) };
+  if (!r.valido) {
+    // d161: o pedido fechado ou cancelado diz a frase da regra; o prazo passado, a de sempre.
+    return { erro: NextResponse.json({ ok: false, error: r.motivo === "fechado" ? FECHADO : EXPIROU }, { status: 410 }) };
+  }
   return { pedido: pedido as Pedido, expiraEm: new Date(pedido.acessoTokenExpiraEm as Date | string) };
 }
 

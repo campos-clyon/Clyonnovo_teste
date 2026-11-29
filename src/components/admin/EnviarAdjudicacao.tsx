@@ -219,7 +219,7 @@ export default function EnviarAdjudicacao({
             Ligação do pedido: o cliente paga pela plataforma (MB WAY, Multibanco ou transferência)
           </label>
           {comLink && !fixo && (
-            <p className="ml-6 text-slate-400">Gera-se uma ligação nova ao preparar; o anterior deixa de funcionar.</p>
+            <p className="ml-6 text-slate-400">Gera-se uma ligação nova ao preparar; as anteriores continuam a abrir o pedido.</p>
           )}
           <label className="mt-1.5 flex items-center gap-2">
             <input

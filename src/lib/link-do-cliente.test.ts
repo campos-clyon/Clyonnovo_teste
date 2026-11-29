@@ -49,27 +49,21 @@ describe("a marca de versão", () => {
   });
 });
 
-describe("uma ligação substituído deixa de se poder copiar", () => {
-  it("a caixa some e o aviso aparece quando as datas divergem", () => {
-    expect(PAINEL).toContain("String(p.linkExpiraEm) !== versaoDoLink[chaveCliente]");
-    expect(PAINEL).toContain("Esta ligação já não serve — foi substituída entretanto.");
+describe("d161 (29-11-2026, o #705): uma ligação nova já não mata a anterior", () => {
+  /*
+   * Antes, a caixa escondia-se e dizia «foi substituída» quando outra ligação
+   * tinha sido gerada entretanto (um aviso de proposta, outro separador). Desde
+   * a d161 as ligações anteriores continuam a abrir o pedido
+   * (`ligacoes-do-pedido.ts`): a caixa mostra-se sempre e o aviso saiu.
+   */
+  it("a caixa mostra-se sempre que há ligação gerada", () => {
+    expect(PAINEL).toContain("{linksEmClaro[chaveCliente] && (");
+    expect(PAINEL).not.toContain("Esta ligação já não serve — foi substituída entretanto.");
+    expect(PAINEL).not.toContain("String(p.linkExpiraEm) !== versaoDoLink[chaveCliente]");
   });
 
-  it("e diz o que fazer a seguir, que é a parte útil", () => {
-    // Um aviso que não diz o remédio deixa a pessoa exactamente onde estava.
+  it("e o botão continua a chamar-se «Ligação para o cliente»", () => {
     expect(PAINEL).toContain("Ligação para o cliente");
-    expect(PAINEL).toContain("mande a nova");
-  });
-
-  it("sem versão guardada, a caixa continua a aparecer", () => {
-    /*
-     * Um link gerado antes desta mudança não tem data ao lado. Escondê-lo
-     * seria tratar «não sei» como «está morto» — e o mais provável é estar
-     * vivo. Degrada para o comportamento antigo em vez de esconder o que
-     * pode servir.
-     */
-    expect(PAINEL).toContain("!versaoDoLink[chaveCliente] ||");
-    expect(PAINEL).toContain("!p.linkExpiraEm ||");
   });
 });
 

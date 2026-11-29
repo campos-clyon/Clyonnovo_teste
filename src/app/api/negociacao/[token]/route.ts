@@ -10,6 +10,7 @@ import {
 } from "@/lib/db";
 import { guardaDaHoraCongelada } from "@/lib/mudanca-escolhida-pelo-cliente";
 import { hashDeToken, verificarTokenDeAcesso } from "@/lib/pedido-acesso";
+import { ligacaoDoPedidoValida } from "@/lib/ligacoes-do-pedido";
 import { tokenDoProfissional } from "@/lib/profissional-auth";
 import { sessaoActivaDoProfissional } from "@/lib/sessao-activa-do-profissional";
 import {
@@ -92,13 +93,13 @@ export async function POST(
      * app, e vive num sítio só.
      */
     const pedido = await getSimulatorOrderByAcessoTokenHash(hash);
-    const r = verificarTokenDeAcesso(
-      token,
-      pedido?.acessoTokenHash ?? null,
-      pedido?.acessoTokenExpiraEm ?? null,
-    );
+    // d161: a ligação actual ou uma anterior do pedido, no prazo, com o pedido aberto.
+    const r = ligacaoDoPedidoValida(token, pedido);
     if (!pedido || !r.valido) {
-      return NextResponse.json({ ok: false, error: "Ligação inválida ou expirada." }, { status: 403 });
+      return NextResponse.json(
+        { ok: false, error: "Esta ligação já não está válida — peça uma nova no WhatsApp.", ligacaoInvalida: true },
+        { status: 403 },
+      );
     }
     // E por pedido, além de por endereço (Segurança, 28-10-2026): o link é a conta de quem não tem conta.
     const porPedido = await limitarPorConta("negociacao-pedido", `pedido:${pedido.id}`, 30, 300);

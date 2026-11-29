@@ -5,6 +5,7 @@ import {
 } from "./db";
 import { reservaDaLinha } from "./reserva";
 import { hashDeToken, verificarTokenDeAcesso } from "./pedido-acesso";
+import { ligacaoDoPedidoValida } from "./ligacoes-do-pedido";
 import { regimeDeIva, taxasDaNegociacao, type RegimeIva, type Taxas } from "./taxas-plataforma";
 import { lerForma, type FormaDePagamento } from "./forma-de-pagamento";
 import type { ModeloDoPreco } from "./iva-incluido";
@@ -165,7 +166,7 @@ export async function trabalhoQueSePodePagar(
 
   const email = credencial.email?.trim().toLowerCase() || null;
   const porSessao = email != null && (pedido.contactEmail ?? "").trim().toLowerCase() === email;
-  const porToken =
+  let porToken =
     credencial.token != null &&
     verificarTokenDeAcesso(
       credencial.token,
@@ -173,6 +174,23 @@ export async function trabalhoQueSePodePagar(
       (pedido as { acessoTokenExpiraEm?: Date | null }).acessoTokenExpiraEm,
       agora,
     ).valido;
+  /*
+   * d161: UMA LIGAÇÃO ANTERIOR DO MESMO PEDIDO também paga — uma proposta nova
+   * já não mata a ligação que o cliente tem na mão. Confere-se pela regra das
+   * ligações (no prazo dela, com o pedido aberto) e tem de ser DESTE pedido.
+   */
+  if (!porToken && typeof credencial.token === "string" && /^[A-Za-z0-9_-]{20,200}$/.test(credencial.token)) {
+    try {
+      const { getSimulatorOrderByAcessoTokenHash } = await import("./db");
+      const doToken = await getSimulatorOrderByAcessoTokenHash(hashDeToken(credencial.token));
+      porToken =
+        !!doToken &&
+        Number(doToken.id) === Number(pedido.id) &&
+        ligacaoDoPedidoValida(credencial.token, doToken, agora).valido;
+    } catch {
+      porToken = false;
+    }
+  }
 
   /*
    * ── O CLIENTE SEM EMAIL — corrigido a 21-09-2026 ────────────────────────

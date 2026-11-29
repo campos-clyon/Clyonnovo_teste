@@ -214,7 +214,7 @@ describe("o ecrã das negociações da CLYON", () => {
     expect(PROPOSTAS).toContain('accoes.includes("propor") && !soParaVer');
   });
 
-  it("avisa antes de matar uma ligação que o cliente pode ter", () => {
+  it("diz que gerar uma ligação nova já não mata a que o cliente tem (d161)", () => {
     /*
      * O aviso mudou de sítio e ficou mais forte.
      *
@@ -224,8 +224,11 @@ describe("o ecrã das negociações da CLYON", () => {
      * 170 € à espera do outro lado.
      *
      * Agora só há um sítio que gera, e avisa; e «ver» deixou de gerar.
+     *
+     * d161 (29-11-2026, o #705): gerar já não mata nada — as ligações
+     * anteriores continuam a abrir o pedido. O aviso diz isso mesmo.
      */
-    expect(PAINEL).toContain("essa deixa de funcionar");
+    expect(PAINEL).toContain("essa continua a abrir o pedido");
     expect(PAINEL).toContain("async function linkParaOCliente(");
   });
 

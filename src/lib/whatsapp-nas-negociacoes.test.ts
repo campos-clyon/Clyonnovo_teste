@@ -19,7 +19,9 @@ describe("na Mesa, as negociações", () => {
     expect(M).toContain("Enviar pela CLYON");
     expect(M).toContain('accao: "enviar_pela_clyon",');
     expect(M).toContain("texto: textoDoOrcamento(p),");
-    expect(M).toContain("const texto = textoDoOrcamento(p, propostas);");
+    // d161: os dois com o texto feito no servidor, fresco, na hora do clique.
+    expect(M).toContain("doServidor: true,");
+    expect(M).toContain('accao: "preparar_orcamento"');
   });
 
   it("a rota envia para o telefone do pedido, lido na base, e diz porque não saiu", () => {

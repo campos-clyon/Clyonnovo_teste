@@ -2848,10 +2848,62 @@ export async function substituirTokenDoPedido(
   await ensureSimulatorOrdersTable();
   const pool = await getPool();
   if (!pool) throw new Error("DB not available");
+  /*
+   * d161 (29-11-2026, o #705): A LIGAÇÃO ANTIGA NÃO MORRE. Gerar uma nova
+   * (uma proposta que chega, a Mesa, a adjudicação) já não apaga a que o
+   * cliente tem na mão: a anterior fica guardada (só o resumo) e continua a
+   * abrir o mesmo pedido até ao prazo dela, ou até o pedido fechar. Ver
+   * `ligacoes-do-pedido.ts`.
+   */
+  await guardarALigacaoAnterior(pool, pedidoId, hash);
   await pool.execute(
     "UPDATE simulatorOrders SET acessoTokenHash = ?, acessoTokenExpiraEm = ? WHERE id = ?",
     [hash, expiraEm, pedidoId],
   );
+}
+
+/* ── As ligações anteriores do cliente (d161) ─────────────────────────── */
+
+let ligacoesAnterioresProntas = false;
+
+export const SQL_DAS_LIGACOES_ANTERIORES = `CREATE TABLE IF NOT EXISTS ligacoesAnterioresDoPedido (
+    hash      VARCHAR(64) NOT NULL PRIMARY KEY,
+    pedidoId  INT UNSIGNED NOT NULL,
+    expiraEm  DATETIME NULL DEFAULT NULL,
+    guardadaEm DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_ligacoes_anteriores_pedido (pedidoId)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`;
+
+async function tabelaDasLigacoesAnteriores(pool: NonNullable<Awaited<ReturnType<typeof getPool>>>): Promise<void> {
+  if (ligacoesAnterioresProntas) return;
+  await pool.execute(SQL_DAS_LIGACOES_ANTERIORES);
+  ligacoesAnterioresProntas = true;
+}
+
+/**
+ * Guarda a ligação de agora do pedido antes de ela dar lugar a outra (d161).
+ * Só o resumo e o prazo — o token em claro nunca esteve na base. O prazo
+ * guardado é o maior entre o dela e o mínimo da regra (3 dias desde que foi
+ * criada, `PRAZO_MINIMO_DA_LIGACAO_DIAS`). Nunca lança: falhar aqui não pode
+ * impedir a ligação nova de sair.
+ */
+async function guardarALigacaoAnterior(
+  pool: NonNullable<Awaited<ReturnType<typeof getPool>>>,
+  pedidoId: number,
+  hashNovo: string,
+): Promise<void> {
+  try {
+    await tabelaDasLigacoesAnteriores(pool);
+    await pool.execute(
+      `INSERT IGNORE INTO ligacoesAnterioresDoPedido (hash, pedidoId, expiraEm)
+       SELECT acessoTokenHash, id, acessoTokenExpiraEm
+         FROM simulatorOrders
+        WHERE id = ? AND acessoTokenHash IS NOT NULL AND acessoTokenHash <> ?`,
+      [pedidoId, hashNovo],
+    );
+  } catch (e) {
+    console.error("[ligacoes-do-pedido] não guardei a ligação anterior:", e instanceof Error ? e.message : e);
+  }
 }
 
 /** O mesmo, para o link de um profissional a um pedido. */
@@ -3072,7 +3124,7 @@ export async function promoverPedidoAPlataforma(
   return (linhas as unknown[]).length > 0;
 }
 
-export async function pedidosComNegociacoes(limite = 30): Promise<
+export async function pedidosComNegociacoes(limite = 30, soOPedido?: number): Promise<
   Array<{
     id: number;
     serviceType: string | null;
@@ -3246,11 +3298,13 @@ export async function pedidosComNegociacoes(limite = 30): Promise<
         -- "aceitar em nome do cliente" desta mesa passava-lhe por cima.
         -- Decisao do dono, 06-10-2026: "so em Trabalhos CLYON".
         AND o.valorFixoClyon IS NULL
+        ${soOPedido != null ? "AND o.id = ?" : ""}
       -- O que ainda esta em jogo primeiro: o limite corta so pela cauda do
       -- que ja acabou. Ver a nota acima.
       ORDER BY (o.status IN ('cancelado','concluido','arquivado')) ASC, o.id DESC
       LIMIT ?`,
-    [String(limite)],
+    // d161: com `soOPedido`, só esse — o «Enviar orçamento» lê-o fresco na hora do clique.
+    soOPedido != null ? [String(Math.trunc(Number(soOPedido))), String(limite)] : [String(limite)],
   ) as any[];
 
   const linhas = pedidos as Array<Record<string, unknown>>;
@@ -10594,7 +10648,34 @@ export async function getSimulatorOrderByAcessoTokenHash(
     "SELECT * FROM simulatorOrders WHERE acessoTokenHash = ? LIMIT 1",
     [hash],
   ) as any[];
-  return (rows as SimulatorOrder[])[0];
+  const actual = (rows as SimulatorOrder[])[0];
+  if (actual) return actual;
+  /*
+   * d161: UMA LIGAÇÃO ANTERIOR DO MESMO PEDIDO. O pedido sai com o resumo e o
+   * prazo DESSA ligação no lugar dos da actual — assim quem chama confere-a
+   * com `verificarTokenDeAcesso` como sempre, e o prazo que conta é o dela.
+   * Só enquanto o pedido tem ligação (um pedido anonimizado perde todas: a
+   * coluna fica a NULL) — o fechado ou cancelado decide-o quem chama
+   * (`ligacaoDoPedidoValida`), para mostrar a mensagem certa.
+   */
+  try {
+    await tabelaDasLigacoesAnteriores(pool);
+    const [antigas] = await pool.execute(
+      `SELECT o.*, l.hash AS hashDaLigacaoAnterior, l.expiraEm AS prazoDaLigacaoAnterior
+         FROM ligacoesAnterioresDoPedido l
+         JOIN simulatorOrders o ON o.id = l.pedidoId
+        WHERE l.hash = ? AND o.acessoTokenHash IS NOT NULL
+        LIMIT 1`,
+      [hash],
+    ) as any[];
+    const a = (antigas as Array<Record<string, unknown>>)[0];
+    if (!a) return undefined;
+    const { pedidoPelaLigacaoAnterior } = await import("./ligacoes-do-pedido");
+    return pedidoPelaLigacaoAnterior(a) as unknown as SimulatorOrder;
+  } catch (e) {
+    console.error("[ligacoes-do-pedido] não li as ligações anteriores:", e instanceof Error ? e.message : e);
+    return undefined;
+  }
 }
 
 export async function markOrderAsViewed(id: number): Promise<void> {
@@ -11504,6 +11585,12 @@ export async function deleteSimulatorOrder(
       /* sem tabela não há nada para apagar */
     }
     await conn.execute("DELETE FROM negociacoes WHERE pedidoId = ?", [id]);
+    // d161: as ligações anteriores do cliente vão com o pedido (só resumos, mas abriam-no).
+    try {
+      await conn.execute("DELETE FROM ligacoesAnterioresDoPedido WHERE pedidoId = ?", [id]);
+    } catch {
+      /* sem tabela não há nada para apagar */
+    }
     await conn.execute("DELETE FROM simulatorOrders WHERE id = ?", [id]);
     await conn.commit();
   } catch (err) {

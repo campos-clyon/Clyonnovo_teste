@@ -1,6 +1,7 @@
 import AdminErrorBoundary from "@/components/admin/AdminErrorBoundary";
 import BatimentoDoBackoffice from "@/components/admin/BatimentoDoBackoffice";
 import PresencaDoBackoffice from "@/components/admin/PresencaDoBackoffice";
+import VersaoNovaDoBackoffice from "@/components/admin/VersaoNovaDoBackoffice";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -25,6 +26,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <BatimentoDoBackoffice />
       {/* Só nas contas de assistente: os períodos activos, como informação interna (31-10-2026). */}
       <PresencaDoBackoffice />
+      {/* Um separador antigo não fica a correr o código velho (d161). */}
+      <VersaoNovaDoBackoffice />
       {children}
     </AdminErrorBoundary>
   );
