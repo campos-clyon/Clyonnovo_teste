@@ -83,6 +83,7 @@ jobs:
         id: mudou
         env:
           DO_SITE_NA_APP: >-
+            src/lib/depois-de-gravar.ts
             src/lib/erros-da-app.ts
             src/lib/frases-do-pedido.ts
             src/lib/hora-de-lisboa.ts

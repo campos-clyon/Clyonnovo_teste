@@ -123,13 +123,15 @@ describe("d4 — o aviso das 3 pessoas e a frase depois de gravar", () => {
     expect(APP).toMatch(/\{aviso && !erro \? \(\s*<Text[^>]*color: c\.aviso[^>]*>\s*\{aviso\}/);
   });
 
-  it("depois de gravar lê-se a frase da rota; a de um site de antes sai da mesma lib", () => {
+  it("depois de gravar: no painel a frase da rota; na app só «Guardado» e volta (d155)", () => {
     expect(ROTA).toContain('mensagem: mensagemDeGravado(estado === "na_lista", pode),');
     const escolha =
       'typeof d.mensagem === "string" ? d.mensagem : mensagemDeGravado(Boolean(d.tarifa?.aparecerNaLista), podeAparecer)';
-    expect(APP).toContain(`setGravado(${escolha});`);
     expect(PAINEL).toContain(escolha);
-    expect(APP).toContain('{gravado ? <Mensagem tom="bom" texto={gravado} /> : null}');
+    // d155 (dono, 29-11-2026): na app a frase longa saiu; se fica fora da lista diz-o o interruptor, no ecrã.
+    expect(APP).toContain("gravouComSucesso({ reler: depoisDeGravar, voltar: true });");
+    expect(APP).toContain("dica={dicaDoInterruptor(podeAparecer && naLista, podeAparecer)}");
+    expect(APP).not.toContain("setGravado(");
     // A frase de antes, que dizia «Guardado» a quem ficava fora da lista sem o saber.
     expect(APP).not.toMatch(/Guardado às/);
   });

@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { Entrada } from "../../componentes/Entrada";
 import { Grupo, Linha, LinhasDaAjuda } from "../../componentes/Linhas";
 import { PalavraPasseDaConta } from "../../componentes/PalavraPasseDaConta";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { Text } from "../../componentes/Texto";
 import { Aviso, Botao, Campo, Confirmacao, ContornoDoCampo, Ecra, Paragrafo, Titulo } from "../../componentes/ui";
 import { ProcurarActualizacao, VersaoNova } from "../../componentes/VersaoNova";
@@ -153,6 +154,7 @@ function ComConta() {
   // Ele já escreveu alguma coisa: a leitura que chega por trás não lhe apaga o que escreveu.
   const sujo = useRef(false);
   const [guardando, setGuardando] = useState(false);
+  const gravouComSucesso = useGravouComSucesso();
   const [mensagem, setMensagem] = useState<{ texto: string; tom: "bom" | "mau" } | null>(null);
   const [avisos, setAvisos] = useState<boolean | null>(null);
   const [avisoDosAvisos, setAvisoDosAvisos] = useState<string | null>(null);
@@ -204,8 +206,8 @@ function ComConta() {
       });
       // Relê a conta: o Perfil e o novo pedido mostram já o que ficou gravado no site (d153).
       sujo.current = false;
-      await lerConta().catch(() => {});
-      setMensagem({ texto: "Guardado.", tom: "bom" });
+      // d155: o teclado fecha e aparece «Guardado» no fundo; o Perfil é este separador e fica.
+      gravouComSucesso({ reler: lerConta, voltar: false });
     } catch (e) {
       setMensagem({ texto: mensagemDe(e, "Não foi possível guardar."), tom: "mau" });
     } finally {

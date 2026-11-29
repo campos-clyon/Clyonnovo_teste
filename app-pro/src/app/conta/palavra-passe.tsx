@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { Botao, Caixa, CampoDeTexto, Mensagem, TituloDaCaixa } from "../../componentes/ui";
 import { useSessao } from "../../estado/Sessao";
 import { ErroDaApi, pedir, pedirComSessaoNova } from "../../lib/api";
@@ -35,19 +36,19 @@ function Mudar() {
   const [ver, setVer] = useState(false);
   const [aMudar, setAMudar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [feito, setFeito] = useState(false);
+  const gravouComSucesso = useGravouComSucesso();
 
   async function mudar() {
     setAMudar(true);
     setErro(null);
-    setFeito(false);
     try {
       // A palavra-passe nova fecha as sessões de antes, também a deste
       // telemóvel: o site devolve um token novo, que fica no lugar do antigo (d14).
       await pedirComSessaoNova<{ ok?: boolean; token?: string }>("/api/profissionais/palavra-passe", { actual, nova });
       setActual("");
       setNova("");
-      setFeito(true);
+      // d155: «Guardado» no fundo, o teclado fecha e volta à Conta.
+      gravouComSucesso({ voltar: true });
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : "Não foi possível mudar");
     } finally {
@@ -74,11 +75,10 @@ function Mudar() {
         autoCapitalize="none"
         autoCorrect={false}
         textContentType="newPassword"
-        dica={`Pelo menos ${MINIMO} caracteres.`}
+        dica={`Pelo menos ${MINIMO} caracteres. Da próxima vez que entrar, use a nova.`}
       />
       <Botao titulo={ver ? "Esconder" : "Mostrar o que escrevi"} tipo="secundario" aoCarregar={() => setVer(!ver)} />
       {erro ? <Mensagem texto={erro} /> : null}
-      {feito ? <Mensagem tom="bom" texto="Palavra-passe mudada. Da próxima vez que entrar, use a nova." /> : null}
       <Botao
         titulo="Mudar palavra-passe"
         ocupado={aMudar}

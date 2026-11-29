@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { Text } from "../../componentes/Texto";
 import { Botao, Caixa, CaixaComErro, ContornosDoFormulario, CampoDeTexto, FormularioComErros, Interruptor, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { euros } from "../../lib/trabalhos";
@@ -27,7 +28,6 @@ import {
   avisoDasTresPessoas,
   dicaDoInterruptor,
   interruptorAoAbrir,
-  mensagemDeGravado,
 } from "../../../../src/lib/precos-das-mudancas-do-profissional";
 import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
 
@@ -129,7 +129,7 @@ export default function EcraDosPrecosDasMudancas() {
   const formulario = useFormulario(ROTULOS_DAS_MUDANCAS);
   const erros = formulario.erros;
   const [erro, setErro] = useState<string | null>(null);
-  const [gravado, setGravado] = useState<string | null>(null);
+  const gravouComSucesso = useGravouComSucesso();
 
   function encher(t: TarifaGravada | null) {
     if (!t) return;
@@ -191,13 +191,11 @@ export default function EcraDosPrecosDasMudancas() {
   const mudar = (k: Chave) => (v: string) => {
     setCampos((s) => ({ ...s, [k]: v }));
     formulario.tirarErro(k);
-    setGravado(null);
   };
 
   const alternarDeFora = (k: Opcional) => {
     setDeFora((s) => ({ ...s, [k]: !s[k] }));
     formulario.tirarErro(k);
-    setGravado(null);
   };
 
   // O que vai para o site: o que está «de fora» vai a null.
@@ -222,7 +220,6 @@ export default function EcraDosPrecosDasMudancas() {
 
   async function gravar() {
     setErro(null);
-    setGravado(null);
     if (!validacao.ok) {
       formulario.mostrarErros(validacao.erros as Record<string, string>);
       return;
@@ -235,10 +232,9 @@ export default function EcraDosPrecosDasMudancas() {
         corpo,
       });
       encher(d.tarifa ?? null);
-      // A frase da rota; a de um site de antes sai da mesma lib.
-      setGravado(typeof d.mensagem === "string" ? d.mensagem : mensagemDeGravado(Boolean(d.tarifa?.aparecerNaLista), podeAparecer));
-      // «Preços das mudanças» no menu da Conta e o que falta no perfil mudam já (d153).
-      void depoisDeGravar();
+      // d155: só «Guardado» no fundo, o teclado fecha e volta à Conta — onde «Preços das mudanças»
+      // e o que falta no perfil já mudaram (d153). Se aparece ou não na lista diz-o o interruptor, aqui.
+      gravouComSucesso({ reler: depoisDeGravar, voltar: true });
     } catch (e) {
       const porCampo = errosPorCampo(e);
       formulario.mostrarErros(porCampo);
@@ -362,10 +358,7 @@ export default function EcraDosPrecosDasMudancas() {
           rotulo={TEXTOS.interruptor}
           dica={dicaDoInterruptor(podeAparecer && naLista, podeAparecer)}
           valor={podeAparecer && naLista}
-          aoMudar={(v) => {
-            setNaLista(v);
-            setGravado(null);
-          }}
+          aoMudar={(v) => setNaLista(v)}
           desactivado={!podeAparecer}
         />
       </CaixaComErro>
@@ -417,7 +410,6 @@ export default function EcraDosPrecosDasMudancas() {
 
       {erro ? <Mensagem texto={erro} /> : null}
       {formulario.aviso ? <Mensagem texto={formulario.aviso} /> : null}
-      {gravado ? <Mensagem tom="bom" texto={gravado} /> : null}
       <Botao titulo="Gravar os preços" ocupado={aGravar} aoCarregar={() => void gravar()} />
       {actualizadoEm ? (
         <Text style={[nota, { textAlign: "center" }]}>Última gravação: {dataEHoraEmLisboa(new Date(actualizadoEm))}</Text>

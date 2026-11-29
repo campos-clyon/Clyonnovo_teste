@@ -5,11 +5,11 @@ import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
 import { Botao, Caixa, ContornosDoFormulario, CaixaComErro, CampoDeTexto, FormularioComErros, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { faltasEm, SERVICOS_DA_INSCRICAO, type Perfil } from "../../lib/conta";
 import { avisoDoRaio, escolhasDoRaio, limitesDoRaio, prenderORaio, raioDentro, recomendadoDoRaio } from "../../lib/raio";
-import { horaCurta } from "../../lib/trabalhos";
 import {
   custosFixosPorTrabalhoDe,
   RUBRICAS_DOS_CUSTOS_FIXOS,
@@ -95,7 +95,7 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   const formulario = useFormulario(ROTULOS_DOS_SERVICOS);
   const erros = formulario.erros;
   const [erro, setErro] = useState<string | null>(null);
-  const [gravadoAs, setGravadoAs] = useState<string | null>(null);
+  const gravouComSucesso = useGravouComSucesso();
   const [aGravar, setAGravar] = useState(false);
   const faltas = faltasEm(perfil, "servicos");
   // A margem que vale sem a dele: a de referência da CLYON, que a rota do perfil
@@ -119,7 +119,6 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   async function gravar() {
     formulario.limparErros();
     setErro(null);
-    setGravadoAs(null);
     // Fora de 60–500 o site recusa: diz-se já, sem ir ao servidor.
     if (raioForaDosLimites) {
       formulario.mostrarErros({ raioKm: avisoDoRaio(limites) });
@@ -142,8 +141,8 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
           custosFixosAnuais: fixosLidos,
         },
       });
-      setGravadoAs(horaCurta(new Date().toISOString()));
-      await aoGravar();
+      // d155: o teclado fecha, «Guardado» no fundo e volta à Conta, já relida.
+      gravouComSucesso({ reler: aoGravar, voltar: true });
     } catch (e) {
       const porCampo = errosPorCampo(e);
       formulario.mostrarErros(porCampo);
@@ -343,7 +342,6 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
 
       {erro ? <Mensagem texto={erro} /> : null}
       {formulario.aviso ? <Mensagem texto={formulario.aviso} /> : null}
-      {gravadoAs ? <Mensagem tom="bom" texto={`Guardado às ${gravadoAs}.`} /> : null}
       <Botao titulo="Guardar" ocupado={aGravar} aoCarregar={() => void gravar()} />
     </FormularioComErros>
   );

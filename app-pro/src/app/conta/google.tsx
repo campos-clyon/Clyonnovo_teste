@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { Text } from "../../componentes/Texto";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { Botao, Caixa, CampoDeTexto, Mensagem, TituloDaCaixa } from "../../componentes/ui";
 import { ErroDaApi, pedir } from "../../lib/api";
 import { TEXTOS_DA_FICHA_NO_GOOGLE } from "../../../../src/lib/estado-da-ficha-no-google";
@@ -36,7 +37,7 @@ export default function EcraDaFichaNoGoogle() {
   const [resultados, setResultados] = useState<Resultado[] | null>(null);
   const [aEscolher, setAEscolher] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const gravouComSucesso = useGravouComSucesso();
 
   const ler = useCallback(async () => {
     setACarregar(true);
@@ -56,7 +57,6 @@ export default function EcraDaFichaNoGoogle() {
 
   async function procurar() {
     setErro(null);
-    setAviso(null);
     if (texto.trim().length < 3) {
       setErro("Escreva pelo menos 3 letras do nome.");
       return;
@@ -83,7 +83,8 @@ export default function EcraDaFichaNoGoogle() {
       setEstado(d);
       setResultados(null);
       setTexto("");
-      setAviso(T.enviada);
+      // d155: «Guardado» no fundo, o teclado fecha e volta à Conta; «À espera de confirmação» fica na caixa do estado.
+      gravouComSucesso({ voltar: true });
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : "Sem ligação. Tente outra vez.");
     } finally {
@@ -172,7 +173,6 @@ export default function EcraDaFichaNoGoogle() {
       </Caixa>
 
       {erro ? <Mensagem texto={erro} /> : null}
-      {aviso ? <Mensagem tom="bom" texto={aviso} /> : null}
     </RolagemComTeclado>
   );
 }

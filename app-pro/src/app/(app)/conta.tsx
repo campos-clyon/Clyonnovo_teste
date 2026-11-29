@@ -7,6 +7,7 @@ import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
 import { Botao, Caixa, Escolhas, Etiqueta, ItemDoMenu, Mensagem, TituloDaCaixa } from "../../componentes/ui";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { useSessao } from "../../estado/Sessao";
 import { ErroDaApi, pedir } from "../../lib/api";
@@ -304,6 +305,7 @@ function PorCompletar({ perfil }: { perfil: Perfil }) {
 
 function AvisosNoWhatsApp({ perfil, aoMudar }: { perfil: Perfil; aoMudar: () => Promise<void> }) {
   const c = useCores();
+  const gravouComSucesso = useGravouComSucesso();
   const [aTratar, setATratar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -313,6 +315,8 @@ function AvisosNoWhatsApp({ perfil, aoMudar }: { perfil: Perfil; aoMudar: () => 
     try {
       await pedir("/api/profissionais/avisos-whatsapp", { metodo: "PUT", corpo: { quer } });
       await aoMudar();
+      // d155: «Guardado» no fundo e o teclado fecha; a Conta é este ecrã e fica (já relida: o interruptor muda antes).
+      gravouComSucesso({ voltar: false });
     } catch (e) {
       setErro(e instanceof ErroDaApi && e.estado !== 500 ? e.message : "Não foi possível guardar. Tente outra vez.");
     } finally {

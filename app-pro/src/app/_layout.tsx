@@ -7,6 +7,7 @@ import * as Updates from "expo-updates";
 import { useEffect, useRef } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { ActualizacaoAutomatica } from "../componentes/ActualizacaoAutomatica";
+import { FaixaDoGuardado } from "../componentes/Guardado";
 import { Text } from "../componentes/Texto";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ContaProvider, useConta } from "../estado/Conta";
@@ -208,6 +209,8 @@ function Navegacao() {
         </Stack>
         {/* As correcções chegam sozinhas, sem perder uma proposta a meio (29-10-2026). */}
         <ActualizacaoAutomatica />
+        {/* «Guardado» no fundo, depois de gravar — fica à vista quando o ecrã que gravou fecha (d155). */}
+        <FaixaDoGuardado />
       </ContaProvider>
     </TrabalhosProvider>
   );

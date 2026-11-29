@@ -4,6 +4,7 @@ import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
 import { Botao, Caixa, ContornosDoFormulario, CampoDeTexto, Escolhas, FormularioComErros, GrupoComErro, Interruptor, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { escolherFotografias, reduzirFotografiaDaCandidatura } from "../../componentes/Fotografias";
 import { enviarFicheiro, ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
@@ -21,7 +22,6 @@ import {
 } from "../../../../src/lib/guia-de-residuos";
 import { diaEmLisboa } from "../../../../src/lib/hora-de-lisboa";
 import { faltasEm, type Perfil } from "../../lib/conta";
-import { horaCurta } from "../../lib/trabalhos";
 import { corpoDoRegime, linhaDoPerfilFiscal, regimeInicial, REGIME_POR_CONFIRMAR } from "../../lib/novo-modelo";
 import { ESPACO, LETRA, useCores } from "../../tema";
 
@@ -91,7 +91,7 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   const formulario = useFormulario(ROTULOS_DA_FATURACAO);
   const erros = formulario.erros;
   const [erro, setErro] = useState<string | null>(null);
-  const [gravadoAs, setGravadoAs] = useState<string | null>(null);
+  const gravouComSucesso = useGravouComSucesso();
   const [aGravar, setAGravar] = useState(false);
   const faltas = faltasEm(perfil, "faturacao");
 
@@ -99,7 +99,6 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
     setAGravar(true);
     formulario.limparErros();
     setErro(null);
-    setGravadoAs(null);
     const guiaMudou = emiteGuia !== perfil.emiteGuiaTransporte || transportador.trim() !== perfil.numeroTransportador;
     try {
       await pedir("/api/profissionais/perfil", {
@@ -116,8 +115,8 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
           ...(emiteGuia && destino.trim() !== (perfil.destinoDosResiduos ?? "").trim() ? { destinoDosResiduos: destino.trim() } : {}),
         },
       });
-      setGravadoAs(horaCurta(new Date().toISOString()));
-      await aoGravar();
+      // d155: o teclado fecha, «Guardado» no fundo e volta à Conta, já relida.
+      gravouComSucesso({ reler: aoGravar, voltar: true });
     } catch (e) {
       const porCampo = errosPorCampo(e);
       formulario.mostrarErros(porCampo);
@@ -220,7 +219,6 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
 
       {erro ? <Mensagem texto={erro} /> : null}
       {formulario.aviso ? <Mensagem texto={formulario.aviso} /> : null}
-      {gravadoAs ? <Mensagem tom="bom" texto={`Guardado às ${gravadoAs}.`} /> : null}
       <Botao titulo="Guardar" ocupado={aGravar} aoCarregar={() => void gravar()} />
     </FormularioComErros>
   );

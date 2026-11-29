@@ -16,6 +16,7 @@ import { PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans/70
 import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ActualizacaoAutomatica } from "../componentes/ActualizacaoAutomatica";
+import { FaixaDoGuardado } from "../componentes/Guardado";
 import { AvisoNoTopo } from "../componentes/AvisoNoTopo";
 import { Text } from "../componentes/Texto";
 import { CatalogoProvider } from "../estado/Catalogo";
@@ -216,6 +217,8 @@ function Navegacao() {
         <Stack.Screen name="pedido-do-link" />
       </Stack>
       <ActualizacaoAutomatica />
+      {/* «Guardado» no fundo, depois de gravar (d155). */}
+      <FaixaDoGuardado />
       {/* O aviso em pop-up no topo quando um pedido muda (02-11-2026). */}
       {ligado ? <AvisoNoTopo /> : null}
     </PedidosProvider>

@@ -7,11 +7,11 @@ import { Text } from "../../componentes/Texto";
 import { Botao, Caixa, ContornosDoFormulario, CaixaComErro, CampoDeTexto, FormularioComErros, Linha, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
 import { escolherFotografias, reduzirFotografia } from "../../componentes/Fotografias";
 import { VerFotografias } from "../../componentes/VerFotografias";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { enviarFicheiro, ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { faltasEm, type Perfil } from "../../lib/conta";
 import { AJUDA_DAS_FOTOGRAFIAS_DA_CARRINHA, MAXIMO_DE_FOTOGRAFIAS_DA_CARRINHA } from "../../lib/fotografias-da-carrinha";
-import { horaCurta } from "../../lib/trabalhos";
 import { TIPOS_DE_VEICULO } from "../../../../src/lib/convite-profissional";
 import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
 
@@ -80,7 +80,7 @@ function Dados({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Promise<v
   const formulario = useFormulario(ROTULOS_DOS_DADOS);
   const erros = formulario.erros;
   const [erro, setErro] = useState<string | null>(null);
-  const [gravadoAs, setGravadoAs] = useState<string | null>(null);
+  const gravouComSucesso = useGravouComSucesso();
   const [aGravar, setAGravar] = useState(false);
   const pedidoDaMorada = useRef(0);
   const faltas = faltasEm(perfil, "dados");
@@ -122,14 +122,13 @@ function Dados({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Promise<v
     setAGravar(true);
     formulario.limparErros();
     setErro(null);
-    setGravadoAs(null);
     try {
       await pedir("/api/profissionais/perfil", {
         metodo: "PUT",
         corpo: { nome: nome.trim(), telefone: telefone.trim(), cidade: cidade.trim(), baseLat: lat, baseLng: lng, tipoVeiculo: veiculo },
       });
-      setGravadoAs(horaCurta(new Date().toISOString()));
-      await aoGravar();
+      // d155: o teclado fecha, «Guardado» no fundo e volta à Conta, já relida.
+      gravouComSucesso({ reler: aoGravar, voltar: true });
     } catch (e) {
       const porCampo = errosPorCampo(e);
       formulario.mostrarErros(porCampo);
@@ -227,7 +226,6 @@ function Dados({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Promise<v
 
       {erro ? <Mensagem texto={erro} /> : null}
       {formulario.aviso ? <Mensagem texto={formulario.aviso} /> : null}
-      {gravadoAs ? <Mensagem tom="bom" texto={`Guardado às ${gravadoAs}.`} /> : null}
       <Botao titulo="Guardar" ocupado={aGravar} aoCarregar={() => void gravar()} />
     </FormularioComErros>
   );

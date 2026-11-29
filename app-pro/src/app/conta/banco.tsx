@@ -5,10 +5,10 @@ import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
 import { Botao, Caixa, ContornosDoFormulario, CampoDeTexto, FormularioComErros, Mensagem, useFormulario } from "../../componentes/ui";
+import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { contaSemPalavraPasse, eDaPalavraPasse, ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { faltasEm, type Perfil } from "../../lib/conta";
-import { horaCurta } from "../../lib/trabalhos";
 import { ibanValido } from "../../../../src/lib/iban";
 import { lerMbway } from "../../../../src/lib/mbway";
 // d10: opcional até 15-11-2026, obrigatório depois (o servidor diz) — o mesmo rótulo do painel.
@@ -86,7 +86,7 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   const [semPalavraPasse, setSemPalavraPasse] = useState(false);
   const formulario = useFormulario(ROTULOS_DO_BANCO);
   const [erro, setErro] = useState<string | null>(null);
-  const [gravadoAs, setGravadoAs] = useState<string | null>(null);
+  const gravouComSucesso = useGravouComSucesso();
   const [aGravar, setAGravar] = useState(false);
   const faltas = faltasEm(perfil, "banco");
 
@@ -111,7 +111,6 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   async function gravar() {
     formulario.limparErros();
     setErro(null);
-    setGravadoAs(null);
     setSemPalavraPasse(false);
     if (!pedeAPalavraPasse) {
       setErro("Não há nada novo para guardar.");
@@ -132,8 +131,8 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
       await pedir("/api/profissionais/perfil", { metodo: "PUT", corpo: { ...mudancas, [CAMPO_DA_PALAVRA_PASSE]: palavraPasse } });
       setIban("");
       setPalavraPasse("");
-      setGravadoAs(horaCurta(new Date().toISOString()));
-      await aoGravar();
+      // d155: o teclado fecha, «Guardado» no fundo e volta à Conta, já relida.
+      gravouComSucesso({ reler: aoGravar, voltar: true });
     } catch (e) {
       const porCampo = errosPorCampo(e);
       // O 401 com `codigo` é o da palavra-passe (falta, errada, ou a conta não tem): a frase do site vai para o campo.
@@ -212,7 +211,6 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
       ) : null}
       {erro ? <Mensagem texto={erro} /> : null}
       {formulario.aviso ? <Mensagem texto={formulario.aviso} /> : null}
-      {gravadoAs ? <Mensagem tom="bom" texto={`Guardado às ${gravadoAs}.`} /> : null}
       <Botao titulo="Guardar conta" ocupado={aGravar} aoCarregar={() => void gravar()} />
     </FormularioComErros>
   );

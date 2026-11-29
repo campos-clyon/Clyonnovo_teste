@@ -27,11 +27,12 @@ describe("d153 — app de cliente: dados guardados e actualizados depois de grav
     expect(s).not.toContain("useState<Conta | null>(null)");
   });
 
-  it("depois de «Guardar», a conta relê-se antes do «Guardado.»", () => {
+  it("depois de «Guardar», a conta relê-se (d155: pela função de depois de gravar, com o «Guardado»)", () => {
     const s = semNotas("app-cliente/src/app/(app)/perfil.tsx");
     const guardar = s.slice(s.indexOf("async function guardar()"), s.indexOf("async function mudarNotificacao"));
-    expect(guardar.indexOf("await lerConta()")).toBeGreaterThan(-1);
-    expect(guardar.indexOf("await lerConta()")).toBeLessThan(guardar.indexOf('"Guardado."'));
+    // Os campos deixam de estar «sujos» antes de a conta relida chegar, para a seguirem.
+    expect(guardar.indexOf("sujo.current = false;")).toBeGreaterThan(-1);
+    expect(guardar.indexOf("sujo.current = false;")).toBeLessThan(guardar.indexOf("gravouComSucesso({ reler: lerConta, voltar: false });"));
   });
 
   it("os campos seguem a conta enquanto ele não escreve", () => {
