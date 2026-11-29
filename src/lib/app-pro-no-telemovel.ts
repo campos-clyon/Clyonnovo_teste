@@ -47,6 +47,18 @@ export async function gmailDoTesteDe(
   return { gmail: l?.gmailDoTeste || null, emailDaConta: l?.email || null };
 }
 
+/** A última vez que a app abriu nesta conta (d156: a janela do painel não aparece a quem a usa). */
+export async function appAbertaEmDe(providerId: number): Promise<Date | null> {
+  await ensureProvidersSchema();
+  const pool = await getPool();
+  if (!pool) return null;
+  const [linhas] = (await pool.execute("SELECT appAbertaEm FROM providers WHERE id = ? LIMIT 1", [providerId])) as [
+    Array<{ appAbertaEm: string | Date | null }>,
+    unknown,
+  ];
+  return instanteDaBase(linhas[0]?.appAbertaEm ?? null);
+}
+
 /** «App: sim, aberta a 27/10/2026 · 14:05 · 1.0.3», ou «sem app». */
 export function textoDaApp(appAbertaEm: string | Date | null | undefined, appVersao?: string | null): string {
   const d = instanteDaBase(appAbertaEm ?? null);

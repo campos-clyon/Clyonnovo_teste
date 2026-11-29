@@ -90,8 +90,9 @@ describe("o convite do painel", () => {
   });
 
   it("leva aos 4 passos da /app-pro, onde o Gmail grava pela rota, com a conta da sessão (d61)", () => {
-    const C = ler("src/app/profissionais/painel/ConviteDaAppPro.tsx");
-    expect(C).toContain('href="/app-pro"');
+    // Desde d156 o painel leva ao passo a passo, e o passo 2 dele ao Gmail da /app-pro.
+    expect(ler("src/app/profissionais/painel/ConviteDaAppPro.tsx")).toContain("href={CAMINHO_DOS_PASSOS}");
+    expect(ler("src/lib/passos-da-app-pro.ts")).toContain('href: "/app-pro?passo=2"');
     const A = ler("src/components/AdesaoDaApp.tsx");
     expect(A).toContain('fetch("/api/profissionais/gmail-do-teste"');
     const R = ler("src/app/api/profissionais/gmail-do-teste/route.ts");

@@ -132,9 +132,9 @@ describe("a CLYON Pro regista-se como «pro», e o «já tem a app?» só conta 
 
   it("só a app do cliente no mesmo email não é «já tem a app»", async () => {
     vi.mocked(db.getPushSubscriptionsByEmail).mockResolvedValue([AS_DUAS[1], AS_DUAS[2]]);
-    expect(await (await temApp(pedido("GET"))).json()).toEqual({ temApp: false });
+    expect(await (await temApp(pedido("GET"))).json()).toMatchObject({ temApp: false });
     vi.mocked(db.getPushSubscriptionsByEmail).mockResolvedValue(AS_DUAS);
-    expect(await (await temApp(pedido("GET"))).json()).toEqual({ temApp: true });
+    expect(await (await temApp(pedido("GET"))).json()).toMatchObject({ temApp: true });
   });
 });
 

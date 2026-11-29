@@ -100,6 +100,8 @@ describe("onde o profissional adere não aparece a conta de cliente", () => {
 
   it("a candidatura e o painel levam aos 4 passos", () => {
     expect(ler("src/app/quero-ser-parceiro/page.tsx")).toContain('href="/app-pro"');
-    expect(ler("src/app/profissionais/painel/ConviteDaAppPro.tsx")).toContain('href="/app-pro"');
+    // d156: o painel leva ao passo a passo (/app-pro/passo-a-passo), que manda o Gmail pela /app-pro.
+    expect(ler("src/app/profissionais/painel/ConviteDaAppPro.tsx")).toContain("href={CAMINHO_DOS_PASSOS}");
+    expect(ler("src/lib/passos-da-app-pro.ts")).toContain('export const CAMINHO_DOS_PASSOS = "/app-pro/passo-a-passo";');
   });
 });

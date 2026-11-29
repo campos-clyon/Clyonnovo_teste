@@ -735,9 +735,6 @@ function PainelNoBrowser() {
       */}
       <AvisosNoTelemovel />
 
-      {/* O convite para o teste da app CLYON Pro — ver ConviteDaAppPro.tsx (23-10-2026). */}
-      <ConviteDaAppPro />
-
       {/* O aviso do modelo de 15-11 (d11): só com «Mostrar o aviso do novo modelo» ligado nas Configs. */}
       <AvisoDoNovoModelo onCompletarPerfil={() => abrir("banco")} />
 
@@ -1045,6 +1042,13 @@ function PainelNoBrowser() {
   );
 
   return (
+    <>
+    {/*
+      d156 (29-11-2026): a janela «A CLYON Pro passa a ser só na app» e a
+      ligação «Como instalar a app», fixa no topo de todos os ecrãs do painel
+      enquanto ele não usar a app — ver ConviteDaAppPro.tsx.
+    */}
+    <ConviteDaAppPro />
     <main className="mx-auto w-full max-w-6xl gap-8 px-4 pb-16 pt-4 sm:px-6 sm:pt-8 lg:flex lg:items-start">
       {/* d20: a aceitação dos Termos de 15-11, no primeiro acesso depois da data — AceitarOsTermos.tsx. */}
       <AceitarOsTermos />
@@ -1140,5 +1144,6 @@ function PainelNoBrowser() {
         )}
       </div>
     </main>
+    </>
   );
 }

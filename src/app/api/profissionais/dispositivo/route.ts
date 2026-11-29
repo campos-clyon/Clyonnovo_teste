@@ -4,6 +4,8 @@ import { tokenDoProfissional } from "@/lib/profissional-auth";
 import { sessaoActivaDoProfissional } from "@/lib/sessao-activa-do-profissional";
 import { aparelhosDaApp, eTokenDaApp } from "@/lib/push-nativo";
 import { limitarRotaPublica } from "@/lib/limite-rota-publica";
+import { appAbertaEmDe } from "@/lib/app-pro-no-telemovel";
+import { usaAAppPro } from "@/lib/passos-da-app-pro";
 
 export const runtime = "nodejs";
 
@@ -44,7 +46,23 @@ export async function GET(req: NextRequest) {
     const email = await emailDaConta(sessao.providerId);
     const subs = email ? await getPushSubscriptionsByEmail(email) : [];
     // Só a CLYON Pro conta: a app do cliente no mesmo email não é a app dele (25-10-2026).
-    return NextResponse.json({ temApp: aparelhosDaApp(subs, "pro").length > 0 });
+    const resposta = { temApp: aparelhosDaApp(subs, "pro").length > 0 };
+    /*
+     * d156 (29-11-2026): a janela «A CLYON Pro passa a ser só na app» não se
+     * mostra a quem USA a app (abriu-a nos últimos 14 dias, como no quadro do
+     * backoffice), e volta a cada sessão nova — `sessao` é o instante em que a
+     * sessão foi emitida, nada mais.
+     */
+    let usaAApp = false;
+    try {
+      usaAApp = usaAAppPro(await appAbertaEmDe(sessao.providerId), new Date());
+    } catch (e) {
+      console.error("[profissionais/dispositivo GET] appAbertaEm:", e instanceof Error ? e.message : e);
+    }
+    return NextResponse.json(
+      { ...resposta, usaAApp, sessao: sessao.emitidoEm ?? null },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (err) {
     console.error("[profissionais/dispositivo GET]", err);
     return NextResponse.json({ error: "Não consegui ver os telemóveis." }, { status: 500 });
