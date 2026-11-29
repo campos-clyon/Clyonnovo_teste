@@ -2,7 +2,7 @@ import { SERVICOS_PUBLICOS } from "./service-categories";
 import { ENTULHO_ATE_10_SACOS, minimoDe } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
 import { SEM_PARCEIROS, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
-import { desdeDaMudanca } from "./tabela-das-mudancas";
+import { desdeDaMudanca, IVA_INCLUIDO_NO_DESDE } from "./tabela-das-mudancas";
 import { novoModeloEmVigor } from "./novo-modelo";
 import { PAGA_AO_PARCEIRO_NO_FIM, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 import { PRAZO_DE_RESPOSTA } from "./seo-data";
@@ -101,6 +101,8 @@ export function desdeCurto(servico: string, pp: PrecoPublicoDasMudancas = SEM_PA
     // A hora, não o mínimo: «desde 120 €» leria-se como uma mudança inteira por 120 €.
     // Com parceiros na lista, o «desde» deles; sem eles, a referência com 2 pessoas (d60) — pela função única (d17).
     const d = desdeDaMudanca(pp);
+    // d157c: de um parceiro isento, o total; a app lê a parte entre parênteses como a segunda linha.
+    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora, com 2 pessoas (${IVA_INCLUIDO_NO_DESDE})`;
     return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA, com 2 pessoas (${euros(d.comIvaCent / 100)} com IVA)`;
   }
   if (servico === "recolha_entulho") {

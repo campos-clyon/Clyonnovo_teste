@@ -632,11 +632,23 @@ export type DesdeDaMudanca = {
   pessoas: 2;
   /** `true` com a lista vazia: é a referência, e diz-se como referência. */
   referencia: boolean;
+  /**
+   * d157c: o mais barato é um parceiro isento de IVA — o total por hora tem só o
+   * IVA da taxa. Diz-se pelo total («desde 40,92 € por hora com 2 pessoas (IVA
+   * incluído)»): «40 € + IVA» seria falso.
+   */
+  isento?: boolean;
 };
 
 export function desdeDaMudanca(pp: PrecoPublicoDasMudancas | null | undefined): DesdeDaMudanca {
   if (pp && pp.tipo === "parceiros") {
-    return { semIvaCent: pp.desde.semIvaCent, comIvaCent: pp.desde.comIvaCent, pessoas: 2, referencia: false };
+    return {
+      semIvaCent: pp.desde.semIvaCent,
+      comIvaCent: pp.desde.comIvaCent,
+      pessoas: 2,
+      referencia: false,
+      ...(pp.desde.isento ? { isento: true } : {}),
+    };
   }
   return {
     semIvaCent: Math.round(PRECO_POR_HORA_DUAS_PESSOAS * 100),
@@ -651,8 +663,13 @@ export function desdeDaMudanca(pp: PrecoPublicoDasMudancas | null | undefined): 
  * IVA) com 2 pessoas»; com a lista vazia, «na referência, desde 40,00 € + IVA por hora
  * (49,20 € com IVA) com 2 pessoas».
  */
+/** d157c: o que vai entre parênteses no «desde» de um parceiro isento — o total já tem o IVA (o da taxa). */
+export const IVA_INCLUIDO_NO_DESDE = "IVA incluído";
+
 export function desdeDaMudancaEmTexto(pp: PrecoPublicoDasMudancas | null | undefined): string {
   const d = desdeDaMudanca(pp);
+  // d157c: o parceiro isento diz-se pelo total, com «(IVA incluído)» — nunca «X + IVA».
+  if (d.isento) return `desde ${euros(d.comIvaCent / 100)} por hora com ${d.pessoas} pessoas (${IVA_INCLUIDO_NO_DESDE})`;
   const frase = `desde ${euros(d.semIvaCent / 100)} + IVA por hora (${euros(d.comIvaCent / 100)} com IVA) com ${d.pessoas} pessoas`;
   return d.referencia ? `na referência, ${frase}` : frase;
 }

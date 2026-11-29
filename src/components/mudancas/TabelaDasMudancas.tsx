@@ -18,6 +18,7 @@ import {
   PRECO_POR_HORA,
   PRECO_POR_HORA_COM_IVA,
   desdeDaMudanca,
+  IVA_INCLUIDO_NO_DESDE,
   TIPOLOGIA_POR_EXTENSO,
   tabelaEmLinhas,
   type Tipologia,
@@ -63,15 +64,26 @@ export default function TabelaDasMudancas({
         <>
           <p className="text-3xl font-bold text-slate-900">
             <span className="text-lg font-semibold text-slate-600">desde </span>
-            {euros(desde.semIvaCent / 100)} <span className="text-lg font-semibold text-slate-600">+ IVA por hora</span>
+            {/* d157c: o parceiro mais barato isento de IVA diz-se pelo total — nunca «X + IVA». */}
+            {desde.isento ? (
+              <>
+                {euros(desde.comIvaCent / 100)} <span className="text-lg font-semibold text-slate-600">por hora</span>
+              </>
+            ) : (
+              <>
+                {euros(desde.semIvaCent / 100)} <span className="text-lg font-semibold text-slate-600">+ IVA por hora</span>
+              </>
+            )}
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            {euros(desde.comIvaCent / 100)} com IVA · equipa de 2
+            {desde.isento ? IVA_INCLUIDO_NO_DESDE : `${euros(desde.comIvaCent / 100)} com IVA`} · equipa de 2
             {preco.desde3 && (
               <>
                 {" "}
-                · com 3 pessoas, desde {euros(preco.desde3.semIvaCent / 100)} + IVA por hora (
-                {euros(preco.desde3.comIvaCent / 100)} com IVA)
+                · com 3 pessoas,{" "}
+                {preco.desde3.isento
+                  ? `desde ${euros(preco.desde3.comIvaCent / 100)} por hora (${IVA_INCLUIDO_NO_DESDE})`
+                  : `desde ${euros(preco.desde3.semIvaCent / 100)} + IVA por hora (${euros(preco.desde3.comIvaCent / 100)} com IVA)`}
               </>
             )}
             . Cada parceiro tem o seu preço por hora: na lista vê a nota, o preço com 2 ou 3 pessoas e o material de

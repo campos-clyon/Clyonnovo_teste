@@ -3123,3 +3123,78 @@ describe("d157b) a lista de parceiros e o «desde» dão o mesmo valor com IVA p
     expect(c45.comIvaCent).toBe(5535);
   });
 });
+
+describe("d157c) o «desde» é o total que se paga de facto, com o regime do parceiro mais barato", () => {
+  const agora = new Date("2026-12-01T11:00:00Z");
+  const parceiro = (id: number, hora: number, regimeIva: "normal" | "isento") => ({
+    id,
+    nome: `Mudanças Exemplo ${id}`,
+    isActive: true,
+    estado: "aprovado",
+    categorias: ["mudancas"],
+    raioKm: 60,
+    emiteFatura: true,
+    emiteGuiaTransporte: false,
+    guiaVerificadaEm: null,
+    contaDeTeste: false,
+    verificado: true,
+    notaMedia: null,
+    avaliacoes: 0,
+    regimeIva,
+    regimeIvaConfirmadoEm: "2026-11-16T10:00:00Z",
+    tarifa: {
+      precoHora2: hora,
+      precoHora3: hora + 15,
+      minimoHoras: 3,
+      precoKm: 0.5,
+      kmMinimo: 20,
+      kmMaximo: 100,
+      caixa: null,
+      cartaoMetro: null,
+      filmeRolo: null,
+      plasticoBolhaRolo: null,
+      aparecerNaLista: true,
+    },
+  });
+
+  it("um isento a 40 €/h mais barato que um normal a 45 €/h: «desde 40,92 €», o mesmo número da lista", async () => {
+    const { desdeDaMudanca, desdeDaMudancaEmTexto } = await import("./tabela-das-mudancas");
+    const pub = await import("./preco-publico-das-mudancas");
+    const r = await import("./preco-de-referencia");
+    const g = await import("./grupos-da-app");
+    const { linhaDoParceiro } = await import("./lista-de-parceiros-no-whatsapp");
+    const isento = parceiro(1, 40, "isento");
+    const pp = pub.precoPublicoDosCandidatos([parceiro(2, 45, "normal"), isento], agora);
+    const d = desdeDaMudanca(pp);
+    const lista = linhaDoParceiro({ candidato: isento, id: "x", assinatura: "y" }, agora).hora2ComIvaCent;
+    expect(d.comIvaCent).toBe(lista);
+    expect(d.comIvaCent).toBe(4092);
+    expect(d.isento).toBe(true);
+    // Nenhum texto diz «40 € + IVA» (seria falso): o total, com «(IVA incluído)».
+    const textos = [
+      desdeDaMudancaEmTexto(pp),
+      pub.precoDaMudancaCurto(pp),
+      pub.precoDaMudancaNaCabeca(pp),
+      pub.precoDaMudancaNaDescricao(pp),
+      pub.precoDaMudancaNoTitulo(pp)[0],
+      r.etiquetaDoCartao("mudanca", pp),
+      r.comIvaDaEtiqueta("mudanca", pp),
+      r.etiquetaComOIvaAoLado("mudanca", pp),
+      r.precoDeReferencia("mudanca", pp),
+      g.desdeCurto("mudanca", pp),
+    ];
+    for (const t of textos) {
+      expect(t).toMatch(/40,92/);
+      expect(t).not.toMatch(/40(,00)? ?€?(\/h(ora)?)? ?\+ IVA/);
+    }
+    expect(desdeDaMudancaEmTexto(pp)).toBe("desde 40,92 € por hora com 2 pessoas (IVA incluído)");
+  });
+
+  it("só com parceiros do regime normal, nada muda (45 €/h → 55,35 €, «+ IVA»)", async () => {
+    const { desdeDaMudanca, desdeDaMudancaEmTexto } = await import("./tabela-das-mudancas");
+    const pub = await import("./preco-publico-das-mudancas");
+    const pp = pub.precoPublicoDosCandidatos([parceiro(2, 45, "normal"), parceiro(3, 50, "normal")], agora);
+    expect(desdeDaMudanca(pp)).toEqual({ semIvaCent: 4500, comIvaCent: 5535, pessoas: 2, referencia: false });
+    expect(desdeDaMudancaEmTexto(pp)).toBe("desde 45,00 € + IVA por hora (55,35 € com IVA) com 2 pessoas");
+  });
+});
