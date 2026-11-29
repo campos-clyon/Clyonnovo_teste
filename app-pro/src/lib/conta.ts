@@ -74,6 +74,13 @@ export type Perfil = {
    */
   precosDasMudancas?: PrecosDasMudancasNaConta | null;
   raioKm: number;
+  /**
+   * Os limites do raio (d150, 29-11-2026): 60, 500 e 100 km. Um site de antes
+   * não os manda — aí valem os de app-pro/src/lib/raio.ts.
+   */
+  raioMinimoKm?: number | null;
+  raioMaximoKm?: number | null;
+  raioRecomendadoKm?: number | null;
   custoKm: number | null;
   custoHoraPessoa: number | null;
   pessoasNaEquipa: number | null;

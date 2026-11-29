@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
@@ -8,6 +8,7 @@ import { Botao, Caixa, CaixaComErro, CampoDeTexto, FormularioComErros, Mensagem,
 import { useConta } from "../../estado/Conta";
 import { ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { faltasEm, SERVICOS_DA_INSCRICAO, type Perfil } from "../../lib/conta";
+import { avisoDoRaio, escolhasDoRaio, limitesDoRaio, prenderORaio, raioDentro, recomendadoDoRaio } from "../../lib/raio";
 import { horaCurta } from "../../lib/trabalhos";
 import {
   custosFixosPorTrabalhoDe,
@@ -21,9 +22,11 @@ import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
  * um raio à volta da base, decisão do dono a 18-10-2026) e, se quiser, os
  * custos dele, que entram na sugestão de valor de cada pedido. Vazio, entra a
  * referência da CLYON.
+ *
+ * O raio vai de 60 a 500 km, recomendado 100 (d150, 29-11-2026): os limites
+ * vêm do perfil, ou da constante única em lib/raio.ts com um site de antes.
  */
 
-const RAIOS = [25, 50, 100, 150, 200, 300, 500];
 const fmt = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
 const ler = (t: string): number | null => {
   const limpo = t.trim().replace(",", ".");
@@ -98,7 +101,10 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   const margemDeReferencia =
     typeof perfil.margemDeReferenciaPercent === "number" ? perfil.margemDeReferenciaPercent : null;
 
-  const raioKm = Math.round(Number(raio.replace(",", ".")));
+  const raioKm = raio.trim() === "" ? NaN : Math.round(Number(raio.replace(",", ".")));
+  // d150: 60 a 500 km, recomendado 100 — do perfil, ou da constante da app.
+  const limites = limitesDoRaio(perfil);
+  const raioForaDosLimites = !raioDentro(raioKm, limites);
   const fixosLidos = Object.fromEntries(Object.entries(fixos).map(([k, v]) => [k, ler(v)]));
   const anual = totalDosCustosFixosAnuais(fixosLidos);
   const porMes = ler(custos.trabalhosPorMes);
@@ -109,10 +115,15 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
   const mudar = (k: keyof typeof custos) => (t: string) => setCustos((s) => ({ ...s, [k]: t }));
 
   async function gravar() {
-    setAGravar(true);
     formulario.limparErros();
     setErro(null);
     setGravadoAs(null);
+    // Fora de 60–500 o site recusa: diz-se já, sem ir ao servidor.
+    if (raioForaDosLimites) {
+      formulario.mostrarErros({ raioKm: avisoDoRaio(limites) });
+      return;
+    }
+    setAGravar(true);
     try {
       await pedir("/api/profissionais/perfil", {
         metodo: "PUT",
@@ -173,16 +184,31 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
         </Text>
         <View style={estilos.raio}>
           <Pressable
-            onPress={() => setRaio(String(Math.max(1, (raioKm || 0) - 10)))}
+            onPress={() => setRaio(String(prenderORaio(Number.isFinite(raioKm) ? raioKm - 10 : limites.minimoKm, limites)))}
             accessibilityRole="button"
             accessibilityLabel="Menos 10 km"
             style={[estilos.passo, { borderColor: c.linha }]}
           >
             <Ionicons name="remove" size={22} color={c.marca} />
           </Pressable>
-          <Text style={[estilos.km, { color: c.tinta }]}>{Number.isFinite(raioKm) ? raioKm : "—"} km</Text>
+          <View style={estilos.kmEscrito}>
+            <TextInput
+              value={raio}
+              onChangeText={(t) => {
+                setRaio(t.replace(/[^0-9]/g, ""));
+                formulario.tirarErro("raioKm");
+              }}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="—"
+              placeholderTextColor={c.suave}
+              accessibilityLabel="Raio de ação em quilómetros"
+              style={[estilos.km, { color: raioForaDosLimites ? c.mau : c.tinta }]}
+            />
+            <Text style={[estilos.km, { color: c.tinta }]}> km</Text>
+          </View>
           <Pressable
-            onPress={() => setRaio(String(Math.min(500, (raioKm || 0) + 10)))}
+            onPress={() => setRaio(String(prenderORaio(Number.isFinite(raioKm) ? raioKm + 10 : limites.minimoKm, limites)))}
             accessibilityRole="button"
             accessibilityLabel="Mais 10 km"
             style={[estilos.passo, { borderColor: c.linha }]}
@@ -190,8 +216,25 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
             <Ionicons name="add" size={22} color={c.marca} />
           </Pressable>
         </View>
+        {raioForaDosLimites ? <Mensagem tom="aviso" texto={avisoDoRaio(limites)} /> : null}
+        <View style={estilos.recomendado}>
+          <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>{recomendadoDoRaio(limites)}</Text>
+          {raioKm !== limites.recomendadoKm ? (
+            <Pressable
+              onPress={() => {
+                setRaio(String(limites.recomendadoKm));
+                formulario.tirarErro("raioKm");
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Pôr ${limites.recomendadoKm} km`}
+              hitSlop={8}
+            >
+              <Text style={{ color: c.marca, fontWeight: "700", fontSize: LETRA.pequena + 1 }}>Pôr {limites.recomendadoKm} km</Text>
+            </Pressable>
+          ) : null}
+        </View>
         <View style={estilos.pastilhas}>
-          {RAIOS.map((r) => (
+          {escolhasDoRaio(limites).map((r) => (
             <Pressable
               key={r}
               onPress={() => setRaio(String(r))}
@@ -310,7 +353,9 @@ const estilos = StyleSheet.create({
   opcao: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, borderWidth: 1, borderRadius: RAIO.m, padding: ESPACO.m },
   raio: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   passo: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  km: { fontSize: 28, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  km: { fontSize: 28, fontWeight: "800", fontVariant: ["tabular-nums"], padding: 0 },
+  kmEscrito: { flexDirection: "row", alignItems: "center" },
+  recomendado: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: ESPACO.s },
   pastilhas: { flexDirection: "row", flexWrap: "wrap", gap: ESPACO.xs },
   pastilha: { borderWidth: 1, borderRadius: 999, paddingHorizontal: ESPACO.m, paddingVertical: 7 },
 });
