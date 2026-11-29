@@ -2,6 +2,9 @@ import { semAcentos } from "./leitor-da-recolha";
 import { quandoEmLisboa } from "./pedido-para-a-app";
 import { naData } from "./frases-do-pedido";
 import { estadoDaViagemParaOCliente, type Viagem } from "./viagem-ate-ao-cliente";
+import { fraseDaJanela, janelaDeChegada, PORQUE_DA_JANELA } from "./janela-de-chegada";
+
+const maiuscula = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /**
  * «ELE VEM HOJE?», «A QUE HORAS CHEGA?» — 31-10-2026 (decisão d8).
@@ -55,8 +58,16 @@ export function respostaDeQuandoChega(t: TrabalhoContratado): { texto: string; s
   const partes = [`Pedido #${t.pedidoId}:`];
   if (viagem) partes.push(viagem);
   if (dia) {
+    // d159: ao cliente, a janela de chegada (a hora marcada −30/+30), nunca a hora exacta.
+    const janela = janelaDeChegada(t.dataCombinada ?? null);
+    if (janela) {
+      partes.push(`O trabalho com ${nome} está marcado ${naData(dia.replace(/, às \d{2}:\d{2}$/, ""))}.`);
+      partes.push(fraseDaJanela(maiuscula(nome), janela));
+      partes.push(PORQUE_DA_JANELA);
+      return { texto: partes.join(" "), semDia: false };
+    }
     partes.push(`O trabalho com ${nome} está marcado ${naData(dia)}.`);
-    if (!/às \d{2}:\d{2}$/.test(dia) && !viagem) partes.push(`A hora combina-a ${nome} consigo.`);
+    if (!viagem) partes.push(`A hora combina-a ${nome} consigo.`);
     return { texto: partes.join(" "), semDia: false };
   }
   if (viagem) return { texto: partes.join(" "), semDia: false };

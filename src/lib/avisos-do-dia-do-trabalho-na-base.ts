@@ -119,14 +119,25 @@ async function reservar(pool: Pool, t: TrabalhoDoDia, dia: string, tipo: TipoDoA
   return Number(u.affectedRows ?? 0) === 1;
 }
 
-async function ligacao(t: TrabalhoDoDia): Promise<string> {
+async function ligacao(t: { negociacaoId: number }): Promise<string> {
   const { urlDeAccao } = await import("./url-do-site");
   const { ligacaoDoPedidoNoPainel } = await import("./evento-na-agenda-do-profissional");
   return ligacaoDoPedidoNoPainel(t.negociacaoId, urlDeAccao().replace(/\/+$/, ""));
 }
 
-/** Ao parceiro: o WhatsApp dos avisos (o interruptor e a vontade dele) e a app Pro. Os canais por onde saiu. */
-async function enviarAoParceiro(t: TrabalhoDoDia, texto: string, titulo: string, tipo: "lembrete" | "depois"): Promise<string[]> {
+/** A quem e como: o que o envio ao parceiro precisa de saber. */
+export type ParceiroDosAvisos = Pick<TrabalhoDoDia, "negociacaoId" | "pedidoId" | "telefoneParceiro" | "emailParceiro" | "querWhatsApp">;
+
+/**
+ * Ao parceiro: o WhatsApp dos avisos (o interruptor e a vontade dele) e a app
+ * Pro. Os canais por onde saiu. d159: também o aviso dos trabalhos sobrepostos.
+ */
+export async function enviarAoParceiroPelosAvisos(
+  t: ParceiroDosAvisos,
+  texto: string,
+  titulo: string,
+  push: { tag: string; tipo: string },
+): Promise<string[]> {
   const canais: string[] = [];
   const { enviarAvisoWhatsApp, telemovelParaWhatsApp } = await import("./whatsapp-cloud");
   const telemovel = telemovelParaWhatsApp(t.telefoneParceiro);
@@ -142,16 +153,23 @@ async function enviarAoParceiro(t: TrabalhoDoDia, texto: string, titulo: string,
         title: titulo,
         body: linhas[0],
         url: linhas[1] ?? (await ligacao(t)),
-        tag: `${tipo === "lembrete" ? "lembrete-do-trabalho" : "esta-feito"}-${t.negociacaoId}`,
+        tag: push.tag,
         pedidoId: t.pedidoId,
         negociacaoId: t.negociacaoId,
-        tipo: tipo === "lembrete" ? "lembrete_do_trabalho" : "esta_feito",
+        tipo: push.tipo,
       },
       "pro",
     ).catch(() => 0);
     if (n > 0) canais.push("app");
   }
   return canais;
+}
+
+function enviarAoParceiro(t: TrabalhoDoDia, texto: string, titulo: string, tipo: "lembrete" | "depois"): Promise<string[]> {
+  return enviarAoParceiroPelosAvisos(t, texto, titulo, {
+    tag: `${tipo === "lembrete" ? "lembrete-do-trabalho" : "esta-feito"}-${t.negociacaoId}`,
+    tipo: tipo === "lembrete" ? "lembrete_do_trabalho" : "esta_feito",
+  });
 }
 
 /**

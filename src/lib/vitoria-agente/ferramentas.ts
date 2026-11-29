@@ -45,6 +45,7 @@ import { mensagemDeDisponibilidade, PARCEIROS_POR_RONDA, rondaDe, VOU_PERGUNTAR_
 import { condicaoJaIncluida, motivoParaAfirmarOQueInclui, oQueOServicoInclui } from "./o-que-o-servico-inclui";
 import { mensagemEmCartoes } from "../propostas-em-cartoes";
 import { nomeDoServicoDoOrcamento } from "../texto-do-orcamento-da-mesa";
+import { entreAsHoras, janelaDeChegada, PORQUE_DA_JANELA } from "../janela-de-chegada";
 
 /** O pedido como a base o tem (as colunas que as ferramentas lêem). */
 export type PedidoParaOAgente = PedidoParaOQueFalta & {
@@ -77,7 +78,20 @@ export type DependenciasDasFerramentas = {
   aoVivo?: boolean;
   /** d98: as fotografias que este número mandou pelo WhatsApp e ainda esperam pelo pedido (`whatsappFotosPendentes`). */
   fotografiasAEsperar?: () => Promise<number>;
+  /** d159: o trabalho contratado e por fazer do pedido — o dia e a hora que o parceiro marcou. */
+  trabalhoContratado?: (pedidoId: number) => Promise<{ dataCombinada: Date | string | null } | null>;
 };
+
+/**
+ * d159: A CHEGADA DO PARCEIRO, como se diz ao cliente — a janela (−30/+30) e o
+ * porquê, da mesma fonte do lembrete do dia e da resposta pronta
+ * (`janela-de-chegada.ts`). Sem trabalho contratado com hora, nada.
+ */
+async function chegadaDoParceiro(deps: DependenciasDasFerramentas, pedidoId: number): Promise<Record<string, string>> {
+  const t = deps.trabalhoContratado ? await deps.trabalhoContratado(pedidoId).catch(() => null) : null;
+  const j = t ? janelaDeChegada(t.dataCombinada) : null;
+  return j ? { janelaDeChegada: entreAsHoras(j), sobreAJanela: PORQUE_DA_JANELA } : {};
+}
 
 /** Os passos da recolha que o agente pode gravar (os mesmos validadores das regras). */
 export const PASSOS_QUE_O_AGENTE_GRAVA = [
@@ -126,7 +140,7 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
   {
     name: "ler_pedido",
     description:
-      "Um pedido deste cliente: o serviço, o estado, a localidade, o andar, o elevador, o estacionamento, a data combinada ou preferida, a descrição e quantas fotografias tem (contando as que o cliente mandou pelo WhatsApp e ainda estão a caminho do pedido). Sem dados pessoais.",
+      "Um pedido deste cliente: o serviço, o estado, a localidade, o andar, o elevador, o estacionamento, a data combinada ou preferida, a descrição, quantas fotografias tem (contando as que o cliente mandou pelo WhatsApp e ainda estão a caminho do pedido) e, num trabalho contratado com hora marcada, a janelaDeChegada do parceiro (a única hora que se diz ao cliente). Sem dados pessoais.",
     input_schema: objecto({ pedido: PEDIDO }, ["pedido"]),
     strict: true,
   },
@@ -477,7 +491,11 @@ export async function correrFerramenta(
         const p = await doTelefone(deps, inteiro(e.pedido));
         if (typeof p === "string") return erro(p);
         // Só o que a CLYON calcula (a base do preço) fica como origem de euros; o texto do pedido é do cliente.
-        const lido = comAsQueEstaoAChegar(pedidoSemDadosPessoais(p), await fotografiasAEsperar(deps));
+        const lido = {
+          ...comAsQueEstaoAChegar(pedidoSemDadosPessoais(p), await fotografiasAEsperar(deps)),
+          // d159: a janela de chegada do parceiro (a hora marcada −30/+30), a única hora que se diz ao cliente.
+          ...(await chegadaDoParceiro(deps, p.id)),
+        };
         return guardar(estado, lido, { doCliente: true, daClyon: { pedido: lido.pedido, baseDoPreco: lido.baseDoPreco } });
       }
       case "o_que_falta": {

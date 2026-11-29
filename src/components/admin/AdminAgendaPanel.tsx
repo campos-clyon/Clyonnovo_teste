@@ -58,6 +58,7 @@ import {
 import TelefoneComWhatsApp from "@/components/admin/TelefoneComWhatsApp";
 import { choquesDoProfissional, textoDosChoques, type Marcacao } from "@/lib/choques-de-agenda";
 import { doMaisAntigo } from "@/lib/trabalho-sem-dia";
+import { marcasDeSobreposicao } from "@/lib/trabalhos-sobrepostos";
 
 import { NOMES_DOS_SERVICOS } from "@/lib/service-categories";
 /**
@@ -556,6 +557,26 @@ export default function AdminAgendaPanel() {
   );
 
   /*
+   * d159: OS SOBREPOSTOS — o mesmo parceiro, o mesmo dia, menos de 1 h entre as
+   * horas que ele marcou (`trabalhos-sobrepostos.ts`, a regra do aviso que lhe
+   * vai pelo WhatsApp). Contam todos os trabalhos dele, e não só os à vista.
+   */
+  const sobrepostos = useMemo(
+    () =>
+      marcasDeSobreposicao(
+        trabalhos
+          .filter((t) => t.origem === "combinada" && t.estado !== "feito")
+          .flatMap((t) => {
+            const dias = t.diasDoTrabalho && t.diasDoTrabalho.length > 1 ? t.diasDoTrabalho.map((d) => d.inicio) : [t.quando];
+            return dias
+              .filter((q): q is string => Boolean(q))
+              .map((q) => ({ negociacaoId: t.negociacaoId, pedidoId: t.pedidoId, providerId: t.providerId, inicio: new Date(q) }));
+          }),
+      ),
+    [trabalhos],
+  );
+
+  /*
    * Que blocos se mostram: um só, se estiver escolhido em cima; senão TODOS.
    *
    * Havia aqui uma caixa, «Só o que precisa de atenção», ligada por omissão:
@@ -613,10 +634,14 @@ export default function AdminAgendaPanel() {
     .map(({ t, k, m, quando }) => {
       // No relógio de Lisboa: a grelha lê `getHours()`, e do Brasil eram 4 h a menos.
       const inicio = noRelogioDeLisboa(new Date(movidos[t.negociacaoId] && k === 0 ? (movidos[t.negociacaoId] as string) : (quando as string)));
+      const real = new Date(movidos[t.negociacaoId] && k === 0 ? (movidos[t.negociacaoId] as string) : (quando as string));
       const doDia = diaNDeM(k + 1, m);
       const servico = SERVICO[t.servico ?? ""] ?? t.servico ?? "Serviço";
       const quem = t.profissionalNome || `Profissional #${t.providerId}`;
+      // d159: o mesmo parceiro com outro trabalho a menos de 1 h deste, no mesmo dia.
+      const comQuem = t.estado === "feito" ? undefined : sobrepostos.get(`${t.negociacaoId}:${diaEmLisboa(real)}`);
       return {
+        sobreposto: comQuem?.length ? "sobreposto" : null,
         id: k === 0 ? t.negociacaoId : idDoDia(t.negociacaoId, k),
         inicio,
         titulo: doDia ? `${servico} · ${doDia}` : servico,
@@ -636,6 +661,7 @@ export default function AdminAgendaPanel() {
           t.cidade,
           doDia || null,
           t.estado === "atrasado" ? "atrasado" : t.estado === "feito" ? "feito" : null,
+          comQuem?.length ? `sobreposto com ${comQuem.map((n) => `o #${n}`).join(" e ")} (menos de 1 hora entre eles)` : null,
         ]
           .filter(Boolean)
           .join(", "),

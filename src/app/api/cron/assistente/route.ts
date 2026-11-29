@@ -253,9 +253,32 @@ export async function GET(req: NextRequest) {
         detalhe: { linhas: doDia.linhas.slice(0, 40) },
       });
     }
+    /*
+     * d159 (29-11-2026): o aviso de TRABALHOS SOBREPOSTOS ao parceiro (o mesmo
+     * parceiro, o mesmo dia, menos de 1 h entre as horas — uma vez por par e
+     * por horas, das 8h às 21h) e o LEMBRETE DO DIA AO CLIENTE, com a janela de
+     * chegada (−30/+30). Ver `trabalhos-sobrepostos.ts` e
+     * `lembrete-do-dia-ao-cliente.ts`. Uma falha aqui não estraga a passagem.
+     */
+    const { correrOsAvisosDeSobreposicaoNaBase } = await import("@/lib/trabalhos-sobrepostos-na-base");
+    const sobrepostos = await correrOsAvisosDeSobreposicaoNaBase().catch(() => ({ linhas: [] as string[] }));
+    const { correrOsLembretesAoClienteNaBase } = await import("@/lib/lembrete-do-dia-ao-cliente-na-base");
+    const aoCliente = await correrOsLembretesAoClienteNaBase().catch(() => ({ linhas: [] as string[] }));
+    const d159 = [...sobrepostos.linhas, ...aoCliente.linhas];
+    if (d159.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "sobrepostos e lembrete ao cliente",
+        resumo: `${d159.length} aviso(s) (sobrepostos e lembrete do dia ao cliente): ${d159.slice(0, 10).join("; ")}.`,
+        detalhe: { linhas: d159.slice(0, 40) },
+      });
+    }
     return NextResponse.json({
       ok: true,
       avisosDoDiaDoTrabalho: doDia.linhas.length,
+      trabalhosSobrepostos: sobrepostos.linhas.length,
+      lembretesAoCliente: aoCliente.linhas.length,
       trabalhosSemDia: semDia.linhas.length,
       ruaDepoisDoAceite: daRua.linhas.length,
       perguntasSemResposta: semResposta.linhas.length,

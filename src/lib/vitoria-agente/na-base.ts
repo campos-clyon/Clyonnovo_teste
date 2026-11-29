@@ -546,6 +546,12 @@ export async function ferramentasDeVerdade(
     oQueOSiteSabe: () => oQueOSiteSabe(agora),
     // d98: as que o número mandou pelo WhatsApp e esperam pelo pedido.
     fotografiasAEsperar: () => db.contarFotosPendentesWhatsApp(telefone).catch(() => 0),
+    // d159: o dia e a hora que o parceiro marcou, para a janela de chegada.
+    trabalhoContratado: async (id) => {
+      const { trabalhoPorFazer } = await import("../quando-chega-o-parceiro");
+      const t = trabalhoPorFazer(id, await db.negociacoesDoPedido(id));
+      return t ? { dataCombinada: t.dataCombinada ?? null } : null;
+    },
   };
 }
 

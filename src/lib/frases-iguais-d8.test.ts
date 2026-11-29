@@ -195,11 +195,15 @@ describe("(7) a Vitória: «ele vem hoje?» de um trabalho contratado", () => {
   it("responde com o dia marcado e a viagem, da mesma fonte da app, e «parceiro»", () => {
     const base = { pedidoId: 501, nome: "Rui Inventado", dataCombinada: "2026-10-31T13:20:00.000Z" };
     expect(respostaDeQuandoChega(base)).toEqual({
-      texto: "Pedido #501: O trabalho com Rui está marcado no sábado, 31 de outubro, às 13:20.",
+      // d159: ao cliente, a janela de chegada (−30/+30), nunca a hora exacta.
+      texto:
+        "Pedido #501: O trabalho com Rui está marcado no sábado, 31 de outubro. Rui deve chegar entre as 12:50 e as 13:50. " +
+        "A hora marcada mantém-se, mas com trânsito ou algum imprevisto o parceiro pode chegar até 30 minutos antes ou depois.",
       semDia: false,
     });
     expect(respostaDeQuandoChega({ ...base, aCaminhoEm: "2026-10-31T13:00:00.000Z" }).texto).toBe(
-      "Pedido #501: O parceiro está a caminho. O trabalho com Rui está marcado no sábado, 31 de outubro, às 13:20.",
+      "Pedido #501: O parceiro está a caminho. O trabalho com Rui está marcado no sábado, 31 de outubro. Rui deve chegar entre as 12:50 e as 13:50. " +
+        "A hora marcada mantém-se, mas com trânsito ou algum imprevisto o parceiro pode chegar até 30 minutos antes ou depois.",
     );
     // Sem hora: diz quem a combina.
     expect(respostaDeQuandoChega({ ...base, dataCombinada: "2026-10-31T00:00:00.000Z" }).texto).toBe(

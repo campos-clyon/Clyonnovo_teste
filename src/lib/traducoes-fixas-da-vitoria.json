@@ -589,7 +589,11 @@
     ["^⏳ Válido até quinta, (\\d{2}/\\d{2})\\.$","⏳ Valid until Thursday, $1.","⏳ Valable jusqu'au jeudi $1.","⏳ Válido hasta el jueves, $1."],
     ["^⏳ Válido até sexta, (\\d{2}/\\d{2})\\.$","⏳ Valid until Friday, $1.","⏳ Valable jusqu'au vendredi $1.","⏳ Válido hasta el viernes, $1."],
     ["^⏳ Válido até sábado, (\\d{2}/\\d{2})\\.$","⏳ Valid until Saturday, $1.","⏳ Valable jusqu'au samedi $1.","⏳ Válido hasta el sábado, $1."],
-    ["^⏳ Válido até domingo, (\\d{2}/\\d{2})\\.$","⏳ Valid until Sunday, $1.","⏳ Valable jusqu'au dimanche $1.","⏳ Válido hasta el domingo, $1."]
+    ["^⏳ Válido até domingo, (\\d{2}/\\d{2})\\.$","⏳ Valid until Sunday, $1.","⏳ Valable jusqu'au dimanche $1.","⏳ Válido hasta el domingo, $1."],
+    ["^Olá(, [^!?.]+)?! Lembrete: hoje tem (?:a|o) (.+) do pedido #(\\d+)\\. O parceiro( [^\\n]+?)? deve chegar entre as (\\d{1,2}:\\d{2}) e as (\\d{1,2}:\\d{2})\\.$","Hello$1! Reminder: today is the day of your {s2} (request #$3). The partner$4 should arrive between $5 and $6.","Bonjour$1 ! Rappel : c'est aujourd'hui votre {s2} (demande n° $3). Le partenaire$4 devrait arriver entre $5 et $6.","¡Hola$1! Recordatorio: hoy es su {s2} (pedido #$3). El colaborador$4 debería llegar entre las $5 y las $6."],
+    ["^Olá(, [^!?.]+)?! Lembrete: amanhã tem (?:a|o) (.+) do pedido #(\\d+)\\. O parceiro( [^\\n]+?)? deve chegar entre as (\\d{1,2}:\\d{2}) e as (\\d{1,2}:\\d{2})\\.$","Hello$1! Reminder: tomorrow is the day of your {s2} (request #$3). The partner$4 should arrive between $5 and $6.","Bonjour$1 ! Rappel : c'est demain votre {s2} (demande n° $3). Le partenaire$4 devrait arriver entre $5 et $6.","¡Hola$1! Recordatorio: mañana es su {s2} (pedido #$3). El colaborador$4 debería llegar entre las $5 y las $6."],
+    ["^Olá(, [^!?.]+)?! Lembrete: hoje tem o trabalho do pedido #(\\d+)\\. O parceiro( [^\\n]+?)? deve chegar entre as (\\d{1,2}:\\d{2}) e as (\\d{1,2}:\\d{2})\\.$","Hello$1! Reminder: today is the day of your job (request #$2). The partner$3 should arrive between $4 and $5.","Bonjour$1 ! Rappel : c'est aujourd'hui votre intervention (demande n° $2). Le partenaire$3 devrait arriver entre $4 et $5.","¡Hola$1! Recordatorio: hoy es su trabajo (pedido #$2). El colaborador$3 debería llegar entre las $4 y las $5."],
+    ["^Olá(, [^!?.]+)?! Lembrete: amanhã tem o trabalho do pedido #(\\d+)\\. O parceiro( [^\\n]+?)? deve chegar entre as (\\d{1,2}:\\d{2}) e as (\\d{1,2}:\\d{2})\\.$","Hello$1! Reminder: tomorrow is the day of your job (request #$2). The partner$3 should arrive between $4 and $5.","Bonjour$1 ! Rappel : c'est demain votre intervention (demande n° $2). Le partenaire$3 devrait arriver entre $4 et $5.","¡Hola$1! Recordatorio: mañana es su trabajo (pedido #$2). El colaborador$3 debería llegar entre las $4 y las $5."]
   ],
   "servicos": [
     ["Recolha de móveis", "Furniture removal", "Enlèvement de meubles", "Recogida de muebles"],
@@ -605,7 +609,9 @@
     ["Montagem e desmontagem de móveis", "Furniture assembly and disassembly", "Montage et démontage de meubles", "Montaje y desmontaje de muebles"],
     ["Jardinagem e limpeza de quintais", "Gardening and yard clearing", "Jardinage et nettoyage de jardins", "Jardinería y limpieza de patios"],
     ["Manutenção da casa", "Home maintenance", "Entretien de la maison", "Mantenimiento del hogar"],
-    ["Outro serviço", "Another service", "Autre service", "Otro servicio"]
+    ["Outro serviço", "Another service", "Autre service", "Otro servicio"],
+    ["Montagem de móveis","Furniture assembly","Montage de meubles","Montaje de muebles"],
+    ["Jardinagem","Gardening","Jardinage","Jardinería"]
   ],
   "rotulos": [
     ["Serviço", "Service", "Service", "Servicio"],

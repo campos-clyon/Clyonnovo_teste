@@ -53,6 +53,12 @@ export type EventoDaAgenda = {
   cor: Cor;
   /** «atrasado», «a hora passou» — um anel vermelho e a palavra ao lado da hora. */
   alerta?: string | null;
+  /**
+   * d159: «sobreposto» — o mesmo parceiro tem outro trabalho a menos de 1 h
+   * deste (`trabalhos-sobrepostos.ts`). Um anel âmbar e a palavra ao lado da
+   * hora; o vermelho do `alerta` ganha-lhe.
+   */
+  sobreposto?: string | null;
   /** Um trabalho já feito: fica no sítio, mais apagado. */
   apagado?: boolean;
   /** Não se arrasta — um trabalho já feito, cuja data é o que aconteceu. */
@@ -95,6 +101,7 @@ const TEMAS = {
     segmentoInactivo: "text-tinta-fraca hover:text-tinta",
     anel: "focus-visible:ring-acao",
     alerta: "text-rose-700",
+    sobreposto: "text-amber-700",
   },
   escuro: {
     caixa: "border-slate-700/70 bg-slate-950/60",
@@ -120,6 +127,7 @@ const TEMAS = {
     segmentoInactivo: "text-slate-400 hover:text-white",
     anel: "focus-visible:ring-cyan-400",
     alerta: "text-rose-300",
+    sobreposto: "text-amber-300",
   },
 } as const;
 
@@ -680,7 +688,7 @@ export function GrelhaDeAgenda({
                     }
                     className={`group absolute z-[1] overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left leading-tight shadow-sm transition hover:z-[2] hover:shadow-md focus:outline-none focus-visible:z-[2] focus-visible:ring-2 ${t.anel} ${esteEstica ? "z-[3] ring-2 ring-cyan-400" : ""} ${
                       tema === "claro" ? e.cor.bloco : e.cor.blocoEscuro
-                    } ${e.alerta ? "ring-2 ring-rose-500" : ""} ${e.apagado ? "opacity-50" : ""} ${
+                    } ${e.alerta ? "ring-2 ring-rose-500" : e.sobreposto ? "ring-2 ring-amber-400" : ""} ${e.apagado ? "opacity-50" : ""} ${
                       arrastavel ? "cursor-grab active:cursor-grabbing" : ""
                     } ${esteSai ? "opacity-30" : ""}`}
                     style={{
@@ -701,6 +709,7 @@ export function GrelhaDeAgenda({
                         </span>
                       )}
                       {e.alerta && <span className={`font-semibold ${t.alerta}`}> · {e.alerta}</span>}
+                      {e.sobreposto && <span className={`font-semibold ${t.sobreposto}`}> · {e.sobreposto}</span>}
                     </span>
                     <span className={`block truncate font-semibold ${largo ? "text-sm" : "text-[11px] sm:text-xs"}`}>
                       {e.titulo}
@@ -882,7 +891,7 @@ function Mes({
                           arrastavel ? "cursor-grab" : ""
                         } ${arrasto?.id === e.id && arrasto.dia ? "opacity-30" : ""}`}
                       >
-                        <span className={`h-2 w-2 shrink-0 rounded-full ${e.alerta ? "bg-rose-500" : e.cor.ponto}`} />
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${e.alerta ? "bg-rose-500" : e.sobreposto ? "bg-amber-400" : e.cor.ponto}`} />
                         <span className="font-semibold tabular-nums">{e.etiquetaDaHora ?? horaCurta(e.inicio)}</span>
                         <span className="min-w-0 truncate">{e.titulo}</span>
                       </button>
