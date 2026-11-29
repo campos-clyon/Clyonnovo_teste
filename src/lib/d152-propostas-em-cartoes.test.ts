@@ -64,7 +64,7 @@ const CINCO: PropostaCurta[] = [
 const mensagem = (propostas: PropostaCurta[], o: { nova?: boolean; novas?: number; variante?: string } = {}) =>
   mensagemDasPropostasVariada({
     pedidoId: PEDIDO,
-    nome: "Cláudio Inventado",
+    nome: "Telmo Inventado",
     servico: "recolha de móveis",
     propostas,
     agora: SABADO,
@@ -80,7 +80,7 @@ describe("o texto exacto", () => {
   it("com 5 propostas — o modelo aprovado", () => {
     expect(mensagem(CINCO)).toBe(
       [
-        "Olá, Cláudio! 👋",
+        "Olá, Telmo! 👋",
         "O seu pedido *#9152* (recolha de móveis)",
         "já tem *5 propostas*.",
         "Valores finais, *IVA incluído*:",
@@ -107,7 +107,7 @@ describe("o texto exacto", () => {
   it("com 1 proposta — «1 proposta» e «Responda *1* para aceitar»", () => {
     expect(mensagem([p(1, "Parceiro Alfa Exemplo", 149.1)])).toBe(
       [
-        "Olá, Cláudio! 👋",
+        "Olá, Telmo! 👋",
         "O seu pedido *#9152* (recolha de móveis)",
         "já tem *1 proposta*.",
         "Valor final, *IVA incluído*:",
@@ -136,7 +136,7 @@ describe("o texto exacto", () => {
     ];
     expect(mensagem(sete)).toBe(
       [
-        "Olá, Cláudio! 👋",
+        "Olá, Telmo! 👋",
         "O seu pedido *#9152* (recolha de móveis)",
         "já tem *7 propostas*.",
         "Valores finais, *IVA incluído*:",
@@ -179,11 +179,11 @@ describe("o texto exacto", () => {
     expect(new Set(textos).size).toBe(5);
     expect(new Set(textos.map((t) => t.split("\n").slice(1).join("\n"))).size).toBe(1);
     expect(textos.map((t) => t.split("\n")[0])).toEqual([
-      "Olá, Cláudio! 👋",
-      "Bom dia, Cláudio! 👋",
-      "Olá, Cláudio! Boas notícias 👋",
-      "Olá, Cláudio! Temos novidades 👋",
-      "Bom dia, Cláudio! Boas notícias 👋",
+      "Olá, Telmo! 👋",
+      "Bom dia, Telmo! 👋",
+      "Olá, Telmo! Boas notícias 👋",
+      "Olá, Telmo! Temos novidades 👋",
+      "Bom dia, Telmo! Boas notícias 👋",
     ]);
     expect(saudacaoDoCartao(0, SABADO, null)).toBe("Olá! 👋");
     expect(validadeNoCartao(SABADO)).toBe("⏳ Válido até terça, 01/12.");
@@ -218,7 +218,7 @@ const NEGOCIACOES = [
 
 describe("o total com IVA de um isento e de um do regime normal", () => {
   const t = textoDoOrcamentoDaMesa(
-    { id: PEDIDO, contactName: "Cláudio Inventado", serviceType: "recolha_monos", city: "Almada", negociacoes: NEGOCIACOES },
+    { id: PEDIDO, contactName: "Telmo Inventado", serviceType: "recolha_monos", city: "Almada", negociacoes: NEGOCIACOES },
     SABADO,
   );
 
@@ -263,7 +263,7 @@ describe("nas 4 línguas, pelas traduções fixas", () => {
   it("em inglês, o texto inteiro", () => {
     expect(traducaoFixa(pt, "en")).toBe(
       [
-        "Hello, Cláudio! 👋",
+        "Hello, Telmo! 👋",
         "Your request *#9152* (furniture removal)",
         "already has *5 quotes*.",
         "Final prices, *VAT included*:",
