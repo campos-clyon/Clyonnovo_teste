@@ -3,7 +3,9 @@
     {
       "id": "pro-2026-11-29-2",
       "nota": "A Conta, a Carteira e o perfil abrem logo com os dados da última vez e atualizam-se sozinhos.\nDepois de guardar o MB WAY, o NIF ou outro dado, o aviso do que falta e o cartão do Início mudam na hora.",
-      "updates": []
+      "updates": [
+        "01a227d4-ccc1-7a6a-ba27-8326237276f7"
+      ]
     },
     {
       "id": "pro-2026-11-29",
