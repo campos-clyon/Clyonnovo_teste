@@ -20,6 +20,7 @@ import {
   Pencil,
   RefreshCw,
   RotateCcw,
+  Send,
   StickyNote,
   UserCheck,
   Users,
@@ -46,7 +47,7 @@ import {
 } from "@/lib/oferta-clyon";
 import { quantoOProfissionalRecebe } from "@/lib/taxas-plataforma";
 import { linkDaPropostaClyon, viaturaDoTrabalho } from "@/lib/proposta-clyon-ao-cliente";
-import { VIATURAS } from "@/lib/viaturas";
+import { VIATURAS, legendaDaViatura } from "@/lib/viaturas";
 import { abrirWhatsAppNaLingua } from "@/lib/abrir-whatsapp-na-lingua";
 import JanelaDoSimDoCliente from "@/components/admin/JanelaDoSimDoCliente";
 import { MARCA_FALTA_O_SIM, MARCA_RESERVADO, type ReservaDoValorFixo, type SimDoCliente } from "@/lib/sim-do-cliente";
@@ -844,6 +845,50 @@ export function TrabalhoClyonComAccoes({
     void mexer({ accao: "viatura", viatura: chave }, (d) => String(d.feito ?? `#${t.pedidoId}: viatura escolhida.`));
   };
 
+  /*
+   * A PROPOSTA POR CARGA PELO WHATSAPP DA CLYON, COM A IMAGEM — d164b (dono,
+   * 30-11-2026: «Sim, põe o botão»). Só nas propostas por carga de recolhas e
+   * esvaziamentos: o texto (com «1 carga = …») e logo a seguir a imagem da
+   * viatura, pelo número da CLYON (`accao: "proposta"`). Se a imagem falhar, o
+   * texto já seguiu. Já enviada há pouco, pergunta antes de repetir.
+   */
+  const viaturaDaProposta = viaturaDoTrabalho(tAqui);
+  async function enviarPelaClyonComAImagem(outraVez = false): Promise<void> {
+    if (!token || !viaturaDaProposta) return;
+    if (
+      !outraVez &&
+      !window.confirm(
+        `Enviar a proposta do #${t.pedidoId} pelo WhatsApp da CLYON, com a imagem da viatura (${legendaDaViatura(viaturaDaProposta)})?`,
+      )
+    )
+      return;
+    setOcupado(t.pedidoId);
+    onErro("");
+    onAviso("");
+    let repetir = false;
+    try {
+      const res = await fetch("/api/admin/trabalhos-clyon", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ pedidoId: t.pedidoId, accao: "proposta", viatura: viaturaDaProposta.chave, outraVez }),
+      });
+      const d = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (res.status === 409 && d.jaEnviada === true && !outraVez) {
+        repetir = window.confirm(String(d.error ?? "A proposta já foi ao cliente há pouco. Mandar outra vez?"));
+      } else if (!res.ok) {
+        onErro(String(d.error ?? "Não saiu."));
+      } else {
+        onAviso(String(d.feito ?? `#${t.pedidoId}: proposta enviada.`));
+        onMudou();
+      }
+    } catch {
+      onErro("Erro de rede.");
+    } finally {
+      setOcupado(null);
+    }
+    if (repetir) await enviarPelaClyonComAImagem(true);
+  }
+
   // «O cliente aceitou (por telefone)» — 29-10-2026 (S20).
   const clienteAceitou = () => {
     if (!window.confirm(`O cliente do #${t.pedidoId} aceitou o preço?\n\nFica registado como o «Aceito este preço» da app e do site.`)) return;
@@ -972,6 +1017,7 @@ Valor de partida, sem IVA (o que o cliente paga). Corrija-o se o cliente aceitou
       onAvaliar={avaliar}
       onPropostaAberta={propostaAberta}
       onViatura={escolherViatura}
+      onEnviarPelaClyon={() => void enviarPelaClyonComAImagem()}
       onJaEnviei={jaEnviei}
       onClienteAceitou={clienteAceitou}
       onPedirOSim={() => void pedirOSim()}
@@ -1099,6 +1145,7 @@ function CartaoDoTrabalho({
   onAvaliar,
   onPropostaAberta,
   onViatura,
+  onEnviarPelaClyon,
   onJaEnviei,
   onClienteAceitou,
   onPedirOSim,
@@ -1144,6 +1191,8 @@ function CartaoDoTrabalho({
   onPropostaAberta: () => void;
   /** d164: a viatura da proposta por carga, escolhida no cartão. */
   onViatura?: (chave: string) => void;
+  /** d164b: a proposta por carga pelo WhatsApp da CLYON, com a imagem da viatura. */
+  onEnviarPelaClyon?: () => void;
   onJaEnviei: () => void;
   onClienteAceitou: () => void;
   /** d130: já atribuído sem o sim do cliente — pede-lho (envia o valor). */
@@ -2106,8 +2155,8 @@ function CartaoDoTrabalho({
           A VIATURA DA PROPOSTA POR CARGA — d164 (30-11-2026). A equipa escolhe-a
           (por omissão, a do valor por carga); vai na frase «1 carga = …». Pelo
           link do seu WhatsApp vai só o texto: a imagem anexa-se à mão («Ver
-          imagem»). O envio do texto com a imagem pelo número da CLYON existe no
-          servidor (`accao: "proposta"`), sem botão no cartão desde a d19.
+          imagem»). d164b (dono, 30-11-2026): por carga, o botão manda pelo
+          número da CLYON o texto e, logo a seguir, a imagem (`accao: "proposta"`).
         */}
         {proposta && viatura && (
           <span className="flex flex-wrap items-center gap-2">
@@ -2125,6 +2174,17 @@ function CartaoDoTrabalho({
                 ))}
               </select>
             </label>
+            {onEnviarPelaClyon && (
+              <button
+                onClick={onEnviarPelaClyon}
+                disabled={ocupado === t.pedidoId}
+                title="Sai pelo número da CLYON: o texto da proposta e, logo a seguir, a imagem da viatura"
+                className="flex items-center gap-1.5 rounded-lg border border-emerald-600/50 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                Enviar pela CLYON, com a imagem
+              </button>
+            )}
             <a
               href={viatura.imagem}
               target="_blank"

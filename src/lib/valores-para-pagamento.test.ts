@@ -119,7 +119,16 @@ describe("só o link da CLYON: nada de dados de pessoas", () => {
 
 describe("o botão, no lugar do «Enviar pela CLYON»", () => {
   it("o «Enviar pela CLYON» já não existe no cartão", () => {
-    expect(CARTAO).not.toContain("Enviar pela CLYON");
+    /*
+     * A ÚNICA EXCEPÇÃO — d164b (decisão do dono, 30-11-2026: «Sim, põe o
+     * botão»): «Enviar pela CLYON, com a imagem», só nas propostas por carga de
+     * recolhas e esvaziamentos (o texto e a imagem da viatura pela ponte). Fora
+     * dela, o «Enviar pela CLYON» continua fora do cartão.
+     */
+    const semAExcepcao = CARTAO.split("Enviar pela CLYON, com a imagem").join("");
+    expect(CARTAO.split("Enviar pela CLYON, com a imagem").length - 1).toBe(1);
+    expect(CARTAO).toContain("{proposta && viatura && (");
+    expect(semAExcepcao).not.toContain("Enviar pela CLYON");
     expect(CARTAO).not.toContain("onEnviarProposta");
     expect(BOTAO).toContain("Enviar valores para pagamento");
     expect(CARTAO).toContain("<EnviarValoresParaPagamento");

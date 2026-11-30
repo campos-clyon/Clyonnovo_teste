@@ -184,8 +184,11 @@ describe("d164 — as ligações: backoffice, fila, ponte", () => {
     const cartao = ler("src/components/admin/TrabalhoClyon.tsx");
     expect(cartao).toContain("VIATURAS.map((v) =>");
     expect(cartao).toContain('mexer({ accao: "viatura", viatura: chave }');
-    // A d19 tirou o «Enviar pela CLYON» do cartão: não volta sem decisão.
-    expect(cartao).not.toContain("Enviar pela CLYON");
+    // d164b (dono, 30-11-2026): o botão volta só para a proposta por carga, com a imagem.
+    expect(cartao).toContain("Enviar pela CLYON, com a imagem");
+    expect(cartao).toContain('accao: "proposta", viatura: viaturaDaProposta.chave, outraVez');
+    // O «Enviar proposta ao cliente» (o WhatsApp da equipa) fica como estava.
+    expect(cartao).toContain("Enviar proposta ao cliente · {euros(proposta.total)}");
     const rota = ler("src/app/api/admin/trabalhos-clyon/route.ts");
     const i = rota.indexOf('if (accao === "proposta_aberta") {');
     const aberta = rota.slice(i, rota.indexOf("await marcarPropostaEnviada(pedidoId);", i));
