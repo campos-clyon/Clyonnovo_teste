@@ -122,18 +122,32 @@ describe("a tabela e a equipa", () => {
     for (const coluna of ["versao", "ecra", "mensagem", "quando"]) expect(tabela).toContain(coluna);
   });
 
-  it("os erros novos acendem o selo dos Profissionais", () => {
-    const contar = DB.slice(DB.indexOf("export async function contarNovidades"));
-    // As duas apps desde 28-10-2026 (S3).
-    expect(contar).toMatch(/FROM errosDaApp WHERE app IN \('pro', 'cliente'\) AND recebidoEm > \?",\s*\[desde\.profissionais\]/);
+  /*
+   * d172 (30-11-2026): os erros saíram da secção Profissionais para o Suporte.
+   * Já não acendem o selo dos Profissionais (que apontava para um sítio onde
+   * eles deixaram de estar); o bloco do Suporte diz quantos houve em 7 dias.
+   */
+  it("os erros já não acendem o selo dos Profissionais", () => {
+    const i = DB.indexOf("export async function contarNovidades");
+    expect(i).toBeGreaterThan(-1);
+    const contar = DB.slice(i, DB.indexOf("\nexport async function", i + 10));
+    expect(contar).not.toMatch(/FROM errosDaApp/);
   });
 
-  it("o separador «Erros da app» está na secção Profissionais, com o número dos 7 dias", () => {
+  it("estão no Suporte, com o número dos 7 dias, e saíram dos Profissionais", () => {
+    const casca = ler("src/components/admin/LegacyAdminClient.tsx");
+    const suporte = casca.slice(casca.indexOf('activeSection === "suporte" && ('));
+    expect(suporte.slice(0, suporte.indexOf("</section>"))).toContain("<AdminErrosDaAppPanel />");
     const seccao = ler("src/components/admin/AdminProfissionaisSeccao.tsx");
-    expect(seccao).toContain("<AdminErrosDaAppPanel onTotal={setErrosDaApp} />");
-    expect(seccao).toMatch(/rotulo: "Erros da app"/);
+    expect(seccao).not.toContain("<AdminErrosDaAppPanel");
+    expect(seccao).not.toMatch(/rotulo: "Erros da app"/);
     const painel = ler("src/components/admin/AdminErrosDaAppPanel.tsx");
     expect(painel).toContain('fetch("/api/admin/profissionais/erros-da-app"');
     expect(ler("src/app/api/admin/profissionais/erros-da-app/route.ts")).toContain("requireAdmin(req)");
+    // A rota abre-se a quem tem o Suporte, antes da regra geral dos Profissionais.
+    const papel = ler("src/lib/papel-do-painel.ts");
+    const regra = papel.indexOf('{ prefixo: "/api/admin/profissionais/erros-da-app", seccoes: ["suporte", "profissionais"] }');
+    expect(regra).toBeGreaterThan(-1);
+    expect(regra).toBeLessThan(papel.indexOf('{ prefixo: "/api/admin/profissionais", seccoes: ["profissionais"] }'));
   });
 });

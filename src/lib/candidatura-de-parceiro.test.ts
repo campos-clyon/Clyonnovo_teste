@@ -23,7 +23,6 @@ const ROTA_PUBLICA = ler("src/app/api/parceiros/candidatura/route.ts");
 const ROTA_ADMIN = ler("src/app/api/admin/candidaturas/route.ts");
 const LIB = ler("src/lib/candidaturas.ts");
 const PAINEL = ler("src/components/admin/AdminCandidaturasPanel.tsx");
-const CONVITES = ler("src/components/admin/AdminConvitesPanel.tsx");
 
 describe("o botão deixa de mandar para o WhatsApp", () => {
   it("«Tornar-me parceiro» abre o formulário", () => {
@@ -227,11 +226,12 @@ describe("a candidatura aparece a quem a tem de ler", () => {
      * para o separador, a âmbar, e vê-se sem lá entrar.
      */
     const SECCAO = ler("src/components/admin/AdminProfissionaisSeccao.tsx");
-    expect(SECCAO).toContain("<AdminCandidaturasPanel onPorTratar={setPorTratar} />");
+    // d172: o separador diz-lhe se está aberto (a cobertura só se lê então).
+    expect(SECCAO).toContain('<AdminCandidaturasPanel onPorTratar={setPorTratar} visivel={aba === "candidaturas"} />');
     expect(SECCAO).toContain("alerta: porTratar > 0");
     expect(PAINEL).toContain("onPorTratar?.(quantasPorTratar)");
-    /* E já não se desenha duas vezes — no separador e outra vez nos convites. */
-    expect(CONVITES).not.toContain("<AdminCandidaturasPanel");
+    /* E desenha-se uma vez só. */
+    expect(SECCAO.split("<AdminCandidaturasPanel").length - 1).toBe(1);
   });
 
   it("distingue as por tratar das já tratadas", () => {

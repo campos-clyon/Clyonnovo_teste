@@ -198,7 +198,13 @@ describe("d165 (30-11-2026): uma chave por campanha", () => {
     expect(base).toContain("campanha: { chave: CAMPANHA_EM_VIGOR.chave, nome: CAMPANHA_EM_VIGOR.nome }");
     // O Resend também deixa de achar repetido o email de uma campanha nova.
     expect(base).toContain("`aviso-${CHAVE_DO_AVISO}-${providerId}`");
-    expect(ler("src/components/admin/AvisoATodosOsProfissionais.tsx")).toContain("Campanha em vigor:");
+  });
+
+  it("d172 (30-11-2026): o ecrã saiu do backoffice; a rota, a base e o histórico das campanhas ficam", () => {
+    expect(existsSync(join(process.cwd(), "src/components/admin/AvisoATodosOsProfissionais.tsx"))).toBe(false);
+    expect(ler("src/components/admin/AdminProfissionaisSeccao.tsx")).not.toMatch(/AvisoATodosOsProfissionais|rotulo: "Aviso a todos/);
+    expect(existsSync(join(process.cwd(), "src/app/api/admin/aviso-aos-profissionais/route.ts"))).toBe(true);
+    expect(ler("src/lib/aviso-aos-profissionais-na-base.ts")).toContain("avisoProfissionaisDestinatarios");
   });
 });
 

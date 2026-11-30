@@ -6651,26 +6651,14 @@ export async function contarNovidades(
     console.error("[contarNovidades:candidaturas]", e instanceof Error ? e.message : e);
   }
   /*
-   * E OS ERROS DA APP CLYON PRO — 25-10-2026. Os que chegaram desde que se
-   * abriu a secção; estão no separador «Erros da app» dela. Sem a tabela (a
-   * app ainda não mandou nenhum) não há nada a somar.
-   */
-  try {
-    const [linhas] = (await pool.execute(
-      // As duas apps (S3, 28-10-2026): o separador «Erros da app» mostra a Pro e a de cliente.
-      "SELECT COUNT(*) AS n FROM errosDaApp WHERE app IN ('pro', 'cliente') AND recebidoEm > ?",
-      [desde.profissionais],
-    )) as any[];
-    saida.profissionais = (saida.profissionais ?? 0) + Number((linhas as Array<{ n: number }>)[0]?.n ?? 0);
-  } catch (e) {
-    if ((e as { code?: string })?.code !== "ER_NO_SUCH_TABLE") {
-      console.error("[contarNovidades:errosDaApp]", e instanceof Error ? e.message : e);
-    }
-  }
-  /*
+   * OS ERROS DAS APPS JÁ NÃO SOMAM AQUI — d172 (30-11-2026). Contavam de
+   * 25-10-2026 até à d172, quando estavam no separador «Erros da app» desta
+   * secção; passaram para o Suporte, que tem o seu próprio número (a fila de
+   * quem espera), e o bloco diz quantos houve nos últimos 7 dias.
+   *
    * E OS GMAILS PARA O TESTE DA CLYON PRO — 27-10-2026. Os escritos desde que
-   * se abriu a secção; estão no separador «Gmails do teste». Antes de a
-   * coluna existir, não há nada a somar.
+   * se abriu a secção; estão nos Inscritos (o Gmail no perfil, o «Copiar os
+   * N sem app» no topo, d172). Antes de a coluna existir, não há nada a somar.
    */
   try {
     const [linhas] = (await pool.execute(

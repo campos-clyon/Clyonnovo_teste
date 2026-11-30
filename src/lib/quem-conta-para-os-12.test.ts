@@ -115,9 +115,11 @@ describe("as peças à volta", () => {
   });
 
   it("o quadro aparece nas duas secções, e na dos profissionais só para o administrador", () => {
-    const S = ler("src/components/admin/AdminProfissionaisSeccao.tsx");
-    expect(S).toMatch(/eAdministrador\s*\?\s*\[\{ id: "quem"/);
-    expect(S).toContain('<QuemContaParaOs12 app="pro" tema="escuro" />');
+    // d172 (30-11-2026): nos Inscritos, uma linha «Teste da Play: X de 12 contam» que abre o quadro.
+    const S = ler("src/components/admin/AdminProfissionaisPanel.tsx");
+    expect(S).toMatch(/\{eAdministrador && \([\s\S]{0,400}Teste da Play: \{usamAApp \?\? "…"\} de \{TESTADORES_DA_PLAY\} contam/);
+    expect(S).toMatch(/\{verQuem && \([\s\S]{0,120}<QuemContaParaOs12 app="pro" tema="escuro" \/>/);
+    expect(ler("src/components/admin/AdminProfissionaisSeccao.tsx")).not.toContain("<QuemContaParaOs12");
     const L = ler("src/components/admin/LegacyAdminClient.tsx");
     expect(L).toMatch(/papel === "admin" && separadorDasContas === "programa"[\s\S]{0,400}<QuemContaParaOs12 app="cliente" tema="claro" \/>/);
   });

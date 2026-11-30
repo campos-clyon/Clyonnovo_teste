@@ -126,7 +126,10 @@ describe("a base, a rota e o separador", () => {
   const BASE = ler("src/lib/app-e-site-dos-parceiros-na-base.ts");
   const ROTA = ler("src/app/api/admin/profissionais/app-e-site/route.ts");
   const SECCAO = ler("src/components/admin/AdminProfissionaisSeccao.tsx");
-  const PAINEL = ler("src/components/admin/AdminAppESitePanel.tsx");
+  // d172 (30-11-2026): o separador «App e site» juntou-se aos Inscritos.
+  const PAINEL = ler("src/components/admin/AdminProfissionaisPanel.tsx");
+  const i = PAINEL.indexOf("const extrasDoPerfil");
+  const EXTRAS = PAINEL.slice(i, PAINEL.indexOf("const cartao = ", i));
 
   it("só aprovados e activos, sem a conta da CLYON nem contas de teste", () => {
     expect(BASE).toContain("isClyon = 0 AND isActive = 1 AND estado = 'aprovado'");
@@ -143,17 +146,20 @@ describe("a base, a rota e o separador", () => {
     expect(BASE).not.toMatch(/telefone:\s*p\.phone|email:\s*p\.email/);
   });
 
-  it("o separador chama-se «App e site», com a lista em cima e os Gmails do teste em baixo", () => {
-    expect(SECCAO).toContain('rotulo: "App e site"');
-    const i = SECCAO.indexOf("<AdminAppESitePanel");
-    const j = SECCAO.indexOf("<AdminGmailsDoTestePanel");
-    expect(i).toBeGreaterThan(-1);
-    expect(j).toBeGreaterThan(i);
+  it("d172: já não é um separador — o rótulo app/site/nenhum vai em cada linha dos Inscritos, e os totais no resumo", () => {
+    expect(SECCAO).not.toContain('rotulo: "App e site"');
+    expect(PAINEL).toContain('fetch("/api/admin/profissionais/app-e-site"');
+    expect(PAINEL).toContain("ROTULO_DO_USO[u.grupo].texto");
+    expect(PAINEL).toContain("uso.totais.app");
   });
 
-  it("as horas são de Lisboa, e o aviso só sai ao carregar em «Enviar»", () => {
-    expect(PAINEL).toContain("dataEHoraEmLisboa");
-    expect(PAINEL).not.toMatch(/toLocale(Date|Time)?String/);
-    expect(PAINEL).toContain("onClick={() => void enviar()}");
+  it("as horas são de Lisboa, e o aviso só sai ao carregar em «Enviar» (no perfil aberto)", () => {
+    expect(i).toBeGreaterThan(-1);
+    expect(PAINEL).toContain("return d ? dataEHoraEmLisboa(d) : \"—\";");
+    expect(EXTRAS).toContain("quandoEmLisboa(");
+    expect(EXTRAS).not.toMatch(/toLocale(Date|Time)?String/);
+    expect(EXTRAS).toContain("onClick={() => void enviarAviso()}");
+    // Só o administrador avisa (a rota do aviso é dele), e só a quem só usa o site.
+    expect(EXTRAS).toMatch(/eAdministrador &&\s+u\?\.grupo === "site"/);
   });
 });

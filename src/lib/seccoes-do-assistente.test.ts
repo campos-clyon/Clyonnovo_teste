@@ -303,8 +303,7 @@ const SO_DO_ADMINISTRADOR: Array<{ seccao: SeccaoDoAssistente; rota: string; por
   { seccao: "negociacoes_clyon", rota: "/api/admin/reserva-do-valor-unico/interruptor", porque: "o assistente não lê o interruptor: a Mesa fala sem a reserva, que é o estado por omissão (d101)" },
   { seccao: "trabalhos_clyon", rota: "/api/admin/reserva-do-valor-unico/interruptor", porque: "o assistente não lê o interruptor: a Mesa fala sem a reserva, que é o estado por omissão (d101)" },
   { seccao: "configs", rota: "/api/admin/propostas-ao-cliente", porque: "desligar (ou voltar a ligar) o envio das propostas ao cliente pela Vitória é do administrador (d88, 23-11-2026)" },
-  // O aviso a todos os profissionais (d11, 15-11-2026): enviar a todos e o interruptor da faixa são do administrador.
-  { seccao: "profissionais", rota: "/api/admin/aviso-aos-profissionais", porque: "o aviso a todos os profissionais (envio em massa) é só do administrador (d11, 15-11-2026)" },
+  // O aviso a todos os profissionais (d11, 15-11-2026) saiu do ecrã a 30-11-2026 (d172): a rota ficou, sem ecrã que a chame.
   // «Quem conta para os 12» (d60, 17-11-2026): nomes, emails e telefones de quem está no teste das apps.
   { seccao: "profissionais", rota: "/api/admin/quem-conta-para-os-12", porque: "quem usa a CLYON Pro, com o telefone, e a lista da Play colada são do administrador (d60, 17-11-2026)" },
   { seccao: "contas", rota: "/api/admin/quem-conta-para-os-12", porque: "quem usa a app de cliente, com o telefone, e a lista da Play colada são do administrador (d60, 17-11-2026)" },

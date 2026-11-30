@@ -396,6 +396,8 @@ const SECCOES_QUE_ABREM: EntradaDaRota[] = [
   // A LISTA dos profissionais serve também os Trabalhos CLYON, para escolher
   // a quem oferecer. Mexer num profissional é só de quem tem Profissionais.
   { padrao: /^\/api\/admin\/profissionais$/, seccoes: ["profissionais", "trabalhos_clyon"] },
+  // Os erros das apps passaram para o Suporte (d172, 30-11-2026); a rota ficou onde estava.
+  { prefixo: "/api/admin/profissionais/erros-da-app", seccoes: ["suporte", "profissionais"] },
   { prefixo: "/api/admin/profissionais", seccoes: ["profissionais"] },
   { prefixo: "/api/admin/convites", seccoes: ["profissionais"] },
   { prefixo: "/api/admin/candidaturas", seccoes: ["profissionais"] },

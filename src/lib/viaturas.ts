@@ -112,6 +112,32 @@ export function viaturaPorOmissao(valorPorCargaSemIva: number | null | undefined
   return melhor;
 }
 
+/*
+ * A VIATURA DE UMA CANDIDATURA — d172 (CEO e dono, 30-11-2026).
+ *
+ * O formulário de candidatura ainda guarda as faixas antigas que o parceiro
+ * declara (`TIPOS_DE_VEICULO`: «3 a 8 m³», «8 a 15 m³», «mais de 15 m³»…). No
+ * backoffice cada candidatura mostra a viatura nas medidas desta lista — a
+ * equivalente mais próxima —, e o ecrã assinala que é uma equivalência, com o
+ * que ele escreveu ao lado. Sem viatura própria, ou com várias, não há
+ * equivalente (null).
+ */
+const EQUIVALENTE_DO_TIPO_DECLARADO: Readonly<Record<string, ChaveDaViatura | null>> = {
+  carrinha_pequena: "carrinha_10m3",
+  carrinha_media: "carrinha_10m3",
+  carrinha_grande: "carrinha_16m3",
+  camiao: "camiao_19_22m3",
+  camiao_grua: "camiao_19_22m3",
+  varios: null,
+  sem_veiculo: null,
+};
+
+/** A viatura desta lista mais próxima do tipo que o parceiro declarou, ou null. */
+export function viaturaEquivalenteAoTipo(tipoDeclarado: unknown): Viatura | null {
+  if (typeof tipoDeclarado !== "string") return null;
+  return viaturaDaChave(EQUIVALENTE_DO_TIPO_DECLARADO[tipoDeclarado] ?? null);
+}
+
 /** A escolhida pela equipa, ou a do valor. */
 export function viaturaDaProposta(chaveGravada: unknown, valorPorCargaSemIva: number | null | undefined): Viatura {
   return viaturaDaChave(chaveGravada) ?? viaturaPorOmissao(valorPorCargaSemIva);

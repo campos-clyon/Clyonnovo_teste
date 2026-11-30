@@ -77,7 +77,11 @@ describe("o que o backoffice mostra", () => {
     expect(R).toContain("await requireAdmin(req)");
     const PAPEL = readFileSync(join(process.cwd(), "src/lib/papel-do-painel.ts"), "utf8");
     expect(PAPEL).toContain('{ prefixo: "/api/admin/profissionais", seccoes: ["profissionais"] }');
-    expect(ler("src/components/admin/AdminProfissionaisSeccao.tsx")).toContain("<AdminGmailsDoTestePanel");
+    // d172 (30-11-2026): lidos nos Inscritos — o Gmail no perfil aberto, o «Copiar os N sem app» no topo.
+    const P = ler("src/components/admin/AdminProfissionaisPanel.tsx");
+    expect(P).toContain('fetch("/api/admin/profissionais/gmails-do-teste"');
+    expect(P).toContain("Copiar os ${gmailsSemApp.length} sem app");
+    expect(P).toContain("Gmail do teste:");
   });
 });
 

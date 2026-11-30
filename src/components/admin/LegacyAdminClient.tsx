@@ -76,6 +76,7 @@ import AdminAgendaPanel from "@/components/admin/AdminAgendaPanel";
 import AdminAjudaPanel from "@/components/admin/AdminAjudaPanel";
 import AdminConversasPanel from "@/components/admin/AdminConversasPanel";
 import AdminSuporteClientesPanel from "@/components/admin/AdminSuporteClientesPanel";
+import AdminErrosDaAppPanel from "@/components/admin/AdminErrosDaAppPanel";
 import {
   AlertTriangle,
   Archive,
@@ -3344,6 +3345,17 @@ export default function ColaboradorAdminClient({
                   Da plataforma
                 </h3>
                 <AdminAjudaPanel />
+              </div>
+
+              {/* ── Erros das apps ─────────────────────────────────────────
+                  Saíram da secção Profissionais a 30-11-2026 (d172): o que
+                  a CLYON Pro e a app de cliente mandam quando falham, dos
+                  últimos 7 dias, igual ao que lá se via. */}
+              <div className="border-t border-slate-700/60 pt-4">
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+                  Erros das apps
+                </h3>
+                <AdminErrosDaAppPanel />
               </div>
             </section>
           )}

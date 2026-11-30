@@ -24,6 +24,9 @@
 import { eGmail } from "./seguimento-da-app";
 
 export const DIAS_DO_TESTE = 14;
+
+/** Quantos testadores a Play pede no teste fechado (12 durante 14 dias) — a linha «Teste da Play: X de 12 contam» (d172). */
+export const TESTADORES_DA_PLAY = 12;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
 export const APPS_DO_TESTE = ["pro", "cliente"] as const;

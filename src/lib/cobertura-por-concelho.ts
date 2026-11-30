@@ -133,6 +133,46 @@ export function corDaCobertura(fortes: number): CorDaCobertura {
   return fortes >= 2 ? "verde" : fortes === 1 ? "amarelo" : "vermelho";
 }
 
+/*
+ * PRECISAMOS DE MAIS PARCEIROS NESTE CONCELHO? — d172 (CEO e dono, 30-11-2026).
+ *
+ * Cada candidatura mostra o concelho dela e se lá faz falta mais gente. É a
+ * MESMA conta do quadro «Cobertura por concelho» (a cor de cada linha), lida
+ * de outra maneira — nunca uma regra à parte: vermelho = precisa, amarelo =
+ * ainda há lugar para mais, verde = bem coberto.
+ */
+export type NecessidadeDoConcelho = "precisa" | "ha_lugar" | "bem_coberto";
+
+export const NECESSIDADE_POR_COR: Record<CorDaCobertura, NecessidadeDoConcelho> = {
+  vermelho: "precisa",
+  amarelo: "ha_lugar",
+  verde: "bem_coberto",
+};
+
+export const ROTULOS_DA_NECESSIDADE: Record<NecessidadeDoConcelho, string> = {
+  precisa: "precisa",
+  ha_lugar: "há lugar para mais",
+  bem_coberto: "bem coberto",
+};
+
+/** O concelho de uma candidatura (pela cidade que escreveu), com as réguas do pedido. */
+export function concelhoDaCandidatura(cidade: unknown): IdDoConcelho | null {
+  return concelhoDoPedido({ city: cidade, address: cidade });
+}
+
+/**
+ * A necessidade no concelho da candidatura, pela linha do quadro — ou null
+ * quando a cidade não dá concelho (fora dos 18, ou escrita de outra maneira).
+ */
+export function necessidadeNaCandidatura(
+  cidade: unknown,
+  linhas: readonly Pick<LinhaDaCobertura, "id" | "nome" | "cor">[],
+): { concelho: string; necessidade: NecessidadeDoConcelho } | null {
+  const id = concelhoDaCandidatura(cidade);
+  const linha = id ? linhas.find((l) => l.id === id) : undefined;
+  return linha ? { concelho: linha.nome, necessidade: NECESSIDADE_POR_COR[linha.cor] } : null;
+}
+
 export function coberturaPorConcelho(a: {
   parceiros: ParceiroParaACobertura[];
   negociacoes: NegociacaoParaACobertura[];

@@ -11,6 +11,26 @@ import { lerOrigemDaCandidatura, type OrigemDaCandidatura } from "@/lib/origem-d
 import VisorDeFotos from "@/components/VisorDeFotos";
 import { Miniatura } from "@/components/Anexo";
 import { linhaDoParceiroForaDaZona, type ParceiroForaDaZona } from "@/lib/parceiro-fora-da-zona";
+import {
+  ROTULOS_DA_NECESSIDADE,
+  necessidadeNaCandidatura,
+  type LinhaDaCobertura,
+  type NecessidadeDoConcelho,
+} from "@/lib/cobertura-por-concelho";
+import { viaturaEquivalenteAoTipo } from "@/lib/viaturas";
+
+/*
+ * O QUE CADA CANDIDATURA MOSTRA EM DESTAQUE — d172 (CEO e dono, 30-11-2026):
+ * o concelho e se lá precisamos de mais parceiros (a cor da linha do quadro
+ * «Cobertura por concelho» — `necessidadeNaCandidatura`, a mesma conta), e a
+ * viatura nas medidas novas (`viaturas.ts`), com o que ele declarou ao lado
+ * quando é uma equivalência das faixas antigas.
+ */
+const COR_DA_NECESSIDADE: Record<NecessidadeDoConcelho, string> = {
+  precisa: "text-red-300",
+  ha_lugar: "text-amber-300",
+  bem_coberto: "text-slate-400",
+};
 
 /**
  * QUEM SE CANDIDATOU PELO SITE.
@@ -78,12 +98,30 @@ function quando(iso: string): string {
 
 export default function AdminCandidaturasPanel({
   onPorTratar,
+  visivel = true,
 }: {
   /** Quantas estão por tratar — para o número no separador. */
   onPorTratar?: (n: number) => void;
+  /** O separador está aberto? A cobertura (a conta pesada) só se lê a primeira vez que estiver. */
+  visivel?: boolean;
 } = {}) {
   const { token, ready } = useAdminAuth();
   const [candidaturas, setCandidaturas] = useState<Candidatura[]>([]);
+  /** As linhas do quadro da cobertura, para a necessidade de cada concelho (d172). */
+  const [cobertura, setCobertura] = useState<LinhaDaCobertura[] | null>(null);
+  useEffect(() => {
+    if (!visivel || !ready || !token || cobertura) return;
+    let cancelado = false;
+    void fetch("/api/admin/profissionais/cobertura", { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (r) => (r.ok ? ((await r.json()) as { linhas?: LinhaDaCobertura[] }) : null))
+      .then((d) => {
+        if (!cancelado && d?.linhas) setCobertura(d.linhas);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, [visivel, ready, token, cobertura]);
   /* Já se perguntou à base? Antes disso, «ninguém se candidatou» seria mentira. */
   const [lido, setLido] = useState(false);
   const [ocupado, setOcupado] = useState<number | null>(null);
@@ -483,10 +521,8 @@ export default function AdminCandidaturasPanel({
               ) : (
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">
-                    {c.nome}
-                    {c.cidade && <span className="font-normal text-slate-400"> · {c.cidade}</span>}
-                  </p>
+                  <p className="text-sm font-semibold text-white">{c.nome}</p>
+                  <DestaqueDaCandidatura cidade={c.cidade} tipoVeiculo={c.tipoVeiculo} cobertura={cobertura} />
                   {c.foraDaZona && (
                     <p className="mt-1 inline-block rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
                       ⚠ {linhaDoParceiroForaDaZona(c.foraDaZona)}
@@ -501,7 +537,6 @@ export default function AdminCandidaturasPanel({
                         <TelefoneComWhatsApp telefone={c.telefone} className="text-cyan-300" />
                       </>
                     )}
-                    {c.tipoVeiculo && ` · ${etiquetaDoVeiculo(c.tipoVeiculo)}`}
                   </p>
                   {c.servicos.length > 0 && (
                     <p className="mt-1 text-xs text-cyan-300">
@@ -643,5 +678,49 @@ export default function AdminCandidaturasPanel({
         <VisorDeFotos fotos={aVer.lista} indiceInicial={aVer.i} onFechar={() => setAVer(null)} />
       )}
     </section>
+  );
+}
+
+/**
+ * A LINHA EM DESTAQUE DE CADA CANDIDATURA — d172. «Setúbal: precisa» a
+ * vermelho, «Almada: bem coberto» a cinzento (a cor do quadro da cobertura),
+ * e a viatura nas medidas novas, com a faixa antiga que ele escolheu ao lado.
+ */
+function DestaqueDaCandidatura({
+  cidade,
+  tipoVeiculo,
+  cobertura,
+}: {
+  cidade: string | null;
+  tipoVeiculo: string | null;
+  cobertura: LinhaDaCobertura[] | null;
+}) {
+  const necessidade = cobertura ? necessidadeNaCandidatura(cidade, cobertura) : null;
+  const viatura = viaturaEquivalenteAoTipo(tipoVeiculo);
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      {necessidade ? (
+        <span className={`font-semibold ${COR_DA_NECESSIDADE[necessidade.necessidade]}`}>
+          {necessidade.concelho}: {ROTULOS_DA_NECESSIDADE[necessidade.necessidade]}
+        </span>
+      ) : (
+        <span className="text-slate-300">
+          {cidade || "Sem cidade"}
+          <span className="text-xs text-slate-500">
+            {cobertura ? " · fora dos concelhos medidos" : " · a ver a cobertura…"}
+          </span>
+        </span>
+      )}
+      {necessidade && cidade && <span className="text-xs text-slate-500">{cidade}</span>}
+      <span className="flex items-center gap-1.5 text-slate-200">
+        <Truck className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+        {viatura ? `${viatura.nome}, ${viatura.m3}` : tipoVeiculo ? etiquetaDoVeiculo(tipoVeiculo) : "Viatura: não disse"}
+        {viatura && tipoVeiculo && (
+          <span className="text-xs text-amber-300" title="A candidatura tem as faixas antigas; esta é a viatura mais próxima">
+            equivalente a «{etiquetaDoVeiculo(tipoVeiculo)}»
+          </span>
+        )}
+      </span>
+    </p>
   );
 }

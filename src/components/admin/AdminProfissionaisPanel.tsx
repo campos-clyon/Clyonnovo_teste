@@ -3,12 +3,14 @@
 import { useProcuraDoBackoffice } from "@/components/admin/NoutrosSitios";
 import { combinaComOsCampos } from "@/lib/procurar-pedido";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAutoRefresh } from "@/components/admin/useAutoRefresh";
 import {
   BadgeCheck,
   Check,
+  CircleCheck,
   ChevronDown,
+  Copy,
   KeyRound,
   Loader2,
   Mail,
@@ -57,6 +59,17 @@ import {
   porqueNaoPodeAprovar,
 } from "@/lib/parceiro-verificado";
 import { linhaDoParceiroForaDaZona, type ParceiroForaDaZona } from "@/lib/parceiro-fora-da-zona";
+import {
+  estaPorAprovar,
+  fraseDoVisto,
+  vistoDoPerfil,
+  type VistoDoPerfil,
+} from "@/lib/perfil-do-parceiro-completo";
+import { ORDEM_DOS_GRUPOS, type GrupoDeUso, type LinhaDeUso } from "@/lib/app-e-site-dos-parceiros";
+import { podeAvisarAgora, rotuloDoAvisado, textoDoAvisoDaAppPro } from "@/lib/aviso-da-app-pro";
+import { TESTADORES_DA_PLAY } from "@/lib/quem-conta-para-os-12";
+import { dataEHoraEmLisboa, instanteDaBase } from "@/lib/hora-de-lisboa";
+import QuemContaParaOs12 from "@/components/admin/QuemContaParaOs12";
 
 type Actividade = { recebidos: number; comProposta: number; fechados: number };
 /** «Responde em» (28-10-2026, d5): medianas dos últimos 30 dias, em minutos. Ver `tempo-de-resposta.ts`. */
@@ -163,6 +176,55 @@ function categoriasDe(json: string | null): string[] {
   return normalizarCategorias(lista(json));
 }
 
+/*
+ * O QUE ERAM OS SEPARADORES «APP E SITE» E «GMAILS DO TESTE» — d172
+ * (30-11-2026). As mesmas rotas (`/api/admin/profissionais/app-e-site`, d171,
+ * e `/gmails-do-teste`), agora lidas aqui: o rótulo app/site/nenhum vai em
+ * cada linha (só os aprovados têm rótulo — é a regra da d171), o Gmail do
+ * teste no perfil aberto, e o «Copiar os N sem app» no topo.
+ */
+type AvisoDoUso = { temWhatsApp: boolean; avisadoEm: string | null; naoGmail: boolean };
+type LinhaDoUso = LinhaDeUso & { aviso: AvisoDoUso | null };
+type UsoDosParceiros = { grupos: Record<GrupoDeUso, LinhaDoUso[]>; totais: Record<GrupoDeUso, number> };
+type GmailDoTeste = { providerId: number; nome: string; gmail: string; escritoEm: string | null; temApp: boolean };
+
+const ROTULO_DO_USO: Record<GrupoDeUso, { texto: string; cor: string }> = {
+  app: { texto: "app", cor: "text-emerald-300" },
+  site: { texto: "site", cor: "text-sky-300" },
+  nenhum: { texto: "nenhum", cor: "text-slate-500" },
+};
+
+/** O visto da linha (d172): verde completo, amarelo incompleto, vermelho ainda não começou. */
+const COR_DO_VISTO: Record<VistoDoPerfil, string> = {
+  completo: "text-emerald-400",
+  incompleto: "text-amber-400",
+  nao_comecou: "text-red-400",
+};
+
+/** O estado, discreto, no fim da linha. */
+const COR_DO_ESTADO: Record<string, string> = {
+  pendente: "text-amber-300",
+  aprovado: "text-slate-400",
+  rejeitado: "text-slate-500",
+  suspenso: "text-red-300",
+};
+
+function quandoEmLisboa(iso: string | null): string {
+  const d = instanteDaBase(iso);
+  return d ? dataEHoraEmLisboa(d) : "—";
+}
+
+/** O texto do aviso da app (d134) a quem só usa o site. */
+function textoDoAvisoDoUso(l: LinhaDoUso): string {
+  return textoDoAvisoDaAppPro({
+    nome: l.nome,
+    estado: "nunca",
+    inscritoEm: l.inscritoEm,
+    abertaEm: null,
+    naoGmail: l.aviso?.naoGmail === true,
+  });
+}
+
 export default function AdminProfissionaisPanel({
   onTotal,
 }: {
@@ -181,35 +243,59 @@ export default function AdminProfissionaisPanel({
   const [aviso, setAviso] = useState("");
   /** O link de criar palavra-passe, quando o email não saiu. */
   const [linkDaSenha, setLinkDaSenha] = useState("");
+  /*
+   * OS FILTROS — d172 (30-11-2026). «Por aprovar» é só quem está pendente e
+   * já preencheu tudo (`estaPorAprovar`); o «Guia por verificar» saiu (a guia
+   * continua em destaque dentro do perfil de quem a declarou).
+   */
   const [filtro, setFiltro] = useState<
-    "todos" | EstadoDoProfissional | "por_verificar" | "sem_confirmacoes" | "dados_para_receber"
+    "todos" | "por_aprovar" | Extract<EstadoDoProfissional, "aprovado" | "rejeitado"> | "sem_confirmacoes" | "dados_para_receber"
   >("todos");
   // A procura é a da barra do topo (d79, 20-11-2026).
   const { termo: busca } = useProcuraDoBackoffice();
   const [aEditar, setAEditar] = useState<number | null>(null);
   const [verSuspensos, setVerSuspensos] = useState(false);
-  const [grupos, setGrupos] = useState<{ migrados: number; ganham: number; ganhamAprovados: number } | null>(null);
-  const [regimesRepostos, setRegimesRepostos] = useState<{ feitaEm: string | null; repostos: number } | null>(null);
+  /** A linha aberta (uma de cada vez). */
+  const [aberto, setAberto] = useState<number | null>(null);
+  const [uso, setUso] = useState<UsoDosParceiros | null>(null);
+  const [gmails, setGmails] = useState<GmailDoTeste[]>([]);
+  const [gmailsCopiados, setGmailsCopiados] = useState(false);
+  /** «Teste da Play: X de 12 contam» — só o administrador; o quadro abre ao clicar. */
+  const [usamAApp, setUsamAApp] = useState<number | null>(null);
+  const [verQuem, setVerQuem] = useState(false);
+  // O aviso da app (d134) a quem só usa o site: a pré-visualização, e só sai com «Enviar».
+  const [previa, setPrevia] = useState<{ linha: LinhaDoUso; texto: string } | null>(null);
+  const [aEnviar, setAEnviar] = useState(false);
+  const [erroDoAviso, setErroDoAviso] = useState("");
 
   const carregar = useCallback(async (silencioso = false) => {
     if (!token) return;
     if (!silencioso) setACarregar(true);
+    const cabecalhos = { Authorization: `Bearer ${token}` };
+    // O rótulo app/site e os Gmails: se falharem, a lista sai na mesma, sem eles.
+    const extras = Promise.all([
+      fetch("/api/admin/profissionais/app-e-site", { headers: cabecalhos, cache: "no-store" })
+        .then(async (r) => (r.ok ? ((await r.json()) as UsoDosParceiros) : null))
+        .catch(() => null),
+      fetch("/api/admin/profissionais/gmails-do-teste", { headers: cabecalhos, cache: "no-store" })
+        .then(async (r) => (r.ok ? (((await r.json()) as { gmails?: GmailDoTeste[] }).gmails ?? null) : null))
+        .catch(() => null),
+    ]);
     try {
-      const res = await fetch("/api/admin/profissionais", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/admin/profissionais", { headers: cabecalhos });
       const dados = await res.json();
       if (!res.ok) {
         setErro(dados.error ?? "Erro ao carregar.");
         return;
       }
       setProfissionais(dados.profissionais ?? []);
-      setGrupos(dados.grupos ?? null);
-      setRegimesRepostos(dados.regimesRepostos ?? null);
       setErro("");
     } catch {
       setErro("Erro de rede.");
     } finally {
+      const [u, g] = await extras;
+      if (u?.grupos) setUso(u);
+      if (g) setGmails(g);
       setACarregar(false);
     }
   }, [token]);
@@ -217,6 +303,76 @@ export default function AdminProfissionaisPanel({
   useEffect(() => {
     if (ready && token) carregar();
   }, [ready, token, carregar]);
+
+  const eAdministrador = papel === "admin";
+  useEffect(() => {
+    if (!ready || !token || !eAdministrador) return;
+    void fetch("/api/admin/quem-conta-para-os-12?app=pro", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+      .then(async (r) => (r.ok ? ((await r.json()) as { totais?: { usa?: number } }) : null))
+      .then((d) => setUsamAApp(typeof d?.totais?.usa === "number" ? d.totais.usa : null))
+      .catch(() => setUsamAApp(null));
+  }, [ready, token, eAdministrador]);
+
+  /** Cada parceiro aprovado pelo seu uso (d171), por id. */
+  const usoPorId = useMemo(() => {
+    const m = new Map<number, LinhaDoUso>();
+    if (uso) for (const g of ORDEM_DOS_GRUPOS) for (const l of uso.grupos[g] ?? []) m.set(Number(l.id), l);
+    return m;
+  }, [uso]);
+  const gmailPorId = useMemo(() => new Map(gmails.map((g) => [Number(g.providerId), g])), [gmails]);
+  const gmailsSemApp = gmails.filter((g) => !g.temApp);
+
+  function copiarGmails() {
+    const texto = gmailsSemApp.map((g) => g.gmail).join(", ");
+    if (!texto) return;
+    void navigator.clipboard?.writeText(texto);
+    setGmailsCopiados(true);
+    window.setTimeout(() => setGmailsCopiados(false), 2000);
+  }
+
+  /** UM aviso pelo WhatsApp da plataforma (a rota do d134). Só o «Enviar» o chama. */
+  async function enviarAviso() {
+    if (!previa || !token) return;
+    setAEnviar(true);
+    try {
+      const res = await fetch("/api/admin/quem-conta-para-os-12/avisar", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ providerId: previa.linha.id, texto: previa.texto }),
+      });
+      const d = (await res.json().catch(() => ({}))) as { error?: string; avisadoEm?: string | null };
+      if (d.avisadoEm) {
+        const avisadoEm = d.avisadoEm;
+        setUso((q) =>
+          q
+            ? {
+                ...q,
+                grupos: {
+                  ...q.grupos,
+                  site: q.grupos.site.map((l) =>
+                    l.id === previa.linha.id && l.aviso ? { ...l, aviso: { ...l.aviso, avisadoEm } } : l,
+                  ),
+                },
+              }
+            : q,
+        );
+      }
+      if (!res.ok) {
+        setErroDoAviso(d.error ?? "O aviso não saiu.");
+        return;
+      }
+      setErroDoAviso("");
+      setAviso(`Aviso enviado pelo WhatsApp a ${previa.linha.nome}.`);
+      setPrevia(null);
+    } catch {
+      setErroDoAviso("O aviso não saiu.");
+    } finally {
+      setAEnviar(false);
+    }
+  }
 
   /*
    * NOVIDADES SEM F5 — 16-09-2026.
@@ -336,7 +492,7 @@ export default function AdminProfissionaisPanel({
   const contagens = useMemo(() => {
     const c: Record<string, number> = {
       todos: profissionais.length,
-      por_verificar: 0,
+      por_aprovar: 0,
       sem_confirmacoes: 0,
       dados_para_receber: 0,
       dados_completos: 0,
@@ -345,7 +501,8 @@ export default function AdminProfissionaisPanel({
     for (const e of ESTADOS_DO_PROFISSIONAL) c[e] = 0;
     for (const p of profissionais) {
       c[p.estado] = (c[p.estado] ?? 0) + 1;
-      if (p.emiteGuiaTransporte === 1 && !p.guiaVerificadaEm) c.por_verificar += 1;
+      // Pendente e já preencheu tudo o que é dele (d172).
+      if (estaPorAprovar(p)) c.por_aprovar += 1;
       // Aprovados sem as três confirmações (04-11-2026, d10.2).
       if (porVerificar(p as unknown as Record<string, unknown>)) c.sem_confirmacoes += 1;
       // Dados para receber (d19): o filtro mostra os aprovados a quem falta algum.
@@ -361,8 +518,8 @@ export default function AdminProfissionaisPanel({
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return profissionais.filter((p) => {
-      if (filtro === "por_verificar") {
-        if (!(p.emiteGuiaTransporte === 1 && !p.guiaVerificadaEm)) return false;
+      if (filtro === "por_aprovar") {
+        if (!estaPorAprovar(p)) return false;
       } else if (filtro === "sem_confirmacoes") {
         if (!porVerificar(p as unknown as Record<string, unknown>)) return false;
       } else if (filtro === "dados_para_receber") {
@@ -398,8 +555,8 @@ export default function AdminProfissionaisPanel({
 
   const FILTROS: Array<{ id: typeof filtro; nome: string }> = [
     { id: "todos", nome: "Todos" },
-    { id: "pendente", nome: "Por aprovar" },
-    { id: "por_verificar", nome: "Guia por verificar" },
+    // Só quem está pendente e já preencheu tudo (d172) — quem não preencheu não aparece aqui.
+    { id: "por_aprovar", nome: "Por aprovar" },
     { id: "aprovado", nome: "Aprovados" },
     // Aprovados sem as três confirmações: continuam aprovados, «por verificar» (04-11-2026, d10.2).
     { id: "sem_confirmacoes", nome: "Aprovados por verificar" },
@@ -408,46 +565,233 @@ export default function AdminProfissionaisPanel({
     { id: "rejeitado", nome: "Rejeitados" },
   ];
 
-  const cartao = (p: Profissional) => (
-    <Cartao
-      key={p.id}
-      p={p}
-      ocupado={ocupado === p.id}
-      emEdicao={aEditar === p.id}
-      eAdministrador={papel === "admin"}
-      quem={{ nome: user?.nome ?? null, papel }}
-      onEditar={() => setAEditar(aEditar === p.id ? null : p.id)}
-      onActuar={(corpo) => actuar(p.id, corpo)}
-      onApagar={() => apagar(p.id)}
-    />
-  );
+  const agora = new Date();
+
+  /** O que era o separador «App e site» e o Gmail do teste, dentro do perfil aberto (d172). */
+  const extrasDoPerfil = (p: Profissional): ReactNode => {
+    const u = usoPorId.get(p.id);
+    const g = gmailPorId.get(p.id);
+    if (!u && !g) return null;
+    const avisavel =
+      eAdministrador &&
+      u?.grupo === "site" &&
+      u.aviso !== null &&
+      podeAvisarAgora(
+        { id: `p${u.id}`, estado: "nunca", contaDeTeste: false, temWhatsApp: u.aviso.temWhatsApp, avisadoEm: u.aviso.avisadoEm },
+        agora,
+      );
+    const avisado = u?.grupo === "site" ? rotuloDoAvisado(u.aviso?.avisadoEm) : null;
+    return (
+      <div className="mt-1 space-y-1 text-xs text-slate-400">
+        {u && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              {u.grupo === "app"
+                ? `Usa a app: ${quandoEmLisboa(u.ultimoUsoDaApp)}${u.appParada ? " · sem a abrir há mais de 14 dias" : ""}${u.ultimoUsoDoSite ? ` · site: ${quandoEmLisboa(u.ultimoUsoDoSite)}` : ""}`
+                : u.grupo === "site"
+                  ? `Só usa o site: ${quandoEmLisboa(u.ultimoUsoDoSite)}`
+                  : "Ainda não usou a app nem o site"}
+            </span>
+            {avisado && <span className="text-slate-500">{avisado}</span>}
+            {avisavel && (
+              <button
+                type="button"
+                onClick={() => {
+                  setErroDoAviso("");
+                  setPrevia({ linha: u, texto: textoDoAvisoDoUso(u) });
+                }}
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-600 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+              >
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                Avisar no WhatsApp
+              </button>
+            )}
+          </p>
+        )}
+        {g && (
+          <p>
+            Gmail do teste: <span className="font-mono text-cyan-300">{g.gmail}</span>
+            {g.escritoEm && <span className="text-slate-500"> · escrito a {g.escritoEm}</span>}
+            <span className={g.temApp ? "text-emerald-300" : "text-amber-300"}>
+              {g.temApp ? " · já abriu a app" : " · ainda sem app"}
+            </span>
+          </p>
+        )}
+        {previa && previa.linha.id === p.id && (
+          <div className="mt-2 rounded-xl border border-slate-700 px-3 py-3">
+            <p className="font-semibold text-slate-100">Aviso no WhatsApp para {previa.linha.nome}</p>
+            <p className="mt-1 text-slate-500">Reveja e altere o texto se quiser. Só sai ao carregar em «Enviar».</p>
+            <label className="sr-only" htmlFor={`texto-do-aviso-${p.id}`}>
+              Texto do aviso
+            </label>
+            <textarea
+              id={`texto-do-aviso-${p.id}`}
+              rows={10}
+              value={previa.texto}
+              onChange={(e) => setPrevia((v) => (v ? { ...v, texto: e.target.value } : v))}
+              className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-200"
+            />
+            {erroDoAviso && <p className="mt-2 text-sm text-red-300">{erroDoAviso}</p>}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={aEnviar || !previa.texto.trim()}
+                onClick={() => void enviarAviso()}
+                className="flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+              >
+                {aEnviar ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+                Enviar
+              </button>
+              <button
+                type="button"
+                disabled={aEnviar}
+                onClick={() => {
+                  setPrevia(null);
+                  setErroDoAviso("");
+                }}
+                className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  /*
+   * UMA LINHA FECHADA POR PARCEIRO — d172 (30-11-2026). O visto (verde,
+   * amarelo, vermelho — `vistoDoPerfil`), o nome, os quatro números, o rótulo
+   * app/site/nenhum e o estado, discreto. Ao clicar abre o perfil inteiro,
+   * como era o cartão.
+   */
+  const cartao = (p: Profissional) => {
+    const v = vistoDoPerfil(p);
+    const u = usoPorId.get(p.id);
+    const aberta = aberto === p.id;
+    return (
+      <li key={p.id} className={aberta ? "bg-slate-950/40" : undefined}>
+        <button
+          type="button"
+          onClick={() => setAberto(aberta ? null : p.id)}
+          aria-expanded={aberta}
+          className={`grid ${COLUNAS} w-full px-3 py-2.5 text-left text-sm transition hover:bg-slate-800/50`}
+        >
+          <span title={fraseDoVisto(p)}>
+            <CircleCheck className={`h-4 w-4 ${COR_DO_VISTO[v]}`} aria-hidden="true" />
+            <span className="sr-only">{fraseDoVisto(p)}</span>
+          </span>
+          <span className="min-w-0 truncate font-semibold text-slate-100">
+            {p.name}
+            {p.contaDeTeste && <span className="ml-2 text-xs font-normal text-amber-300">teste</span>}
+          </span>
+          <span className={`text-xs sm:order-last sm:text-right ${COR_DO_ESTADO[p.estado] ?? "text-slate-400"}`}>{p.estado}</span>
+          <span className="col-span-2 col-start-2 flex flex-wrap gap-x-3 text-xs tabular-nums text-slate-400 sm:contents">
+            <span className={u ? ROTULO_DO_USO[u.grupo].cor : "text-slate-600"} title="Usa a app, só o site, ou nenhum (só os aprovados)">
+              {u ? ROTULO_DO_USO[u.grupo].texto : "—"}
+            </span>
+            <span className="sm:text-right" title="recebidos">
+              {p.actividade.recebidos}
+              <span className="sm:hidden"> recebidos</span>
+            </span>
+            <span className="sm:text-right" title="respondeu">
+              {p.actividade.comProposta}
+              <span className="sm:hidden"> respondeu</span>
+            </span>
+            <span
+              className="sm:text-right"
+              title={
+                p.respondeEm
+                  ? `Responde em — mediana dos últimos 30 dias, em ${p.respondeEm.pedidos} pedido(s)`
+                  : "Sem propostas nos últimos 30 dias"
+              }
+            >
+              <span className="sm:hidden">responde em </span>
+              {tempoEmPalavras(p.respondeEm?.minutosAtePropor ?? null)}
+            </span>
+            <span className="text-emerald-300 sm:text-right" title="fechados">
+              {p.actividade.fechados}
+              <span className="sm:hidden"> fechados</span>
+            </span>
+          </span>
+        </button>
+        {aberta && (
+          <div className="px-3 pb-3">
+            <Cartao
+              p={p}
+              ocupado={ocupado === p.id}
+              emEdicao={aEditar === p.id}
+              eAdministrador={papel === "admin"}
+              quem={{ nome: user?.nome ?? null, papel }}
+              onEditar={() => setAEditar(aEditar === p.id ? null : p.id)}
+              onActuar={(corpo) => actuar(p.id, corpo)}
+              onApagar={() => apagar(p.id)}
+              extra={extrasDoPerfil(p)}
+            />
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div>
-      {/* O título é da secção que envolve este painel — aqui fica só a
-          contagem, que é a informação que muda. */}
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      {/*
+        O RESUMO NUMA LINHA — d172. As notas históricas (os grupos de 29/10,
+        os regimes de IVA repostos) saíram; ficou o que muda.
+      */}
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-400">
-          {contagens.todos} inscritos · {contagens.aprovado} a receber pedidos · Dados para receber:{" "}
+          {contagens.todos} inscritos · {contagens.aprovado} a receber pedidos · dados para receber{" "}
           {contagens.dados_completos}/{contagens.dados_de} completos
-          {regimesRepostos && (
-            <span className="block text-xs text-slate-500">
-              {regimesRepostos.repostos} regime(s) de IVA voltaram a «por confirmar» a{" "}
-              {regimesRepostos.feitaEm
-                ? new Date(regimesRepostos.feitaEm).toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" })
-                : "—"}{" "}
-              (estavam confirmados sem escolha).
-            </span>
-          )}
+          {uso && ` · aprovados: ${uso.totais.app} na app, ${uso.totais.site} só no site, ${uso.totais.nenhum} em nenhum`}
         </p>
-        <button
-          onClick={() => carregar()}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60"
-        >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Atualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {gmailsSemApp.length > 0 && (
+            <button
+              type="button"
+              onClick={copiarGmails}
+              title="Os Gmails do teste de quem ainda não abriu a app — para a lista de testadores da Play Console"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800/60"
+            >
+              {gmailsCopiados ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {gmailsCopiados ? "Copiados" : `Copiar os ${gmailsSemApp.length} sem app`}
+            </button>
+          )}
+          <button
+            onClick={() => carregar()}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800/60"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Atualizar
+          </button>
+        </div>
       </header>
+
+      {/* «Quem conta para os 12» (d60), numa linha: o quadro abre ao clicar. Só o administrador. */}
+      {eAdministrador && (
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={() => setVerQuem((v) => !v)}
+            aria-expanded={verQuem}
+            className="flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"
+          >
+            Teste da Play: {usamAApp ?? "…"} de {TESTADORES_DA_PLAY} contam
+            <ChevronDown className={`h-3.5 w-3.5 transition ${verQuem ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+          {verQuem && (
+            <div className="mt-3">
+              <QuemContaParaOs12 app="pro" tema="escuro" />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Filtros — com as contagens, para se ver onde está o trabalho */}
       <div className="mb-4 flex flex-wrap gap-1.5">
@@ -459,13 +803,13 @@ export default function AdminProfissionaisPanel({
               : (contagens[f.id] ?? 0);
           const activo = filtro === f.id;
           const urgente =
-            (f.id === "por_verificar" || f.id === "sem_confirmacoes" || f.id === "dados_para_receber") && n > 0;
+            (f.id === "por_aprovar" || f.id === "sem_confirmacoes" || f.id === "dados_para_receber") && n > 0;
           return (
             <button
               key={f.id}
               onClick={() => setFiltro(f.id)}
               aria-pressed={activo}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activo
                   ? "bg-sky-500 text-white"
                   : urgente
@@ -478,19 +822,6 @@ export default function AdminProfissionaisPanel({
           );
         })}
       </div>
-
-      {/*
-        OS GRUPOS — 29-10-2026. Os profissionais passaram de serviços a quatro
-        grupos; quem tinha só parte de um grupo passou a receber o grupo todo.
-        A linha diz quantos, para se saber a quem avisar.
-      */}
-      {grupos && grupos.migrados > 0 && (
-        <p className="mb-3 text-xs text-slate-400">
-          Categorias em grupos desde 29/10: {grupos.migrados} perfis convertidos; {grupos.ganham} passam a
-          receber mais serviços ({grupos.ganhamAprovados} aprovados e ativos).
-        </p>
-      )}
-
 
       {erro && (
         <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -538,7 +869,22 @@ export default function AdminProfissionaisPanel({
         </p>
       )}
 
-      <div className="space-y-3">{activos.map(cartao)}</div>
+      {activos.length > 0 && (
+        <div className="overflow-hidden rounded-xl border border-slate-800">
+          {/* Os nomes das colunas, só em ecrã largo (no telemóvel cada número leva o seu). */}
+          <div className={`hidden sm:grid ${COLUNAS} border-b border-slate-800 px-3 py-2 text-[11px] text-slate-500`} aria-hidden="true">
+            <span />
+            <span>Parceiro</span>
+            <span className="sm:order-last sm:text-right">Estado</span>
+            <span>Usa</span>
+            <span className="text-right">Recebidos</span>
+            <span className="text-right">Respondeu</span>
+            <span className="text-right">Responde em</span>
+            <span className="text-right">Fechados</span>
+          </div>
+          <ul className="divide-y divide-slate-800">{activos.map(cartao)}</ul>
+        </div>
+      )}
 
       {suspensos.length > 0 && (
         <div className="mt-6 border-t border-slate-800 pt-4">
@@ -553,12 +899,16 @@ export default function AdminProfissionaisPanel({
               aria-hidden="true"
             />
           </button>
-          {verSuspensos && <div className="mt-3 space-y-3">{suspensos.map(cartao)}</div>}
+          {verSuspensos && <div className="mt-3 overflow-hidden rounded-xl border border-slate-800"><ul className="divide-y divide-slate-800">{suspensos.map(cartao)}</ul></div>}
         </div>
       )}
     </div>
   );
 }
+
+/** As colunas da linha: o visto, o nome, o estado; em ecrã largo, o uso e os quatro números antes do estado. */
+const COLUNAS =
+  "grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[1rem_minmax(0,1fr)_3.5rem_4.5rem_4.5rem_5.5rem_4.5rem_5rem]";
 
 function Cartao({
   p,
@@ -569,8 +919,11 @@ function Cartao({
   onEditar,
   onActuar,
   onApagar,
+  extra,
 }: {
   p: Profissional;
+  /** O uso da app e do site e o Gmail do teste (d172), por baixo da linha da app. */
+  extra?: ReactNode;
   ocupado: boolean;
   emEdicao: boolean;
   eAdministrador: boolean;
@@ -736,6 +1089,7 @@ function Cartao({
           {p.app && (
             <p className={`mt-1 text-xs ${p.temApp ? "text-emerald-300" : "text-slate-500"}`}>{p.app}</p>
           )}
+          {extra}
         </div>
 
         {/* Actividade — o que diz se vale a pena mantê-lo */}
