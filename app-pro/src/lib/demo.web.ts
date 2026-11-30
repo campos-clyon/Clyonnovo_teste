@@ -420,6 +420,13 @@ let carteira: RespostaDaCarteira = {
       referencia: null,
     },
   ],
+  // d167: o «Pagar» da carteira (o total, os trabalhos, a referência viva).
+  pagar: {
+    total: 37.2,
+    dividas: [{ negociacaoId: 880, pedidoId: 4002, titulo: "Recolha de monos (exemplo)", total: 37.2 }],
+    vivo: null,
+    telemovel: "912345678",
+  },
   movimentos: [
     { tipo: "trabalho", id: 904, pedidoId: 4080, titulo: "Esvaziamento de casa", zona: "Barreiro", valor: 357.2, fase: "a_executar", data: haHoras(30) },
     { tipo: "levantamento", id: 12, pedidoId: null, titulo: "Transferência para o IBAN", zona: null, valor: -600, fase: "pago", data: haHoras(24 * 6) },
@@ -507,15 +514,21 @@ export async function pedirEmDemo<T>(caminho: string, metodo: string, corpo: unk
     return { ok: true, id: 99 } as T;
   }
   if (caminho === "/api/profissionais/divida") {
-    carteira = {
-      ...carteira,
-      dividas: carteira.dividas.map((d) =>
-        d.negociacaoId === c.negociacaoId && c.metodo !== "mbway"
-          ? { ...d, referencia: { metodo: "multibanco", entidade: "12345", referencia: "123 456 789", expiraEm: new Date(agora + 3 * 86_400_000).toISOString() } }
-          : d,
-      ),
+    // d167: um pagamento na carteira pelo total (ou pelos marcados), com a referência na hora.
+    const todas = carteira.pagar?.dividas ?? [];
+    const marcadas = Array.isArray(c.negociacoes) ? (c.negociacoes as number[]) : todas.map((d) => d.negociacaoId);
+    const valor = todas.filter((d) => marcadas.includes(d.negociacaoId)).reduce((t, d) => t + d.total, 0);
+    const referencia = {
+      metodo: (c.metodo === "mbway" ? "mbway" : "multibanco") as "mbway" | "multibanco",
+      entidade: c.metodo === "mbway" ? null : "21921",
+      referencia: "123 456 789",
+      expiraEm: new Date(agora + 3 * 86_400_000).toISOString(),
+      valor,
     };
-    return { ok: true } as T;
+    if (carteira.pagar && referencia.metodo === "multibanco") {
+      carteira = { ...carteira, pagar: { ...carteira.pagar, vivo: { id: 1, ...referencia, negociacoes: marcadas } } };
+    }
+    return { ok: true, reaproveitada: false, referencia, pagamento: { id: 1, total: valor, negociacoes: marcadas } } as T;
   }
   if (caminho === "/api/profissionais/avisos-whatsapp") {
     perfil = { ...perfil, avisosNoWhatsApp: c.quer === true, avisosNoWhatsAppEm: c.quer === true ? new Date().toISOString() : null };

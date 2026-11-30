@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
-import { RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, TextInput } from "../../componentes/Texto";
@@ -39,6 +39,17 @@ import {
   type NovoModeloDaCarteira,
 } from "../../lib/novo-modelo";
 import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
+import {
+  COMO_PAGAR_A_REFERENCIA,
+  MARQUE_OS_TRABALHOS,
+  PAGAR,
+  PAGAR_SO_ALGUNS,
+  PAGAR_TODOS,
+  avisoDoMbwayEnviado,
+  totalDasMarcadas,
+  type PagarDaCarteira,
+  type RespostaDoPagar,
+} from "../../../../src/lib/pagar-na-carteira-no-ecra";
 
 /**
  * A MINHA CARTEIRA — fase 4, 18-10-2026. A mesma do painel (`Carteira.tsx`):
@@ -127,6 +138,8 @@ function Conteudo({
   return (
     <>
       {dados.bloqueioEmDinheiro ? <Mensagem texto={dados.bloqueioEmDinheiro.explicacao} /> : null}
+      {/* d167 (30-11-2026): «Pagar» — o total do que deve à CLYON, numa só referência (ou MB WAY), gerada na hora. */}
+      {dados.pagar ? <PagarNaCarteira pagar={dados.pagar} aoMudar={aoMudar} /> : null}
       {/* O modelo de 15-11 (d10): o valor em atraso, logo em cima — o stand-by diz-se aqui. Nada antes da data. */}
       {dados.novoModelo && dados.novoModelo.valores.length > 0 ? <ValorEmAtraso nm={dados.novoModelo} aoMudar={aoMudar} /> : null}
 
@@ -272,26 +285,9 @@ function UmValorEmAtraso({
   aoMudar: () => Promise<void>;
 }) {
   const c = useCores();
-  const [aPedir, setAPedir] = useState<"multibanco" | "mbway" | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  void aoMudar;
   const ref = v.multibanco?.referencia ? v.multibanco : null;
   const prazo = diaCurto(v.prazoAte);
-
-  async function gerar(metodo: "multibanco" | "mbway") {
-    setAPedir(metodo);
-    setErro(null);
-    setAviso(null);
-    try {
-      await pedir("/api/profissionais/divida", { metodo: "POST", corpo: { negociacaoId: v.negociacaoId, metodo } });
-      if (metodo === "mbway") setAviso("Enviámos o pedido para o seu MB WAY — abra a aplicação e confirme (tem 5 minutos).");
-      await aoMudar();
-    } catch (e) {
-      setErro(e instanceof ErroDaApi ? e.message : "Não foi possível.");
-    } finally {
-      setAPedir(null);
-    }
-  }
 
   return (
     <View style={[estilos.transferir, { borderTopColor: c.linha }]}>
@@ -318,12 +314,7 @@ function UmValorEmAtraso({
       {ref ? (
         <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>Pague no homebanking ou numa caixa Multibanco, pelo valor exato.</Text>
       ) : null}
-      {erro ? <Mensagem texto={erro} /> : null}
-      {aviso ? <Mensagem tom="bom" texto={aviso} /> : null}
-      {!ref ? (
-        <Botao titulo="Gerar referência Multibanco" ocupado={aPedir === "multibanco"} aoCarregar={() => void gerar("multibanco")} />
-      ) : null}
-      <Botao titulo="Pagar por MB WAY" tipo="secundario" ocupado={aPedir === "mbway"} aoCarregar={() => void gerar("mbway")} />
+      {!ref ? <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>Pague em «Pagar», no topo da carteira.</Text> : null}
     </View>
   );
 }
@@ -576,27 +567,10 @@ function PartesDaDivida({ d }: { d: DividaDaCarteira }) {
 
 function Divida({ d, aoMudar }: { d: DividaDaCarteira; aoMudar: () => Promise<void> }) {
   const c = useCores();
-  const [aPedir, setAPedir] = useState<"multibanco" | "mbway" | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  void aoMudar;
   const ref = d.referencia?.metodo === "multibanco" ? d.referencia : null;
   const prazo = diaCurto(d.venceEm);
   const passou = d.venceEm ? new Date(d.venceEm).getTime() < Date.now() : false;
-
-  async function gerar(metodo: "multibanco" | "mbway") {
-    setAPedir(metodo);
-    setErro(null);
-    setAviso(null);
-    try {
-      await pedir("/api/profissionais/divida", { metodo: "POST", corpo: { negociacaoId: d.negociacaoId, metodo } });
-      if (metodo === "mbway") setAviso("Enviámos o pedido para o seu MB WAY — abra a aplicação e confirme (tem 5 minutos).");
-      await aoMudar();
-    } catch (e) {
-      setErro(e instanceof ErroDaApi ? e.message : "Não foi possível.");
-    } finally {
-      setAPedir(null);
-    }
-  }
 
   return (
     <Caixa estilo={{ borderColor: c.aviso }}>
@@ -629,19 +603,189 @@ function Divida({ d, aoMudar }: { d: DividaDaCarteira; aoMudar: () => Promise<vo
           <Campo rotulo="Valor" valor={euros(d.total)} />
         </View>
       ) : (
-        <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>Ainda não há uma referência viva para esta dívida.</Text>
+        <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>Pague em «Pagar», no topo da carteira.</Text>
       )}
       {ref && diaCurto(ref.expiraEm) ? (
         <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
           Válida até {diaCurto(ref.expiraEm)}. Pague no homebanking ou numa caixa Multibanco, pelo valor exato.
         </Text>
       ) : null}
+    </Caixa>
+  );
+}
+
+/**
+ * «PAGAR» NA CARTEIRA — d167 (CEO e dono, 30-11-2026). O mesmo do painel
+ * (`PagarNaCarteira.tsx`): um botão com o total do que deve; Multibanco (a
+ * referência gera-se na hora e aparece logo) ou MB WAY (o telemóvel do perfil
+ * já escrito); por baixo, pequeno, «Pagar só alguns trabalhos», todos
+ * marcados. Os números e a referência vêm do site; as frases de
+ * `pagar-na-carteira-no-ecra.ts`. Sem copiar automático (precisava de uma
+ * build nova): os números ficam selecionáveis, com um toque longo.
+ */
+function PagarNaCarteira({ pagar, aoMudar }: { pagar: PagarDaCarteira; aoMudar: () => Promise<void> }) {
+  const c = useCores();
+  const [passo, setPasso] = useState<"inicio" | "meio" | "mbway">("inicio");
+  const [alguns, setAlguns] = useState(false);
+  const [marcadas, setMarcadas] = useState<Set<number>>(() => new Set(pagar.dividas.map((d) => d.negociacaoId)));
+  const [telemovel, setTelemovel] = useState(pagar.telemovel ?? "");
+  const [aEnviar, setAEnviar] = useState<"multibanco" | "mbway" | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [gerada, setGerada] = useState<RespostaDoPagar["referencia"] | null>(null);
+
+  const total = alguns ? totalDasMarcadas(pagar.dividas, marcadas) : pagar.total;
+  const nada = alguns && marcadas.size === 0;
+  const ref =
+    gerada?.metodo === "multibanco"
+      ? gerada
+      : !gerada && pagar.vivo?.metodo === "multibanco"
+        ? { entidade: pagar.vivo.entidade, referencia: pagar.vivo.referencia, valor: pagar.vivo.valor, expiraEm: pagar.vivo.expiraEm }
+        : null;
+
+  async function gerar(metodo: "multibanco" | "mbway") {
+    setAEnviar(metodo);
+    setErro(null);
+    setAviso(null);
+    try {
+      const r = await pedir<RespostaDoPagar>("/api/profissionais/divida", {
+        metodo: "POST",
+        corpo: {
+          metodo,
+          ...(metodo === "mbway" ? { telemovel } : {}),
+          ...(alguns ? { negociacoes: [...marcadas] } : {}),
+        },
+      });
+      setGerada(r.referencia);
+      setPasso("inicio");
+      setAlguns(false);
+      if (metodo === "mbway") setAviso(avisoDoMbwayEnviado(r.referencia.valor));
+      await aoMudar();
+    } catch (e) {
+      setErro(e instanceof ErroDaApi ? e.message : "Não foi possível.");
+    } finally {
+      setAEnviar(null);
+    }
+  }
+
+  function alternar(id: number) {
+    const n = new Set(marcadas);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    setMarcadas(n);
+  }
+
+  if (pagar.total <= 0 && !ref) return null;
+  return (
+    <Caixa estilo={{ borderColor: c.aviso }}>
+      <View style={estilos.lado}>
+        <Text style={{ flex: 1, color: c.tinta, fontWeight: "800", fontSize: LETRA.normal }}>{R.aPagarAClyon.rotulo}</Text>
+        <Text style={{ color: c.aviso, fontWeight: "800", fontSize: LETRA.media }}>{euros(pagar.total)}</Text>
+      </View>
+      {pagar.dividas.length > 1 ? (
+        <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 19 }}>
+          {pagar.dividas.length} trabalhos. Paga tudo de uma vez: cada um fica pago em separado.
+        </Text>
+      ) : null}
+      {ref ? (
+        <>
+          <View style={[estilos.referencia, { backgroundColor: c.fundo }]}>
+            <Campo rotulo="Entidade" valor={ref.entidade ?? "—"} />
+            <Campo rotulo="Referência" valor={ref.referencia ?? "—"} />
+            <Campo rotulo="Valor" valor={euros(ref.valor)} />
+          </View>
+          <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>
+            {diaCurto(ref.expiraEm) ? `Válida até ${diaCurto(ref.expiraEm)}. ` : ""}
+            {COMO_PAGAR_A_REFERENCIA}
+          </Text>
+        </>
+      ) : null}
       {erro ? <Mensagem texto={erro} /> : null}
       {aviso ? <Mensagem tom="bom" texto={aviso} /> : null}
-      {!ref ? (
-        <Botao titulo="Gerar referência Multibanco" ocupado={aPedir === "multibanco"} aoCarregar={() => void gerar("multibanco")} />
+      {alguns ? (
+        <View style={{ gap: ESPACO.xs }}>
+          <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 19 }}>{MARQUE_OS_TRABALHOS}</Text>
+          {pagar.dividas.map((d) => {
+            const marcada = marcadas.has(d.negociacaoId);
+            return (
+              <Pressable
+                key={d.negociacaoId}
+                onPress={() => alternar(d.negociacaoId)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: marcada }}
+                style={[estilos.marcar, { borderColor: c.linha }]}
+              >
+                <View style={[estilos.caixaDeMarcar, { borderColor: marcada ? c.marca : c.linha, backgroundColor: marcada ? c.marca : "transparent" }]}>
+                  {marcada ? <Text style={{ color: c.superficie, fontWeight: "800", fontSize: 13 }}>✓</Text> : null}
+                </View>
+                <Text style={{ flex: 1, color: c.tinta }}>
+                  {d.pedidoId != null ? `#${d.pedidoId} · ` : ""}
+                  {d.titulo}
+                </Text>
+                <Text style={{ color: c.tinta, fontWeight: "700" }}>{euros(d.total)}</Text>
+              </Pressable>
+            );
+          })}
+          <View style={estilos.lado}>
+            <Text style={{ flex: 1, color: c.suave }}>A pagar agora</Text>
+            <Text style={{ color: c.aviso, fontWeight: "800" }}>{euros(total)}</Text>
+          </View>
+          {nada ? <Text style={{ color: c.mau, fontSize: LETRA.pequena + 1 }}>Marque pelo menos um trabalho.</Text> : null}
+        </View>
       ) : null}
-      <Botao titulo="Pagar por MB WAY" tipo="secundario" ocupado={aPedir === "mbway"} aoCarregar={() => void gerar("mbway")} />
+      {pagar.total > 0 && passo === "inicio" ? (
+        <Botao titulo={`${PAGAR} ${euros(total)}`} desactivado={nada} aoCarregar={() => setPasso("meio")} />
+      ) : null}
+      {passo === "meio" ? (
+        <View style={estilos.lado}>
+          <View style={{ flex: 1 }}>
+            <Botao titulo="Multibanco" ocupado={aEnviar === "multibanco"} desactivado={nada || aEnviar != null} aoCarregar={() => void gerar("multibanco")} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Botao titulo="MB WAY" tipo="secundario" desactivado={nada || aEnviar != null} aoCarregar={() => setPasso("mbway")} />
+          </View>
+        </View>
+      ) : null}
+      {passo === "mbway" ? (
+        <View style={{ gap: ESPACO.s }}>
+          <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>Telemóvel com MB WAY</Text>
+          <TextInput
+            value={telemovel}
+            onChangeText={setTelemovel}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            style={[estilos.campo, { borderColor: c.linha, color: c.tinta, fontSize: LETRA.normal }]}
+          />
+          <View style={estilos.lado}>
+            <View style={{ flex: 1 }}>
+              <Botao titulo="Voltar" tipo="secundario" desactivado={aEnviar != null} aoCarregar={() => setPasso("meio")} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Botao
+                titulo={`Enviar ${euros(total)}`}
+                ocupado={aEnviar === "mbway"}
+                desactivado={nada || aEnviar != null || telemovel.trim().length < 9}
+                aoCarregar={() => void gerar("mbway")}
+              />
+            </View>
+          </View>
+        </View>
+      ) : null}
+      {pagar.dividas.length > 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setAlguns(!alguns);
+            setMarcadas(new Set(pagar.dividas.map((d) => d.negociacaoId)));
+            setPasso("inicio");
+          }}
+          style={{ paddingVertical: ESPACO.xs }}
+        >
+          <Text style={{ color: c.suave, fontSize: LETRA.pequena, textDecorationLine: "underline" }}>
+            {alguns ? PAGAR_TODOS : PAGAR_SO_ALGUNS}
+          </Text>
+        </Pressable>
+      ) : null}
     </Caixa>
   );
 }
@@ -651,7 +795,8 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
       <Text style={{ color: c.suave, fontSize: 11 }}>{rotulo}</Text>
-      <Text style={{ color: c.tinta, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{valor}</Text>
+      {/* d167: selecionável — um toque longo copia (sem build nova). */}
+      <Text selectable style={{ color: c.tinta, fontWeight: "700", fontVariant: ["tabular-nums"] }}>{valor}</Text>
     </View>
   );
 }
@@ -683,4 +828,6 @@ const estilos = StyleSheet.create({
   campo: { borderWidth: 1, borderRadius: RAIO.m, paddingHorizontal: ESPACO.m, minHeight: 52, fontSize: LETRA.titulo, fontWeight: "700" },
   conta: { borderRadius: RAIO.m, padding: ESPACO.m, gap: 2 },
   referencia: { flexDirection: "row", borderRadius: RAIO.m, padding: ESPACO.m },
+  marcar: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth },
+  caixaDeMarcar: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

@@ -25,6 +25,7 @@ import {
   type PrecosDasMudancasNaConta,
 } from "../../../src/lib/precos-das-mudancas-do-profissional";
 import type { NovoModeloDaCarteira, NovoModeloDoPerfil } from "./novo-modelo";
+import type { PagarDaCarteira } from "../../../src/lib/pagar-na-carteira-no-ecra";
 
 export { FICHA_DA_DISTINCAO, MINIMO_PARA_LEVANTAR };
 export type { Distincao, Falta, ResumoDoPerfil, SeccaoComFalta };
@@ -278,6 +279,8 @@ export type RespostaDaCarteira = {
   cativoPorFazer?: number;
   bloqueioEmDinheiro: { total: number; explicacao: string; negociacoes: number[] } | null;
   dividas: DividaDaCarteira[];
+  /** d167 (30-11-2026): o «Pagar» — o total, os trabalhos, a referência viva. Ausente num site antigo. */
+  pagar?: PagarDaCarteira | null;
   /** O modelo de 15-11-2026 (d10): o valor em atraso, o stand-by e os dados para receber. `null` antes da data. */
   novoModelo?: NovoModeloDaCarteira | null;
   movimentos: Movimento[];
