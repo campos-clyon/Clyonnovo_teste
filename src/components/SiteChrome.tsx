@@ -1,7 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
+import { epocaFestiva, type EpocaFestiva } from "@/lib/epoca-das-festas";
 import DeferredCookieConsent from "@/components/DeferredCookieConsent";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
@@ -54,6 +57,25 @@ const DASHBOARD_ROUTES = [
  */
 const ROTAS_DO_PROFISSIONAL = ["/profissionais/painel", "/profissionais/pedidos"];
 
+/*
+ * A DECORAÇÃO DA ÉPOCA (d173, 30-11-2026): neve e grinalda nas páginas de
+ * clientes e de parceiros, a árvore ao lado do título na inicial e nas de
+ * serviço. A época conta-se no navegador, depois de a página aparecer, pelo
+ * dia de Lisboa (`epoca-das-festas.ts`): uma página guardada em cache não fica com
+ * o Natal depois de 28/12, e o desenho vem num ficheiro à parte, só na época.
+ * Fora: o backoffice, o painel de testes e os comprovativos (para imprimir).
+ */
+const SEM_DECORACAO = ["/admin", "/plataforma", "/comprovativo"];
+const DecoracaoFestiva = dynamic(() => import("@/components/festa/DecoracaoFestiva"), { ssr: false });
+
+function useEpocaFestiva(): EpocaFestiva | null {
+  const [epoca, setEpoca] = useState<EpocaFestiva | null>(null);
+  useEffect(() => {
+    setEpoca(epocaFestiva());
+  }, []);
+  return epoca;
+}
+
 const saltarParaOConteudo = (
   <a
     href="#conteudo"
@@ -72,6 +94,7 @@ export default function SiteChrome({
   anoEmLisboa: number;
 }) {
   const pathname = usePathname();
+  const epoca = useEpocaFestiva();
 
   const isBare = BARE_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
@@ -94,10 +117,17 @@ export default function SiteChrome({
    */
   const semFaixa = pathname === "/admin" || pathname.startsWith("/admin/") || doProfissional;
 
+  const semDecoracao = SEM_DECORACAO.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  // Por baixo do menu só nas páginas públicas; nos painéis e sem menu, um fio fino no topo.
+  const grinalda = isBare || isDashboard ? "fio-no-topo" : "sob-o-menu";
+  const decoracao =
+    epoca && !semDecoracao ? <DecoracaoFestiva epoca={epoca} caminho={pathname} grinalda={grinalda} /> : null;
+
   if (isBare) {
     return (
       <>
         <main className="site-page-shell">{children}</main>
+        {decoracao}
         {semFaixa ? null : <DeferredCookieConsent posicao="barraDaLanding" />}
       </>
     );
@@ -109,6 +139,7 @@ export default function SiteChrome({
         {saltarParaOConteudo}
         {doProfissional ? <CabecalhoDoProfissional /> : <Header />}
         <main id="conteudo" className="site-page-shell pt-(--altura-do-menu)">{children}</main>
+        {decoracao}
         {semFaixa ? null : <DeferredCookieConsent posicao="fundo" />}
       </>
     );
@@ -144,6 +175,7 @@ export default function SiteChrome({
       {emPortugues(<Header transparenteNoTopo />)}
       {/* pb no mobile para o conteúdo não ficar escondido atrás da barra de navegação */}
       <main id="conteudo" className="site-page-shell pt-(--altura-do-menu) pb-[72px] lg:pb-0">{children}</main>
+      {decoracao}
       {emPortugues(
         <>
           <Footer ano={anoEmLisboa} />
