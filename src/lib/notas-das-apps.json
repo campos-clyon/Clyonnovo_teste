@@ -3,7 +3,9 @@
     {
       "id": "pro-2026-11-30",
       "nota": "Na Conta, na Ajuda e em «Como funciona», as faturas explicam-se de forma mais simples: quem faz o trabalho passa a fatura dele.\nO ecrã para aceitar os Termos ficou mais curto.",
-      "updates": []
+      "updates": [
+        "01a22bf0-47bb-7880-8301-42b60276a98d"
+      ]
     },
     {
       "id": "pro-2026-11-29-4",
