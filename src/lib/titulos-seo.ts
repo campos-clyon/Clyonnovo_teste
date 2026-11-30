@@ -154,7 +154,9 @@ export const TITULO_PROPRIO: Readonly<Record<string, string>> = {
   "recolha-entulho-loures": "Recolha de Entulho em Loures: SIMAR ou a Saco",
   // d21 (29-11-2026): com o preço e o IVA ao lado (era «Câmara Grátis ou Parceiro em Casa»).
   "recolha-monos-lisboa": `Monos em Lisboa: Recolha ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
-  "recolha-monos-cascais": "Monos em Cascais: Como Marcar a Recolha Grátis",
+  // d26 (30-11-2026): o serviço e o preço sem IVA com o com IVA ao lado; a Cascais Ambiente só no corpo da página.
+  "recolha-monos-cascais": `Monos em Cascais: ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
+  "recolha-monos-loures": `Monos em Loures: Recolha ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
   "recolha-moveis-lisboa": "Recolha de Móveis em Lisboa: De Casa, Sem Esperar",
 };
 

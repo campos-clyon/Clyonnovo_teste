@@ -152,7 +152,9 @@ export const DESCRICAO_PROPRIA: Readonly<Record<string, string>> = {
   // d21 (29-11-2026): o preço primeiro, com o IVA ao lado; a via grátis da Câmara a seguir.
   "recolha-monos-lisboa": `Recolha de monos em Lisboa, de dentro de casa: parceiros ${MONOS_DESDE}. A Câmara leva grátis a particulares, pela Na Minha Rua LX.`,
   // Sem o prazo de 24 h, como o título (ver TITULO_PROPRIO).
-  "recolha-monos-cascais": `A Cascais Ambiente leva monos grátis, com marcação: 800 203 186. De dentro de casa, parceiros ${MONOS_DESDE}.`,
+  // d26 (30-11-2026): o serviço e o preço (sem IVA, com o IVA ao lado); a Cascais Ambiente e o 800 vão no corpo da página.
+  "recolha-monos-cascais": `Recolha de monos em Cascais, de dentro de casa, por um parceiro: ${MONOS_DESDE}. Propostas grátis.`,
+  "recolha-monos-loures": `Recolha de monos em Loures, de dentro de casa, por um parceiro: ${MONOS_DESDE}. Propostas grátis.`,
   "recolha-moveis-lisboa": `Recolha de móveis em Lisboa desde ${valorSemEComIva(PRECO_POR_ITEM.pequeno)} por peça; mínimo ${RECOLHA_MINIMA_COM_IVA}. ${NOTAS_EM_LINHA}.`,
 };
 

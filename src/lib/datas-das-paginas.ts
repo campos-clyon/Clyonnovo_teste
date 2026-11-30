@@ -135,11 +135,11 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // d96: o título e a descrição dos monos em Lisboa e em Cascais (o de móveis em Lisboa já está em cima).
   // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
   "/recolha-monos-lisboa": "2026-11-29",
-  "/recolha-monos-cascais": "2026-11-23",
+  "/recolha-monos-cascais": "2026-11-30",
   // d96: factos corrigidos que estas páginas mostram — o ecocentro de Loures e de Odivelas (é o do Lumiar),
   // os monos de Odivelas pelas juntas, Oeiras grátis até 1 m³, Moscavide fora dos Olivais, o Alto da Loba fora de Carnaxide.
   "/recolha-moveis-loures": "2026-11-27",
-  "/recolha-monos-loures": "2026-11-23",
+  "/recolha-monos-loures": "2026-11-30",
   "/esvaziamento-casas-loures": "2026-11-23",
   "/recolha-moveis-odivelas": "2026-11-27",
   "/esvaziamento-casas-odivelas": "2026-11-23",
