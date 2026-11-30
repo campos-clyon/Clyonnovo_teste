@@ -3,7 +3,8 @@
  *
  * A partir de 15-11 o cliente paga o trabalho diretamente ao parceiro que
  * contratou (transferência, MB WAY ou dinheiro no local — escolhe ele), recebe
- * duas faturas (a do trabalho, do parceiro, e a da taxa da plataforma) e não
+ * duas faturas (a do trabalho, do parceiro, e a da taxa da plataforma) — desde
+ * 15-12-2026 (d163), nos contratados a partir daí, uma só, do parceiro, pelo total — e não
  * paga nada adiantado. As frases gerais vêm de `pagar-ao-parceiro.ts` (as do
  * simulador e do pedido); aqui ficam só as que a Vitória junta no WhatsApp.
  *
@@ -16,9 +17,11 @@
  *
  * Puro.
  */
-import { AS_DUAS_FATURAS } from "./pagar-ao-parceiro";
+import { A_FATURA_UNICA, AS_DUAS_FATURAS } from "./pagar-ao-parceiro";
+import { FATURA_UNICA_DESDE_POR_EXTENSO } from "./novo-modelo";
+import { faturaUnicaEmVigor } from "./taxas-plataforma";
 import { DADOS_DE_PAGAMENTO_A_CONFIRMAR } from "./dados-de-pagamento-por-confirmar";
-import { COMO_SE_PAGA_NO_NOVO_MODELO } from "./pagamento-na-plataforma";
+import { COMO_SE_PAGA_NA_FATURA_UNICA, COMO_SE_PAGA_NO_NOVO_MODELO } from "./pagamento-na-plataforma";
 
 /** Não há nada a pagar antes, nem dinheiro à guarda de ninguém. */
 export const SEM_PAGAMENTO_ADIANTADO =
@@ -41,8 +44,23 @@ export const PAGA_AO_CONTRATADO =
 export const PAGA_AO_CONTRATADO_POR_CONFIRMAR =
   `Paga-lhe diretamente. ${DADOS_DE_PAGAMENTO_A_CONFIRMAR} Pode sempre pagar em dinheiro no local. ` + AS_DUAS_FATURAS;
 
-/** A frase de «como paga a quem contratou», pelo estado dos dados dele. */
-export function pagaAoContratado(dadosPorConfirmar: boolean): string {
+/**
+ * d163 (CEO e dono, 30-11-2026): nos trabalhos contratados a partir de 15-12-2026,
+ * uma só fatura — a do parceiro, pelo total. As frases de cima ficam para os de antes.
+ */
+export const PAGA_AO_CONTRATADO_FATURA_UNICA =
+  "Paga-lhe diretamente — por transferência, MB WAY ou dinheiro no local, como preferir; o IBAN e o MB WAY dele estão no seu pedido. " +
+  A_FATURA_UNICA;
+
+export const PAGA_AO_CONTRATADO_POR_CONFIRMAR_FATURA_UNICA =
+  `Paga-lhe diretamente. ${DADOS_DE_PAGAMENTO_A_CONFIRMAR} Pode sempre pagar em dinheiro no local. ` + A_FATURA_UNICA;
+
+/**
+ * A frase de «como paga a quem contratou», pelo estado dos dados dele e pelas
+ * faturas DESTE trabalho (`unica`: `taxasDaNegociacao(linha).faturaUnica`, d163).
+ */
+export function pagaAoContratado(dadosPorConfirmar: boolean, unica = false): string {
+  if (unica) return dadosPorConfirmar ? PAGA_AO_CONTRATADO_POR_CONFIRMAR_FATURA_UNICA : PAGA_AO_CONTRATADO_FATURA_UNICA;
   return dadosPorConfirmar ? PAGA_AO_CONTRATADO_POR_CONFIRMAR : PAGA_AO_CONTRATADO;
 }
 
@@ -52,6 +70,14 @@ export function pagaAoContratado(dadosPorConfirmar: boolean): string {
  * para esses dados»), e o «nada adiantado» da Vitória a seguir.
  */
 export const COMO_SE_PAGA_NO_WHATSAPP = `${COMO_SE_PAGA_NO_NOVO_MODELO} ${SEM_PAGAMENTO_ADIANTADO}`;
+
+/** d163: o mesmo, com a fatura única (o que se contrata a partir de 15-12). */
+export const COMO_SE_PAGA_NO_WHATSAPP_NA_FATURA_UNICA = `${COMO_SE_PAGA_NA_FATURA_UNICA} ${SEM_PAGAMENTO_ADIANTADO}`;
+
+/** «Como se paga?» no WhatsApp, pela data de hoje (`agora` passado por quem chama). */
+export function comoSePagaNoWhatsApp(agora: Date): string {
+  return faturaUnicaEmVigor(agora) ? COMO_SE_PAGA_NO_WHATSAPP_NA_FATURA_UNICA : COMO_SE_PAGA_NO_WHATSAPP;
+}
 
 /**
  * O QUE O MODELO TEM DE SABER — as regras do aviso ao modelo, no modelo novo.
@@ -64,3 +90,24 @@ export const REGRAS_DO_PAGAMENTO_PARA_O_MODELO = [
   // d3 (23-11-2026): o pagamento fica registado, e só o parceiro o confirma.
   "O pagamento fica registado no pedido: o cliente carrega em «Já paguei» e o parceiro responde «Sim, recebi». A CLYON só regista; não recebe nem guarda o dinheiro. Só o parceiro confirma que recebeu: nunca digas que um pagamento está confirmado antes disso.",
 ] as const;
+
+/**
+ * A REGRA DAS FATURAS A PARTIR DE 15-12-2026 — d163 (CEO e dono, 30-11-2026).
+ * Diz as duas: os trabalhos contratados até 14-12 continuam com duas faturas, até ao fim.
+ */
+export const REGRA_DA_FATURA_UNICA_PARA_O_MODELO =
+  `Nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO} há uma só fatura: a do parceiro ao cliente, pelo valor total da proposta, com IVA ou isenta conforme o regime dele. O preço da proposta já inclui a remuneração da plataforma, que é paga pelo parceiro: o cliente não recebe fatura da taxa. Nos contratados até 14 de dezembro de 2026 há duas faturas: a do trabalho, emitida pelo parceiro, e a da taxa da plataforma.`;
+
+/**
+ * As regras do pagamento com a regra das faturas datada (as duas datas, d163). O aviso
+ * fixo ao agente não leva datas (a cache): lá vai a de sempre, e a mensagem do turno
+ * junta a regra do dia (`mensagemDoTurno`).
+ */
+export const REGRAS_DO_PAGAMENTO_COM_A_FATURA_UNICA: readonly string[] = REGRAS_DO_PAGAMENTO_PARA_O_MODELO.map((r) =>
+  r.startsWith("Há duas faturas por trabalho") ? REGRA_DA_FATURA_UNICA_PARA_O_MODELO : r,
+);
+
+/** As regras do pagamento que o modelo lê HOJE (d163: as faturas mudam a 15-12). */
+export function regrasDoPagamentoParaOModelo(agora: Date): readonly string[] {
+  return faturaUnicaEmVigor(agora) ? REGRAS_DO_PAGAMENTO_COM_A_FATURA_UNICA : REGRAS_DO_PAGAMENTO_PARA_O_MODELO;
+}

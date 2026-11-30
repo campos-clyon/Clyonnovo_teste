@@ -27,7 +27,7 @@ import {
   horasEscritas,
   horasPorTipologiaEmTexto,
   desdeDaMudanca,
-  IVA_INCLUIDO_NO_DESDE,
+  ivaDoIsento,
   intervaloDeHorasCurto,
   intervaloDeHorasEmTexto,
   type Tipologia,
@@ -60,7 +60,13 @@ export const HORAS_DA_MUDANCA_NUMA_FRASE =
  */
 
 /** d157c: `isento` — o valor é de um parceiro isento de IVA (o com IVA tem só o IVA da taxa). */
-export type ValorDaHora = { semIvaCent: number; comIvaCent: number; isento?: boolean };
+export type ValorDaHora = {
+  semIvaCent: number;
+  comIvaCent: number;
+  isento?: boolean;
+  /** d163: isento, contado com a fatura única (a partir de 15-12-2026): o total não tem IVA nenhum. */
+  faturaUnica?: boolean;
+};
 
 /**
  * UM EXEMPLO PELA LISTA — 11-11-2026 (d7). Uma casa, contada com a tarifa do
@@ -134,7 +140,8 @@ export function precoPublicoDosCandidatos(candidatos: readonly CandidatoDaMudanc
   const valorDe = (c: CandidatoDaMudanca, cent: number): ValorDaHora => {
     const modelo = modeloDoCartao(c, agora);
     const v = precoComTaxaAoCliente(cent, REGRAS_DAS_MUDANCAS, modelo);
-    return modelo?.regime === "isento" ? { semIvaCent: v.semIvaCent, comIvaCent: v.comIvaCent, isento: true } : { semIvaCent: v.semIvaCent, comIvaCent: v.comIvaCent };
+    if (modelo?.regime !== "isento") return { semIvaCent: v.semIvaCent, comIvaCent: v.comIvaCent };
+    return { semIvaCent: v.semIvaCent, comIvaCent: v.comIvaCent, isento: true, ...(modelo.faturaUnica ? { faturaUnica: true } : {}) };
   };
   const maisBarato = (a: ValorDaHora | null, b: ValorDaHora) =>
     a == null || b.comIvaCent < a.comIvaCent || (b.comIvaCent === a.comIvaCent && b.semIvaCent < a.semIvaCent) ? b : a;
@@ -244,7 +251,7 @@ import { MODELO_DA_MUDANCA, REFERENCIA_DA_MUDANCA } from "./modelo-da-mudanca";
 /** «desde 40,00 € + IVA/h (49,20 € com IVA), equipa de 2» ou a referência. */
 export function precoDaMudancaCurto(p: PrecoPublicoDasMudancas): string {
   if (p.tipo === "parceiros") {
-    if (desdeDaMudanca(p).isento) return `desde ${euros(desdeDaMudanca(p).comIvaCent)}/h, equipa de 2 (${IVA_INCLUIDO_NO_DESDE})`;
+    if (desdeDaMudanca(p).isento) return `desde ${euros(desdeDaMudanca(p).comIvaCent)}/h, equipa de 2 (${ivaDoIsento(desdeDaMudanca(p))})`;
     return `desde ${euros(desdeDaMudanca(p).semIvaCent)} + IVA/h (${euros(desdeDaMudanca(p).comIvaCent)} com IVA), equipa de 2`;
   }
   return REFERENCIA_DA_MUDANCA;
@@ -257,7 +264,7 @@ export function precoDaMudancaNumaFrase(p: PrecoPublicoDasMudancas): string {
 
 /** «desde 40 €/h + IVA (49,20 € com IVA) com 2 pessoas» — curto, para uma descrição. */
 export function desdeCurtoDaLista(p: Extract<PrecoPublicoDasMudancas, { tipo: "parceiros" }>): string {
-  if (desdeDaMudanca(p).isento) return `desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h com 2 pessoas (${IVA_INCLUIDO_NO_DESDE})`;
+  if (desdeDaMudanca(p).isento) return `desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h com 2 pessoas (${ivaDoIsento(desdeDaMudanca(p))})`;
   return `desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA) com 2 pessoas`;
 }
 
@@ -269,7 +276,7 @@ export function precoDaMudancaEmDetalhe(p: PrecoPublicoDasMudancas): string | nu
   if (p.tipo !== "parceiros") return null;
   const com3 = p.desde3
     ? p.desde3.isento
-      ? `Com 3 pessoas, desde ${euros(p.desde3.comIvaCent)}/h (${IVA_INCLUIDO_NO_DESDE}).`
+      ? `Com 3 pessoas, desde ${euros(p.desde3.comIvaCent)}/h (${ivaDoIsento(p.desde3)}).`
       : `Com 3 pessoas, desde ${euros(p.desde3.semIvaCent)} + IVA/h (${euros(p.desde3.comIvaCent)} com IVA).`
     : null;
   const partes = [com3, exemplosDaListaNumaFrase(p)].filter((x): x is string => !!x);
@@ -294,7 +301,7 @@ export function precoDaMudancaPorExtenso(p: PrecoPublicoDasMudancas): string {
 /** Para títulos, por ordem de preferência — fica o primeiro que couber nos 60 caracteres. */
 export function precoDaMudancaNoTitulo(p: PrecoPublicoDasMudancas): string[] {
   if (p.tipo === "parceiros") {
-    return desdeDaMudanca(p).isento ? [`Desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h, ${IVA_INCLUIDO_NO_DESDE}`] : [`Desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
+    return desdeDaMudanca(p).isento ? [`Desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h, ${ivaDoIsento(desdeDaMudanca(p))}`] : [`Desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
   }
   // A referência desde a d60: desde 40 €/h com 2 pessoas (55 € com 3).
   return [`Referência desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
@@ -303,7 +310,7 @@ export function precoDaMudancaNoTitulo(p: PrecoPublicoDasMudancas): string[] {
 /** Para uma descrição, depois de «Mudanças em X à hora, »: sem ponto final. */
 export function precoDaMudancaNaDescricao(p: PrecoPublicoDasMudancas): string {
   if (p.tipo === "parceiros") {
-    if (desdeDaMudanca(p).isento) return `desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h (${IVA_INCLUIDO_NO_DESDE}), equipa de 2 — compare parceiros e escolha`;
+    if (desdeDaMudanca(p).isento) return `desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h (${ivaDoIsento(desdeDaMudanca(p))}), equipa de 2 — compare parceiros e escolha`;
     return `desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2 — compare parceiros e escolha`;
   }
   return `referência desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2`;
@@ -316,7 +323,7 @@ export function precoDaMudancaNaDescricao(p: PrecoPublicoDasMudancas): string {
  */
 export function precoDaMudancaCom3NaDescricao(p: PrecoPublicoDasMudancas): string | null {
   if (p.tipo !== "parceiros" || !p.desde3) return null;
-  if (p.desde3.isento) return `Com 3 pessoas, desde ${numero(p.desde3.comIvaCent)} €/h (${IVA_INCLUIDO_NO_DESDE}).`;
+  if (p.desde3.isento) return `Com 3 pessoas, desde ${numero(p.desde3.comIvaCent)} €/h (${ivaDoIsento(p.desde3)}).`;
   return `Com 3 pessoas, desde ${numero(p.desde3.semIvaCent)} €/h + IVA (${numero(p.desde3.comIvaCent)} € com IVA).`;
 }
 
@@ -362,7 +369,7 @@ function minimoDosParceirosEmTexto(m: { de: number; ate: number }): string {
 /** «desde 40,00 € + IVA/h (49,20 € com IVA) com 2 pessoas e desde 55,00 € + IVA/h (67,65 € com IVA) com 3». */
 export function desdeDaListaEmTexto(p: Extract<PrecoPublicoDasMudancas, { tipo: "parceiros" }>): string {
   const um = (v: ValorDaHora) =>
-    v.isento ? `desde ${euros(v.comIvaCent)}/h (${IVA_INCLUIDO_NO_DESDE})` : `desde ${euros(v.semIvaCent)} + IVA/h (${euros(v.comIvaCent)} com IVA)`;
+    v.isento ? `desde ${euros(v.comIvaCent)}/h (${ivaDoIsento(v)})` : `desde ${euros(v.semIvaCent)} + IVA/h (${euros(v.comIvaCent)} com IVA)`;
   return `${um(p.desde)} com 2 pessoas${p.desde3 ? ` e ${um(p.desde3)} com 3` : ""}`;
 }
 
@@ -475,7 +482,11 @@ export function eurosDaLista(p: PrecoPublicoDasMudancas): number[] {
 
 /** d157c: a hora no aviso ao modelo — de um isento, o total (já com o IVA da taxa). */
 const horaParaOModelo = (v: ValorDaHora) =>
-  v.isento ? `${numero(v.comIvaCent)} €/hora, IVA incluído (parceiro isento: só o IVA da taxa)` : `${numero(v.semIvaCent)} €/hora`;
+  v.isento
+    ? v.faturaUnica
+      ? `${numero(v.comIvaCent)} €/hora, o total (parceiro isento de IVA)`
+      : `${numero(v.comIvaCent)} €/hora, IVA incluído (parceiro isento: só o IVA da taxa)`
+    : `${numero(v.semIvaCent)} €/hora`;
 
 /** As regras, para o aviso ao modelo que estima. */
 export function regrasDaMudancaParaOModelo(p: PrecoPublicoDasMudancas): string {
@@ -546,7 +557,8 @@ function valorDeFora(v: unknown): ValorDaHora | null {
   const s = Number(o?.semIvaCent);
   const c = Number(o?.comIvaCent);
   if (!(Number.isFinite(s) && Number.isFinite(c) && s > 0 && c > 0)) return null;
-  return (o as { isento?: unknown }).isento === true ? { semIvaCent: s, comIvaCent: c, isento: true } : { semIvaCent: s, comIvaCent: c };
+  if ((o as { isento?: unknown }).isento !== true) return { semIvaCent: s, comIvaCent: c };
+  return { semIvaCent: s, comIvaCent: c, isento: true, ...((o as { faturaUnica?: unknown }).faturaUnica === true ? { faturaUnica: true } : {}) };
 }
 
 function exemploDeFora(v: unknown): EstimativaDaLista | null {

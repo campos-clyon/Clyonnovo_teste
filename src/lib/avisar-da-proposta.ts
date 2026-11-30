@@ -88,7 +88,8 @@ export async function avisarDaProposta(dados: {
         },
         agoraDoModelo(),
       )
-        ? totalAoClienteDaNegociacao(negociacao, dados.valor)
+        ? // d163: uma proposta ainda por contratar — a fatura que vale hoje.
+          totalAoClienteDaNegociacao(negociacao, dados.valor, agoraDoModelo())
         : null;
       const preco = doNovoModelo ? doNovoModelo.total : precoParaOCliente(dados.valor, taxas, modelo);
       // E de que é feito — o sem IVA e o imposto, para o email (03-10-2026).

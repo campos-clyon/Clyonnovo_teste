@@ -242,6 +242,8 @@ export async function POST(req: NextRequest) {
           novoModelo: await (await import("@/lib/novo-modelo-no-servidor")).segueONovoModelo(
             trabalho as unknown as Parameters<typeof import("@/lib/novo-modelo-no-servidor").segueONovoModelo>[0],
           ),
+          // d163: contratado a partir de 15-12-2026 — o rodapé diz a fatura única (as taxas da negociação).
+          faturaUnica: (await import("@/lib/taxas-plataforma")).taxasDaNegociacao(trabalho as Parameters<typeof import("@/lib/taxas-plataforma").taxasDaNegociacao>[0]).faturaUnica === true,
           baseUrl: urlDeAccaoDoPedido(req.headers),
         });
         // E no telemóvel, se ele tiver os avisos ligados: o prazo começou a

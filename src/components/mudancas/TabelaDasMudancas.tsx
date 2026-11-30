@@ -18,7 +18,7 @@ import {
   PRECO_POR_HORA,
   PRECO_POR_HORA_COM_IVA,
   desdeDaMudanca,
-  IVA_INCLUIDO_NO_DESDE,
+  ivaDoIsento,
   TIPOLOGIA_POR_EXTENSO,
   tabelaEmLinhas,
   type Tipologia,
@@ -76,13 +76,13 @@ export default function TabelaDasMudancas({
             )}
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            {desde.isento ? IVA_INCLUIDO_NO_DESDE : `${euros(desde.comIvaCent / 100)} com IVA`} · equipa de 2
+            {desde.isento ? ivaDoIsento(desde) : `${euros(desde.comIvaCent / 100)} com IVA`} · equipa de 2
             {preco.desde3 && (
               <>
                 {" "}
                 · com 3 pessoas,{" "}
                 {preco.desde3.isento
-                  ? `desde ${euros(preco.desde3.comIvaCent / 100)} por hora (${IVA_INCLUIDO_NO_DESDE})`
+                  ? `desde ${euros(preco.desde3.comIvaCent / 100)} por hora (${ivaDoIsento(preco.desde3)})`
                   : `desde ${euros(preco.desde3.semIvaCent / 100)} + IVA por hora (${euros(preco.desde3.comIvaCent / 100)} com IVA)`}
               </>
             )}

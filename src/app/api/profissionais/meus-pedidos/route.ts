@@ -65,7 +65,7 @@ import { pagamentoRegistadoParaOParceiro } from "@/lib/pagamento-registado-para-
 import { pagamentosAVerificar, trabalhosDaCarteira } from "@/lib/carteira-do-profissional";
 import { dividasDe } from "@/lib/carteira";
 import { comoRecebeNoNovoModelo } from "@/lib/como-recebe-no-novo-modelo";
-import { FICA_CONSIGO_E_PASSA_A_CLYON } from "@/lib/novo-modelo";
+import { fraseDoQueFicaEPassa } from "@/lib/novo-modelo";
 import { transferenciasAEspera } from "@/lib/pagamentos-na-base";
 import { negociacoesNoNovoModelo, regimesDasNegociacoes } from "@/lib/novo-modelo-no-servidor";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
@@ -437,10 +437,13 @@ export async function GET(req: NextRequest) {
        * fazia um trabalho fechado no mês passado aparecer-lhe com outro valor
        * do que aquele com que o aceitou.
        */
-      const gravadasDela = taxasDaNegociacao(l);
+      // d163: a fatura única pela data do contrato; por contratar, pelo relógio do modelo.
+      const gravadasDela = taxasDaNegociacao(l, agoraDoModelo());
+      const faturaUnicaDela = gravadasDela.faturaUnica === true;
       // d5: numa mudança escolhida pela lista, o «recebe por hora» é o da tarifa congelada, em todo o lado.
       const escolhidaDela = escolhidas.get(Number(l.id));
-      const taxasDela = escolhidaDela ? taxasDaMudancaEscolhida(escolhidaDela.tarifaCongeladaJson, gravadasDela) : gravadasDela;
+      const daMudanca = escolhidaDela ? taxasDaMudancaEscolhida(escolhidaDela.tarifaCongeladaJson, gravadasDela) : gravadasDela;
+      const taxasDela = faturaUnicaDela ? { ...daMudanca, faturaUnica: true } : daMudanca;
       const fase = faseDoTrabalho(l as never);
 
       /*
@@ -499,6 +502,8 @@ export async function GET(req: NextRequest) {
          * cliente paga-lhe, e ele passa à CLYON a taxa da plataforma e o IVA dela.
          */
         noNovoModelo: doNovoModelo.has(Number(l.id)),
+        // d163: contratado (ou a contratar) a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA.
+        faturaUnica: doNovoModelo.has(Number(l.id)) && faturaUnicaDela,
         /*
          * O QUE PASSA À CLYON, NO MODELO DE 15-11 — d65. A taxa da plataforma e
          * o IVA dela, pela mesma conta do aviso da confirmação
@@ -516,7 +521,7 @@ export async function GET(req: NextRequest) {
          * cliente escolheu pagar-lhe, quanto passa à CLYON e até quando.
          * Nulos fora do modelo de 15-11.
          */
-        fraseDoValorNoNovoModelo: doNovoModelo.has(Number(l.id)) ? `${FICA_CONSIGO_E_PASSA_A_CLYON} · o valor é sem IVA` : null,
+        fraseDoValorNoNovoModelo: doNovoModelo.has(Number(l.id)) ? `${fraseDoQueFicaEPassa(faturaUnicaDela)} · o valor é sem IVA` : null,
         comoRecebe:
           doNovoModelo.has(Number(l.id)) && l.estado === "acordada"
             ? (() => {
@@ -527,7 +532,7 @@ export async function GET(req: NextRequest) {
                     ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0)?.total ?? null)
                     : null);
                 return comoRecebeNoNovoModelo(
-                  { forma: l.pagarAoParceiroPor ?? null, aPassarAClyon: aPassar, fecho: v?.nasceuEm ?? null, paga: v?.paga ?? false },
+                  { forma: l.pagarAoParceiroPor ?? null, aPassarAClyon: aPassar, fecho: v?.nasceuEm ?? null, paga: v?.paga ?? false, faturaUnica: faturaUnicaDela },
                   agora,
                 );
               })()

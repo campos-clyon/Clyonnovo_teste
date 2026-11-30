@@ -38,7 +38,7 @@ type Previa = {
   profissional: number;
   clyon: number;
   taxa: number;
-  novoModelo: null | { faturaDoParceiro: number; faturaDaClyon: number; regime: "normal" | "isento" };
+  novoModelo: null | { faturaDoParceiro: number; faturaDaClyon: number; regime: "normal" | "isento"; faturaUnica?: boolean };
 };
 
 type Entrada = {
@@ -486,9 +486,12 @@ export default function FolhaFinalDaMudanca({
                   </p>
                   {previaActual.novoModelo && (
                     <p className="text-slate-400">
-                      Modelo de 15/11: fatura do parceiro {eur(previaActual.novoModelo.faturaDoParceiro)}
-                      {previaActual.novoModelo.regime === "isento" ? " (isento de IVA)" : " (com IVA)"} + fatura da CLYON{" "}
-                      {eur(previaActual.novoModelo.faturaDaClyon)} (com IVA).
+                      {previaActual.novoModelo.faturaUnica ? "Fatura única (contratado a partir de 15/12): fatura do parceiro, pelo total, " : "Modelo de 15/11: fatura do parceiro "}
+                      {eur(previaActual.novoModelo.faturaDoParceiro)}
+                      {previaActual.novoModelo.regime === "isento" ? " (isento de IVA)" : " (com IVA)"}
+                      {previaActual.novoModelo.faturaUnica
+                        ? `; a CLYON fatura-lhe a taxa, ${eur(previaActual.novoModelo.faturaDaClyon)} sem IVA.`
+                        : ` + fatura da CLYON ${eur(previaActual.novoModelo.faturaDaClyon)} (com IVA).`}
                     </p>
                   )}
                   {previa?.acerto && previa.acerto.diferenca !== 0 && (

@@ -477,6 +477,8 @@ export async function agirComoCliente(a: {
                 typeof corpo.preco === "string" ? Number(corpo.preco.trim().replace(",", ".")) : Number(corpo.preco),
                 modeloDaNegociacao(linha.createdAt),
                 true,
+                // d163: uma proposta por contratar segue a fatura de hoje.
+                agoraDoModelo(),
               )?.valor ?? Number.NaN)
             : valorDaPropostaDoCliente(corpo, taxasDaNegociacao(linha), modeloDaNegociacao(linha.createdAt));
         resultado = propor(estadoActual, "cliente", valor, agora);
@@ -719,15 +721,20 @@ export async function avisarQueFoiContratadoSemFalhar(c: {
         const { taxaAPassarAClyon } = await import("./taxa-a-passar-a-clyon");
         const { perfilFiscalDoParceiro } = await import("./perfil-fiscal");
         const regime = perfilFiscalDoParceiro(alvo as object).regimeParaAConta;
+        // d163: a linha foi lida antes de contratar — a fatura única decide-se pelo contrato, que é agora.
+        const { agoraDoModelo } = await import("./relogio-do-modelo");
+        const taxasDela = taxasDaNegociacao(linha, agoraDoModelo());
         const t = taxaAPassarAClyon(
           c.valorAcordado,
-          taxasDaNegociacao(linha),
+          taxasDela,
           regime,
           // d39: a reserva do valor único (a linha vem com n.*).
           (await import("./reserva")).reservaDaLinha(linha as { reservaCent?: unknown }),
         );
         // d4: o regime vai no email — «com IVA» só a quem tem regime normal.
-        return t ? { recebidoDoCliente: t.recebidoDoCliente, aPassarAClyon: t.total, regime } : null;
+        return t
+          ? { recebidoDoCliente: t.recebidoDoCliente, aPassarAClyon: t.total, regime, ...(taxasDela.faturaUnica ? { faturaUnica: true } : {}) }
+          : null;
       })(),
       dividaEmDinheiro:
         c.valorAcordado != null &&

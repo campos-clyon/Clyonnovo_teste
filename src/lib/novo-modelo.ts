@@ -139,6 +139,23 @@ export const FICA_CONSIGO_E_PASSA_A_CLYON = `${FICA_CONSIGO}; ${A_TAXA_E_O_IVA_D
 export const FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO =
   FICA_CONSIGO_E_PASSA_A_CLYON.charAt(0).toUpperCase() + FICA_CONSIGO_E_PASSA_A_CLYON.slice(1);
 
+/**
+ * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026). Nos trabalhos contratados a
+ * partir de 15-12-2026 a CLYON fatura a taxa ao parceiro sem IVA (art. 53.º):
+ * o que passa à CLYON é só a taxa. As frases de cima ficam para os contratados
+ * antes; escolhe-se pela flag do trabalho (`fraseDoQueFicaEPassa`).
+ */
+export const SO_A_TAXA_PASSA_A_CLYON_SEM_IVA = "só a taxa da plataforma passa à CLYON, sem IVA";
+export const FICA_CONSIGO_E_PASSA_SO_A_TAXA = `${FICA_CONSIGO}; ${SO_A_TAXA_PASSA_A_CLYON_SEM_IVA}`;
+export const FICA_CONSIGO_E_PASSA_SO_A_TAXA_NO_INICIO =
+  FICA_CONSIGO_E_PASSA_SO_A_TAXA.charAt(0).toUpperCase() + FICA_CONSIGO_E_PASSA_SO_A_TAXA.slice(1);
+
+/** «Fica consigo; …» — a do trabalho: só a taxa, sem IVA, na fatura única; a taxa e o IVA dela antes. */
+export function fraseDoQueFicaEPassa(faturaUnica: boolean, noInicio = false): string {
+  if (faturaUnica) return noInicio ? FICA_CONSIGO_E_PASSA_SO_A_TAXA_NO_INICIO : FICA_CONSIGO_E_PASSA_SO_A_TAXA;
+  return noInicio ? FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO : FICA_CONSIGO_E_PASSA_A_CLYON;
+}
+
 /*
  * ── OS DOIS PRAZOS — d1 (CEO e dono, 18-11-2026) ─────────────────────────────
  *

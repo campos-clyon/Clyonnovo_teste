@@ -8,6 +8,7 @@ import { CABECALHO_DO_TOKEN_DO_PAGAMENTO } from "@/lib/cabecalho-do-pagamento";
 import { limitarRotaPublica } from "@/lib/limite-rota-publica";
 import { trabalhoQueSePodePagar, trabalhoVistoPeloBackoffice } from "@/lib/acesso-ao-pagamento";
 import { faturaParaLer } from "@/lib/faturas-do-trabalho-na-base";
+import { oClientePodeVerAFatura } from "@/lib/faturas-do-trabalho";
 import { eDoBlobPublico, linkDaFaturaValido } from "@/lib/faturas-do-trabalho-link";
 import { tokenDoBlobDasFaturas } from "@/lib/faturas-do-trabalho-no-servidor";
 
@@ -23,14 +24,15 @@ export const dynamic = "force-dynamic";
  *     (`linkDaFatura`); ou
  *   · a equipa (sessão do backoffice); ou
  *   · o parceiro do trabalho (a sessão dele); ou
- *   · o cliente, pelas credenciais do pedido (o token do pedido ou a conta).
+ *   · o cliente, pelas credenciais do pedido (o token do pedido ou a conta) —
+ *     menos, na fatura única (d163), a da CLYON ao parceiro.
  * «Não existe» e «não pode ver» respondem igual (404).
  */
 const NAO_ENCONTRADA = () => NextResponse.json({ error: "Fatura não encontrada." }, { status: 404 });
 
 async function podeVer(
   req: NextRequest,
-  f: { id: number; negociacaoId: number; pedidoId: number },
+  f: { id: number; negociacaoId: number; pedidoId: number; deQuem: string },
 ): Promise<boolean> {
   const p = req.nextUrl.searchParams;
   if (linkDaFaturaValido(f.id, p.get("ate"), p.get("a"))) return true;
@@ -48,7 +50,8 @@ async function podeVer(
   const email = (await sessaoDoCliente(req).catch(() => null))?.user?.email ?? null;
   if (token || email) {
     const acesso = await trabalhoQueSePodePagar(f.pedidoId, f.negociacaoId, { token, email }).catch(() => null);
-    if (acesso?.ok) return true;
+    // d163: na fatura única, a «clyon» é a fatura da CLYON ao parceiro — o cliente não a abre.
+    if (acesso?.ok) return oClientePodeVerAFatura(f.deQuem, acesso.trabalho.taxas.faturaUnica);
   }
   return false;
 }

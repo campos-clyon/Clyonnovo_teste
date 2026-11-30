@@ -20,7 +20,17 @@ import { AVISO_SEM_NADA_PAGO, semNadaPagoRegistado } from "@/lib/aviso-sem-nada-
 
 type Conta =
   | { modo: "referencia"; total: number; semIva: number; iva: number; aPedir: number; parte: "trabalho" | "diferenca"; pagoAteAgora: number }
-  | { modo: "parceiro"; total: number; semIva: number; iva: number; faturaDoParceiro: number; faturaDaClyon: number; regime: "normal" | "isento" };
+  | {
+      modo: "parceiro";
+      total: number;
+      semIva: number;
+      iva: number;
+      faturaDoParceiro: number;
+      faturaDaClyon: number;
+      regime: "normal" | "isento";
+      /** d163: contratado a partir de 15-12-2026 — a do parceiro pelo total; a da CLYON ao parceiro, sem IVA. */
+      faturaUnica?: boolean;
+    };
 
 type Envio = {
   id: number;
@@ -119,7 +129,9 @@ export default function EnviarValorFinalAoCliente({ pedidoId, negociacaoId }: { 
     const como =
       c.modo === "referencia"
         ? "Gera uma referência Multibanco e um MB WAY novos; as referências antigas deste trabalho deixam de valer."
-        : "Leva os dados para pagar ao parceiro e as duas faturas.";
+        : c.faturaUnica
+          ? "Leva os dados para pagar ao parceiro e a fatura dele, pelo total."
+          : "Leva os dados para pagar ao parceiro e as duas faturas.";
     if (!window.confirm(`Enviar o valor final do #${pedidoId} ao cliente ${onde}?\n\n${totalComOuSemFatura(c.total, c.semIva)}.\n${como}`)) return;
     setOcupado(true);
     setResposta(null);
@@ -175,7 +187,9 @@ export default function EnviarValorFinalAoCliente({ pedidoId, negociacaoId }: { 
               )}
               {c.modo === "parceiro" && (
                 <p className="text-slate-400">
-                  Modelo de 15/11: paga ao parceiro — fatura do trabalho {eur(c.faturaDoParceiro)} + fatura da CLYON {eur(c.faturaDaClyon)}.
+                  {c.faturaUnica
+                    ? `Fatura única (contratado a partir de 15/12): paga ao parceiro — fatura do parceiro, pelo total, ${eur(c.faturaDoParceiro)}. A CLYON fatura-lhe a taxa, ${eur(c.faturaDaClyon)} sem IVA.`
+                    : `Modelo de 15/11: paga ao parceiro — fatura do trabalho ${eur(c.faturaDoParceiro)} + fatura da CLYON ${eur(c.faturaDaClyon)}.`}
                 </p>
               )}
             </div>

@@ -207,7 +207,7 @@ export async function valorFinalAoCliente(
   const resumo =
     saiu.length > 0
       ? `Valor final enviado ao cliente por ${canaisEmPalavras(saiu)}: ${resumoDoEnvio(conta)}` +
-        (conta.modo === "referencia" ? `, com Multibanco${mbway ? " e MB WAY" : ""} novos` : ", com os dados para pagar ao parceiro e as duas faturas") +
+        (conta.modo === "referencia" ? `, com Multibanco${mbway ? " e MB WAY" : ""} novos` : (conta.faturaUnica ? ", com os dados para pagar ao parceiro e a fatura única dele" : ", com os dados para pagar ao parceiro e as duas faturas")) +
         ` — por ${a.porQuem}.`
       : `Valor final por enviar ao cliente (não saiu por ${canaisEmPalavras(porWhatsApp && porEmail ? ["whatsapp", "email"] : porWhatsApp ? ["whatsapp"] : ["email"])}): ${resumoDoEnvio(conta)} — por ${a.porQuem}.`;
   await appendOrderHistory(t.pedidoId, { type: "note", by: null, message: resumo }).catch(() => {});

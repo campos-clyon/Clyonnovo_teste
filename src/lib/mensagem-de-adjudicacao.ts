@@ -113,6 +113,8 @@ export type AdjudicacaoNoNovoModelo = {
   porHora?: { semIva: number; total: number } | null;
   /** As formas que o parceiro pode receber (`comoPagarDisponiveis` com os dados dele). */
   formas: ReadonlyArray<"transferencia" | "mbway" | "dinheiro">;
+  /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
+  faturaUnica?: boolean;
 };
 
 /** Uma referência euPago gerada no servidor para este pedido. */
@@ -266,9 +268,20 @@ export function blocoDoPagamentoAoParceiro(
     `Paga diretamente ${quem}, ${NO_FIM_DO_TRABALHO} (${SALVO_SE_COMBINAREM})${como ? `: ${como}` : ""}. ` +
       (link?.trim() ? `Os dados para pagar estão no seu pedido, e só lá:\n${link.trim()}` : "Os dados para pagar estão no seu pedido, e só lá."),
     "Se alguém lhe pedir que pague para outros dados, não pague e fale connosco.",
-    "Recebe duas faturas no pedido: a do trabalho, do parceiro, e a da taxa da plataforma. Guarde o comprovativo do pagamento.",
+    n.faturaUnica
+      ? FATURAS_NA_ADJUDICACAO.unica
+      : FATURAS_NA_ADJUDICACAO.duas,
   ].join("\n");
 }
+
+/**
+ * AS FATURAS, NA MENSAGEM DA ADJUDICAÇÃO — d163 (30-11-2026). Nos trabalhos
+ * contratados a partir de 15-12-2026, uma só fatura, do parceiro, pelo total.
+ */
+export const FATURAS_NA_ADJUDICACAO = {
+  duas: "Recebe duas faturas no pedido: a do trabalho, do parceiro, e a da taxa da plataforma. Guarde o comprovativo do pagamento.",
+  unica: "Recebe uma só fatura no pedido, do parceiro, pelo total. Guarde o comprovativo do pagamento.",
+} as const;
 
 /** d63: a base da adjudicação — a do pedido, ou a do bloco do modelo de 15-11; sem nenhuma, o trabalho todo. */
 export function baseDaAdjudicacao(t: Pick<TrabalhoAdjudicado, "base" | "formas">): BaseDoPreco {

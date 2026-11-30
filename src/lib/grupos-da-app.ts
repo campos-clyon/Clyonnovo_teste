@@ -2,8 +2,8 @@ import { SERVICOS_PUBLICOS } from "./service-categories";
 import { ENTULHO_ATE_10_SACOS, minimoDe } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
 import { SEM_PARCEIROS, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
-import { desdeDaMudanca, IVA_INCLUIDO_NO_DESDE } from "./tabela-das-mudancas";
-import { novoModeloEmVigor } from "./novo-modelo";
+import { desdeDaMudanca, ivaDoIsento } from "./tabela-das-mudancas";
+import { faturaUnicaEmVigor, novoModeloEmVigor } from "./novo-modelo";
 import { PAGA_AO_PARCEIRO_NO_FIM, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 import { PRAZO_DE_RESPOSTA } from "./seo-data";
 import { passosDeComoFunciona } from "./como-funciona";
@@ -102,7 +102,7 @@ export function desdeCurto(servico: string, pp: PrecoPublicoDasMudancas = SEM_PA
     // Com parceiros na lista, o «desde» deles; sem eles, a referência com 2 pessoas (d60) — pela função única (d17).
     const d = desdeDaMudanca(pp);
     // d157c: de um parceiro isento, o total; a app lê a parte entre parênteses como a segunda linha.
-    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora, com 2 pessoas (${IVA_INCLUIDO_NO_DESDE})`;
+    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora, com 2 pessoas (${ivaDoIsento(d)})`;
     return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA, com 2 pessoas (${euros(d.comIvaCent / 100)} com IVA)`;
   }
   if (servico === "recolha_entulho") {
@@ -136,7 +136,7 @@ const APROVADOS: FactoDeConfianca = {
  * A confiança do Início. No modelo de 15-11-2026 o cliente paga ao parceiro
  * (no fim do trabalho, salvo se combinarem outra coisa — a frase da
  * adjudicação) e recebe duas faturas; antes da data, só os parceiros
- * aprovados (o pagamento era outro).
+ * aprovados (o pagamento era outro). Desde 15-12-2026 (d163), uma só fatura.
  */
 export function confiancaDoInicio(agora: Date = new Date()): FactoDeConfianca[] {
   if (!novoModeloEmVigor(agora)) return [APROVADOS];
@@ -146,10 +146,10 @@ export function confiancaDoInicio(agora: Date = new Date()): FactoDeConfianca[] 
       titulo: PAGA_AO_PARCEIRO_NO_FIM,
       texto: `${SALVO_SE_COMBINAREM.charAt(0).toUpperCase()}${SALVO_SE_COMBINAREM.slice(1)}. Por transferência, MB WAY ou dinheiro, só pelos dados que aparecem no seu pedido.`,
     },
-    {
-      titulo: "Duas faturas, juntas ao pedido",
-      texto: "A do trabalho, emitida pelo parceiro, e a da taxa da plataforma.",
-    },
+    // d163: desde 15-12-2026, uma só fatura, do parceiro, pelo total.
+    faturaUnicaEmVigor(agora)
+      ? { titulo: "Uma só fatura, junta ao pedido", texto: "A do parceiro, pelo valor total que paga." }
+      : { titulo: "Duas faturas, juntas ao pedido", texto: "A do trabalho, emitida pelo parceiro, e a da taxa da plataforma." },
   ];
 }
 

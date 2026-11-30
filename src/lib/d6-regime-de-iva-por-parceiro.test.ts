@@ -23,7 +23,8 @@ const DIA_2_12 = new Date("2026-12-02T12:00:00Z");
 
 describe("d6 — o prazo do regime de IVA é por parceiro", () => {
   it("a versão dos Termos tem constante própria, separada de NOVO_MODELO_DESDE", () => {
-    expect(VERSAO_DOS_TERMOS_ATUAL).toBe("2026-11-15");
+    // d163 (30-11-2026): a versão da fatura única; o prazo do regime conta a de 15-11 ou posterior.
+    expect(VERSAO_DOS_TERMOS_ATUAL).toBe("2026-11-30");
     expect(VERSAO_DOS_TERMOS).toBe(VERSAO_DOS_TERMOS_ATUAL);
     const fonte = readFileSync(join(process.cwd(), "src/lib/novo-modelo.ts"), "utf8");
     expect(fonte).toMatch(/export const VERSAO_DOS_TERMOS_ATUAL = "\d{4}-\d{2}-\d{2}";/);

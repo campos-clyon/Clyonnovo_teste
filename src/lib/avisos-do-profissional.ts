@@ -46,6 +46,8 @@ export type TrabalhoParaOsAvisos = {
   noNovoModelo?: boolean;
   /** No modelo de 15-11: a taxa e o IVA dela, a passar à CLYON (do servidor). */
   aPassarAClyon?: number | null;
+  /** d163: contratado a partir de 15-12-2026 — o que passa é só a taxa, sem IVA (do servidor). */
+  faturaUnica?: boolean;
   /** O cliente já pagou à CLYON? A mesma resposta da carteira; nulo = a pergunta não existe. */
   clientePagou?: boolean | null;
 };
@@ -118,7 +120,9 @@ export function oQueMudou(
       const texto = pd.noNovoModelo === true
         ? aPassar != null && Number.isFinite(aPassar)
           ? aPassar > 0
-            ? `Trabalho #${pd.pedidoId} confirmado — passe à CLYON a taxa da plataforma e o IVA dela: ${emEuros(aPassar)}, com a referência na carteira.`
+            ? pd.faturaUnica === true
+              ? `Trabalho #${pd.pedidoId} confirmado — passe à CLYON só a taxa da plataforma, sem IVA: ${emEuros(aPassar)}, com a referência na carteira.`
+              : `Trabalho #${pd.pedidoId} confirmado — passe à CLYON a taxa da plataforma e o IVA dela: ${emEuros(aPassar)}, com a referência na carteira.`
             : `Trabalho #${pd.pedidoId} confirmado.`
           : `Trabalho #${pd.pedidoId} confirmado — veja na carteira a taxa da plataforma a passar à CLYON.`
         : pd.clientePagou === false

@@ -111,6 +111,8 @@ export function eurosCurtos(v: number): string {
 export function valorCurto(p: Pick<PropostaCurta, "semIva" | "total" | "isento">, unidade?: "carga" | "hora" | null): string {
   const por = unidade === "carga" ? " por carga" : unidade === "hora" ? " por hora" : "";
   const iva = c2(p.total - p.semIva);
+  // d163: na fatura única o total de um isento não leva IVA nenhum — diz-se.
+  if (p.isento && iva < 0.005) return `${eurosCurtos(p.total)}${por} (isento de IVA)`;
   if (iva < 0.005) return `${eurosCurtos(p.total)}${por}`;
   if (p.isento) return `${eurosCurtos(p.total)}${por} (${eurosCurtos(p.semIva)} + ${eurosCurtos(iva)} de IVA)`;
   return `${eurosCurtos(p.total)}${por} (${eurosCurtos(p.semIva)} + IVA)`;

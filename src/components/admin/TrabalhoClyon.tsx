@@ -1354,7 +1354,8 @@ function CartaoDoTrabalho({
    * e a antiga se ele disser que ficou no antigo); antes, a estimativa.
    */
   const conta = novoModelo ? null : contaAntiga;
-  const contaNova = r.fase === "cancelada" || !novoModelo || a ? null : contaDoTrabalhoClyonNoNovoModelo(t);
+  // d163: ainda sem quem o faça, contrata-se agora — a fatura única vale se já estiver em vigor (o relógio do navegador).
+  const contaNova = r.fase === "cancelada" || !novoModelo || a ? null : contaDoTrabalhoClyonNoNovoModelo(t, "normal", false, new Date());
   /*
    * «ENVIAR VALORES PARA PAGAMENTO» — 05-11-2026 (d19). Há quem faça o
    * trabalho, há valor final (a conta), há telemóvel, e o cliente ainda não

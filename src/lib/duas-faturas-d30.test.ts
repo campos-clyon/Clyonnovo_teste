@@ -58,7 +58,8 @@ describe("d30 — a página dos anúncios (/orcamento-recolha-lisboa)", () => {
 
   it("diz que se paga diretamente ao parceiro, ao pé do preço", () => {
     expect(PAGA_AO_PARCEIRO_QUE_CONTRATOU).toBe("Paga diretamente ao parceiro que contratou.");
-    expect(landing).toMatch(/\{PAGA_AO_PARCEIRO_QUE_CONTRATOU\} \{PRECO_FECHADO\}/);
+    // d163: o preço fechado pela data do browser (`precoFechado(new Date())`): duas faturas até 14-12, uma desde 15-12.
+    expect(landing).toMatch(/\{PAGA_AO_PARCEIRO_QUE_CONTRATOU\} \{precoFechado\(new Date\(\)\)\}/);
   });
 
   it("título até 60 e descrição até 155", async () => {

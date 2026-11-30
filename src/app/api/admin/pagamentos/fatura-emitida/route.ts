@@ -31,7 +31,8 @@ export async function POST(req: NextRequest) {
   try {
     const p = await pagamentoPorId(pagamentoId);
     if (!p) return NextResponse.json({ error: "Pagamento não encontrado." }, { status: 404 });
-    if (p.estado !== "pago" || !p.comFactura) {
+    // d163: a taxa paga por um parceiro (parte «divida») é a fatura da CLYON ao parceiro — também se anota.
+    if (p.estado !== "pago" || (!p.comFactura && p.parte !== "divida")) {
       return NextResponse.json({ error: "Este pagamento não tem fatura por emitir." }, { status: 409 });
     }
     const feito = await marcarFaturaEmitida(pagamentoId);

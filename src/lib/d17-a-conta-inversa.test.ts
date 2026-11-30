@@ -106,7 +106,8 @@ describe("o preço escrito pelo cliente (WhatsApp e ecrã do pedido)", () => {
 
   it("a Vitória e o ecrã do pedido passam pela porta única", () => {
     const wa = semComentarios(ler("src/lib/whatsapp-negociacao.ts"));
-    expect(wa).toContain("valorDoPrecoEscrito(n, preco, modelo, novas.has(Number(n.id)))");
+    // d163: com o dia de hoje (a proposta ainda por contratar segue a fatura do dia).
+    expect(wa).toContain("valorDoPrecoEscrito(n, preco, modelo, novas.has(Number(n.id)), agoraDoModelo())");
     expect(wa).not.toContain("baseDoPrecoDoCliente(");
     const ag = semComentarios(ler("src/lib/agir-como-cliente.ts"));
     expect(ag).toContain("valorDoPrecoEscrito(");
@@ -133,7 +134,8 @@ describe("o «quanto conta pagar» do pedido", () => {
 
   it("a rota do simulador diz se o pedido nasce no modelo novo", () => {
     const rota = semComentarios(ler("src/app/api/simulador/pedido/route.ts"));
-    expect(rota).toMatch(/valoresDoQueOClienteEscreveu\([\s\S]{0,300}novoModeloEmVigor\(agoraDoModelo\(\)\),\s*\)/);
+    // d163: depois do modelo, o dia de hoje (a fatura que vale para o que se contrata agora).
+    expect(rota).toMatch(/valoresDoQueOClienteEscreveu\([\s\S]{0,300}novoModeloEmVigor\(agoraDoModelo\(\)\),[\s\S]{0,120}agoraDoModelo\(\),\s*\)/);
   });
 });
 

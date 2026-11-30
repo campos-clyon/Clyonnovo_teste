@@ -373,6 +373,8 @@ export async function POST(req: NextRequest) {
         modelo,
         // d17: no modelo de 15-11 a volta é a conta inversa do total (`total-ao-cliente.ts`).
         novoModeloEmVigor(agoraDoModelo()),
+        // d163: o total escrito conta-se pela fatura que vale hoje.
+        agoraDoModelo(),
       );
       valoresParaGravar = {
         valorDesejadoCliente: String(v.valorDesejadoCliente),

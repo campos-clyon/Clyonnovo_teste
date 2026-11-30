@@ -15,7 +15,7 @@ import { dadosParaPagarAoParceiro } from "./dados-para-receber";
 import { perfilFiscalDoParceiro } from "./perfil-fiscal";
 import { totalAoCliente } from "./total-ao-cliente";
 import {
-  AS_DUAS_FATURAS,
+  asFaturasAoCliente,
   COMO_PAGAR_AO_PARCEIRO,
   COMO_PAGAR_EM_PALAVRAS,
   PAGA_DIRETAMENTE_AO_PARCEIRO_CONTRATADO,
@@ -28,9 +28,12 @@ import { congelarRegimeDoProfissional, oQueONovoModeloGravou } from "./pagar-ao-
 import { negociacoesComDadosDePagamentoMudados } from "./dados-de-pagamento-mudados-na-base";
 import { DADOS_DE_PAGAMENTO_MUDARAM } from "./dados-de-pagamento-mudados";
 import { faturasDaNegociacao } from "./faturas-do-trabalho-na-base";
-import { asDuasFaturas } from "./faturas-do-trabalho";
+import { asFaturasDoCliente } from "./faturas-do-trabalho";
 import { negociacoesComDadosPorConfirmar } from "./dados-de-pagamento-por-confirmar-na-base";
 import { DADOS_DE_PAGAMENTO_A_CONFIRMAR, dadosQueOClienteRecebe } from "./dados-de-pagamento-por-confirmar";
+
+/** d163: o que o cliente recebe num trabalho da fatura única. */
+export const UMA_FATURA_PELO_TOTAL = "uma só fatura, do parceiro, pelo total";
 
 const emEuros = (n: number) => `${(Math.round(n * 100) / 100).toFixed(2).replace(".", ",")} €`;
 
@@ -44,10 +47,21 @@ const emEuros = (n: number) => `${(Math.round(n * 100) / 100).toFixed(2).replace
  * a fatura do trabalho não leva IVA; só a da taxa da plataforma o leva.
  */
 export function totalAoParceiroEmTexto(
-  c: { total: number | null; semIva: number; faturaDoParceiro: number; faturaDaTaxa: number },
+  c: { total: number | null; semIva: number; faturaDoParceiro: number; faturaDaTaxa: number; faturaUnica?: boolean },
   regime?: string | null,
 ): string | null {
   if (c.total == null) return null;
+  /*
+   * A FATURA ÚNICA — d163 (contratado a partir de 15-12-2026): uma só fatura, do
+   * parceiro, pelo total. A da taxa da plataforma é da CLYON ao parceiro: o
+   * cliente não a recebe, e o texto não a diz.
+   */
+  if (c.faturaUnica) {
+    if (regime === "isento") {
+      return `Total: ${emEuros(c.total)} — ${UMA_FATURA_PELO_TOTAL} (o parceiro é isento de IVA).`;
+    }
+    return `Total: ${emEuros(c.total)} com IVA (${emEuros(c.semIva)} sem IVA) — ${UMA_FATURA_PELO_TOTAL}.`;
+  }
   if (regime === "isento") {
     return (
       `Total: ${emEuros(c.total)} — fatura do trabalho ${emEuros(c.faturaDoParceiro)} (o parceiro é isento de IVA) ` +
@@ -81,8 +95,11 @@ export async function oQueOClienteVeDoParceiro(t: TrabalhoAPagar) {
   const gravado = await oQueONovoModeloGravou(t.negociacaoId);
   // A reserva do valor único (d39) entra na fatura da CLYON, como na dívida do parceiro.
   const c = totalAoCliente(t.acordado, t.taxas, regime, t.reservaCent ?? 0);
-  const faturas = asDuasFaturas(await faturasDaNegociacao(t.negociacaoId));
+  // d163: na fatura única a «clyon» é da CLYON ao parceiro — nunca sai para o cliente.
+  const faturas = asFaturasDoCliente(await faturasDaNegociacao(t.negociacaoId), t.taxas.faturaUnica === true);
   const total = c ? c.total : null;
+  // d163: o trabalho é da fatura única? Decide-o a data do contrato (as taxas da negociação).
+  const unica = c?.faturaUnica === true;
   /*
    * d5 (19-11-2026): os dados mudaram depois de contratar, ou o titular do IBAN
    * não bate com o nome do parceiro nem da empresa — o cliente não recebe o IBAN
@@ -168,22 +185,27 @@ export async function oQueOClienteVeDoParceiro(t: TrabalhoAPagar) {
     dadosMudaram: dadosMudados && !porConfirmar ? DADOS_DE_PAGAMENTO_MUDARAM : null,
     perfilFiscal: { ...fiscal, regimeParaAConta: regime },
     /** A frase do total, a mesma do bloco do site — a app de cliente mostra-a tal e qual (d18). */
-    totalEmTexto: c ? totalAoParceiroEmTexto({ total, semIva: c.semIva, faturaDoParceiro: c.faturaDoParceiro, faturaDaTaxa: c.faturaDaTaxa }, regime) : null,
+    totalEmTexto: c ? totalAoParceiroEmTexto({ total, semIva: c.semIva, faturaDoParceiro: c.faturaDoParceiro, faturaDaTaxa: c.faturaDaTaxa, faturaUnica: unica }, regime) : null,
+    /** d163: uma só fatura, do parceiro, pelo total (contratado a partir de 15-12-2026). Ausente nas duas faturas. */
+    ...(unica ? { faturaUnica: true as const } : {}),
     conta: c
       ? {
           semIva: c.semIva,
           faturaDoParceiro: c.faturaDoParceiro,
           ivaDoParceiro: c.ivaDoParceiro,
-          faturaDaTaxa: c.faturaDaTaxa,
-          ivaDaTaxa: c.ivaDaTaxa,
+          // d163: na fatura única a da taxa é da CLYON ao parceiro — não é do cliente, não se lhe mostra.
+          faturaDaTaxa: unica ? 0 : c.faturaDaTaxa,
+          ivaDaTaxa: unica ? 0 : c.ivaDaTaxa,
           total,
+          ...(unica ? { faturaUnica: true as const } : {}),
         }
       : null,
     comoPagar: lerComoPagar(gravado.pagarAoParceiroPor),
     opcoes: opcoes.map((id) => ({ id, ...COMO_PAGAR_EM_PALAVRAS[id] })),
     faturas: {
-      frase: AS_DUAS_FATURAS,
-      daTaxa: faturas.clyon ? { url: faturas.clyon.url, nome: faturas.clyon.nome, em: faturas.clyon.carregadaEm } : null,
+      frase: asFaturasAoCliente(new Date(), unica),
+      // d163: na fatura única a fatura «clyon» é a da CLYON ao parceiro — nunca sai para o cliente.
+      daTaxa: !unica && faturas.clyon ? { url: faturas.clyon.url, nome: faturas.clyon.nome, em: faturas.clyon.carregadaEm } : null,
       doTrabalho: faturas.parceiro ? { url: faturas.parceiro.url, nome: faturas.parceiro.nome, em: faturas.parceiro.carregadaEm } : null,
     },
   };

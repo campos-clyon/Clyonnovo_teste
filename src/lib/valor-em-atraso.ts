@@ -29,8 +29,10 @@ export const PAGAR_O_VALOR_EM_ATRASO = "Pagar o valor em atraso";
 export type ValorEmAtraso = {
   negociacaoId: number;
   pedidoId?: number | null;
-  /** O que falta pagar, em euros (a fatura da taxa: taxa + IVA dela). */
+  /** O que falta pagar, em euros (a fatura da taxa: taxa + IVA dela; na fatura única, d163, só a taxa). */
   total: number;
+  /** d163: o IVA dentro do total (0 na fatura única, contratados a partir de 15-12-2026). Ausente = não se sabe. */
+  iva?: number;
   /** Quando nasceu (o trabalho fechou). */
   nasceuEm: Date | null;
   /** d89: de onde se conta o prazo, quando não é `nasceuEm` (os Trabalhos CLYON pagos ao profissional). */
@@ -87,7 +89,7 @@ function euros(v: number): string {
 }
 
 /** A frase do stand-by, com o valor, o pedido e a referência. */
-export function explicacaoDoStandBy(valores: Array<Pick<ValorEmAtraso, "total" | "pedidoId" | "multibanco">>): string {
+export function explicacaoDoStandBy(valores: Array<Pick<ValorEmAtraso, "total" | "pedidoId" | "multibanco" | "iva">>): string {
   if (valores.length === 0) return "";
   const total = Math.round(valores.reduce((s, v) => s + v.total, 0) * 100) / 100;
   const cada = valores
@@ -99,7 +101,8 @@ export function explicacaoDoStandBy(valores: Array<Pick<ValorEmAtraso, "total" |
     })
     .join("; ");
   return (
-    `${PAGAR_O_VALOR_EM_ATRASO}: tem ${euros(total)} da taxa da plataforma e do IVA dela por pagar há mais de ` +
+    // d163: sem IVA em nenhum (a fatura única), diz-se só a taxa.
+    `${PAGAR_O_VALOR_EM_ATRASO}: tem ${euros(total)} ${valores.every((v) => v.iva === 0) ? "da taxa da plataforma, sem IVA," : "da taxa da plataforma e do IVA dela"} por pagar há mais de ` +
     `${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias — ${cada}. Enquanto não estiver pago, continua a ver os pedidos, ` +
     "mas não pode aceitar pedidos nem enviar propostas. Assim que o pagamento for confirmado, a conta volta ao normal sozinha."
   );

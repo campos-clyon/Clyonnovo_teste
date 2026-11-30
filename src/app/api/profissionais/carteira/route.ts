@@ -247,6 +247,8 @@ export async function GET(req: NextRequest) {
               comReserva: Boolean(trabalhos.find((t) => t.negociacaoId === d.negociacaoId)?.reservaCent),
               // d89: sem IVA por pagar (um Trabalho CLYON sem fatura), a faixa diz só a taxa.
               semIva: !(d.iva > 0),
+              // d163: contratado a partir de 15-12-2026 — a fatura única: só a taxa, sem IVA (o `iva` já vem 0).
+              faturaUnica: taxasDaNegociacao(trabalhos.find((t) => t.negociacaoId === d.negociacaoId) ?? null).faturaUnica === true,
               // d4: «A passar à CLYON · X € até dd/mm» no prazo; «Em atraso» só depois dele. A app lê a mesma linha.
               ...(({ estado, linha }) => ({ estado, linha }))(
                 linhaDoValorAPassar({ total: d.total, prazoAte: prazoDoValorEmAtraso(d), paga: false }, agoraDoNovoModelo),
@@ -266,6 +268,7 @@ export async function GET(req: NextRequest) {
                   explicacao: explicacaoDoStandBy(
                     s.valores.map((v) => ({
                       total: v.total,
+                      iva: v.iva,
                       pedidoId: dividas.find((x) => x.negociacaoId === v.negociacaoId)?.pedidoId ?? null,
                       multibanco: comReferencia(v.negociacaoId),
                     })),

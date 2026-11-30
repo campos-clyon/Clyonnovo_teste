@@ -27,7 +27,7 @@ import {
 } from "@/lib/tabela-da-montagem";
 import { PAGA_DIRETAMENTE_AO_PARCEIRO } from "@/lib/pagar-ao-parceiro";
 import { QUEM_FAZ_O_TRABALHO } from "@/lib/promessas-publicas";
-import { novoModeloEmVigor } from "@/lib/novo-modelo";
+import { faturaUnicaEmVigor, novoModeloEmVigor } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import {
   BUSINESS_NAME,
@@ -202,6 +202,9 @@ const ESCOLHE_NO_MODELO_ANTIGO =
   "Escolha a que quiser — ou nenhuma, e só paga se contratar alguém. Pela plataforma, o valor só chega ao parceiro depois de confirmar que ficou feito.";
 const ESCOLHE_NO_NOVO_MODELO =
   "Escolha a que quiser — ou nenhuma, e só paga se contratar alguém. Paga diretamente ao parceiro, por transferência, MB WAY ou dinheiro, e recebe as duas faturas no pedido.";
+/** d163: desde 15-12-2026, uma só fatura, do parceiro, pelo total. */
+const ESCOLHE_NA_FATURA_UNICA =
+  "Escolha a que quiser — ou nenhuma, e só paga se contratar alguém. Paga diretamente ao parceiro, por transferência, MB WAY ou dinheiro, e recebe no pedido a fatura dele, pelo valor total.";
 
 const REGIOES_DO_SERVICO = [
   { href: "/regioes/lisboa", texto: "Lisboa" },
@@ -264,7 +267,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ServicoGerado({ params }: Props) {
   const { slug } = await params;
-  const novo = novoModeloEmVigor(agoraDoModelo());
+  const agora = agoraDoModelo();
+  const novo = novoModeloEmVigor(agora);
+  const unica = faturaUnicaEmVigor(agora);
   const cat = categoriaDe(slug);
   if (!cat) notFound();
   // Fora do plano (27-10-2026): diz que não se faz, sem preço nem botão para o simulador.
@@ -336,7 +341,7 @@ export default async function ServicoGerado({ params }: Props) {
               // Dizia «Só paga depois de confirmar», que se lia como «depois do
               // trabalho feito» — e quem paga pela plataforma paga a referência
               // logo a seguir a aceitar (29-09-2026).
-              novo ? ESCOLHE_NO_NOVO_MODELO : ESCOLHE_NO_MODELO_ANTIGO,
+              novo ? (unica ? ESCOLHE_NA_FATURA_UNICA : ESCOLHE_NO_NOVO_MODELO) : ESCOLHE_NO_MODELO_ANTIGO,
             ].map((passo) => (
               <li
                 key={passo}

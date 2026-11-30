@@ -34,7 +34,8 @@ describe("a página para empresas", () => {
 
   it("e /sobre-nos diz quem passa a fatura", () => {
     // d16: desde 15-11 as duas faturas; d30: com o texto do Jurídico (a curta), antes a de sempre.
-    expect(ler("src/app/sobre-nos/page.tsx")).toContain("{novo ? DUAS_FATURAS_POR_TRABALHO_CURTA : QUEM_FATURA_NO_MODELO_ANTIGO}");
+    // d163: a frase das faturas pela data — duas até 14-12-2026, uma só, do parceiro, desde 15-12.
+    expect(ler("src/app/sobre-nos/page.tsx")).toContain("{novo ? faturasPorTrabalhoCurta(agora) : QUEM_FATURA_NO_MODELO_ANTIGO}");
   });
 
   /*

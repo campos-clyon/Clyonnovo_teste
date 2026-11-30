@@ -203,6 +203,8 @@ export async function avisarProfissionalConfirmadoPorPush(dados: {
   aPagarAClyon?: number | null;
   /** O trabalho segue o modelo de 15-11 (d16). */
   noNovoModelo?: boolean;
+  /** d163: a fatura única — passa à CLYON só a taxa, sem IVA. */
+  faturaUnica?: boolean;
 }): Promise<void> {
   if (!dados.email) return;
   try {
@@ -214,6 +216,7 @@ export async function avisarProfissionalConfirmadoPorPush(dados: {
             liquido: dados.liquido,
             aPagarAClyon: dados.aPagarAClyon ?? null,
             noNovoModelo: dados.noNovoModelo === true,
+            faturaUnica: dados.faturaUnica === true,
           })
         : null;
     await sendPushToUser(dados.email, {

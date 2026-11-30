@@ -21,7 +21,9 @@ import {
 } from "@/lib/quanto-custa";
 import { CONSULTADAS_EM, RECOLHA_DA_CAMARA, primeiraFrase } from "@/lib/recolha-da-camara";
 import { PROPOSTAS_EM_ATE } from "@/lib/promessas-publicas";
-import { BUSINESS_PHONE, NOTA_DE_PRECO, SITE_URL } from "@/lib/seo-data";
+import { BUSINESS_PHONE, SITE_URL, notaDePrecoCompleta } from "@/lib/seo-data";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+import { comAsFaturasDeHojeEmTudo } from "@/lib/faturas-nos-textos";
 import { RAIO_INCLUIDO_KM } from "@/lib/tabela-das-mudancas";
 
 /**
@@ -215,7 +217,9 @@ function PorConcelho({ c, tom }: { c: ConteudoDaPaginaDePreco; tom: (typeof TONS
   );
 }
 
-export default function PaginaDePreco({ c }: { c: ConteudoDaPaginaDePreco }) {
+export default function PaginaDePreco({ c: dada }: { c: ConteudoDaPaginaDePreco }) {
+  // d163: a partir de 15-12-2026 as frases das faturas são as da fatura única (as perguntas, as notas).
+  const c = comAsFaturasDeHojeEmTudo(dada, agoraDoModelo());
   const tom = TONS[c.tom];
   const p = c.pagina;
   const url = `${SITE_URL}${p.caminho}`;
@@ -296,7 +300,7 @@ export default function PaginaDePreco({ c }: { c: ConteudoDaPaginaDePreco }) {
               </div>
             </div>
           )}
-          <p className="mt-5 text-sm leading-relaxed text-slate-500">{NOTA_DE_PRECO.completa}</p>
+          <p className="mt-5 text-sm leading-relaxed text-slate-500">{notaDePrecoCompleta(agoraDoModelo())}</p>
         </div>
       </section>
 

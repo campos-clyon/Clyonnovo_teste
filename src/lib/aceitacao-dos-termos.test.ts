@@ -63,10 +63,12 @@ const pedido = (metodo: "GET" | "POST", corpo?: unknown, daApp = false) =>
   });
 
 describe("a versão dos Termos nasce da data do modelo", () => {
-  it("2026-11-15, «15 de novembro de 2026», e a caixa di-la", () => {
-    expect(VERSAO_DOS_TERMOS).toBe("2026-11-15");
-    expect(VERSAO_DOS_TERMOS).toBe(NOVO_MODELO_DESDE.toISOString().slice(0, 10));
-    expect(VERSAO_DOS_TERMOS_POR_EXTENSO).toBe(NOVO_MODELO_DESDE_POR_EXTENSO);
+  it("2026-11-30, «30 de novembro de 2026» (d163: a versão da fatura única), e a caixa di-la", () => {
+    expect(VERSAO_DOS_TERMOS).toBe("2026-11-30");
+    expect(VERSAO_DOS_TERMOS_POR_EXTENSO).toBe("30 de novembro de 2026");
+    // A versão já não nasce da data do modelo (d6): é a da publicação.
+    expect(VERSAO_DOS_TERMOS).not.toBe(NOVO_MODELO_DESDE.toISOString().slice(0, 10));
+    expect(NOVO_MODELO_DESDE_POR_EXTENSO).toBe("15 de novembro de 2026");
     expect(TEXTOS_DA_ACEITACAO.caixa).toContain(`versão de ${VERSAO_DOS_TERMOS_POR_EXTENSO}`);
     expect(TEXTOS_DA_ACEITACAO.caixaDaPalavraPasse).toContain(`versão de ${VERSAO_DOS_TERMOS_POR_EXTENSO}`);
   });
@@ -76,7 +78,10 @@ describe("a versão dos Termos nasce da data do modelo", () => {
     expect(precisaDeAceitar(null, NOVO_MODELO_DESDE)).toBe(true);
     expect(precisaDeAceitar("2026-11-12", NOVO_MODELO_DESDE)).toBe(true);
     expect(precisaDeAceitar(VERSAO_DOS_TERMOS, NOVO_MODELO_DESDE)).toBe(false);
-    expect(eAVersaoEmVigor("2026-11-15")).toBe(true);
+    expect(eAVersaoEmVigor("2026-11-30")).toBe(true);
+    // d163: quem aceitou a de 15-11 volta a ver o ecrã para aceitar a de 30-11.
+    expect(eAVersaoEmVigor("2026-11-15")).toBe(false);
+    expect(precisaDeAceitar("2026-11-15", NOVO_MODELO_DESDE)).toBe(true);
     expect(eAVersaoEmVigor("2026-11-12")).toBe(false);
   });
 
@@ -115,7 +120,7 @@ describe("a aceitação gravada num profissional de teste", () => {
     const r = await rota.POST(pedido("POST", { versao: VERSAO_DOS_TERMOS, aceito: true }));
     expect(r.status).toBe(200);
     expect(tabela).toHaveLength(1);
-    expect(tabela[0]).toMatchObject({ providerId: PROFISSIONAL_DE_TESTE, versao: "2026-11-15", origem: "painel" });
+    expect(tabela[0]).toMatchObject({ providerId: PROFISSIONAL_DE_TESTE, versao: "2026-11-30", origem: "painel" });
     expect(tabela[0].em).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
 
     const depois = await (await rota.GET(pedido("GET"))).json();

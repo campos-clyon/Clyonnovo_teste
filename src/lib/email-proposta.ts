@@ -324,6 +324,12 @@ export function textoDoTrabalhoConfirmado(p: {
    */
   if (p.destino === "em_mao" && p.divida?.noNovoModelo) {
     const d = p.divida;
+    /*
+     * d163: NA FATURA ÚNICA (contratado a partir de 15-12-2026) a dívida não tem
+     * IVA — passa à CLYON só a taxa, sem IVA, e a CLYON fatura-lha (isenta). A
+     * fatura dele ao cliente é pelo total.
+     */
+    const unica = d.faturaUnica === true;
     const ref = d.referencia;
     const comoPagar = ref
       ? `Pague-os por Multibanco — Entidade <strong>${e(ref.entidade ?? "—")}</strong>, ` +
@@ -333,12 +339,16 @@ export function textoDoTrabalhoConfirmado(p: {
       : "A referência para os pagar está na sua carteira, em «A pagar à CLYON» — por Multibanco ou MB WAY.";
     return {
       assunto: `Trabalho #${p.pedidoId} confirmado — passe à CLYON a taxa da plataforma`,
-      corpo:
-        "O cliente confirmou o trabalho. O que ele lhe pagou é seu: emita-lhe a fatura do trabalho e " +
-        "junte-a ao pedido. A taxa da plataforma e o IVA dela são da CLYON: " +
-        `<strong>${euros(d.total)}</strong> (${euros(d.comissao)} de taxa e ${euros(d.iva)} de IVA dela), ` +
-        `a passar à CLYON em ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias. ${comoPagar} ` +
-        "Só ficam em atraso se os dias passarem; aí, a conta fica suspensa até pagar.",
+      corpo: unica
+        ? "O cliente confirmou o trabalho. Emita-lhe uma só fatura, pelo total que ele lhe pagou, e " +
+          "junte-a ao pedido. A taxa da plataforma é da CLYON, sem IVA (a CLYON fatura-lha, isenta, art. 53.º do CIVA): " +
+          `<strong>${euros(d.total)}</strong>, a passar à CLYON em ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias. ${comoPagar} ` +
+          "Só fica em atraso se os dias passarem; aí, a conta fica suspensa até pagar."
+        : "O cliente confirmou o trabalho. O que ele lhe pagou é seu: emita-lhe a fatura do trabalho e " +
+          "junte-a ao pedido. A taxa da plataforma e o IVA dela são da CLYON: " +
+          `<strong>${euros(d.total)}</strong> (${euros(d.comissao)} de taxa e ${euros(d.iva)} de IVA dela), ` +
+          `a passar à CLYON em ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias. ${comoPagar} ` +
+          "Só ficam em atraso se os dias passarem; aí, a conta fica suspensa até pagar.",
       botao: "Abrir a carteira",
     };
   }
@@ -419,6 +429,8 @@ export type DividaNoEmail = {
   referencia?: { entidade: string | null; referencia: string | null; expiraEm: Date | null } | null;
   /** O trabalho segue o modelo de 15-11 (d16): `iva` é o IVA da taxa, e o cliente pagou-lhe a ele. */
   noNovoModelo?: boolean;
+  /** d163: contratado a partir de 15-12-2026 — a taxa sem IVA (`iva` = 0), faturada pela CLYON ao parceiro. */
+  faturaUnica?: boolean;
 };
 
 function dataCurta(d: Date): string {

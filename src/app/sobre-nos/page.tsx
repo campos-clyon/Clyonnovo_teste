@@ -42,13 +42,14 @@ import { etiquetaComOIvaAoLado, MOVEIS_POR_PECA } from "@/lib/preco-de-referenci
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import { SERVICOS_PUBLICOS } from "@/lib/service-categories";
 import { PRECO_FECHADO } from "@/lib/promessas-publicas";
-import { DUAS_FATURAS_POR_TRABALHO, DUAS_FATURAS_POR_TRABALHO_CURTA, PAGA_DIRETAMENTE_AO_PARCEIRO } from "@/lib/pagar-ao-parceiro";
+import { DUAS_FATURAS_POR_TRABALHO, DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta, PAGA_DIRETAMENTE_AO_PARCEIRO } from "@/lib/pagar-ao-parceiro";
+import { comAsFaturasDeHoje } from "@/lib/faturas-nos-textos";
 import { getCitiesByRegion } from "@/lib/city-content";
 import { reviews } from "@/lib/reviews-data";
 import { descricaoQueCabe } from "@/lib/descricoes-seo";
 import { jsonLd } from "@/lib/json-ld";
 import { PRESTADOR, caminhoDaPagina } from "@/lib/dados-estruturados";
-import { novoModeloEmVigor } from "@/lib/novo-modelo";
+import { faturaUnicaEmVigor, novoModeloEmVigor } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 
 /*
@@ -255,6 +256,10 @@ const PAGA_COMO_PREFERIR_NO_NOVO_MODELO = PAGA_DIRETAMENTE_AO_PARCEIRO;
 /** A frase de quem passa a fatura em «Quem somos», antes de 15-11-2026 (d30). */
 const QUEM_FATURA_NO_MODELO_ANTIGO = QUEM_FACTURA_EM_PALAVRAS;
 
+/** O título do princípio das faturas: duas até 14-12-2026; uma só, do parceiro, desde 15-12 (d163). */
+const TITULO_DAS_DUAS_FATURAS = "Duas faturas por trabalho";
+const TITULO_DA_FATURA_UNICA = "Uma só fatura, do parceiro";
+
 const PRINCIPIOS = [
   {
     icone: BadgeCheck,
@@ -278,7 +283,7 @@ const PRINCIPIOS = [
   },
   {
     icone: FileText,
-    titulo: "Duas faturas por trabalho",
+    titulo: TITULO_DAS_DUAS_FATURAS,
     texto: DUAS_FATURAS_POR_TRABALHO_CURTA,
   },
   {
@@ -391,9 +396,13 @@ export default async function SobreNosPage() {
   // O «desde» das mudanças é o da lista de parceiros, lido da base (d2 de 22/11).
   const pp = await precoPublicoDasMudancas();
   const servicos = SERVICOS.map((s) => (s.href === "/mudancas" ? { ...s, preco: etiquetaComOIvaAoLado("mudanca", pp) } : s));
-  const novo = novoModeloEmVigor(agoraDoModelo());
+  const agora = agoraDoModelo();
+  const novo = novoModeloEmVigor(agora);
   // d16: desde 15-11 a fatura do trabalho é do parceiro; d162: sem dizer quem emite a da taxa.
-  const comAFaturaDoModelo = (t: string) => (novo ? t.replace(QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO) : t);
+  // d163: desde 15-12, uma só fatura, do parceiro, pelo total (`comAsFaturasDeHoje`).
+  const comAFaturaDoModelo = (t: string) =>
+    comAsFaturasDeHoje(novo ? t.replace(QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO) : t, agora);
+  const unica = faturaUnicaEmVigor(agora);
   const faqsDoModelo = faqs.map((f) => ({ ...f, answer: comAFaturaDoModelo(f.answer) }));
   const faqSchemaDoModelo = {
     ...faqSchema,
@@ -583,7 +592,7 @@ export default async function SobreNosPage() {
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {PRINCIPIOS.map((p) =>
               p.texto === PAGA_COMO_PREFERIR_NO_MODELO_ANTIGO && novo ? { ...p, texto: PAGA_COMO_PREFERIR_NO_NOVO_MODELO } : { ...p, texto: comAFaturaDoModelo(p.texto) },
-            ).map((p) => (
+            ).map((p) => (unica && p.titulo === TITULO_DAS_DUAS_FATURAS ? { ...p, titulo: TITULO_DA_FATURA_UNICA } : p)).map((p) => (
               <div key={p.titulo} className="rounded-[26px] border border-cyan-100 bg-white p-6">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-acao text-white">
                   <p.icone className="h-5 w-5" />
@@ -771,7 +780,7 @@ export default async function SobreNosPage() {
               {IDENTIFICACAO.nomeComercial} é o nome comercial de {IDENTIFICACAO.nomeLegal},{" "}
               {IDENTIFICACAO.formaJuridica.toLowerCase()}, NIF {IDENTIFICACAO.nif}.
               {/* Quem passa a factura, dito onde se explica quem é quem (14-10-2026). */}
-              {" "}{novo ? DUAS_FATURAS_POR_TRABALHO_CURTA : QUEM_FATURA_NO_MODELO_ANTIGO}
+              {" "}{novo ? faturasPorTrabalhoCurta(agora) : QUEM_FATURA_NO_MODELO_ANTIGO}
             </p>
             <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
               <div className="rounded-2xl bg-fundo-alt px-4 py-3">

@@ -249,7 +249,8 @@ describe("os pormenores só na confirmação, depois de aceitar", () => {
     expect(fecho).toContain('novo ? NAO_PAGA_NADA_ADIANTADO : ""');
     expect(fecho).toContain("${pormenores}");
     // O pagamento, a fatura e a isenção continuam lá.
-    expect(fecho).toContain("quemPassaAFatura(alvo.linha)");
+    // d163: com a fatura única do trabalho (`faturaUnica` do total).
+    expect(fecho).toMatch(/quemPassaAFatura\(alvo\.linha[,)]/);
     expect(fecho).toContain("pagaAoContratado(");
   });
 

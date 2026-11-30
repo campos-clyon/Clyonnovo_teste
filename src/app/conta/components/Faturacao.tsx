@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { CheckCircle2, AlertCircle, Info } from "lucide-react";
 import type { UserProfile } from "./types";
 import Nota from "@/components/Nota";
-import { DUAS_FATURAS_POR_TRABALHO } from "@/lib/pagar-ao-parceiro";
+import { faturasPorTrabalho } from "@/lib/pagar-ao-parceiro";
 
 interface Props {
   user: UserProfile;
@@ -170,7 +170,8 @@ export default function Faturacao({ user, onUpdate }: Props) {
         {/* Sem o nome da parceira desde 26-10-2026 (decisão do dono). */}
         {/* Desde 15-11-2026 (d30): duas faturas por trabalho, a do trabalho é do
             parceiro, com IVA ou isenta conforme o regime dele. */}
-        {DUAS_FATURAS_POR_TRABALHO} Estes dados são os que vão nas faturas, por
+        {/* d163: a partir de 15-12-2026, uma só fatura, do parceiro, pelo total. */}
+        {faturasPorTrabalho(new Date())} Estes dados são os que vão nas faturas, por
         isso vale a pena estarem certos antes de fechar um trabalho.
       </Nota>
     </div>

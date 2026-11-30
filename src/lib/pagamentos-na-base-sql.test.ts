@@ -170,6 +170,7 @@ describe("R8 — a fila «faturas por emitir»", () => {
     expect(fonte).toContain("ALTER TABLE pagamentos ADD COLUMN faturaEmitidaEm DATETIME NULL DEFAULT NULL");
     await lib.marcarFaturaEmitida(5);
     const [c] = sqlCom(/SET faturaEmitidaEm = NOW\(\)/);
-    expect(c.sql).toMatch(/WHERE id = \? AND estado = 'pago' AND comFactura = 1 AND faturaEmitidaEm IS NULL/);
+    // d163: também a taxa paga por um parceiro (parte «divida»): a fatura da CLYON ao parceiro.
+    expect(c.sql).toMatch(/WHERE id = \? AND estado = 'pago' AND \(comFactura = 1 OR parte = 'divida'\) AND faturaEmitidaEm IS NULL/);
   });
 });

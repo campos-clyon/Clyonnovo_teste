@@ -106,8 +106,10 @@ describe("3 — «já com a taxa descontada» só no modelo antigo", () => {
     const f = ler("src/app/profissionais/page.tsx");
     // d4 (18-11-2026): a frase única de novo-modelo.ts, com o IVA da taxa.
     expect(f).toContain("${FICA_CONSIGO} esse valor e ${A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON}");
-    expect(f).toContain("const NOTA_DO_RECEBE_NO_NOVO_MODELO = FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO;");
-    expect(f).toContain("novoModeloEmVigor(agoraDoModelo()) ? NOTA_DO_RECEBE_NO_NOVO_MODELO :");
+    // d163 (30-11-2026): a nota escolhe pela fatura única (`fraseDoQueFicaEPassa`): antes de 15-12, a frase de sempre.
+    expect(f).toContain("const notaDoRecebeNoNovoModelo = (agora: Date) => fraseDoQueFicaEPassa(faturaUnicaEmVigor(agora), true);");
+    expect(f).toContain("novoModeloEmVigor(agoraDoModelo()) ? notaDoRecebeNoNovoModelo(agoraDoModelo()) :");
+    expect(f).toContain("${FICA_CONSIGO} esse valor e ${SO_A_TAXA_PASSA_A_CLYON_SEM_IVA}");
     expect(f).toContain("v.icon === HandCoins && novoModeloEmVigor(agora)");
   });
 

@@ -548,6 +548,37 @@ function linhasDaFolha(f: FolhaDaMudanca, para: "cliente" | "parceiro", novo: Co
      * sem IVA se estiver isento) e a da taxa da plataforma (sempre com IVA).
      */
     const pct = `${Math.round(TAXA_IVA * 100)} %`;
+    if (novo.faturaUnica) {
+      /*
+       * A FATURA ÚNICA — d163 (contratado a partir de 15-12-2026): o parceiro
+       * fatura ao cliente o total (as horas, os km, o material e a taxa), com o IVA
+       * dele ou isento; a CLYON fatura-lhe a taxa, sem IVA, e é só essa que passa.
+       */
+      if (novo.regime === "isento") {
+        l.push({ rotulo: "Total a pagar", valor: eurCent(novo.totalAoClienteCent), nota: para === "cliente" ? "o parceiro é isento de IVA" : ISENTO_DE_IVA, forte: true });
+      } else {
+        l.push({ rotulo: `IVA (${pct})`, valor: eurCent(novo.ivaDoProfissionalCent) });
+        l.push({ rotulo: "Total com IVA", valor: eurCent(novo.totalAoClienteCent), forte: true });
+      }
+      if (para === "parceiro") {
+        l.push({ rotulo: "Taxa da plataforma", valor: `−${eurCent(novo.taxaCent)}`, nota: `${Math.round(c.taxa.fracao * 100)} % das horas e dos km; o material não leva taxa` });
+        l.push({
+          rotulo: "Fica consigo",
+          valor: eurCent(novo.ficaAoProfissionalCent),
+          nota:
+            novo.regime === "isento"
+              ? `a sua fatura ao cliente é pelo total, ${ISENTO_DE_IVA}; tira-se a taxa`
+              : `a sua fatura ao cliente é pelo total: ${eurCent(novo.baseDaFaturaDoProfissionalCent)} + IVA ${eurCent(novo.ivaDoProfissionalCent)} (o IVA é para o Estado); tira-se a taxa`,
+          forte: true,
+        });
+        l.push({
+          rotulo: "Passa à CLYON",
+          valor: eurCent(novo.aPassarAClyonCent),
+          nota: "só a taxa da plataforma, sem IVA: a CLYON fatura-lha, isenta (art. 53.º do CIVA)",
+        });
+      }
+      return l;
+    }
     if (novo.regime === "isento") {
       l.push({
         rotulo: `IVA da taxa da plataforma (${pct})`,
@@ -621,6 +652,15 @@ export function avisoDasPessoasAMais(
     : `Equipa de ${f.pessoas} pessoas, com o acordo do cliente${registo}: ${hora}. O cliente vê-o ao confirmar a folha.`;
 }
 
+/**
+ * «X € com IVA (Y € sem IVA)» — e, na fatura única (d163) com um parceiro
+ * isento, «X € (isento de IVA)»: a fatura dele não leva IVA nenhum.
+ */
+function totalComOuSemIva(totalCent: number, semIvaCent: number, novo: ContaDoPagamentoDirecto | null): string {
+  if (novo?.faturaUnica && novo.regime === "isento") return `${eurCent(totalCent)} (${ISENTO_DE_IVA})`;
+  return `${eurCent(totalCent)} com IVA (${eurCent(semIvaCent)} sem IVA)`;
+}
+
 /** O IVA da conta, como fração (o da tarifa congelada). */
 function ivaDa(c: ContaDaMudanca): number {
   return c.baseDoIvaCent > 0 ? Math.round((c.ivaCent / c.baseDoIvaCent) * 100) / 100 : 0.23;
@@ -631,10 +671,11 @@ export function resumoDaFolha(f: FolhaDaMudanca, modelo?: ModeloDaFolha | null):
   const c = f.conta;
   const mat = c.materiais.linhas.length > 0 ? " e material" : "";
   // d3: no modelo de 15-11, o total da conta do pagamento directo (o do valor final).
-  const total = contaDaFolhaNoNovoModelo(f, modelo)?.totalAoClienteCent ?? c.totalCent;
+  const novo = contaDaFolhaNoNovoModelo(f, modelo);
+  const total = novo?.totalAoClienteCent ?? c.totalCent;
   return (
     `Das ${f.inicio} às ${f.fim}, ${horasEmTexto(c.horas.cobradas)} h com ${f.pessoas} pessoas, ` +
-    `${numeroEmTexto(c.km.feitos)} km ida e volta${mat} → ${eurCent(total)} com IVA (${eurCent(c.semIvaCent)} sem IVA).`
+    `${numeroEmTexto(c.km.feitos)} km ida e volta${mat} → ${totalComOuSemIva(total, c.semIvaCent, novo)}.`
   );
 }
 
@@ -652,12 +693,14 @@ export function folhaNoEcra(f: FolhaDaMudanca, para: "cliente" | "parceiro", min
   return {
     titulo: TITULO_DA_FOLHA,
     linhas,
-    totalTexto: `${eurCent(novo ? novo.totalAoClienteCent : c.totalCent)} com IVA (${eurCent(c.semIvaCent)} sem IVA)`,
+    totalTexto: totalComOuSemIva(novo ? novo.totalAoClienteCent : c.totalCent, c.semIvaCent, novo),
     recebeTexto:
       para !== "parceiro"
         ? null
         : novo
-          ? `Fica consigo ${eurCent(novo.ficaAoProfissionalCent)}; passa à CLYON ${eurCent(novo.aPassarAClyonCent)} (a taxa e o IVA dela).`
+          ? novo.faturaUnica
+            ? `Fica consigo ${eurCent(novo.ficaAoProfissionalCent)}; passa à CLYON ${eurCent(novo.aPassarAClyonCent)} (só a taxa, sem IVA).`
+            : `Fica consigo ${eurCent(novo.ficaAoProfissionalCent)}; passa à CLYON ${eurCent(novo.aPassarAClyonCent)} (a taxa e o IVA dela).`
           : `Recebe ${eurCent(c.profissionalCent)}, depois da taxa da plataforma.`,
     avisoDaEquipa: pessoasAMais(f.pessoas) > 0
       ? avisoDasPessoasAMais(f, para, novo?.regime ?? "normal")

@@ -213,6 +213,11 @@ export type PropostaParaOCliente = {
   contaDoNovoModelo?: { taxas: Taxas; regime: RegimeDoProfissional };
   /** d91: o IVA da taxa da plataforma dentro do total (o que um isento leva). Só com o total do modelo novo. */
   ivaDaTaxa?: number;
+  /**
+   * d163: a fatura única (contratada, ou a contratar, a partir de 15-12-2026) — uma
+   * só fatura, do parceiro, pelo total; um isento não leva IVA nenhum.
+   */
+  faturaUnica?: true;
   /** Urgência 29-11: quando chegou a proposta que está de pé (ms) — o desempate da ordem única (`ordem-das-propostas.ts`). */
   chegadaEm?: number | null;
 };
@@ -253,6 +258,9 @@ type NegociacaoParaLer = {
    * do cartão (`totalAoClienteDaNegociacao`); sem ele, a conta de antes.
    */
   regimeParaOTotal?: RegimeDoProfissional | null;
+  /** d163: quando foi contratada / atribuída — decidem a fatura única (`taxasDaNegociacao`). */
+  contratadaEm?: unknown;
+  atribuidaEm?: unknown;
 };
 
 /** Os dois números de uma proposta — «294,00 € + IVA = 361,62 €» — ou o de sempre antes do corte. */
@@ -272,6 +280,8 @@ function precoDaLinha(p: PropostaParaOCliente): string {
 export function precoDaLinhaDoNovoModelo(p: PropostaParaOCliente, unidade = ""): string {
   const cent = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
   const quanto = `${euros(p.total)} ${unidade.trim() || "no total"}`;
+  // d163: na fatura única o total de um parceiro isento não leva IVA nenhum.
+  if (p.contaDoNovoModelo?.regime === "isento" && p.faturaUnica) return `${quanto} — parceiro isento de IVA: não leva IVA nenhum`;
   if (p.contaDoNovoModelo?.regime === "isento") {
     const ivaDaTaxa = cent(p.ivaDaTaxa ?? p.total - p.semIva);
     return `${quanto} — parceiro isento de IVA (${euros(p.semIva)} + ${euros(ivaDaTaxa)} de IVA da taxa da plataforma)`;
@@ -280,19 +290,26 @@ export function precoDaLinhaDoNovoModelo(p: PropostaParaOCliente, unidade = ""):
 }
 
 /** A proposta, contada no modelo da negociação. */
-function paraOCliente(n: NegociacaoParaLer, valor: number): PropostaParaOCliente {
+function paraOCliente(n: NegociacaoParaLer, valor: number, agora?: Date): PropostaParaOCliente {
   const modelo = modeloDaNegociacao(n.criadaEm);
   /*
    * d17 (13-11-2026): no modelo de 15-11 o número é o do cartão, pelo regime do
    * parceiro — com um isento, 358,05 € e não 430,50 € em 350 € a 10 %.
    */
   const regime = n.noNovoModelo === true ? (n.regimeParaOTotal ?? null) : null;
-  const total = regime
-    ? totalAoClienteDaNegociacao(
-        { taxaCliente: n.taxaCliente, taxaProfissional: n.taxaProfissional, regimeDoProfissional: regime },
-        valor,
-      )
-    : null;
+  /*
+   * d163: a fatura única pela data do contrato desta negociação ou, ainda por
+   * contratar, pelo `agora` dado (sem ele, pela abertura dela).
+   */
+  const daFatura = {
+    taxaCliente: n.taxaCliente,
+    taxaProfissional: n.taxaProfissional,
+    estado: n.estado,
+    contratadaEm: n.contratadaEm,
+    atribuidaEm: n.atribuidaEm,
+    criadaEm: n.criadaEm,
+  };
+  const total = regime ? totalAoClienteDaNegociacao({ ...daFatura, regimeDoProfissional: regime }, valor, agora) : null;
   const conta = total ? precoDoNovoModelo(total) : precoDoCliente(valor, taxasDaNegociacao(n), modelo);
   return {
     profissional: n.profissionalNome,
@@ -306,7 +323,8 @@ function paraOCliente(n: NegociacaoParaLer, valor: number): PropostaParaOCliente
     forma: lerForma(n.formaDePagamento),
     ...(n.noNovoModelo === true ? { novoModelo: true } : {}),
     ...(n.dadosDePagamentoPorConfirmar ? { dadosPorConfirmar: true } : {}),
-    ...(total && regime ? { contaDoNovoModelo: { taxas: taxasDaNegociacao(n), regime }, ivaDaTaxa: total.ivaDaTaxa } : {}),
+    ...(total && regime ? { contaDoNovoModelo: { taxas: taxasDaNegociacao(daFatura, agora), regime }, ivaDaTaxa: total.ivaDaTaxa } : {}),
+    ...(total?.faturaUnica ? { faturaUnica: true as const } : {}),
     // Só quando o parceiro disse (sem a pergunta respondida, a proposta fica como era).
     ...((): { materiais?: string } => {
       const m = materiaisParaOCliente(lerMateriaisDaProposta(n.materiaisJson ?? null), taxasDaNegociacao(n), modelo);
@@ -358,6 +376,8 @@ function lerPropostas(json: string | null): Proposta[] {
  */
 export function propostasParaOCliente(
   negociacoes: NegociacaoParaLer[],
+  /** d163: o dia de hoje — as propostas ainda por contratar seguem a fatura que valer então. */
+  agora?: Date,
 ): PropostaParaOCliente[] {
   const saida: PropostaParaOCliente[] = [];
 
@@ -383,7 +403,7 @@ export function propostasParaOCliente(
     /* Uma proposta recusada já não está em cima da mesa. */
     if (ultima.estado === "recusada" || ultima.estado === "expirada") continue;
 
-    saida.push({ ...paraOCliente(n, Number(ultima.valor)), chegadaEm: chegadaDaProposta(propostas) });
+    saida.push({ ...paraOCliente(n, Number(ultima.valor), agora), chegadaEm: chegadaDaProposta(propostas) });
   }
 
   /*
@@ -416,13 +436,15 @@ export function propostasParaOCliente(
  */
 export function trabalhoFechado(
   negociacoes: NegociacaoParaLer[],
+  /** d163: o dia de hoje (só conta se a linha não trouxer a data do contrato). */
+  agora?: Date,
 ): PropostaParaOCliente | null {
   for (const n of negociacoes ?? []) {
     if (n.estado !== "acordada") continue;
     const ultima = lerPropostas(n.propostasJson).at(-1);
     const valor = Number(ultima?.valor);
     if (!Number.isFinite(valor)) continue;
-    return paraOCliente(n, valor);
+    return paraOCliente(n, valor, agora);
   }
   return null;
 }
@@ -601,8 +623,8 @@ export function mensagemDasPropostas(d: DadosDaMensagem): string {
     if (d.fechado.materiais) linhas.push(d.fechado.materiais);
     if (avisoDaUnidade) linhas.push(avisoDaUnidade);
     if (d.fechado.novoModelo) {
-      // d10: paga ao parceiro, como escolher no pedido, e há duas faturas.
-      linhas.push(pagaAoContratado(d.fechado.dadosPorConfirmar === true));
+      // d10: paga ao parceiro, como escolher no pedido; d163: as faturas DESTE trabalho (uma, a partir de 15-12).
+      linhas.push(pagaAoContratado(d.fechado.dadosPorConfirmar === true, d.fechado.faturaUnica === true));
     } else if (d.fechado.forma === "dinheiro") {
       /*
         EM DINHEIRO SÃO DUAS ENTREGAS — 29-09-2026. O número de cima é o total

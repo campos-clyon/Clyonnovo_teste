@@ -118,7 +118,8 @@ export function fraseDoDinheiro(
     /** O que é dele, já com a taxa da plataforma descontada. */
     liquido: number;
     /** Em dinheiro com IVA incluído: o que o cliente lhe deu e o que é da CLYON. */
-    divida?: { recebidoDoCliente: number; total: number } | null;
+    /** `iva` a 0 com a taxa: a fatura única (d163, contratado a partir de 15-12) — só a taxa, sem IVA. */
+    divida?: { recebidoDoCliente: number; total: number; iva?: number; comissao?: number } | null;
     pagoEm?: Date | string | null;
     /** O modelo de 15-11 (d17): o cliente pagou-lhe, e passa à CLYON a taxa da plataforma e o IVA dela. */
     noNovoModelo?: boolean;
@@ -128,6 +129,10 @@ export function fraseDoDinheiro(
 ): string {
   const x = euros(v.liquido);
   if (v.noNovoModelo && caso === "em_mao_com_divida") {
+    // d163: na fatura única passa à CLYON só a taxa, sem IVA (a CLYON fatura-lha, isenta).
+    if (v.divida && v.divida.iva === 0 && (v.divida.comissao ?? v.divida.total) > 0) {
+      return `O cliente paga-lhe diretamente: ${x} do trabalho são seus. Passe à CLYON só a taxa da plataforma, sem IVA, ${euros(v.divida.total)}, com a referência na carteira.`;
+    }
     return v.divida
       ? v.comReserva
         ? `O cliente paga-lhe diretamente: ${x} do trabalho são seus. Passe à CLYON a ${PARTE_DA_CLYON_COM_RESERVA} e o IVA dela, ${euros(v.divida.total)}, com a referência na carteira.`
@@ -250,6 +255,8 @@ export function avisoDoConfirmado(p: {
   aPagarAClyon?: number | null;
   /** O modelo de 15-11 (d16): o cliente pagou-lhe, e passa à CLYON a taxa e o IVA dela. */
   noNovoModelo?: boolean;
+  /** d163: a fatura única — o que passa à CLYON é só a taxa, sem IVA. */
+  faturaUnica?: boolean;
 }): { title: string; body: string } {
   const inicio = `O pedido #${p.pedidoId} ficou confirmado.`;
   const x = euros(p.liquido);
@@ -260,7 +267,9 @@ export function avisoDoConfirmado(p: {
   if (p.noNovoModelo) {
     const resto =
       p.aPagarAClyon != null && Number.isFinite(p.aPagarAClyon)
-        ? `Passe à CLYON a taxa da plataforma e o IVA dela: ${euros(p.aPagarAClyon)}, com a referência na carteira.`
+        ? p.faturaUnica
+          ? `Passe à CLYON só a taxa da plataforma, sem IVA: ${euros(p.aPagarAClyon)}, com a referência na carteira.`
+          : `Passe à CLYON a taxa da plataforma e o IVA dela: ${euros(p.aPagarAClyon)}, com a referência na carteira.`
         : "Veja na carteira a taxa da plataforma a passar à CLYON.";
     return { title: "Trabalho confirmado", body: `${inicio} ${resto}` };
   }

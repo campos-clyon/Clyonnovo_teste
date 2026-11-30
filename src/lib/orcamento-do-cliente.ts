@@ -1,6 +1,6 @@
 import { baseDoPrecoDoCliente } from "./preco-do-cliente";
 import { temIvaIncluido, type ModeloDoPreco } from "./iva-incluido";
-import { TAXAS_DE_ORIGEM, type Taxas } from "./taxas-plataforma";
+import { comAFaturaDeAgora, TAXAS_DE_ORIGEM, type Taxas } from "./taxas-plataforma";
 import { valorDoTotalAoCliente } from "./total-ao-cliente";
 
 /**
@@ -56,6 +56,11 @@ export function valoresDoQueOClienteEscreveu(
    * Quem chama diz; sem isto, a conta de antes.
    */
   noNovoModelo = false,
+  /**
+   * d163: o dia de hoje — o pedido é contratado a partir de agora, e a partir de
+   * 15-12-2026 o total é o da fatura única. Sem ele, a conta das duas faturas.
+   */
+  agora?: Date,
 ): ValoresDoOrcamento {
   if (!temIvaIncluido(modelo)) return { valorDesejadoCliente: escrito, valorDoClienteComIva: null };
   /*
@@ -66,7 +71,8 @@ export function valoresDoQueOClienteEscreveu(
    * do que escreveu, nunca acima. Fica o cêntimo de baixo, como sempre.
    */
   if (noNovoModelo) {
-    const base = valorDoTotalAoCliente(escrito, taxas ?? TAXAS_DE_ORIGEM, "normal");
+    const deOrigem = taxas ?? TAXAS_DE_ORIGEM;
+    const base = valorDoTotalAoCliente(escrito, agora ? comAFaturaDeAgora(deOrigem, agora) : deOrigem, "normal");
     return { valorDesejadoCliente: base ?? escrito, valorDoClienteComIva: escrito };
   }
   /*

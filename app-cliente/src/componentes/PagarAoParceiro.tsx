@@ -19,7 +19,7 @@ import { CORES } from "../tema";
 
 /**
  * PAGAR AO PARCEIRO — d10, o modelo de 15-11-2026. O mesmo bloco do pedido no
- * site (`src/components/PagarAoParceiro.tsx`): o total (as duas faturas), o tipo
+ * site (`src/components/PagarAoParceiro.tsx`): o total (as duas faturas, ou a única — d163), o tipo
  * de fatura do parceiro, o IBAN e o MB WAY dele, a escolha de como paga e as
  * faturas já juntas.
  *
@@ -219,11 +219,17 @@ export function PagarAoParceiro({
         <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: CORES.linha, paddingTop: 10 }}>
           <Text style={{ color: CORES.suave, fontSize: 13.5, lineHeight: 19 }}>{visto.faturas.frase}</Text>
           {visto.faturas.doTrabalho ? (
-            <Ligacao titulo="Fatura do trabalho" aoCarregar={() => abrirNoNavegador(visto.faturas?.doTrabalho?.url ?? "")} />
+            <Ligacao
+              titulo={visto.faturaUnica ? "Fatura do parceiro" : "Fatura do trabalho"}
+              aoCarregar={() => abrirNoNavegador(visto.faturas?.doTrabalho?.url ?? "")}
+            />
           ) : (
-            <Text style={{ color: CORES.suave, fontSize: 13.5 }}>Fatura do trabalho: ainda não foi junta</Text>
+            <Text style={{ color: CORES.suave, fontSize: 13.5 }}>
+              {visto.faturaUnica ? "Fatura do parceiro: ainda não foi junta" : "Fatura do trabalho: ainda não foi junta"}
+            </Text>
           )}
-          {visto.faturas.daTaxa ? (
+          {/* d163: na fatura única o cliente recebe só a do parceiro, pelo total. */}
+          {visto.faturaUnica ? null : visto.faturas.daTaxa ? (
             <Ligacao titulo="Fatura da taxa da plataforma" aoCarregar={() => abrirNoNavegador(visto.faturas?.daTaxa?.url ?? "")} />
           ) : (
             <Text style={{ color: CORES.suave, fontSize: 13.5 }}>Fatura da taxa da plataforma: ainda não foi junta</Text>

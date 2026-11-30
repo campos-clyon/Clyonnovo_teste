@@ -278,11 +278,13 @@ export function qualTemaDoParceiro(texto: string): TemaDoParceiro | null {
 /** O valor exacto da referência de cada trabalho, como a carteira o tem. */
 function valoresDaReferencia(v: ValoresDaCarteira): string {
   if (v.porPagar.length === 0) {
-    return "com o valor exato: a taxa da plataforma + o IVA da taxa. Neste momento não tem nenhum valor por pagar.";
+    // d163: nos contratados a partir de 15-12-2026, só a taxa, sem IVA.
+    return "com o valor exato: a taxa da plataforma, com o IVA dela nos trabalhos contratados até 14/12. Neste momento não tem nenhum valor por pagar.";
   }
   const cada = v.porPagar
     .map((p) => {
-      const conta = `${euros(p.taxa)} + IVA da taxa ${euros(p.ivaDaTaxa)} = ${euros(p.total)}`;
+      // d163: na fatura única o IVA da taxa é 0 — só a taxa, sem IVA.
+      const conta = p.ivaDaTaxa > 0 ? `${euros(p.taxa)} + IVA da taxa ${euros(p.ivaDaTaxa)} = ${euros(p.total)}` : `${euros(p.total)} (só a taxa da plataforma, sem IVA)`;
       return p.pedidoId != null ? `no trabalho #${p.pedidoId}, ${conta}` : conta;
     })
     .join("; ");
@@ -304,7 +306,9 @@ export function respostaAoProfissional(
     case "quem_me_paga":
       return (
         "O cliente paga-lhe directamente, por transferência, MB WAY ou em dinheiro. " +
-        "Depois passa à CLYON a taxa da plataforma e o IVA dessa taxa. " +
+        // d163: a partir de 15-12-2026, nos contratados desde então, uma só fatura ao cliente e só a taxa, sem IVA.
+        "Depois passa à CLYON a taxa da plataforma e o IVA dessa taxa, nos trabalhos contratados até 14/12. " +
+        "Nos contratados a partir de 15/12, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA. " +
         "Os trabalhos antigos, já pagos à CLYON, seguem como estavam."
       );
     case "pagar_a_taxa":

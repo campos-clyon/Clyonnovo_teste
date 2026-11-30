@@ -58,7 +58,8 @@ export function localidadeDoOrcamento(cidade: string | null | undefined): string
 export function textoDoOrcamentoDaMesa(
   p: PedidoDoOrcamento,
   agora: Date,
-  propostas: PropostaParaOCliente[] = propostasParaOCliente(p.negociacoes),
+  // d163: as propostas por contratar seguem a fatura do dia (`agora`).
+  propostas: PropostaParaOCliente[] = propostasParaOCliente(p.negociacoes, agora),
 ): string {
   /*
    * O VALOR ÚNICO (d39, 15-11-2026): com ele, o «Enviar orçamento» e o «Enviar
@@ -133,7 +134,7 @@ export function textoDoOrcamentoDaMesa(
     pedidoId: p.id ?? null,
     cidade: localidadeDoOrcamento(p.city),
     propostas,
-    fechado: trabalhoFechado(p.negociacoes),
+    fechado: trabalhoFechado(p.negociacoes, agora),
     // Por carga, diz-se em cada valor — a Célia (#375) leu-os como o total.
     base: lerBase(p.baseDoPreco),
     // Por hora, a estimativa pelas horas previstas (31-10-2026).

@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 
 import CTABlock from "@/components/CTABlock";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+import { comAsFaturasDeHojeEmTudo } from "@/lib/faturas-nos-textos";
 import FAQSection from "@/components/service/FAQSection";
 import PricingTable from "@/components/service/PricingTable";
 import CalculadoraDeEntulho from "./CalculadoraDeEntulho";
@@ -351,6 +353,10 @@ const faqSchema = {
 export const revalidate = 86400;
 
 export default function RecolhaEntulhoPage() {
+  // d163: a partir de 15-12-2026, a frase das faturas é a da fatura única.
+  const agora = agoraDoModelo();
+  const faqsDeHoje = comAsFaturasDeHojeEmTudo(faqs, agora);
+  const faqSchemaDeHoje = comAsFaturasDeHojeEmTudo(faqSchema, agora);
   const regioes = [
     { titulo: "Grande Lisboa", cidades: getCitiesByRegion("lisboa") },
     { titulo: "Margem Sul", cidades: getCitiesByRegion("margem-sul") },
@@ -718,7 +724,7 @@ export default function RecolhaEntulhoPage() {
 
       {/* ── Perguntas ──────────────────────────────────────────────────── */}
       <section className="bg-slate-50">
-        <FAQSection title="Perguntas sobre Recolha de Entulho" faqs={faqs} includeSchema={false} />
+        <FAQSection title="Perguntas sobre Recolha de Entulho" faqs={faqsDeHoje} includeSchema={false} />
       </section>
 
       {/* ── Fim ────────────────────────────────────────────────────────── */}
@@ -735,7 +741,7 @@ export default function RecolhaEntulhoPage() {
       </section>
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(serviceSchema) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqSchema) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqSchemaDeHoje) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }} />
     </div>
   );

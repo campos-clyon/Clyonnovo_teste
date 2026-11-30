@@ -61,9 +61,11 @@ export default function Ajuda({ onVoltar }: { onVoltar: () => void }) {
   const [taxas, setTaxas] = useState<Taxas | null>(null);
   // O modelo vem do servidor (d27 parte 3): o relógio do navegador não decide as respostas.
   const [novoModelo, setNovoModelo] = useState(false);
+  // d163: a fatura única (contratados a partir de 15-12-2026), também pelo servidor.
+  const [faturaUnica, setFaturaUnica] = useState(false);
   const perguntas = useMemo(
-    () => perguntasDoProfissional(taxas, novoModelo ? NOVO_MODELO_DESDE : new Date(0)),
-    [taxas, novoModelo],
+    () => perguntasDoProfissional(taxas, novoModelo ? NOVO_MODELO_DESDE : new Date(0), faturaUnica),
+    [taxas, novoModelo, faturaUnica],
   );
 
   const carregar = useCallback(async () => {
@@ -74,6 +76,7 @@ export default function Ajuda({ onVoltar }: { onVoltar: () => void }) {
       setMeus(dados.pedidos ?? []);
       setTaxas(taxasDaAjuda(dados.taxas));
       setNovoModelo(dados.novoModelo === true);
+      setFaturaUnica(dados.faturaUnica === true);
     } catch {
       /* a lista do que já escreveu é útil, não é essencial */
     }

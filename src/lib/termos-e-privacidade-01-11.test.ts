@@ -80,7 +80,8 @@ describe("parceiro, empresa parceira e «verificado» nos Termos", () => {
     expect(TERMOS).toContain("Neste documento, «parceiro» é a pessoa ou a empresa, independente");
     expect(TERMOS).toContain("não são sócios, agentes nem trabalhadores da");
     expect(TERMOS).toContain("profissional na acepção da lei de defesa do consumidor");
-    expect(TERMOS).toContain("é uma entidade\n            diferente: não é o parceiro e não presta o serviço.");
+    // d163 (30-11-2026): no texto novo a empresa que fatura sai; a frase fica (antes de 15-11 e na caixa dos contratados até 14-12).
+    expect(TERMOS).toMatch(/é uma entidade\s+diferente(?: do parceiro)?: não é o parceiro e não presta o serviço\./);
     expect(ler("src/lib/identificacao-legal.ts")).toContain(
       'export const EMPRESA_PARCEIRA_AO_PUBLICO = "empresa parceira da CLYON";',
     );
@@ -110,10 +111,11 @@ describe("os erros das apps e as zonas na Privacidade", () => {
     expect(TERMOS).toContain("Última atualização: 12 de novembro de 2026.");
     expect(PRIVACIDADE).toContain("Última atualização: 12 de novembro de 2026.");
     const datas = ler("src/lib/datas-das-paginas.ts");
-    expect(datas).toContain('"/termos": "2026-11-15"'); // d39: o valor único nos Termos de 15-11
+    expect(datas).toContain('"/termos": "2026-11-30"'); // d163: a versão da fatura única (era 15-11, d39)
     // d85 (22-11-2026): a Anthropic na Privacidade — a data do modelo novo passa a 22-11; a de 12-11 fica no texto de antes de 15-11.
-    expect(PRIVACIDADE).toContain("Última atualização: 24 de novembro de 2026.");
-    expect(datas).toContain('"/privacidade": "2026-11-24"');
+    // d163 (30-11-2026): a versão da fatura única.
+    expect(PRIVACIDADE).toContain("Última atualização: 30 de novembro de 2026.");
+    expect(datas).toContain('"/privacidade": "2026-11-30"');
   });
 });
 

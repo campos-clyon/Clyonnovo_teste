@@ -415,7 +415,12 @@ export function novoModeloComTotais(
   // Os totais do servidor (as taxas da negociação); sem ele, os da linha.
   const totais =
     doServidor?.totais ??
-    totaisDoNovoModelo(n, [valorAcordado, ...propostas.map((p) => p.valor), ...ajustesDe(n.ajustesJson ?? null).flatMap((a) => [a.valorNovo, a.valorAntigo])]);
+    totaisDoNovoModelo(
+      n,
+      [valorAcordado, ...propostas.map((p) => p.valor), ...ajustesDe(n.ajustesJson ?? null).flatMap((a) => [a.valorNovo, a.valorAntigo])],
+      // d163: por contratar, a fatura que vale hoje; contratada, a data do contrato decide.
+      agora,
+    );
   const t = totalDoValor(totais, valor);
   return {
     vista: {

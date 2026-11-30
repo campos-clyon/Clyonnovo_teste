@@ -197,7 +197,7 @@ async function orcamentoFresco(
     PedidoDoOrcamento & { id: number; contactPhone: string | null }
   >;
   if (!p) return { ok: false, status: 404, error: "Pedido não encontrado na Mesa." };
-  const propostas = propostasParaOCliente(p.negociacoes);
+  const propostas = propostasParaOCliente(p.negociacoes, agoraDoModelo());
   // Como o botão sempre fez: sem proposta para escolher, não sai nada.
   if (propostas.length === 0) {
     return { ok: false, status: 409, error: "Este pedido ainda não tem nenhuma proposta para mandar ao cliente." };

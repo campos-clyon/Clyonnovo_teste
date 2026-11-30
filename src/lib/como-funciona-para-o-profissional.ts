@@ -1,6 +1,6 @@
 import { MAX_PROPOSTAS_POR_LADO } from "./negociacao";
 import { DIAS_ATE_LIBERTAR_SOZINHO } from "./trabalho";
-import { TAXA_DAS_MUDANCAS_EM_FRASE, quantoOProfissionalRecebe, type Taxas } from "./taxas-plataforma";
+import { TAXA_DAS_MUDANCAS_EM_FRASE, comAFaturaDeAgora, faturaUnicaEmVigor, quantoOProfissionalRecebe, type Taxas } from "./taxas-plataforma";
 import { precoParaOCliente } from "./preco-do-cliente";
 import type { ModeloDoPreco } from "./iva-incluido";
 import { quotaDaClyon } from "./quota-da-clyon";
@@ -159,6 +159,18 @@ const PASSO_DO_DINHEIRO_NO_NOVO_MODELO =
   "não lhe custa um cêntimo. Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida por " +
   "si, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, com IVA.";
 
+/*
+ * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026): nos trabalhos contratados a partir
+ * de 15-12-2026 o parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA.
+ */
+const PASSO_DO_DINHEIRO_NA_FATURA_UNICA =
+  "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
+  "local — o preço total, com IVA se o cobrar. Passa-lhe uma só fatura, pelo valor total da proposta, com IVA ou " +
+  "isenta conforme o seu regime. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (isenta, artigo 53.º " +
+  "do CIVA), e passa à CLYON só a taxa, sem IVA, por referência, uma por trabalho. Propõe o seu valor, sem IVA, e o " +
+  "cliente vê o total a pagar: com IVA incluído, ou sem IVA se estiver isento. Responder a pedidos não custa nada, e um " +
+  "orçamento que não dá em nada não lhe custa um cêntimo.";
+
 /** O titulo do passo do dinheiro no modelo de 15-11-2026 (d9, 27-11-2026): o cliente paga ao parceiro, nao ha espera por nada. */
 const TITULO_DO_DINHEIRO_NO_NOVO_MODELO = "O cliente paga-lhe diretamente, e a taxa da plataforma só existe se fechar";
 
@@ -167,15 +179,20 @@ const TITULO_DO_DINHEIRO_NO_NOVO_MODELO = "O cliente paga-lhe diretamente, e a t
  * relogio do modelo e escolhe pelo `novoModelo` do perfil — o mesmo que o site, o
  * painel e o email de aprovacao ja fazem, cada um pela sua via.
  */
-export function passosDoProfissionalDoModelo(novoModelo: boolean): PassoDoProfissional[] {
+export function passosDoProfissionalDoModelo(
+  novoModelo: boolean,
+  /** d163: o servidor diz se já vale a fatura única (`faturaUnica` do perfil). */
+  faturaUnica = false,
+): PassoDoProfissional[] {
   if (!novoModelo) return PASSOS_DO_PROFISSIONAL_NO_MODELO_ANTIGO;
+  const texto = faturaUnica ? PASSO_DO_DINHEIRO_NA_FATURA_UNICA : PASSO_DO_DINHEIRO_NO_NOVO_MODELO;
   return PASSOS_DO_PROFISSIONAL_NO_MODELO_ANTIGO.map((p) =>
-    p.seccao === "banco" ? { ...p, titulo: TITULO_DO_DINHEIRO_NO_NOVO_MODELO, texto: PASSO_DO_DINHEIRO_NO_NOVO_MODELO } : p,
+    p.seccao === "banco" ? { ...p, titulo: TITULO_DO_DINHEIRO_NO_NOVO_MODELO, texto } : p,
   );
 }
 
 export function passosDoProfissional(agora: Date = new Date()): PassoDoProfissional[] {
-  return passosDoProfissionalDoModelo(novoModeloEmVigor(agora));
+  return passosDoProfissionalDoModelo(novoModeloEmVigor(agora), faturaUnicaEmVigor(agora));
 }
 
 export const VALOR_DO_EXEMPLO = 350;
@@ -225,12 +242,15 @@ export function comissaoEmPalavras(
    * IVA; ele fica com a sua parte e passa à CLYON a taxa da plataforma e o IVA dela.
    * Os números saem da mesma conta do pedido (`pagamento-directo.ts`), com IVA.
    */
-  const conta = agora && novoModeloEmVigor(agora) ? contaDoValorAcordado(VALOR_DO_EXEMPLO, taxas, "normal") : null;
+  // d163: a partir de 15-12 o exemplo é o da fatura única (o que se contrata hoje).
+  const conta = agora && novoModeloEmVigor(agora) ? contaDoValorAcordado(VALOR_DO_EXEMPLO, comAFaturaDeAgora(taxas, agora), "normal") : null;
   const fraseDoNovoModelo = conta
     ? `Propõe o seu valor, sem IVA; o cliente vê o total a pagar (com IVA incluído, ou sem IVA se estiver isento) e paga-lho diretamente. A CLYON fica com ` +
       `${quota} ${semAcrescimo ? "desse valor" : "do que o cliente paga sem IVA"} — ex.: propõe ${proposta}, o cliente ` +
       `paga-lhe ${euros(conta.totalAoClienteCent / 100)} (IVA incluído), fica com ${euros(conta.liquidoDoProfissionalCent / 100)} + IVA ` +
-      `e passa à CLYON ${euros(conta.aPassarAClyonCent / 100)} (${euros(conta.taxaCent / 100)} de taxa da plataforma e ${euros(conta.ivaDaTaxaCent / 100)} de IVA dela).`
+      (conta.faturaUnica
+        ? `e passa à CLYON ${euros(conta.aPassarAClyonCent / 100)}: só a taxa da plataforma, sem IVA. Passa ao cliente uma só fatura, pelo total.`
+        : `e passa à CLYON ${euros(conta.aPassarAClyonCent / 100)} (${euros(conta.taxaCent / 100)} de taxa da plataforma e ${euros(conta.ivaDaTaxaCent / 100)} de IVA dela).`)
     : null;
   return {
     proposta,
@@ -287,6 +307,23 @@ const COMO_RECEBE_NO_MODELO_ANTIGO: Array<{ forma: string; texto: string }> = [
  * DESDE 15-11-2026 (d10): o cliente paga-lhe diretamente, e ele passa à CLYON a
  * taxa da plataforma e o IVA dela — o valor em atraso, com 4 dias para o pagar.
  */
+/** d163: nos contratados a partir de 15-12-2026 — uma só fatura ao cliente, e só a taxa, sem IVA, à CLYON. */
+const COMO_RECEBE_NA_FATURA_UNICA: Array<{ forma: string; texto: string }> = [
+  {
+    forma: "O cliente paga-lhe",
+    texto:
+      "Por transferência para o seu IBAN, por MB WAY ou em dinheiro no local, como o cliente escolher. " +
+      "Recebe o preço total, com IVA se o cobrar, e passa ao cliente uma só fatura, pelo valor total.",
+  },
+  {
+    forma: "Passa à CLYON só a taxa, sem IVA",
+    texto:
+      "Quando o trabalho fecha, a taxa da plataforma aparece na sua carteira em «A passar à CLYON», sem IVA: a CLYON " +
+      `fatura-lha, isenta (artigo 53.º do CIVA). Com o valor, o dia até quando (${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias) e a referência Multibanco ou MB WAY ` +
+      "para a pagar. Só fica em atraso se o prazo passar; aí, a conta fica suspensa até pagar.",
+  },
+];
+
 const COMO_RECEBE_NO_NOVO_MODELO: Array<{ forma: string; texto: string }> = [
   {
     forma: "O cliente paga-lhe",
@@ -307,8 +344,13 @@ const COMO_RECEBE_NO_NOVO_MODELO: Array<{ forma: string; texto: string }> = [
  * Como recebe, pelo que o SERVIDOR diz (d16, 13-11-2026): a app CLYON Pro não
  * tem relógio do modelo — escolhe pelo `novoModelo` do perfil ou da carteira.
  */
-export function comoRecebeDoModelo(novoModelo: boolean): Array<{ forma: string; texto: string }> {
-  return novoModelo ? COMO_RECEBE_NO_NOVO_MODELO : COMO_RECEBE_NO_MODELO_ANTIGO;
+export function comoRecebeDoModelo(
+  novoModelo: boolean,
+  /** d163: o servidor diz se já vale a fatura única (`faturaUnica` do perfil). */
+  faturaUnica = false,
+): Array<{ forma: string; texto: string }> {
+  if (!novoModelo) return COMO_RECEBE_NO_MODELO_ANTIGO;
+  return faturaUnica ? COMO_RECEBE_NA_FATURA_UNICA : COMO_RECEBE_NO_NOVO_MODELO;
 }
 
 /** O que falta depois de aprovado, pelo que o servidor diz (d16) — o ecrã de sucesso da candidatura na app. */
@@ -318,7 +360,7 @@ export function depoisDeAprovadoDoModelo(novoModelo: boolean): string {
 
 /** Como recebe, pela data. */
 export function comoRecebe(agora: Date = new Date()): Array<{ forma: string; texto: string }> {
-  return novoModeloEmVigor(agora) ? COMO_RECEBE_NO_NOVO_MODELO : COMO_RECEBE_NO_MODELO_ANTIGO;
+  return comoRecebeDoModelo(novoModeloEmVigor(agora), faturaUnicaEmVigor(agora));
 }
 
 /**

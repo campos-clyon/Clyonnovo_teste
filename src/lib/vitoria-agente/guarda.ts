@@ -56,7 +56,7 @@ export function eurosDosResultados(resultados: readonly unknown[]): number[] {
 
 /**
  * d92: o pagamento diz-se só pelas regras do modelo (`REGRAS_DO_PAGAMENTO_PARA_O_MODELO`):
- * paga ao parceiro que contratou, nada adiantado, duas faturas. «Só paga depois
+ * paga ao parceiro que contratou, nada adiantado, a fatura do parceiro. «Só paga depois
  * do trabalho feito» e «a CLYON guarda o dinheiro» não são garantias do modelo de 15-11.
  */
 const PROMESSA_DO_PAGAMENTO =
@@ -95,7 +95,7 @@ export function motivoParaBloquearOAgente(texto: string | null | undefined, euro
   if (DIZ_QUE_NAO_BATE_CERTO.test(t)) {
     return "Diz ao cliente que um valor não bate certo: compara o com IVA com o com IVA e o sem IVA com o sem IVA (100 € + IVA = 123 € é o mesmo valor) e, se baterem, confirma-o («Sim, 100 € + IVA = 123 €, o total»); se diferirem mesmo, passa à equipa sem o dizer.";
   }
-  if (PROMESSA_DO_PAGAMENTO.test(t)) return "Promete como se paga o que o modelo de pagamento não garante: paga ao parceiro que contratou, nada adiantado, duas faturas.";
+  if (PROMESSA_DO_PAGAMENTO.test(t)) return "Promete como se paga o que o modelo de pagamento não garante: paga ao parceiro que contratou, nada adiantado, com a fatura do parceiro (d163: uma só, pelo total, nos contratados a partir de 15-12-2026).";
   const brasil = PALAVRAS_DO_BRASIL.exec(t);
   if (brasil) return `«${brasil[0]}» não é português de Portugal.`;
   return motivoParaBloquear(semOsEuros(t));

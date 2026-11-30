@@ -9,7 +9,8 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { BUSINESS_PHONE, NOTA_DE_PRECO, PRAZO_DE_RESPOSTA, SITE_URL } from "@/lib/seo-data";
+import { BUSINESS_PHONE, PRAZO_DE_RESPOSTA, SITE_URL, notaDePrecoCompleta } from "@/lib/seo-data";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { precoDe, maisIva, comMaiuscula } from "@/lib/precos-publicos";
 import { PAGINAS_DE_PRECO } from "@/lib/quanto-custa";
 import { NO_MESMO_DIA } from "@/lib/promessas-publicas";
@@ -298,7 +299,7 @@ export default function PrecosPage() {
             a parceira, sempre a 23 % — e a nota diz isso (30-09-2026).
           */}
           <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-7 text-slate-500">
-            {NOTA_DE_PRECO.completa}
+            {notaDePrecoCompleta(agoraDoModelo())}
           </p>
         </div>
       </section>

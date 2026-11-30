@@ -68,6 +68,11 @@ export type ContaDaProposta = {
   iva: number;
   /** O que o cliente paga, com IVA. */
   total: number;
+  /**
+   * d163: a fatura única (contratada a partir de 15-12-2026) — uma só fatura do
+   * parceiro pelo total; a taxa não leva IVA à parte, e um isento não leva IVA nenhum.
+   */
+  faturaUnica?: true;
 };
 
 export type PropostaDoAgente = {
@@ -115,6 +120,19 @@ const quando = (v: unknown): number | null => {
 /** A explicação do regime numa frase, com os números da conta. */
 export function explicacaoDoIva(parceiro: string, regime: RegimeDaProposta, c: ContaDaProposta): string {
   const taxa = `a taxa da plataforma (${emEuros(c.taxaDaPlataformaSemIva)})`;
+  // d163: na fatura única, uma só fatura do parceiro pelo total — a taxa vai lá dentro.
+  if (c.faturaUnica && regime === "isento") {
+    return (
+      `${parceiro} é isento de IVA (art. 53.º do Código do IVA) e passa uma só fatura, pelo total de ${emEuros(c.total)}: ` +
+      `o trabalho (${emEuros(c.trabalhoSemIva)}) e ${taxa}. Não leva IVA nenhum.`
+    );
+  }
+  if (c.faturaUnica && regime === "com_iva") {
+    return (
+      `${parceiro} passa uma só fatura, com IVA, pelo total: o trabalho (${emEuros(c.trabalhoSemIva)}) e ${taxa}, ` +
+      `${emEuros(c.semIva)} mais ${emEuros(c.iva)} de IVA. Total ${emEuros(c.total)} com IVA (${emEuros(c.semIva)} sem IVA).`
+    );
+  }
   switch (regime) {
     case "isento":
       return (
@@ -146,6 +164,8 @@ export function propostasParaOAgente(
   linhas: readonly NegociacaoParaOAgente[],
   novas: ReadonlySet<number>,
   baseDoPedido?: unknown,
+  /** d163: o dia de hoje — as propostas por contratar seguem a fatura que valer então. */
+  agora?: Date,
 ): PropostaComOValorDoParceiro[] {
   const base = lerBase(baseDoPedido);
   const out: PropostaComOValorDoParceiro[] = [];
@@ -165,8 +185,8 @@ export function propostasParaOAgente(
     const id = Number(l.id);
     const noNovo = novas.has(id);
     const modelo = modeloDaNegociacao(l.createdAt ?? null);
-    const total = totalDaVitoria(l, valor, noNovo);
-    const p = precoDaVitoria(valor, taxasDaNegociacao(l), modelo, total);
+    const total = totalDaVitoria(l, valor, noNovo, agora);
+    const p = precoDaVitoria(valor, taxasDaNegociacao(l, agora), modelo, total);
     const ivaDaTaxa = c2(p.ivaDaTaxa ?? 0);
     const conta: ContaDaProposta = {
       trabalhoSemIva: c2(p.servico),
@@ -176,6 +196,7 @@ export function propostasParaOAgente(
       semIva: c2(p.semIva),
       iva: c2(p.iva),
       total: c2(p.total),
+      ...(total?.faturaUnica ? { faturaUnica: true as const } : {}),
     };
     const regime: RegimeDaProposta = noNovo ? tipoDeFaturaDaLinha(l) : "modelo_antigo";
     // Quando o VALOR mudou: a última proposta (o updatedAt da linha muda por outras razões).
@@ -335,6 +356,8 @@ export function motivoParaNaoFecharPeloAgente(p: PropostaDoAgente, pedido: Pedid
 
 /** A frase do regime para o fecho, curta. */
 function regimeNoFecho(p: PropostaDoAgente): string {
+  // d163: na fatura única um isento não leva IVA nenhum.
+  if (p.regime === "isento" && p.conta.faturaUnica) return " (parceiro isento de IVA: não leva IVA nenhum)";
   if (p.regime === "isento") return " (parceiro isento de IVA — só a taxa da plataforma leva IVA)";
   if (p.regime === "a_confirmar") return " (com IVA; se o parceiro se confirmar isento, o valor desce)";
   return " (IVA incluído)";

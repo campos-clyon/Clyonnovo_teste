@@ -5,7 +5,7 @@ import { Botao, Caixa, TituloDaCaixa } from "./ui";
 import { escolherFotografias, reduzirFotografiaDaCandidatura } from "./Fotografias";
 import { enviarFicheiro, ErroDaApi, pedir, SITE } from "../lib/api";
 import { diaCurto } from "../lib/conta";
-import { AJUDA_DA_FATURA_NA_APP, enderecoDaFatura, MENSAGENS_DA_FATURA, NOME_DA_FATURA, ROTA_DA_FATURA, type FaturasDoTrabalho } from "../lib/novo-modelo";
+import { AJUDA_DA_FATURA_NA_APP, AJUDA_DA_FATURA_NA_APP_NA_FATURA_UNICA, asFaturasDoTrabalhoAoParceiro, enderecoDaFatura, MENSAGENS_DA_FATURA, NOME_DA_FATURA, NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA, ROTA_DA_FATURA, type FaturasDoTrabalho } from "../lib/novo-modelo";
 import { ESPACO, LETRA, useCores } from "../tema";
 
 /**
@@ -59,20 +59,23 @@ export function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: number }) {
 
   if (!faturas?.novoModelo) return null;
   const dele = faturas.doTrabalho;
+  // d163: contratado a partir de 15-12-2026 — uma só fatura ao cliente, pelo total (o site diz qual).
+  const unica = faturas.faturaUnica === true;
+  const nomes = unica ? NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA : NOME_DA_FATURA;
   return (
     <Caixa>
       <TituloDaCaixa>As faturas deste trabalho</TituloDaCaixa>
       <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>
-        O cliente paga-lhe o trabalho diretamente e recebe duas faturas: a sua, do trabalho, e a da taxa da plataforma.
+        {asFaturasDoTrabalhoAoParceiro(unica)}
       </Text>
       <Linha
-        rotulo={NOME_DA_FATURA.parceiro}
+        rotulo={nomes.parceiro}
         estado={dele ? `Junta${dele.em && diaCurto(dele.em) ? ` a ${diaCurto(dele.em)}` : ""}` : "Ainda não a juntou"}
         url={dele?.url ?? null}
         tom={dele ? "bom" : "aviso"}
       />
       <Linha
-        rotulo={NOME_DA_FATURA.clyon}
+        rotulo={nomes.clyon}
         estado={faturas.daTaxa ? "Junta pela CLYON" : "A CLYON junta-a ao pedido"}
         url={faturas.daTaxa?.url ?? null}
       />
@@ -86,7 +89,7 @@ export function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: number }) {
       </View>
       {feito ? <Text style={{ color: c.bom, fontSize: LETRA.pequena + 1 }}>Fatura junta ao pedido. O cliente já a pode ver.</Text> : null}
       {erro ? <Text style={{ color: c.mau, fontSize: LETRA.pequena + 1 }}>{erro}</Text> : null}
-      <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>{AJUDA_DA_FATURA_NA_APP}</Text>
+      <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>{unica ? AJUDA_DA_FATURA_NA_APP_NA_FATURA_UNICA : AJUDA_DA_FATURA_NA_APP}</Text>
     </Caixa>
   );
 }

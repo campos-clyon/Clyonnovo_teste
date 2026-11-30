@@ -340,10 +340,12 @@ export async function gerarReferenciaDaDivida(
       autorTipo: opcoes.autor.tipo,
       autorNome: opcoes.autor.nome,
       resumo:
-        `${NOME_DO_METODO[metodo]}: gerados ${divida.total.toFixed(2).replace(".", ",")} € de IVA e ` +
+        `${NOME_DO_METODO[metodo]}: gerados ${divida.total.toFixed(2).replace(".", ",")} € de ${divida.iva > 0 ? "IVA e " : ""}` +
         `taxa da plataforma, a pagar pelo profissional (` +
         (t.novoModelo
-          ? "o cliente pagou-lhe o trabalho; é a taxa da plataforma e o IVA dela"
+          ? divida.iva > 0
+            ? "o cliente pagou-lhe o trabalho; é a taxa da plataforma e o IVA dela"
+            : "o cliente pagou-lhe o trabalho; é só a taxa da plataforma, sem IVA (fatura única)"
           : aCobrar.caso === "acerto"
             ? `${acerto?.rotulo ?? "acerto da folha final"}: a folha final deu-lhe menos do que se lhe transferiu`
             : aCobrar.caso === "em_mao"

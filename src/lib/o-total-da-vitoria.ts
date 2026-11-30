@@ -34,9 +34,15 @@ export function totalDaVitoria(
   linha: LinhaDaVitoria | null | undefined,
   valor: number | null | undefined,
   noNovoModelo: boolean,
+  /**
+   * d163: o dia de hoje (`agoraDoModelo()`), para uma proposta ainda por contratar
+   * — a fatura única vale para o que se contratar a partir de 15-12-2026. Uma
+   * contratada decide-se pela data do contrato.
+   */
+  agora?: Date,
 ): TotalAoCliente | null {
   if (!noNovoModelo || !linha) return null;
-  return totalAoClienteDaNegociacao(linha, valor);
+  return totalAoClienteDaNegociacao(linha, valor, agora);
 }
 
 /** O preço do cliente: o do modelo novo quando há total, senão a conta de sempre. */
@@ -55,10 +61,22 @@ export function precoDaVitoria(
  * 23 % do total).
  */
 export function deQueEFeitoOTotal(t: TotalAoCliente): string {
+  // d163: na fatura única, o total de um parceiro isento não leva IVA nenhum.
+  if (t.regime === "isento" && t.faturaUnica) {
+    return `${euros(t.total)} no total, isento de IVA (o parceiro está isento, art. 53.º): não leva IVA nenhum`;
+  }
   if (t.regime === "isento") {
     return `${euros(t.semIva)} sem IVA, e o IVA incluído, ${euros(t.iva)}, é só o da taxa da plataforma`;
   }
   return desdobramentoDoIva(t);
+}
+
+/**
+ * «IVA incluído (…)» — ou, num parceiro isento na fatura única (d163), só de que é feito:
+ * esse total não leva IVA nenhum, e não se diz «IVA incluído».
+ */
+export function comoOIvaVaiNoTotal(t: TotalAoCliente): string {
+  return t.faturaUnica && t.regime === "isento" ? deQueEFeitoOTotal(t) : `IVA incluído (${deQueEFeitoOTotal(t)})`;
 }
 
 /** O tipo de fatura do parceiro: o regime congelado ao contratar, ou o do perfil. */
@@ -70,8 +88,16 @@ export function tipoDeFaturaDaLinha(linha: LinhaDaVitoria): TipoDeFatura {
 }
 
 /** «Fatura com isenção de IVA (art. 53.º), passada pelo parceiro.» — a frase do email da proposta. */
-export function quemPassaAFatura(linha: LinhaDaVitoria): string {
+export function quemPassaAFatura(
+  linha: LinhaDaVitoria,
+  /** d163: a fatura única (contratado a partir de 15-12-2026) — `faturaUnica` do total. */
+  unica = false,
+): string {
   const tipo = tipoDeFaturaDaLinha(linha);
+  if (unica) {
+    if (tipo === "a_confirmar") return "Uma só fatura, passada pelo parceiro pelo valor total (o tipo ainda está por confirmar).";
+    return `${FRASES_DA_FATURA[tipo]}, passada pelo parceiro pelo valor total — é a única fatura.`;
+  }
   if (tipo === "a_confirmar") return "A fatura do trabalho é passada pelo parceiro (o tipo ainda está por confirmar).";
   return `${FRASES_DA_FATURA[tipo]}, passada pelo parceiro.`;
 }
@@ -81,8 +107,12 @@ export function quemPassaAFatura(linha: LinhaDaVitoria): string {
  * «Valor com IVA incluído — 315,00 € sem IVA + … . Fatura com …, passada pelo parceiro.»
  */
 export function totalEmPalavrasDoNovoModelo(t: TotalAoCliente, linha: LinhaDaVitoria, base: BaseDoPreco = "total"): string {
-  const valorDito = base === "total" ? "Valor com IVA incluído" : `Valor${unidadeDaBase(base)}, com IVA incluído`;
-  return `${valorDito} — ${deQueEFeitoOTotal(t)}. ${quemPassaAFatura(linha)}`;
+  // d163: um parceiro isento na fatura única não leva IVA — não se diz «com IVA incluído».
+  const semIvaNenhum = t.faturaUnica === true && t.regime === "isento";
+  const valorDito = semIvaNenhum
+    ? base === "total" ? "Valor final" : `Valor${unidadeDaBase(base)}`
+    : base === "total" ? "Valor com IVA incluído" : `Valor${unidadeDaBase(base)}, com IVA incluído`;
+  return `${valorDito} — ${deQueEFeitoOTotal(t)}. ${quemPassaAFatura(linha, t.faturaUnica === true)}`;
 }
 
 const euros = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;

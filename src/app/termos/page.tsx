@@ -71,10 +71,12 @@ import {
   PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO,
   TRABALHOS_CLYON_NO_MODELO_ANTIGO_ATE_POR_EXTENSO,
   VERSAO_DOS_TERMOS_POR_EXTENSO,
+  VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO,
+  FATURA_UNICA_DESDE_POR_EXTENSO,
   novoModeloEmVigor,
 } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
-import { RegrasAnteriores } from "@/components/RegrasAnteriores";
+import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAnteriores, RegrasAte14De12 } from "@/components/RegrasAnteriores";
 
 /** As taxas mudam no backoffice: a página relê-as de hora a hora. */
 export const revalidate = 3600;
@@ -157,9 +159,25 @@ export default async function TermosPage() {
           {/* A data acompanha a última mudança do texto: 12-11-2026 (d5 e d6: a
               transferência, as mudanças pela lista, a dívida em partes, o
               «verificado», a ordem da lista e a guia de resíduos). */}
+          {/*
+            A VERSÃO DE 30-11-2026 — d163 (CEO e dono): a fatura única, para os
+            trabalhos contratados a partir de 15-12-2026. Os contratados até 14-12
+            seguem a versão de 15-11, que fica escrita nas caixas ao lado do texto novo.
+          */}
           {novo ? (
             <p className="mt-3 text-sm text-slate-500">
-              Versão de {VERSAO_DOS_TERMOS_POR_EXTENSO}. Em vigor desde{" "}
+              Versão de {VERSAO_DOS_TERMOS_POR_EXTENSO}. Em vigor a partir de{" "}
+              {FATURA_UNICA_DESDE_POR_EXTENSO}, para os trabalhos contratados a partir
+              desse dia: é então que valem as regras de faturação dos pontos 2, 6, 7,
+              7-A e 10. Até lá, e para os trabalhos contratados até{" "}
+              {CONTRATADOS_ATE_POR_EXTENSO}, até ao fim, vale a versão de{" "}
+              {VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}, que se mantém escrita nesses
+              pontos.
+            </p>
+          ) : null}
+          {novo ? (
+            <p className="mt-3 text-sm text-slate-500">
+              Em vigor desde{" "}
               {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}: é a partir desse dia que
               valem as regras de pagamento e de faturação dos pontos 6, 7, 7-A e 10.
               Os trabalhos já pagos à CLYON antes dessa data, os que nessa data já
@@ -172,7 +190,7 @@ export default async function TermosPage() {
           ) : null}
           {/* d39 (15-11-2026): o valor único no ponto 2 — a data acompanha a mudança. */}
           {novo ? (
-            <p className="mt-2 text-sm text-slate-500">Última atualização: 15 de novembro de 2026.</p>
+            <p className="mt-2 text-sm text-slate-500">Última atualização: 30 de novembro de 2026.</p>
           ) : (
           <p className="mt-3 text-sm text-slate-500">
             Última atualização: 12 de novembro de 2026.
@@ -243,9 +261,14 @@ export default async function TermosPage() {
             cliente. Os parceiros não são sócios, agentes nem trabalhadores da
             CLYON e não agem em nome dela. Cada parceiro declara que é
             profissional na acepção da lei de defesa do consumidor, pelo que,
-            perante ele, o cliente tem os direitos que essa lei lhe dá. A{" "}
-            {EMPRESA_PARCEIRA_AO_PUBLICO}, que passa a fatura, é uma entidade
-            diferente: não é o parceiro e não presta o serviço.
+            perante ele, o cliente tem os direitos que essa lei lhe dá.
+            {/* d163: a empresa que faturava sai do texto novo; fica na caixa dos contratados até 14-12. */}
+            {novo ? null : (
+              <>
+                {" "}A {EMPRESA_PARCEIRA_AO_PUBLICO}, que passa a fatura, é uma entidade
+                diferente: não é o parceiro e não presta o serviço.
+              </>
+            )}
           </p>
           {/*
             O VALOR ÚNICO — 15-11-2026 (d39, decisão do dono; para revisão de um
@@ -277,19 +300,43 @@ export default async function TermosPage() {
           */}
           {novo ? (
             <>
+              {/*
+                A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026): o parceiro fatura ao
+                cliente o total; a CLYON fatura a taxa ao parceiro, isenta (art. 53.º).
+                Texto para revisão de um advogado (Jurídico, 30-11-2026).
+              */}
               <p>
-                Cada trabalho tem duas faturas: a da taxa da plataforma, emitida
-                pela {EMPRESA_PARCEIRA_AO_PUBLICO} (que não é o parceiro que faz
-                o serviço), e a do trabalho, emitida pelo parceiro — ver o ponto 6.
+                Cada trabalho tem uma só fatura: a do parceiro, pelo valor total da
+                proposta — ver o ponto 6. O preço da proposta inclui a remuneração da
+                plataforma, paga pelo parceiro.
               </p>
               <p>
                 O que contrata connosco é o acesso à plataforma e aos serviços que
                 ela presta: a estimativa, a apresentação do pedido aos parceiros,
-                o espaço de negociação, o registo do que foi combinado, o apoio ao
-                longo do processo e a fatura da taxa da plataforma.{" "}
+                o espaço de negociação, o registo do que foi combinado e o apoio ao
+                longo do processo. Não nos paga nada por isso: a taxa da plataforma
+                é paga pelo parceiro, e é a CLYON que lha fatura.{" "}
                 <strong>O dinheiro do trabalho não passa pela CLYON:</strong> paga-o
                 diretamente ao parceiro que contratou (ponto 7).
               </p>
+              <RegrasAte14De12>
+                <p>
+                  A {EMPRESA_PARCEIRA_AO_PUBLICO}, que passa a fatura da taxa da
+                  plataforma, é uma entidade diferente do parceiro: não é o parceiro
+                  e não presta o serviço.
+                </p>
+                <p>
+                  Cada trabalho tem duas faturas: a da taxa da plataforma, emitida
+                  pela {EMPRESA_PARCEIRA_AO_PUBLICO} (que não é o parceiro que faz
+                  o serviço), e a do trabalho, emitida pelo parceiro — ver o ponto 6.
+                </p>
+                <p>
+                  O que contrata connosco é o acesso à plataforma e aos serviços que
+                  ela presta: a estimativa, a apresentação do pedido aos parceiros,
+                  o espaço de negociação, o registo do que foi combinado, o apoio ao
+                  longo do processo e a fatura da taxa da plataforma.
+                </p>
+              </RegrasAte14De12>
             </>
           ) : (
           <>
@@ -472,19 +519,33 @@ export default async function TermosPage() {
             a que o dono escreveu — a data vem de `IVA_INCLUIDO_DESDE`.
           */}
           {novo ? (
-            <p>
-              <strong>
-                O preço de cada proposta é o total que o cliente paga, com IVA
-                incluído ou isento, conforme o regime do parceiro, e tem duas partes: o trabalho do parceiro e a taxa da
-                plataforma.
-              </strong>{" "}
-              O parceiro propõe o seu valor sem IVA; desse valor, {quota} é a
-              taxa da plataforma e o resto é o trabalho do parceiro. A taxa da
-              plataforma leva sempre IVA à taxa de {iva}. O trabalho do parceiro
-              leva IVA se o parceiro cobrar IVA; se o parceiro estiver isento de
-              IVA, o trabalho não leva IVA, e o preço que vê já tem isso em
-              conta. Paga as duas partes ao parceiro, numa só vez (ponto 7).
-            </p>
+            <>
+              <p>
+                <strong>
+                  O preço de cada proposta é o total que o cliente paga, com IVA
+                  incluído ou isento, conforme o regime do parceiro, e inclui a
+                  remuneração da plataforma, paga pelo parceiro.
+                </strong>{" "}
+                O parceiro propõe o seu valor sem IVA; desse valor, {quota} é a
+                taxa da plataforma, a cargo do parceiro, e o resto é o
+                trabalho do parceiro. Se o parceiro cobrar IVA, o preço leva IVA à
+                taxa de {iva} sobre o valor todo; se o parceiro estiver isento de
+                IVA, o preço não leva IVA, e o preço que vê já tem isso em conta.
+                Paga o preço ao parceiro, numa só vez (ponto 7).
+              </p>
+              <RegrasAte14De12>
+                <p>
+                  O preço de cada proposta é o total que o cliente paga, com IVA
+                  incluído ou isento, conforme o regime do parceiro, e tem duas
+                  partes: o trabalho do parceiro e a taxa da plataforma. Desse
+                  valor sem IVA, {quota} é a taxa da plataforma e o resto é o
+                  trabalho do parceiro. A taxa da plataforma leva sempre IVA à taxa
+                  de {iva}. O trabalho do parceiro leva IVA se o parceiro cobrar IVA;
+                  se o parceiro estiver isento de IVA, o trabalho não leva IVA. Paga
+                  as duas partes ao parceiro, numa só vez (ponto 7).
+                </p>
+              </RegrasAte14De12>
+            </>
           ) : (
           <p>
             <strong>
@@ -519,28 +580,44 @@ export default async function TermosPage() {
             <>
               <p>
                 <strong>
-                  Cada trabalho tem duas faturas, as duas juntas ao pedido, na sua
-                  conta e na app:
-                </strong>
+                  Cada trabalho tem uma só fatura, a do parceiro, pelo valor total
+                  da proposta, junta ao pedido, na sua conta e na app.
+                </strong>{" "}
+                Leva IVA ou a menção da isenção de IVA, conforme o regime dele.
+                Leva o seu NIF, se o indicar, ou sai em nome de consumidor final;
+                para isso, o seu nome e o seu NIF passam ao parceiro que contratar.
+                No perfil de cada parceiro vê, antes de o escolher, o tipo de fatura
+                que ele emite (com IVA ou com isenção) e se emite a guia de resíduos.
               </p>
-              <ul className="ml-5 list-disc space-y-2">
-                <li>
-                  <strong>a da taxa da plataforma</strong>, emitida pela{" "}
-                  {EMPRESA_PARCEIRA_AO_PUBLICO} (que não é o parceiro que faz o
-                  serviço), com o IVA dela;
-                </li>
-                <li>
-                  <strong>a do trabalho</strong>, emitida pelo parceiro, com IVA
-                  ou com a menção da isenção de IVA, conforme o regime dele.
-                </li>
-              </ul>
               <p>
-                As duas levam o seu NIF, se o indicar, ou saem em nome de
-                consumidor final. Para isso, o seu nome e o seu NIF passam também
-                ao parceiro que contratar. No perfil de cada parceiro vê, antes de
-                o escolher, o tipo de fatura que ele emite (com IVA ou com
-                isenção) e se emite a guia de resíduos.
+                A taxa da plataforma não é faturada ao cliente: é a CLYON que a
+                fatura ao parceiro, isenta de IVA (art. 53.º do CIVA), e o parceiro
+                paga-lha sem IVA.
               </p>
+              <RegrasAte14De12>
+                <p>
+                  <strong>
+                    Cada trabalho tem duas faturas, as duas juntas ao pedido, na sua
+                    conta e na app:
+                  </strong>
+                </p>
+                <ul className="ml-5 list-disc space-y-2">
+                  <li>
+                    <strong>a da taxa da plataforma</strong>, emitida pela{" "}
+                    {EMPRESA_PARCEIRA_AO_PUBLICO} (que não é o parceiro que faz o
+                    serviço), com o IVA dela;
+                  </li>
+                  <li>
+                    <strong>a do trabalho</strong>, emitida pelo parceiro, com IVA
+                    ou com a menção da isenção de IVA, conforme o regime dele.
+                  </li>
+                </ul>
+                <p>
+                  As duas levam o seu NIF, se o indicar, ou saem em nome de
+                  consumidor final. Para isso, o seu nome e o seu NIF passam também
+                  ao parceiro que contratar.
+                </p>
+              </RegrasAte14De12>
             </>
           ) : (
           <p>
@@ -600,13 +677,21 @@ export default async function TermosPage() {
                 </li>
               </ul>
               <p>
-                Paga o preço total da proposta (ponto 6), que já inclui a taxa da
-                plataforma e, se o parceiro cobrar IVA, o IVA. Não paga nada à parte: a taxa da plataforma
-                recebe-a o parceiro consigo, por conta da CLYON, e entrega-a
-                depois à CLYON. O momento do pagamento combina-o com o parceiro.
+                Paga o preço total da proposta (ponto 6), que já inclui a
+                remuneração da plataforma e, se o parceiro cobrar IVA, o IVA. Não
+                paga nada à parte: a taxa da plataforma fica a cargo do parceiro, que
+                a acerta com a CLYON. O momento do pagamento combina-o com o parceiro.
                 Se pagar alguma coisa antes do trabalho, peça ao parceiro o recibo
                 ou a fatura desse valor.
               </p>
+              <RegrasAte14De12>
+                <p>
+                  Paga o preço total da proposta (ponto 6), que já inclui a taxa da
+                  plataforma e, se o parceiro cobrar IVA, o IVA. Não paga nada à
+                  parte: a taxa da plataforma recebe-a o parceiro consigo, por conta
+                  da CLYON, e entrega-a depois à CLYON.
+                </p>
+              </RegrasAte14De12>
               <p>
                 <strong>
                   O IBAN e o número MB WAY do parceiro aparecem na página do
@@ -718,9 +803,13 @@ export default async function TermosPage() {
               for cancelado, a devolução é com ele: foi ele quem recebeu, e é ele
               quem devolve, nos termos da lei e do que combinaram. Temos o registo
               do pedido e do que foi combinado e ajudamos a resolver (pontos 8 e
-              17). Se a fatura da taxa da plataforma já tiver sido emitida, é
-              anulada.
+              17).
             </p>
+          )}
+          {novo && (
+            <RegrasAte14De12>
+              <p>Se a fatura da taxa da plataforma ao cliente já tiver sido emitida, é anulada.</p>
+            </RegrasAte14De12>
           )}
           <RegrasAnteriores emCaixa={novo}>
           <p>
@@ -880,13 +969,15 @@ export default async function TermosPage() {
                 por ele perante o cliente, incluindo nas devoluções.
               </p>
               <p>
-                <strong>Fatura.</strong> Emite ao cliente a fatura do trabalho, pela
-                parte que é sua, e junta-a ao pedido na app CLYON Pro ou no painel.
-                No seu perfil indica o tipo de fatura que emite — com IVA ou com
-                isenção de IVA — e se emite a guia de resíduos; o cliente vê-o antes
-                de o escolher, e o que indicar tem de corresponder à verdade. A
-                fatura da taxa da plataforma ao cliente é emitida pela{" "}
-                {EMPRESA_PARCEIRA_AO_PUBLICO}.
+                <strong>Fatura.</strong> Emite ao cliente uma só fatura, pelo valor
+                total da proposta (o seu trabalho e a taxa da plataforma), com IVA
+                ou com a menção da isenção de IVA, conforme o seu regime, e junta-a
+                ao pedido na app CLYON Pro ou no painel. No seu perfil indica o tipo
+                de fatura que emite — com IVA ou com isenção de IVA — e se emite a
+                guia de resíduos; o cliente vê-o antes de o escolher, e o que
+                indicar tem de corresponder à verdade. A CLYON emite-lhe a si, por
+                cada trabalho, a fatura da taxa da plataforma, isenta de IVA (art.
+                53.º do CIVA), com o seu NIF e a sua morada fiscal.
               </p>
               <p>
                 <strong>IBAN e MB WAY.</strong> Para receber trabalhos precisa de
@@ -900,10 +991,9 @@ export default async function TermosPage() {
               </p>
               <p>
                 <strong>A taxa da plataforma e o valor em atraso.</strong> A taxa
-                da plataforma (ponto 6; nas mudanças com a lista, a do ponto 5-A) e
-                o IVA dela estão incluídos no preço que o cliente lhe paga e
-                pertencem à CLYON: recebe-os do cliente por conta da CLYON e
-                entrega-os à CLYON. Quando o trabalho fica confirmado (pelo
+                da plataforma (ponto 6; nas mudanças com a lista, a do ponto 5-A) é
+                a remuneração da CLYON pelo serviço que lhe presta; está incluída no
+                preço que o cliente lhe paga, e paga-a à CLYON sem IVA. Quando o trabalho fica confirmado (pelo
                 cliente, ou pelo prazo do ponto 8), esse valor fica na sua conta
                 como <strong>valor em atraso</strong>, com uma referência Multibanco
                 ou um pedido MB WAY, gerados pelo euPago, para o pagar. Tem{" "}
@@ -911,6 +1001,19 @@ export default async function TermosPage() {
                 confirmação, para o pagar, e o pagamento conta quando o euPago o
                 confirmar.
               </p>
+              <RegrasAte14De12>
+                <p>
+                  <strong>Fatura.</strong> Emite ao cliente a fatura do trabalho,
+                  pela parte que é sua, e junta-a ao pedido. A fatura da taxa da
+                  plataforma ao cliente é emitida pela {EMPRESA_PARCEIRA_AO_PUBLICO}.
+                </p>
+                <p>
+                  <strong>A taxa da plataforma.</strong> A taxa da plataforma e o
+                  IVA dela estão incluídos no preço que o cliente lhe paga e
+                  pertencem à CLYON: recebe-os do cliente por conta da CLYON e
+                  entrega-os à CLYON, como valor em atraso, nos mesmos prazos.
+                </p>
+              </RegrasAte14De12>
               <p>
                 <strong>Stand-by.</strong> Se passarem{" "}
                 {DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias sem que o valor em atraso
@@ -929,16 +1032,19 @@ export default async function TermosPage() {
                 por uma referência Multibanco emitida antes dessa data —, os que já
                 estavam concluídos e os de valor fixo combinados com a CLYON registados
                 até {TRABALHOS_CLYON_NO_MODELO_ANTIGO_ATE_POR_EXTENSO} seguem as regras anteriores, na caixa abaixo: recebe através da CLYON. Os
-                outros passam a estas regras: o cliente paga-lhe diretamente e passa
-                à CLYON a taxa da plataforma e o IVA dela. Na página de cada
-                trabalho vê por que regras ele segue.
+                outros passam às regras de {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}: o
+                cliente paga-lhe diretamente e passa à CLYON a taxa da plataforma e
+                o IVA dela, como no quadro dos trabalhos contratados até{" "}
+                {CONTRATADOS_ATE_POR_EXTENSO}. Na página de cada trabalho vê por que
+                regras ele segue.
               </p>
               <p>
                 <strong>Aceitação destas condições.</strong> Pedimos-lhe que aceite
                 estes Termos na versão em vigor, com uma caixa que marca, nunca
                 pré-marcada: ao criar a palavra-passe, se for aprovado a partir de{" "}
                 {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}; e no primeiro acesso ao
-                painel ou à app CLYON Pro depois dessa data, se já tinha conta.
+                painel ou à app CLYON Pro depois dessa data, se já tinha conta, e
+                de novo a cada versão nova destes Termos.
                 Guardamos a data e a hora em que aceitou e a versão que aceitou (a do
                 topo desta página).
               </p>
@@ -1193,6 +1299,16 @@ export default async function TermosPage() {
               valor fixo combinados com a CLYON registados até {TRABALHOS_CLYON_NO_MODELO_ANTIGO_ATE_POR_EXTENSO}{" "}
               continuam, até ao fim, com as
               regras com que foram acordados.
+            </p>
+          )}
+          {novo && (
+            <p>
+              As regras de faturação da versão de {VERSAO_DOS_TERMOS_POR_EXTENSO} (uma
+              só fatura do parceiro ao cliente; a taxa da plataforma faturada pela
+              CLYON ao parceiro) valem para os trabalhos contratados a partir de{" "}
+              {FATURA_UNICA_DESDE_POR_EXTENSO}. Os contratados até{" "}
+              {CONTRATADOS_ATE_POR_EXTENSO} continuam, até ao fim, com as regras da
+              versão de {VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}.
             </p>
           )}
         </S>

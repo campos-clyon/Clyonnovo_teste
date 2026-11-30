@@ -87,7 +87,7 @@ export async function contextoDaFolhaFinal(pedidoId: number, linha: Linha): Prom
       novoModelo: Boolean(acesso && acesso.ok && acesso.trabalho.novoModelo),
       regime,
       // d163: a fatura única, pela data do contrato (as taxas da negociação).
-      ...(acesso && acesso.ok && acesso.trabalho.taxas.faturaUnica ? { faturaUnica: true } : {}),
+      ...(acesso && acesso.ok && acesso.trabalho.taxas?.faturaUnica ? { faturaUnica: true } : {}),
     },
     semFactura: eSemFactura({ semFactura: linha.semFactura }) && !(acesso && acesso.ok && acesso.trabalho.novoModelo),
     jaPago: linha.pagoEm != null,

@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-11-30-2",
+      "nota": "Trabalhos contratados a partir de 15/12: uma só fatura ao cliente, pelo total.\nA CLYON fatura-lhe a taxa sem IVA e a referência passa a ser só a taxa. O que lhe fica não muda.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-11-30",
       "nota": "Na Conta, na Ajuda e em «Como funciona», as faturas explicam-se de forma mais simples: quem faz o trabalho passa a fatura dele.\nO ecrã para aceitar os Termos ficou mais curto.",
       "updates": [
@@ -139,6 +144,11 @@
     }
   ],
   "cliente": [
+    {
+      "id": "cliente-2026-11-30",
+      "nota": "Nos trabalhos contratados a partir de 15 de dezembro, o pagamento ao parceiro mostra uma só fatura, do parceiro, pelo valor total.",
+      "updates": []
+    },
     {
       "id": "cliente-2026-11-29-2",
       "nota": "Ao guardar o Perfil, o teclado fecha e aparece «Guardado» no fundo do ecrã.",

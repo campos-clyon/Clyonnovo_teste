@@ -138,6 +138,6 @@ function explicacaoDoBloqueioNoModeloAntigo(dividas: DividaParaDizer[]): string 
 export function standByDoNovoModelo(trabalhos: TrabalhoNaCarteira[], agora: Date): StandBy {
   const valores = dividasDe(trabalhos, agora)
     .filter(eValorAPassarAClyon)
-    .map((d) => ({ negociacaoId: d.negociacaoId, total: d.total, nasceuEm: d.nasceuEm, prazoDesde: d.prazoDesde ?? null, paga: d.paga }));
+    .map((d) => ({ negociacaoId: d.negociacaoId, total: d.total, iva: d.iva, nasceuEm: d.nasceuEm, prazoDesde: d.prazoDesde ?? null, paga: d.paga }));
   return standByDe(valores, agora);
 }

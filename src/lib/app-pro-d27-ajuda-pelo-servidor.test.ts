@@ -58,7 +58,7 @@ describe("d27 — a Ajuda da app Pro pelo modelo do servidor", () => {
     expect(A).toContain('import { perguntasDaAjuda } from "../../lib/novo-modelo";');
     expect(A).toContain("const { perfil } = useConta();");
     expect(A).toContain("const noNovoModelo = perfil?.novoModelo != null;");
-    expect(A).toContain("perguntasDaAjuda(taxas, noNovoModelo), [taxas, noNovoModelo]");
+    expect(A).toContain("perguntasDaAjuda(taxas, noNovoModelo, faturaUnica), [taxas, noNovoModelo, faturaUnica]");
     expect(A).toContain("setTaxas(taxasDaAjuda(r.taxas));");
     expect(A).not.toContain("perguntasDoProfissional");
     expect(A).not.toContain("new Date(");

@@ -175,6 +175,11 @@ export type Trabalho = {
    */
   aPassarAClyon?: number | null;
   /**
+   * d163: contratado a partir de 15-12-2026 — a fatura única: passa à CLYON só a
+   * taxa, sem IVA, e fatura ao cliente o total. Opcional: um site antigo não o manda.
+   */
+  faturaUnica?: boolean;
+  /**
    * A frase do valor no modelo de 15-11 — d4 (18-11-2026): «fica consigo; a
    * taxa da plataforma e o IVA dela passam à CLYON · o valor é sem IVA»
    * (`fraseDoValorNoNovoModelo` de `GET /api/profissionais/meus-pedidos`).
@@ -1225,9 +1230,17 @@ export const TRABALHO_CLYON_NO_NOVO_MODELO =
   "Trabalho com preço fechado pela CLYON. O trabalho é seu: o cliente paga-lhe diretamente e, quando o trabalho ficar confirmado, passa à CLYON a taxa da plataforma e o IVA dela, com a referência que recebe na confirmação.";
 
 /** A frase do Trabalho CLYON pelo modelo que o servidor disse — com o valor a passar à CLYON quando a rota o manda. */
-export function fraseDoTrabalhoClyon(t: Pick<Trabalho, "noNovoModelo" | "aPassarAClyon">): string {
+/** d163: o mesmo, nos contratados a partir de 15-12-2026 — só a taxa, sem IVA. */
+export const TRABALHO_CLYON_NA_FATURA_UNICA =
+  "Trabalho com preço fechado pela CLYON. O trabalho é seu: o cliente paga-lhe diretamente, passa-lhe uma só fatura pelo total e, quando o trabalho ficar confirmado, passa à CLYON só a taxa da plataforma, sem IVA, com a referência que recebe na confirmação.";
+
+export function fraseDoTrabalhoClyon(t: Pick<Trabalho, "noNovoModelo" | "aPassarAClyon" | "faturaUnica">): string {
   if (t.noNovoModelo !== true) return TRABALHO_COM_PRECO_FECHADO;
   const v = t.aPassarAClyon;
+  if (t.faturaUnica === true) {
+    if (v == null || !Number.isFinite(v)) return TRABALHO_CLYON_NA_FATURA_UNICA;
+    return TRABALHO_CLYON_NA_FATURA_UNICA.replace("só a taxa da plataforma, sem IVA,", `só a taxa da plataforma, sem IVA (${euros(v)}),`);
+  }
   if (v == null || !Number.isFinite(v)) return TRABALHO_CLYON_NO_NOVO_MODELO;
   return TRABALHO_CLYON_NO_NOVO_MODELO.replace("e o IVA dela,", `e o IVA dela (${euros(v)}),`);
 }

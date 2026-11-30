@@ -22,7 +22,7 @@ import {
 } from "../../../../src/lib/guia-de-residuos";
 import { diaEmLisboa } from "../../../../src/lib/hora-de-lisboa";
 import { faltasEm, type Perfil } from "../../lib/conta";
-import { corpoDoRegime, linhaDoPerfilFiscal, regimeInicial, REGIME_POR_CONFIRMAR } from "../../lib/novo-modelo";
+import { asFaturasDoTrabalhoAoParceiro, corpoDoRegime, linhaDoPerfilFiscal, regimeInicial, REGIME_POR_CONFIRMAR } from "../../lib/novo-modelo";
 import { ESPACO, LETRA, useCores } from "../../tema";
 
 /**
@@ -239,7 +239,8 @@ function PerfilFiscal({ perfil }: { perfil: Perfil }) {
       <TituloDaCaixa>O que o cliente vê ao escolher</TituloDaCaixa>
       <Text style={{ color: c.tinta, fontSize: LETRA.normal, fontWeight: "700" }}>{linhaDoPerfilFiscal(nm.perfilFiscal)}</Text>
       <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>
-        O cliente paga-lhe o trabalho diretamente e recebe duas faturas: a sua, do trabalho, e a da taxa da plataforma.
+        {/* d163: o servidor diz se a fatura única já vale (contratados a partir de 15-12-2026). */}
+        {asFaturasDoTrabalhoAoParceiro(nm.faturaUnica === true)}
       </Text>
       {!nm.regimeIvaConfirmado ? (
         <Mensagem tom="aviso" texto="Confirme o seu regime de IVA: escolha-o em baixo e carregue em Guardar." />

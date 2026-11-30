@@ -79,8 +79,9 @@ describe("a adjudicação, a conta e a Vitória dizem o mesmo: ao parceiro", () 
     const ecra = NEG.slice(NEG.indexOf("export async function ecraDoPedido("));
     const clyon = ecra.slice(ecra.indexOf("const linhaDoClyon = linhaDoTrabalhoClyonNaConversa("), ecra.indexOf("if (acordada) {"));
     expect(clyon).toContain("if (acordada && (await noNovoModelo(acordada)))");
-    expect(clyon).toContain("pagaAoContratado(await dadosPorConfirmarDe(Number(acordada.id)))");
-    expect(clyon).toContain("quemPassaAFatura(acordada)");
+    // d163: e as faturas DESTE trabalho (uma só a partir de 15-12-2026).
+    expect(clyon).toMatch(/pagaAoContratado\(await dadosPorConfirmarDe\(Number\(acordada\.id\)\)[,)]/);
+    expect(clyon).toMatch(/quemPassaAFatura\(acordada[,)]/);
     expect(pagaAoContratado(false)).toMatch(/^Paga-lhe diretamente/);
     expect(AVISO_AO_MODELO).toContain("Num Trabalho CLYON contratado é igual aos outros: paga o valor todo, com IVA, diretamente ao parceiro");
     expect(AVISO_AO_MODELO).toContain("o pagamento nunca é à plataforma");

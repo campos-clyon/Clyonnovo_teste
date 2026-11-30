@@ -56,7 +56,7 @@ export type TrabalhoAReceber = {
   registos?: RegistoDoDinheiro[];
   /** d89: um Trabalho CLYON que o cliente pagou ao profissional — tem o botão «Gerar referência». */
   trabalhoClyonEmMao?: boolean;
-  /** d10: no modelo de 15-11, o valor em atraso (a taxa e o IVA dela), o estado e a referência. */
+  /** d10: no modelo de 15-11, o valor em atraso (a taxa e o IVA dela; na fatura única, d163, só a taxa), o estado e a referência. */
   valorEmAtraso?: {
     estado: "pago" | "no_prazo" | "stand_by" | "sem_data";
     frase: string;
@@ -181,7 +181,8 @@ export default function AReceberDosProfissionais({
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">A receber dos profissionais</p>
       <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
         Trabalhos que o cliente pagou ao profissional em mão: o IVA e a taxa da plataforma são da CLYON, e cada
-        um paga-se por si. Faltam {euros(dados.totais.devido)} no total. É o mesmo número das Carteiras.
+        um paga-se por si. Nos contratados a partir de 15/12 só há a taxa, sem IVA: a CLYON fatura-a ao profissional, isenta.
+        Faltam {euros(dados.totais.devido)} no total. É o mesmo número das Carteiras.
       </p>
 
       <div role="tablist" aria-label="Filtrar" className="mt-3 flex flex-wrap gap-2">

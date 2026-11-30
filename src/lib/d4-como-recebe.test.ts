@@ -51,7 +51,8 @@ describe("d4 — a frase única do valor no modelo de 15-11", () => {
       "src/lib/email-trabalho.ts",
     ]) {
       const s = ler(f);
-      expect(s, f).toMatch(/FICA_CONSIGO|A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON/);
+      // d163: ou a escolha pela fatura única (`fraseDoQueFicaEPassa`), que lê as mesmas constantes.
+      expect(s, f).toMatch(/FICA_CONSIGO|A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON|fraseDoQueFicaEPassa/);
       expect(s, f).not.toMatch(/passa-a à CLYON"/);
     }
   });

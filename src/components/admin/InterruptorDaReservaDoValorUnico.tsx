@@ -135,7 +135,7 @@ export default function InterruptorDaReservaDoValorUnico() {
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{NOME_DO_INTERRUPTOR_DA_RESERVA}</p>
       <p className="mt-1 text-sm leading-6 text-slate-300">
         Num pedido com valor único, a diferença entre o valor único e a proposta aceite ficava como reserva para imprevistos, na
-        parte da CLYON. Desligado, não se grava nem conta: o parceiro passa à CLYON só a taxa da plataforma e o IVA dela.
+        parte da CLYON. Desligado, não se grava nem conta: o parceiro passa à CLYON só a taxa da plataforma e o IVA dela (nos contratados a partir de 15/12, só a taxa, sem IVA).
       </p>
       <p className={`mt-2 text-sm font-semibold ${ligado ? "text-red-300" : "text-amber-200"}`}>
         {estado == null ? "A ler…" : ligado ? "LIGADO" : "Desligado — a reserva não se grava nem conta"}

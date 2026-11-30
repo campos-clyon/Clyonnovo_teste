@@ -154,11 +154,11 @@ describe("a Ajuda, o Como funciona e os itens a mais vêm do site", () => {
     expect(AJUDA).toContain('} from "../../../../src/lib/ajuda-plataforma"');
     // Desde 29-10-2026 (d8) com a taxa em vigor, que a rota manda; desde 15-11-2026 (d27) pelo modelo
     // que o servidor diz (`perguntasDaAjuda`, app-pro/src/lib/novo-modelo.ts), que chama `perguntasDoProfissional`.
-    expect(AJUDA).toContain("perguntasDaAjuda(taxas, noNovoModelo)");
+    expect(AJUDA).toContain("perguntasDaAjuda(taxas, noNovoModelo, faturaUnica)");
     expect(AJUDA).toContain("{perguntas.map(");
     const COMO = semNotas("app-pro/src/app/conta/como-funciona.tsx");
     expect(COMO).toContain('} from "../../../../src/lib/como-funciona-para-o-profissional"');
-    expect(COMO).toContain("{passosDoProfissionalDoModelo(perfil?.novoModelo != null).map(");
+    expect(COMO).toContain("{passosDoProfissionalDoModelo(perfil?.novoModelo != null, perfil?.novoModelo?.faturaUnica === true).map(");
     const AVISOS = semNotas("app-pro/src/componentes/AvisosDoValor.tsx");
     expect(AVISOS).toContain('import { avisoDosItens } from "../../../src/lib/itens-a-mais"');
     expect(AVISOS).toContain('avisoDosItens(base, "profissional")');

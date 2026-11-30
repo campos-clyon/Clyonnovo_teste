@@ -11,6 +11,7 @@ import {
   transferenciasPendentes,
 } from "@/lib/pagamentos-na-base";
 import { trabalhosParaGerir } from "@/lib/trabalhos-para-gerir";
+import { aQuemSeFatura } from "@/lib/faturas-por-emitir";
 import { estadoVistoPeloCliente } from "@/lib/pagamento-para-o-cliente";
 import { contasDosPagamentos, registosDasNegociacoes } from "@/lib/rasto-do-pagamento-na-base";
 import { origemDoPagamento, type RegistoDoDinheiro } from "@/lib/origem-do-pagamento";
@@ -136,6 +137,9 @@ export async function GET(req: NextRequest) {
         metodo: p.metodo,
         valor: p.valorPago ?? p.valor,
         pagoEm: p.pagoEm,
+        // d163: a fatura da CLYON ao parceiro (a taxa, sem IVA) — a quem e quanto.
+        aoParceiro: p.aoParceiro,
+        aQuem: aQuemSeFatura({ aoParceiro: p.aoParceiro, pedidoId: p.pedidoId, valor: p.valorPago ?? p.valor }),
       })),
     });
   } catch (error) {

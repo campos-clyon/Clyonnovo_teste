@@ -31,7 +31,7 @@ export default function ComoFunciona() {
 
   return (
     <RolagemComTeclado style={{ backgroundColor: c.fundo }} contentContainerStyle={[estilos.pagina, { paddingBottom: margens.bottom + ESPACO.xxl }]}>
-      {passosDoProfissionalDoModelo(perfil?.novoModelo != null).map((p, i) => {
+      {passosDoProfissionalDoModelo(perfil?.novoModelo != null, perfil?.novoModelo?.faturaUnica === true).map((p, i) => {
         const faltas = perfil && p.seccao ? faltasEm(perfil, p.seccao) : [];
         return (
           <Caixa key={p.chave}>
@@ -58,7 +58,7 @@ export default function ComoFunciona() {
       <Caixa>
         <TituloDaCaixa>Como recebe</TituloDaCaixa>
         {/* d16: pelo `novoModelo` que o servidor mandou no perfil, nunca pelo relógio do telemóvel. */}
-        {comoRecebeDoModelo(perfil?.novoModelo != null).map((r) => (
+        {comoRecebeDoModelo(perfil?.novoModelo != null, perfil?.novoModelo?.faturaUnica === true).map((r) => (
           <View key={r.forma} style={{ gap: 2 }}>
             <Text style={{ color: c.tinta, fontWeight: "700" }}>{r.forma}</Text>
             <Text style={{ color: c.suave, lineHeight: 21 }}>{r.texto}</Text>

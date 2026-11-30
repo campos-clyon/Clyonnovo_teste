@@ -137,7 +137,7 @@ export function lembreteDasPropostas(p: PedidoParaOLembrete, agora: Date): Lembr
   if (trabalhoFechado(p.negociacoes)) return null;
   if (clienteRespondeu(p.negociacoes)) return null;
 
-  const propostas = propostasParaOCliente(p.negociacoes);
+  const propostas = propostasParaOCliente(p.negociacoes, agora);
   if (propostas.length === 0) return null;
 
   const desde = desdeQuando(p);

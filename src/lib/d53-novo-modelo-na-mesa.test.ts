@@ -48,7 +48,8 @@ describe("1. o bloco «deu o trabalho por feito» no modelo novo", () => {
       /\(feito as \{ noNovoModelo\?: boolean \}\)\.noNovoModelo === true \? \(\s*<AConfirmarNoNovoModelo negociacaoId=\{Number\(feito\.id\)\} token=\{token\} \/>\s*\) : \(\s*promessaDaForma\(feito\.formaDePagamento, modeloDaNegociacao\(feito\.criadaEm\)\)\.backofficeAConfirmar/,
     );
     const comp = semComentarios(ler("src/components/admin/NovoModeloNaMesa.tsx"));
-    expect(comp).toContain("backofficeAConfirmarNoNovoModelo(aPassarAClyonDaConta(conta))");
+    // d163: com a marca da fatura única que vem da mesma rota.
+    expect(comp).toContain("backofficeAConfirmarNoNovoModelo(aPassarAClyonDaConta(conta), faturaUnica)");
     expect(comp).toContain("/api/admin/negociacoes/fatura?negociacaoId=");
   });
 });
@@ -81,6 +82,8 @@ describe("2. o «Gerar referência de pagamento» do cliente não aparece no mod
 
   it("a confirmação em lote não diz a todos que «liberta o dinheiro»", () => {
     expect(mesa).not.toContain("\"Fecha o trabalho e liberta o dinheiro de cada profissional; não tem volta. \"");
-    expect(mesa).toContain("nos do modelo de 15/11, o profissional recebe a referência da taxa da plataforma e do IVA dela.");
+    expect(mesa).toContain("nos do modelo de 15/11, o profissional recebe a referência da taxa da plataforma e do IVA dela ");
+    // d163: nos contratados a partir de 15/12, só a taxa, sem IVA.
+    expect(mesa).toContain("(nos contratados a partir de 15/12, só da taxa, sem IVA). ");
   });
 });

@@ -11,7 +11,7 @@ import { lerParte, type ParteDoPagamento } from "./parte-do-pagamento";
  */
 const NAO_E_TESTE = "(identificador IS NULL OR identificador NOT LIKE CONCAT(?, '%'))";
 import type { AvisoDoEupago, EstadoDoAviso } from "./webhook-do-eupago";
-import { SQL_DAS_FATURAS_POR_EMITIR } from "./faturas-por-emitir";
+import { SQL_AO_PARCEIRO_NA_FILA, SQL_DAS_FATURAS_POR_EMITIR } from "./faturas-por-emitir";
 import { resumoDosRegistos, type ResumoDosRegistos } from "./a-quem-foi-o-dinheiro";
 
 /**
@@ -1061,27 +1061,31 @@ export async function transferenciasAEspera(negociacaoIds: number[]): Promise<Se
   return new Set((linhas as Array<{ negociacaoId: number }>).map((l) => Number(l.negociacaoId)));
 }
 
-/** A fila «Faturas por emitir» — ver `faturas-por-emitir.ts`. */
-export async function faturasPorEmitir(limite = 50): Promise<Pagamento[]> {
+/**
+ * A fila «Faturas por emitir» — ver `faturas-por-emitir.ts`. Cada linha diz se
+ * é uma fatura da CLYON ao parceiro (`aoParceiro`, d163: a taxa de um trabalho
+ * da fatura única, sem IVA).
+ */
+export async function faturasPorEmitir(limite = 50): Promise<Array<Pagamento & { aoParceiro: boolean }>> {
   await garantirTabelas();
   const pool = await getPool();
   if (!pool) throw new Error("DB not available");
   const [linhas] = (await pool.execute(
-    `SELECT * ${SQL_DAS_FATURAS_POR_EMITIR}
-      ORDER BY pagoEm ASC
+    `SELECT pg.*, ${SQL_AO_PARCEIRO_NA_FILA} ${SQL_DAS_FATURAS_POR_EMITIR}
+      ORDER BY pg.pagoEm ASC
       LIMIT ${inteiro(limite, 1, 200)}`,
   )) as any[];
-  return (linhas as Record<string, unknown>[]).map(comoPagamento);
+  return (linhas as Record<string, unknown>[]).map((l) => ({ ...comoPagamento(l), aoParceiro: Number(l.aoParceiro) === 1 }));
 }
 
-/** A fatura saiu. Só uma vez, e só num pagamento pago com fatura. */
+/** A fatura saiu. Só uma vez, e só num pagamento pago com fatura — ou a taxa paga por um parceiro (a fatura da CLYON ao parceiro, d163). */
 export async function marcarFaturaEmitida(pagamentoId: number): Promise<boolean> {
   await garantirTabelas();
   const pool = await getPool();
   if (!pool) throw new Error("DB not available");
   const [r] = (await pool.execute(
     `UPDATE pagamentos SET faturaEmitidaEm = NOW()
-      WHERE id = ? AND estado = 'pago' AND comFactura = 1 AND faturaEmitidaEm IS NULL`,
+      WHERE id = ? AND estado = 'pago' AND (comFactura = 1 OR parte = 'divida') AND faturaEmitidaEm IS NULL`,
     [pagamentoId],
   )) as any[];
   return Number((r as { affectedRows?: number })?.affectedRows ?? 0) > 0;

@@ -16,8 +16,9 @@ export const runtime = "nodejs";
  * AS FATURAS DO TRABALHO, PELA EQUIPA — d10, o modelo de 15-11-2026.
  *
  * POST (multipart: `file`; `?negociacaoId=&deQuem=clyon|parceiro`): a equipa
- * junta a fatura da taxa da plataforma, feita à mão pela empresa parceira — ou,
- * a pedido, a do parceiro. Só num trabalho contratado do modelo novo.
+ * junta a fatura da taxa da plataforma — ou, a pedido, a do parceiro. Só num
+ * trabalho contratado do modelo novo. Na fatura única (d163, contratados a
+ * partir de 15-12-2026) a da taxa é a da CLYON ao parceiro, sem IVA.
  * GET `?negociacaoId=`: as duas.
  */
 export async function GET(req: NextRequest) {
@@ -50,6 +51,8 @@ export async function GET(req: NextRequest) {
       : contaDoNovoModelo(t.acordado, t.taxas, regime, taxaPaga, t.reservaCent ?? 0);
   return NextResponse.json({
     novoModelo: true,
+    // d163: na fatura única a «daTaxa» é a fatura da CLYON ao parceiro, sem IVA.
+    faturaUnica: t.taxas.faturaUnica === true,
     daTaxa: f.clyon,
     doTrabalho: f.parceiro,
     conta,
@@ -75,5 +78,6 @@ export async function POST(req: NextRequest) {
     deQuem,
     quem: String(quem),
     autorTipo: "clyon",
+    faturaUnica: acesso.trabalho.taxas.faturaUnica === true,
   });
 }

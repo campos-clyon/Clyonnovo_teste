@@ -555,9 +555,15 @@ async function guiasDosParceiros(pool: Pool, p: PedidoDaMesa): Promise<Map<numbe
  * IVA e o sem IVA, o parceiro isento, o parceiro que aceitou o valor do
  * cliente, e a nota (só com avaliações).
  */
-function propostasCurtasDoPedido(p: PedidoDaMesa, notas: NotasDosParceiros, guias: Map<number, boolean> | null = null): PropostaCurta[] {
+function propostasCurtasDoPedido(
+  p: PedidoDaMesa,
+  notas: NotasDosParceiros,
+  guias: Map<number, boolean> | null = null,
+  /** d163: as propostas por contratar seguem a fatura do dia (uma só, a partir de 15-12-2026). */
+  agora?: Date,
+): PropostaCurta[] {
   const daNegociacao = new Map(p.negociacoes.map((n) => [Number(n.id), n]));
-  return propostasParaOCliente(p.negociacoes).map((x) => {
+  return propostasParaOCliente(p.negociacoes, agora).map((x) => {
     const n = daNegociacao.get(Number(x.negociacaoId));
     const temGuia = guias && n ? guias.get(Number(n.providerId)) === true : null;
     return {
@@ -592,7 +598,7 @@ export function textoDasPropostasDoPedido(
   guias: Map<number, boolean> | null = null,
 ): string {
   const base = lerBase(p.baseDoPreco);
-  const todas = propostasCurtasDoPedido(p, notas, guias);
+  const todas = propostasCurtasDoPedido(p, notas, guias, agora);
   const propostas = como.soAs ? todas.filter((x) => x.negociacaoId != null && como.soAs!.has(Number(x.negociacaoId))) : todas;
   return mensagemDasPropostasVariada({
     pedidoId: Number(p.id),
@@ -699,7 +705,7 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
   const out: CandidatoAoEnvio[] = [];
   for (const p of alvo) {
     const por = propostasPorEnviarDoPedido(p, agora)!;
-    const propostas = propostasParaOCliente(p.negociacoes);
+    const propostas = propostasParaOCliente(p.negociacoes, agora);
     const providerDe = new Map(p.negociacoes.map((n) => [Number(n.id), Number(n.providerId)]));
     const daNegociacao = new Map(p.negociacoes.map((n) => [Number(n.id), n]));
     const melhor = melhorProposta(

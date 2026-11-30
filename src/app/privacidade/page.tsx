@@ -29,9 +29,19 @@ import { TEXTOS_DOS_PRECOS_DAS_MUDANCAS } from "@/lib/precos-das-mudancas-do-pro
 import {
   PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO,
   VERSAO_DOS_TERMOS_POR_EXTENSO,
+  VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO,
+  FATURA_UNICA_DESDE_POR_EXTENSO,
   novoModeloEmVigor,
 } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+/*
+ * A VERSÃO DE 30-11-2026 — d163 (CEO e dono): a fatura única, para os trabalhos
+ * contratados a partir de 15-12-2026. A CLYON fatura a taxa ao parceiro (os dados
+ * fiscais dele, 10 anos) e o NIF do cliente vai só para a fatura do parceiro; a
+ * empresa que faturava a taxa ao cliente sai do texto novo. O texto de 15-11 fica
+ * na caixa dos contratados até 14-12 (`RegrasAte14De12`).
+ */
+import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAte14De12 } from "@/components/RegrasAnteriores";
 
 /** O modelo de 15-11 muda o texto pela data: a página relê-se de hora a hora. */
 export const revalidate = 3600;
@@ -71,8 +81,12 @@ export default function PrivacidadePage() {
           </p>
           {novo ? (
             <p className="mt-3 text-sm text-slate-500">
-              Versão de {VERSAO_DOS_TERMOS_POR_EXTENSO}. Em vigor desde{" "}
-              {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}. Última atualização: 24 de novembro de 2026.
+              Versão de {VERSAO_DOS_TERMOS_POR_EXTENSO}. Em vigor a partir de{" "}
+              {FATURA_UNICA_DESDE_POR_EXTENSO}, para os trabalhos contratados a partir desse
+              dia; até lá, e para os contratados até {CONTRATADOS_ATE_POR_EXTENSO}, vale a
+              versão de {VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}, que se mantém nas caixas
+              «Trabalhos contratados até {CONTRATADOS_ATE_POR_EXTENSO}». O pagamento ao
+              parceiro está em vigor desde {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}. Última atualização: 30 de novembro de 2026.
             </p>
           ) : (
           <p className="mt-3 text-sm text-slate-500">
@@ -139,10 +153,15 @@ export default function PrivacidadePage() {
                 recolha de monos e mudanças em Lisboa, Margem Sul e Setúbal.
                 {novo ? (
                   <>
-                    Quem executa o trabalho é o parceiro que o cliente escolher, e
-                    é a ele que o cliente paga o trabalho; a fatura da taxa da
-                    plataforma é emitida pela {EMPRESA_PARCEIRA_AO_PUBLICO}, e a do
-                    trabalho pelo parceiro.
+                    Quem executa o trabalho é o parceiro que o cliente escolher; é a
+                    ele que o cliente paga o trabalho, e é ele que lhe passa a fatura,
+                    pelo total. A taxa da plataforma é faturada pela CLYON ao parceiro.
+                    <RegrasAte14De12>
+                      <p>
+                        A fatura da taxa da plataforma ao cliente é emitida pela{" "}
+                        {EMPRESA_PARCEIRA_AO_PUBLICO}, e a do trabalho pelo parceiro.
+                      </p>
+                    </RegrasAte14De12>
                   </>
                 ) : (
                   <>
@@ -195,7 +214,9 @@ export default function PrivacidadePage() {
                   <li>
                     <strong>Dados de faturação (opcionais):</strong> NIF e morada de faturação
                     {novo
-                      ? ", se os quiser nas faturas do trabalho e da taxa da plataforma."
+                      ? ", se os quiser na fatura do parceiro (nos trabalhos contratados até " +
+                        CONTRATADOS_ATE_POR_EXTENSO +
+                        ", também na da taxa da plataforma)."
                       : " quando o cliente solicita recibo ou fatura."}
                   </li>
                   {/* 12-11-2026 (d6) — a transferência e a folha da mudança (Jurídico; CEO e dono). */}
@@ -209,9 +230,10 @@ export default function PrivacidadePage() {
                   {novo && (
                     <li>
                       <strong>Pagamento ao parceiro:</strong> a forma que escolheu para
-                      pagar ao parceiro (transferência, MB WAY ou dinheiro) e as duas
-                      faturas do trabalho, que ficam juntas ao pedido. A fatura do
-                      parceiro chega-nos dele e tem os seus dados de faturação.
+                      pagar ao parceiro (transferência, MB WAY ou dinheiro) e a fatura do
+                      parceiro, que fica junta ao pedido (nos trabalhos contratados até{" "}
+                      {CONTRATADOS_ATE_POR_EXTENSO}, as duas faturas do trabalho). A fatura
+                      do parceiro chega-nos dele e tem os seus dados de faturação.
                     </li>
                   )}
                   <li>
@@ -311,9 +333,8 @@ export default function PrivacidadePage() {
                   <li>
                     {novo ? (
                       <>
-                        Emitir, através da {EMPRESA_PARCEIRA_AO_PUBLICO}, a fatura da
-                        taxa da plataforma, juntar ao pedido as duas faturas do
-                        trabalho, e cumprir as obrigações contabilísticas.
+                        Juntar ao pedido a fatura do parceiro, emitir ao parceiro a fatura
+                        da taxa da plataforma, e cumprir as obrigações contabilísticas.
                       </>
                     ) : (
                       <>
@@ -347,10 +368,12 @@ export default function PrivacidadePage() {
                   </li>
                   {novo && (
                     <li>
-                      Cobrar ao <strong>parceiro</strong> a taxa da plataforma e o IVA
-                      dela: gerar a referência ou o pedido MB WAY no euPago, registar o
-                      valor em atraso e o pagamento confirmado, e pôr a conta em
-                      stand-by, ou tirá-la, conforme o ponto 10 dos Termos.
+                      Faturar e cobrar ao <strong>parceiro</strong> a taxa da plataforma
+                      (sem IVA; nos trabalhos contratados até {CONTRATADOS_ATE_POR_EXTENSO}, com o
+                      IVA dela): emitir-lhe a fatura, com o NIF e a morada fiscal dele,
+                      gerar a referência ou o pedido MB WAY no euPago, registar o valor
+                      em atraso e o pagamento confirmado, e pôr a conta em stand-by, ou
+                      tirá-la, conforme o ponto 10 dos Termos.
                     </li>
                   )}
                 </ul>
@@ -386,7 +409,7 @@ export default function PrivacidadePage() {
                   </li>
                   <li>
                     <strong>Obrigação legal</strong> — para faturação, contabilidade e requisitos
-                    fiscais.
+                    fiscais{novo ? ", incluindo a fatura da taxa da plataforma que a CLYON passa ao parceiro" : ""}.
                   </li>
                   <li>
                     <strong>Consentimento</strong> — para cookies opcionais (analítica e marketing) e
@@ -495,21 +518,13 @@ export default function PrivacidadePage() {
                     n.º 1, al. e), aceita «destinatários ou categorias de
                     destinatários»).
                   */}
-                  <li>
-                    {novo ? (
-                      <>
-                        <strong>Faturação</strong> — a {EMPRESA_PARCEIRA_AO_PUBLICO}, que emite
-                        a fatura da taxa da plataforma. Recebe os dados de faturação — nome,
-                        NIF e morada — e o valor da taxa.
-                      </>
-                    ) : (
-                      <>
+                  {novo ? null : (
+                    <li>
                     <strong>Faturação</strong> — a {EMPRESA_PARCEIRA_AO_PUBLICO} que emite as
                     faturas. Recebe os dados de faturação — nome, NIF e morada — e os valores do
                     trabalho.
-                      </>
-                    )}
-                  </li>
+                    </li>
+                  )}
                   <li>
                     <strong>Análise dos pedidos</strong> — Google (Gemini), para ler as fotografias
                     e a descrição de um pedido e para perceber as mensagens escritas no WhatsApp.
@@ -554,6 +569,17 @@ export default function PrivacidadePage() {
                     cumprimento de obrigações legais.
                   </li>
                 </ul>
+                {novo && (
+                  <div className="mt-3">
+                    <RegrasAte14De12>
+                      <p>
+                        <strong>Faturação</strong> — a {EMPRESA_PARCEIRA_AO_PUBLICO}, que emite
+                        a fatura da taxa da plataforma ao cliente. Recebe os dados de
+                        faturação — nome, NIF e morada — e o valor da taxa.
+                      </p>
+                    </RegrasAte14De12>
+                  </div>
+                )}
                 <p className="mt-3">
                   <strong>Transferência para fora da União Europeia.</strong> A Anthropic trata estes
                   dados nos Estados Unidos e, para gerar as respostas, pode usar infraestrutura
@@ -675,8 +701,15 @@ export default function PrivacidadePage() {
                   {novo && (
                     <>
                       <li>
-                        <strong>As duas faturas do trabalho:</strong> guardadas com o
-                        pedido, como o resto do registo do dinheiro do trabalho (10 anos).
+                        <strong>As faturas do trabalho:</strong> a do parceiro (e, nos
+                        trabalhos contratados até {CONTRATADOS_ATE_POR_EXTENSO}, a da taxa da
+                        plataforma), guardadas com o pedido, como o resto do registo do
+                        dinheiro do trabalho (10 anos).
+                      </li>
+                      <li>
+                        <strong>A fatura da taxa da plataforma ao parceiro</strong>, com o
+                        NIF e a morada fiscal dele: 10 anos (art. 52.º do CIVA). A limpeza
+                        dos pedidos antigos não a apaga.
                       </li>
                       <li>
                         <strong>IBAN, titular e número MB WAY do parceiro:</strong>{" "}
@@ -853,6 +886,9 @@ export default function PrivacidadePage() {
                     <strong>Dados de faturação:</strong> NIF, morada fiscal, regime de IVA e, para o
                     entulho e os monos, a guia de transporte de resíduos e o código APA do registo de
                     transportador.
+                    {novo
+                      ? " O NIF e a morada fiscal servem também para a CLYON lhe emitir a fatura da taxa da plataforma, que se guarda 10 anos (art. 52.º do CIVA)."
+                      : null}
                   </li>
                   {/* 12-11-2026 (d5): a prova do registo e o destino do entulho; (d6) a lista pública. */}
                   <li>
@@ -889,10 +925,11 @@ export default function PrivacidadePage() {
                   </li>
                   {novo && (
                     <li>
-                      <strong>Faturas e taxa:</strong> a fatura do trabalho que junta ao
-                      pedido (com os dados do cliente que ela tiver), o valor em atraso de
-                      cada trabalho, as referências do euPago e o pagamento confirmado, e se
-                      a conta está em stand-by.
+                      <strong>Faturas e taxa:</strong> a fatura que passa ao cliente e junta
+                      ao pedido (com os dados do cliente que ela tiver), a fatura da taxa da
+                      plataforma que a CLYON lhe passa, o valor em atraso de cada trabalho,
+                      as referências do euPago e o pagamento confirmado, e se a conta está
+                      em stand-by.
                     </li>
                   )}
                   {novo && (
@@ -1055,7 +1092,8 @@ export default function PrivacidadePage() {
                     {novo ? (
                       <>
                         a forma que escolheu para pagar ao parceiro (transferência, MB WAY
-                        ou dinheiro) e as duas faturas do trabalho. Depois de contratar, a
+                        ou dinheiro) e a fatura do parceiro (nos trabalhos contratados até{" "}
+                        {CONTRATADOS_ATE_POR_EXTENSO}, as duas faturas do trabalho). Depois de contratar, a
                         app mostra-lhe o IBAN e o número MB WAY do parceiro, só para lhe
                         pagar. Nos trabalhos pagos à CLYON antes de {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}:{" "}
                       </>

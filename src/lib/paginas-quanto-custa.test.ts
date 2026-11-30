@@ -195,7 +195,8 @@ describe("o IVA vai sempre ao lado", () => {
     const desenho = ler("src/components/precos/PaginaDePreco.tsx");
     expect(desenho).toContain(">Sem IVA</th>");
     expect(desenho).toContain(">Com IVA</th>");
-    expect(desenho).toContain("{NOTA_DE_PRECO.completa}");
+    // d163: a nota completa pela data (a frase das faturas muda a 15-12-2026).
+    expect(desenho).toContain("{notaDePrecoCompleta(agoraDoModelo())}");
   });
 
   it("nenhuma página escreve um preço à mão", () => {

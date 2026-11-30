@@ -31,7 +31,8 @@ export { AVISO_SEM_NADA_PAGO, semNadaPagoRegistado } from "./aviso-sem-nada-pago
  *     já pago pela estimativa, pede-se só a diferença (`acertoDasHoras`);
  *   · PAGA AO PARCEIRO (modelo de 15-11) — os dados de pagamento do parceiro e
  *     as duas faturas: a do trabalho (do parceiro) e a da CLYON (a taxa da
- *     plataforma, com a reserva do valor único quando a há).
+ *     plataforma, com a reserva do valor único quando a há). Nos contratados a
+ *     partir de 15-12-2026 (d163), uma só fatura, do parceiro, pelo total.
  *
  * O pagamento entra sozinho pelo webhook. Pura: a conta e as mensagens; quem
  * envia é `valor-final-no-servidor.ts`.
@@ -68,6 +69,12 @@ export type ContaDoValorFinal =
       faturaDoParceiro: number;
       faturaDaClyon: number;
       regime: RegimeDoProfissional;
+      /**
+       * d163: contratado a partir de 15-12-2026 — uma só fatura ao cliente, a do
+       * parceiro, pelo total; `faturaDaClyon` é então a da CLYON ao parceiro (sem
+       * IVA), que o cliente não recebe.
+       */
+      faturaUnica?: boolean;
     };
 
 type TrabalhoParaOValorFinal = Pick<
@@ -106,6 +113,7 @@ export function contaDoValorFinal(
         faturaDoParceiro: c.faturaDoParceiro,
         faturaDaClyon: c.faturaDaTaxa,
         regime: c.regime,
+        ...(c.faturaUnica ? { faturaUnica: true } : {}),
       },
     };
   }
@@ -255,11 +263,15 @@ export function mensagemDoValorFinal(d: DadosDaMensagem, agora: Date): string {
   } else {
     const p = d.parceiro ?? null;
     linhas.push(
-      [
-        `Paga diretamente ao parceiro${p?.nome ? ` ${p.nome}` : ""}, em duas faturas:`,
-        `• Fatura do trabalho, passada pelo parceiro: ${emEuros(c.faturaDoParceiro)}${c.regime === "isento" ? " (isento de IVA)" : " (com IVA)"}`,
-        `• Fatura da taxa da plataforma: ${emEuros(c.faturaDaClyon)} (com IVA)`,
-      ].join("\n"),
+      c.faturaUnica
+        ? // d163: uma só fatura, do parceiro, pelo total — a da taxa é da CLYON ao parceiro.
+          `Paga diretamente ao parceiro${p?.nome ? ` ${p.nome}` : ""}, com uma só fatura, passada por ele pelo total: ` +
+          `${emEuros(c.faturaDoParceiro)}${c.regime === "isento" ? " (isento de IVA)" : ` com IVA (${emEuros(c.semIva)} sem IVA)`}.`
+        : [
+            `Paga diretamente ao parceiro${p?.nome ? ` ${p.nome}` : ""}, em duas faturas:`,
+            `• Fatura do trabalho, passada pelo parceiro: ${emEuros(c.faturaDoParceiro)}${c.regime === "isento" ? " (isento de IVA)" : " (com IVA)"}`,
+            `• Fatura da taxa da plataforma: ${emEuros(c.faturaDaClyon)} (com IVA)`,
+          ].join("\n"),
     );
     const formas = [
       p?.iban ? `• Transferência — IBAN ${p.iban}${p.titular ? ` (${p.titular})` : ""}` : null,
@@ -271,8 +283,8 @@ export function mensagemDoValorFinal(d: DadosDaMensagem, agora: Date): string {
         : "O parceiro diz-lhe como pagar; se precisar, fale connosco.",
     );
     const faturas = [
-      p?.faturas.doTrabalho ? `Fatura do trabalho: ${p.faturas.doTrabalho}` : null,
-      p?.faturas.daTaxa ? `Fatura da taxa da plataforma: ${p.faturas.daTaxa}` : null,
+      p?.faturas.doTrabalho ? `${c.faturaUnica ? "Fatura do parceiro" : "Fatura do trabalho"}: ${p.faturas.doTrabalho}` : null,
+      !c.faturaUnica && p?.faturas.daTaxa ? `Fatura da taxa da plataforma: ${p.faturas.daTaxa}` : null,
     ].filter(Boolean);
     if (faturas.length > 0) linhas.push(faturas.join("\n"));
   }

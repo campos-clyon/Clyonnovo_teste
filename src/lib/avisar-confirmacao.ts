@@ -117,6 +117,7 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
       liquido: quantoOProfissionalRecebe(valor, taxas),
       aPagarAClyon: contaDaDivida ? contaDaDivida.total : null,
       noNovoModelo: lido?.noNovoModelo === true,
+      faturaUnica: taxas.faturaUnica === true,
     });
     if (!destino) return;
 
@@ -131,6 +132,8 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
         ? {
             ...contaDaDivida,
             noNovoModelo: lido?.noNovoModelo === true,
+            // d163: contratado a partir de 15-12-2026 — a taxa sem IVA, faturada pela CLYON ao parceiro.
+            faturaUnica: lido?.noNovoModelo === true && taxas.faturaUnica === true,
             referencia:
               referencia?.ok && referencia.pagamento.metodo === "multibanco"
                 ? {

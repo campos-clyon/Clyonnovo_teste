@@ -38,11 +38,13 @@ import { comIvaEscrito, semIvaEscrito, type Valor } from "@/lib/quanto-custa";
 import {
   ACRESCIMO_POR_URGENCIA,
   PRECO_FECHADO,
+  precoFechado,
   PROPOSTAS_EM_ATE,
   PROMESSA_DO_PRAZO,
 } from "@/lib/promessas-publicas";
 import { TELEFONE_DA_CLYON, TELEFONE_DA_CLYON_LEGIVEL, WHATSAPP_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { ESVAZIAMENTO_NA_LANDING, ESVAZIAMENTO_NO_CORPO, type VarianteDaLanding } from "@/lib/landing-do-esvaziamento";
+import { comAsFaturasDeHojeEmTudo } from "@/lib/faturas-nos-textos";
 
 const PHONE_DISPLAY = TELEFONE_DA_CLYON_LEGIVEL;
 const PHONE_TEL = TELEFONE_DA_CLYON;
@@ -988,7 +990,7 @@ function PricingGuide({ variante }: { variante: VarianteDaLanding }) {
         </div>
         <p className="mx-auto mt-5 max-w-2xl text-center text-xs text-slate-500">
           {doEsvaziamento ? ESVAZIAMENTO_NO_CORPO.precos.nota : "O pedido de orçamento é gratuito; o serviço de recolha é pago."}{" "}
-          {PAGA_AO_PARCEIRO_QUE_CONTRATOU} {PRECO_FECHADO}
+          {PAGA_AO_PARCEIRO_QUE_CONTRATOU} {precoFechado(new Date())}
         </p>
       </div>
     </section>
@@ -1131,7 +1133,8 @@ function AreasSection() {
 /* --------------------------- FAQ --------------------------- */
 function FAQSection({ variante }: { variante: VarianteDaLanding }) {
   const [open, setOpen] = useState<number | null>(0);
-  const perguntas = variante === "esvaziamento" ? FAQ_DO_ESVAZIAMENTO : FAQ_ITEMS;
+  // d163: a partir de 15-12-2026 a frase das faturas é a da fatura única (pela data do browser).
+  const perguntas = comAsFaturasDeHojeEmTudo(variante === "esvaziamento" ? FAQ_DO_ESVAZIAMENTO : FAQ_ITEMS, new Date());
 
   function toggle(index: number) {
     const next = open === index ? null : index;

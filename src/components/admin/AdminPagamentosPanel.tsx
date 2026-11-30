@@ -207,6 +207,10 @@ type FaturaPorEmitir = {
   metodo: string;
   valor: number;
   pagoEm: string | null;
+  /** d163: a fatura da CLYON ao parceiro (a taxa, sem IVA). */
+  aoParceiro?: boolean;
+  /** «Fatura da CLYON ao parceiro do pedido #… · … € sem IVA (…)» — do servidor. */
+  aQuem?: string | null;
 };
 
 /**
@@ -260,16 +264,24 @@ function FaturasPorEmitir({
         {faturas.length} fatura(s) por emitir
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
-        Pagamentos confirmados com fatura. Depois de a emitir, marque-a aqui.
+        Pagamentos confirmados com fatura, e as taxas pagas pelos parceiros nos trabalhos contratados a partir de 15/12, que a
+        CLYON lhes fatura sem IVA. Depois de a emitir, marque-a aqui.
       </p>
       <ul className="mt-2 space-y-1.5">
         {porNumeroDoPedido(faturas).map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
             <span className="font-semibold">Pedido #{f.pedidoId}</span>
-            <span>
-              {f.valor.toFixed(2).replace(".", ",")} € · {nomeDoRecebimento(f.metodo)}
-              {f.pagoEm ? ` · pago a ${dataEHoraEmLisboa(new Date(f.pagoEm))}` : ""}
-            </span>
+            {f.aQuem ? (
+              <span>
+                {f.aQuem} · {nomeDoRecebimento(f.metodo)}
+                {f.pagoEm ? ` · paga a ${dataEHoraEmLisboa(new Date(f.pagoEm))}` : ""}
+              </span>
+            ) : (
+              <span>
+                {f.valor.toFixed(2).replace(".", ",")} € · {nomeDoRecebimento(f.metodo)}
+                {f.pagoEm ? ` · pago a ${dataEHoraEmLisboa(new Date(f.pagoEm))}` : ""}
+              </span>
+            )}
             {podeMarcar && (
               <button
                 type="button"

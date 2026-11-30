@@ -633,6 +633,11 @@ export type DesdeDaMudanca = {
   /** `true` com a lista vazia: é a referência, e diz-se como referência. */
   referencia: boolean;
   /**
+   * d163: o mais barato é isento e a lista conta já com a fatura única (a partir de
+   * 15-12-2026): o total não tem IVA nenhum — diz-se «isento de IVA» (`ivaDoIsento`).
+   */
+  faturaUnica?: boolean;
+  /**
    * d157c: o mais barato é um parceiro isento de IVA — o total por hora tem só o
    * IVA da taxa. Diz-se pelo total («desde 40,92 € por hora com 2 pessoas (IVA
    * incluído)»): «40 € + IVA» seria falso.
@@ -648,6 +653,7 @@ export function desdeDaMudanca(pp: PrecoPublicoDasMudancas | null | undefined): 
       pessoas: 2,
       referencia: false,
       ...(pp.desde.isento ? { isento: true } : {}),
+      ...(pp.desde.isento && pp.desde.faturaUnica ? { faturaUnica: true } : {}),
     };
   }
   return {
@@ -666,10 +672,21 @@ export function desdeDaMudanca(pp: PrecoPublicoDasMudancas | null | undefined): 
 /** d157c: o que vai entre parênteses no «desde» de um parceiro isento — o total já tem o IVA (o da taxa). */
 export const IVA_INCLUIDO_NO_DESDE = "IVA incluído";
 
+/**
+ * d163 (30-11-2026): a partir de 15-12-2026 um parceiro isento fatura o total sem IVA
+ * nenhum (a CLYON fatura-lhe a taxa sem IVA) — o «desde» dele diz «isento de IVA».
+ */
+export const ISENTO_NO_DESDE = "isento de IVA";
+
+/** O que vai entre parênteses no «desde» de um isento: «IVA incluído», ou «isento de IVA» na fatura única. */
+export function ivaDoIsento(v: { faturaUnica?: boolean } | null | undefined): string {
+  return v?.faturaUnica ? ISENTO_NO_DESDE : IVA_INCLUIDO_NO_DESDE;
+}
+
 export function desdeDaMudancaEmTexto(pp: PrecoPublicoDasMudancas | null | undefined): string {
   const d = desdeDaMudanca(pp);
   // d157c: o parceiro isento diz-se pelo total, com «(IVA incluído)» — nunca «X + IVA».
-  if (d.isento) return `desde ${euros(d.comIvaCent / 100)} por hora com ${d.pessoas} pessoas (${IVA_INCLUIDO_NO_DESDE})`;
+  if (d.isento) return `desde ${euros(d.comIvaCent / 100)} por hora com ${d.pessoas} pessoas (${ivaDoIsento(d)})`;
   const frase = `desde ${euros(d.semIvaCent / 100)} + IVA por hora (${euros(d.comIvaCent / 100)} com IVA) com ${d.pessoas} pessoas`;
   return d.referencia ? `na referência, ${frase}` : frase;
 }

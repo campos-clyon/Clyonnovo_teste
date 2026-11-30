@@ -19,6 +19,7 @@ import {
   type Proposta,
 } from "@/lib/negociacao";
 import { taxasDaNegociacao, type Taxas } from "@/lib/taxas-plataforma";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { valorDoPrecoEscrito } from "@/lib/total-ao-cliente";
 import {
   comIvaNaResposta,
@@ -51,7 +52,7 @@ import { lerAData, diaPorPalavras, quandoSera } from "@/lib/ler-a-data";
 import { notaDoPrecoParaOCliente } from "./itens-a-mais";
 import { MENSAGEM_DE_PASSAR_A_UMA_PESSOA, perguntaSeEUmaPessoa, SOU_A_ASSISTENTE_AUTOMATICA } from "./voz-da-vitoria";
 import {
-  deQueEFeitoOTotal,
+  comoOIvaVaiNoTotal,
   precoDaVitoria,
   quemPassaAFatura,
   totalDaVitoria,
@@ -770,7 +771,7 @@ async function alvoDe(pedidoId: number, negociacaoId: number): Promise<Alvo | nu
     pedidoId,
     modelo: modeloDaNegociacao(n.createdAt),
     formaDePagamento: lerForma((n as { formaDePagamento?: unknown }).formaDePagamento),
-    taxas: taxasDaNegociacao(n),
+    taxas: taxasDaNegociacao(n, agoraDoModelo()),
     base: await baseDoPedido(pedidoId),
     negociacaoId,
     profissionalNome: n.profissionalNome,
@@ -1658,7 +1659,8 @@ async function fecharPeloCliente(
    */
   // d10: no modelo de 15-11 paga ao parceiro, como escolher no pedido, e há duas faturas.
   const novo = await noNovoModelo({ ...alvo.linha, id: alvo.negociacaoId, estado: "acordada" });
-  const totalNovo = totalDaVitoria(alvo.linha, valor, novo);
+  // d163: contrata-se agora — a fatura única vale se já estiver em vigor (`agora`).
+  const totalNovo = totalDaVitoria(alvo.linha, valor, novo, agoraDoModelo());
   const conta = precoDaVitoria(valor, alvo.taxas, alvo.modelo, totalNovo);
   /*
    * SE ELE JÁ DISSE O DIA, NÃO SE LHE PERGUNTA SE TEM DATA PENSADA.
@@ -1699,15 +1701,15 @@ async function fecharPeloCliente(
       : `Fechado com ${alvo.profissionalNome}: ${preco} a pagar, ${
           // Com IVA incluído, e de que é feito — 03-10-2026. Ver `desdobramentoDoIva`.
           totalNovo
-            ? `IVA incluído (${deQueEFeitoOTotal(totalNovo)})`
+            ? comoOIvaVaiNoTotal(totalNovo)
             : conta.ivaIncluido
               ? `IVA incluído (${desdobramentoDoIva(conta)})`
               : "sem IVA"
         }.` +
         (factura ? ` ${factura}` : "") +
         // d17: quem passa a fatura do trabalho (com IVA, ou com a isenção do art. 53.º).
-        (totalNovo ? ` ${quemPassaAFatura(alvo.linha)}` : "") +
-        (novo ? ` ${pagaAoContratado(await dadosPorConfirmarDe(alvo.negociacaoId))}` : "");
+        (totalNovo ? ` ${quemPassaAFatura(alvo.linha, totalNovo.faturaUnica === true)}` : "") +
+        (novo ? ` ${pagaAoContratado(await dadosPorConfirmarDe(alvo.negociacaoId), totalNovo?.faturaUnica === true)}` : "");
   /*
    * O LINK DO PEDIDO — 01-11-2026 (ordem do CEO, aprovada pelo dono). Quem
    * fecha pelo WhatsApp nunca o tinha: pagar sozinho, confirmar a chegada e o
@@ -2050,7 +2052,7 @@ async function alvosAccionaveis(pedidos: number[]): Promise<AlvoComValor[]> {
             invertidas.find((p) => p.estado === "aceite")?.valor ??
             invertidas[0]?.valor ??
             null);
-      const taxas = taxasDaNegociacao(n);
+      const taxas = taxasDaNegociacao(n, agoraDoModelo());
       const modelo = modeloDaNegociacao(n.createdAt);
       const novoModelo = novas.has(Number(n.id));
       lista.push({
@@ -2072,7 +2074,7 @@ async function alvosAccionaveis(pedidos: number[]): Promise<AlvoComValor[]> {
         // d17: no modelo de 15-11, o total do regime do parceiro — o que lhe foi dito.
         precoNaMesa:
           valorNaMesa != null
-            ? precoDaVitoria(Number(valorNaMesa), taxas, modelo, totalDaVitoria(n, Number(valorNaMesa), novoModelo)).aPagar
+            ? precoDaVitoria(Number(valorNaMesa), taxas, modelo, totalDaVitoria(n, Number(valorNaMesa), novoModelo, agoraDoModelo())).aPagar
             : null,
       });
     }
@@ -2803,7 +2805,8 @@ export async function ecraDoPedido(pedidoId: number): Promise<string> {
        * pelos meios dele, com a fatura dele (`pagaAoContratado`).
        */
       if (acordada && (await noNovoModelo(acordada))) {
-        return `${linhaDoClyon} ${quemPassaAFatura(acordada)} ${pagaAoContratado(await dadosPorConfirmarDe(Number(acordada.id)))}`;
+        const unicaDela = taxasDaNegociacao(acordada).faturaUnica === true;
+        return `${linhaDoClyon} ${quemPassaAFatura(acordada, unicaDela)} ${pagaAoContratado(await dadosPorConfirmarDe(Number(acordada.id)), unicaDela)}`;
       }
       return linhaDoClyon;
     }
@@ -2829,13 +2832,13 @@ export async function ecraDoPedido(pedidoId: number): Promise<string> {
           `${totalEmPalavras(acordado, modeloDela, taxasDela, "dinheiro", base)}`
         : ` ${precoComBase(euros(conta.aPagar), base)} a pagar, ${
             totalDela
-              ? `IVA incluído (${deQueEFeitoOTotal(totalDela)})`
+              ? comoOIvaVaiNoTotal(totalDela)
               : conta.ivaIncluido
                 ? `IVA incluído (${desdobramentoDoIva(conta)})`
                 : "sem IVA"
           }.` +
-          (totalDela ? ` ${quemPassaAFatura(acordada)}` : "") +
-          (novoDela ? ` ${pagaAoContratado(await dadosPorConfirmarDe(Number(acordada.id)))}` : "");
+          (totalDela ? ` ${quemPassaAFatura(acordada, totalDela.faturaUnica === true)}` : "") +
+          (novoDela ? ` ${pagaAoContratado(await dadosPorConfirmarDe(Number(acordada.id)), taxasDela.faturaUnica === true)}` : "");
     return (
       `Pedido #${pedidoId}: fechado com ${acordada.profissionalNome} —${comoPaga}` +
       comNotaDaCarga(base) +
@@ -2878,9 +2881,9 @@ export async function ecraDoPedido(pedidoId: number): Promise<string> {
       // O preço dele, já com a taxa — o mesmo que a proposta lhe disse.
       valor: precoDaVitoria(
         Number(valor),
-        taxasDaNegociacao(n),
+        taxasDaNegociacao(n, agoraDoModelo()),
         modeloDaNegociacao(n.createdAt),
-        totalDaVitoria(n, Number(valor), novas.has(Number(n.id))),
+        totalDaVitoria(n, Number(valor), novas.has(Number(n.id)), agoraDoModelo()),
       ).aPagar,
       aSuaEspera: ultima?.por === "profissional" && ultima.estado === "pendente",
     });
@@ -2934,9 +2937,9 @@ function avisoDasRetiradas(
         `${n.profissionalNome} (${euros(
           precoDaVitoria(
             Number(ultima!.valor),
-            taxasDaNegociacao(n),
+            taxasDaNegociacao(n, agoraDoModelo()),
             modeloDaNegociacao(n.createdAt),
-            totalDaVitoria(n, Number(ultima!.valor), novas.has(Number(n.id))),
+            totalDaVitoria(n, Number(ultima!.valor), novas.has(Number(n.id)), agoraDoModelo()),
           ).aPagar,
         )})`,
     );
@@ -4141,7 +4144,7 @@ export async function tratarMensagemDoCliente(
         // O que ele escreve é um preço no modelo DESTA negociação (01-10-2026), e
         // no de 15-11 a conta inversa do total do cartão (`valorDoPrecoEscrito`).
         const modelo = modeloDaNegociacao(n.createdAt);
-        const escrito = valorDoPrecoEscrito(n, preco, modelo, novas.has(Number(n.id)));
+        const escrito = valorDoPrecoEscrito(n, preco, modelo, novas.has(Number(n.id)), agoraDoModelo());
         if (escrito == null) continue;
         const valor = escrito.valor;
         const estado: Negociacao = {
@@ -4565,7 +4568,7 @@ async function comoEstaNegociacaoSePaga(
   const n = linhas.find((x) => Number(x.id) === negociacaoId);
   return {
     linhas,
-    taxas: taxasDaNegociacao(n),
+    taxas: taxasDaNegociacao(n, agoraDoModelo()),
     forma: lerForma((n as { formaDePagamento?: unknown } | undefined)?.formaDePagamento),
     modelo: modeloDaNegociacao(n?.createdAt),
     novoModelo: await noNovoModelo(n ?? { id: negociacaoId }),
@@ -4628,7 +4631,7 @@ function oTotalDito(
   linha: LinhaDaVitoria | null,
   base: BaseDoPreco,
 ): { preco: number; totalDito: string } {
-  const total = totalDaVitoria(linha, valor, novoModelo);
+  const total = totalDaVitoria(linha, valor, novoModelo, agoraDoModelo());
   if (total && linha) return { preco: total.total, totalDito: totalEmPalavrasDoNovoModelo(total, linha, base) };
   // d10: no modelo de 15-11 a forma escolhe-se no pedido (transferência, MB WAY ou dinheiro) — a frase não a supõe.
   const formaDaFrase: FormaDePagamento = novoModelo ? "na_plataforma" : forma;

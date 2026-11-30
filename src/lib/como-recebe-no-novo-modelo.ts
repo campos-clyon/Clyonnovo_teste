@@ -17,13 +17,13 @@
  * Puro: o painel, a app (pela rota) e os testes lêem isto.
  */
 import { diaEmLisboa } from "./hora-de-lisboa";
-import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO, FICA_CONSIGO_E_PASSA_A_CLYON, FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO } from "./novo-modelo";
+import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO, FICA_CONSIGO_E_PASSA_A_CLYON, FICA_CONSIGO_E_PASSA_SO_A_TAXA, fraseDoQueFicaEPassa } from "./novo-modelo";
 
 /**
  * A frase única do valor, para a app CLYON Pro: as apps não importam
  * `novo-modelo.ts` (é lá que vive a data do modelo, que elas não podem ter).
  */
-export { FICA_CONSIGO_E_PASSA_A_CLYON };
+export { FICA_CONSIGO_E_PASSA_A_CLYON, FICA_CONSIGO_E_PASSA_SO_A_TAXA };
 import { PAGAR_O_VALOR_EM_ATRASO } from "./valor-em-atraso";
 import { PARTE_DA_CLYON_COM_RESERVA } from "./reserva";
 import { COMO_PAGAR_EM_PALAVRAS, lerComoPagar, type ComoPagarAoParceiro } from "./pagar-ao-parceiro";
@@ -92,7 +92,7 @@ export type ComoRecebe = {
   forma: ComoPagarAoParceiro | null;
   /** «O cliente paga-lhe por MB WAY para o seu número.» — `COMO_PAGAR_EM_PALAVRAS.parceiro`. */
   formaTexto: string;
-  /** «Fica consigo; a taxa da plataforma e o IVA dela passam à CLYON» — a frase única. */
+  /** «Fica consigo; a taxa da plataforma e o IVA dela passam à CLYON» — a frase única (na fatura única, d163: só a taxa, sem IVA). */
   fraseDoValor: string;
   /** O que passa à CLYON (a taxa e o IVA dela), em euros; `null` sem valor acordado. */
   aPassarAClyon: number | null;
@@ -107,7 +107,14 @@ export type ComoRecebe = {
  * `null` enquanto o trabalho não estiver confirmado.
  */
 export function comoRecebeNoNovoModelo(
-  o: { forma: unknown; aPassarAClyon: number | null; fecho: Date | null; paga: boolean },
+  o: {
+    forma: unknown;
+    aPassarAClyon: number | null;
+    fecho: Date | null;
+    paga: boolean;
+    /** d163: contratado a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA (`taxasDaNegociacao`). */
+    faturaUnica?: boolean;
+  },
   agora: Date,
 ): ComoRecebe {
   const forma = lerComoPagar(o.forma);
@@ -119,12 +126,35 @@ export function comoRecebeNoNovoModelo(
     titulo: COMO_RECEBE,
     forma,
     formaTexto: forma ? COMO_PAGAR_EM_PALAVRAS[forma].parceiro : CLIENTE_AINDA_NAO_ESCOLHEU,
-    fraseDoValor: FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO,
+    fraseDoValor: fraseDoQueFicaEPassa(o.faturaUnica === true, true),
     aPassarAClyon: o.aPassarAClyon,
     estado: linha?.estado ?? null,
     linhaDoValor: linha?.linha ?? null,
     prazoAte: linha?.prazoAte ?? null,
   };
+}
+
+/*
+ * AS FATURAS DO TRABALHO, DITAS AO PARCEIRO — d163 (CEO e dono, 30-11-2026). Antes de
+ * 15-12, o cliente recebe duas (a do parceiro e a da taxa); nos contratados a partir
+ * de 15-12, uma só, a do parceiro, pelo total — e a da taxa é a CLYON que lha passa a
+ * ele, sem IVA. O painel e a app CLYON Pro escolhem pela flag do trabalho.
+ */
+export const AS_DUAS_FATURAS_AO_PARCEIRO =
+  "O cliente paga-lhe o trabalho diretamente e recebe duas faturas: a sua, do trabalho, e a da taxa da plataforma.";
+export const A_FATURA_UNICA_AO_PARCEIRO_NO_TRABALHO =
+  "O cliente paga-lhe diretamente e recebe uma só fatura, a sua, pelo valor total da proposta. A fatura da taxa da " +
+  "plataforma, a CLYON passa-lha a si, sem IVA (isenta, artigo 53.º do CIVA).";
+
+/** Os nomes das duas faturas de um trabalho da fatura única, ditos ao parceiro. */
+export const NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA = {
+  parceiro: "A sua fatura ao cliente, pelo total",
+  clyon: "Fatura da taxa da plataforma, da CLYON para si (sem IVA)",
+} as const;
+
+/** A frase das faturas de um trabalho, ao parceiro, pela flag dele. */
+export function asFaturasDoTrabalhoAoParceiro(faturaUnica: boolean): string {
+  return faturaUnica ? A_FATURA_UNICA_AO_PARCEIRO_NO_TRABALHO : AS_DUAS_FATURAS_AO_PARCEIRO;
 }
 
 /*
@@ -186,11 +216,12 @@ export function faixaDoValorAPassar(valores: ValorDaFaixa[], agora: Date): Faixa
     .sort();
   const primeiroPrazo = prazos[0] ?? null;
   const n = porPassar.length;
-  const oQue = porPassar.some((v) => v.comReserva === true)
-    ? `A ${PARTE_DA_CLYON_COM_RESERVA} e o IVA dela`
-    : porPassar.every((v) => v.semIva === true)
-      ? "A taxa da plataforma"
-      : "A taxa da plataforma e o IVA dela";
+  /*
+   * d89 (Trabalho CLYON sem fatura) e d163 (a fatura única, contratados a partir de
+   * 15-12): sem IVA por pagar, diz-se só a parte da CLYON — a taxa, ou a taxa e a reserva.
+   */
+  const parte = porPassar.some((v) => v.comReserva === true) ? `A ${PARTE_DA_CLYON_COM_RESERVA}` : "A taxa da plataforma";
+  const oQue = porPassar.every((v) => v.semIva === true) ? parte : `${parte} e o IVA dela`;
   const depois = "Depois do prazo, não pode aceitar nem enviar propostas até pagar.";
 
   if (n === 1) {

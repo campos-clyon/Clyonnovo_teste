@@ -24,7 +24,7 @@ import {
 import { NADA_A_PAGAR_AGORA_NO_NOVO_MODELO } from "./nada-a-pagar-agora";
 import { contaDoValorAcordado } from "./pagamento-directo";
 import { quotaEmPontos } from "./quota-da-clyon";
-import { TAXA_DAS_MUDANCAS_EM_FRASE, TAXA_DAS_MUDANCAS_SEM_NUMERO, TAXA_MAXIMA, TAXA_TOTAL, type Taxas } from "./taxas-plataforma";
+import { TAXA_DAS_MUDANCAS_EM_FRASE, TAXA_DAS_MUDANCAS_SEM_NUMERO, TAXA_MAXIMA, TAXA_TOTAL, faturaUnicaEmVigor, type Taxas } from "./taxas-plataforma";
 
 export type PerguntaFrequente = {
   pergunta: string;
@@ -157,8 +157,11 @@ function perguntasDoProfissionalNoModeloAntigo(taxas: Taxas | null): PerguntaFre
  * um parceiro com IVA: o cliente paga-lhe o total, e ele passa à CLYON a taxa e o
  * IVA dela.
  */
-const EXEMPLO_NO_NOVO_MODELO = (() => {
-  const c = contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL }, "normal");
+function exemploNoNovoModelo(faturaUnica: boolean) {
+  // d163: na fatura única (contratados a partir de 15-12-2026), passa à CLYON só a taxa, sem IVA.
+  const c = faturaUnica
+    ? contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL, faturaUnica: true }, "normal")
+    : contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL }, "normal");
   const n = (cent: number) => {
     const v = cent / 100;
     return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(".", ",");
@@ -173,30 +176,40 @@ const EXEMPLO_NO_NOVO_MODELO = (() => {
         ivaDaTaxa: n(c.ivaDaTaxaCent),
       }
     : null;
-})();
+}
 
 /** A pergunta que no modelo antigo tinha a resposta de «Carteira › Pagamentos em dinheiro» (tirada a 24-11-2026, d4). */
 const PERGUNTA_DO_DINHEIRO_RECEBIDO = "Recebi em dinheiro: e agora?";
 
 /** As respostas do dinheiro no modelo de 15-11-2026 (d10). As outras ficam. */
-function respostasDoNovoModelo(taxas: Taxas | null): Record<string, PerguntaFrequente> {
+function respostasDoNovoModelo(taxas: Taxas | null, faturaUnica = false): Record<string, PerguntaFrequente> {
+  const EXEMPLO_NO_NOVO_MODELO = exemploNoNovoModelo(faturaUnica);
   return {
     // d30 (15-11-2026): a fatura do trabalho é do profissional, com o IVA do regime dele.
     "Que IVA devo cobrar?": {
       pergunta: "Que IVA devo cobrar?",
-      resposta:
-        "O do seu regime. Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida por si ao " +
-        "cliente, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, com IVA. " +
-        "Declare o seu regime em Faturação e IVA: é o tipo de fatura " +
-        "que o cliente vê no seu perfil antes de o escolher.",
+      resposta: faturaUnica
+        ? // d163: nos contratados a partir de 15-12-2026, uma só fatura ao cliente, pelo total.
+          "O do seu regime. Passa ao cliente uma só fatura, pelo valor total da proposta (o trabalho e a taxa da " +
+          "plataforma), com IVA ou com isenção de IVA conforme o seu regime. A CLYON passa-lhe a si a fatura da taxa da " +
+          "plataforma, sem IVA (isenta, artigo 53.º do CIVA). Declare o seu regime em Faturação e IVA: é o tipo de fatura " +
+          "que o cliente vê no seu perfil antes de o escolher."
+        : "O do seu regime. Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida por si ao " +
+          "cliente, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, com IVA. " +
+          "Declare o seu regime em Faturação e IVA: é o tipo de fatura " +
+          "que o cliente vê no seu perfil antes de o escolher.",
     },
     "Quanto é que a CLYON leva?": {
       pergunta: "Quanto é que a CLYON leva?",
       resposta:
         `Nas negociações, a taxa da plataforma é ${aTaxaDasNegociacoes(taxas)}; nos trabalhos de valor fixo ` +
         `da CLYON, a taxa é a de cada trabalho. ${taxas ? TAXA_DAS_MUDANCAS_EM_FRASE : TAXA_DAS_MUDANCAS_SEM_NUMERO} ` +
-        "O cliente paga-lhe diretamente o preço total (com IVA, se o cobrar), que já inclui a taxa da plataforma e o " +
-        "IVA dela. Quando o trabalho fecha, essa parte aparece na sua carteira, em «A pagar à CLYON», como «A passar " +
+        (faturaUnica
+          ? "O cliente paga-lhe diretamente o preço total (com IVA, se o cobrar), que já inclui a taxa da plataforma; " +
+            "a CLYON fatura-lhe a taxa, sem IVA. "
+          : "O cliente paga-lhe diretamente o preço total (com IVA, se o cobrar), que já inclui a taxa da plataforma e o " +
+            "IVA dela. ") +
+        "Quando o trabalho fecha, essa parte aparece na sua carteira, em «A pagar à CLYON», como «A passar " +
         `à CLYON» até ao dia do prazo, com a referência para a pagar. Tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias; ` +
         "só fica em atraso se o prazo passar, e aí a conta fica suspensa " +
         "— continua a ver os pedidos, mas não aceita nem envia propostas até o pagar. O pagamento confirmado " +
@@ -214,20 +227,28 @@ function respostasDoNovoModelo(taxas: Taxas | null): Record<string, PerguntaFreq
       resposta: [
         "1. O cliente paga-lhe o preço total da proposta, com IVA se o cobrar — por transferência para o seu IBAN, por MB WAY ou em " +
           "dinheiro no local, como escolheu no pedido.",
-        "2. Fica consigo a sua parte. A taxa da plataforma e o IVA dela são da CLYON: quando o trabalho fecha, " +
-          "aparecem na Carteira, em «A pagar à CLYON», como «A passar à CLYON» até ao dia do prazo, com «Pagar por " +
-          "MB WAY» ou «Gerar referência Multibanco».",
+        (faturaUnica
+          ? "2. Fica consigo a sua parte. A taxa da plataforma é da CLYON, sem IVA: quando o trabalho fecha, " +
+            "aparece na Carteira, em «A pagar à CLYON», como «A passar à CLYON» até ao dia do prazo, com «Pagar por " +
+            "MB WAY» ou «Gerar referência Multibanco»."
+          : "2. Fica consigo a sua parte. A taxa da plataforma e o IVA dela são da CLYON: quando o trabalho fecha, " +
+            "aparecem na Carteira, em «A pagar à CLYON», como «A passar à CLYON» até ao dia do prazo, com «Pagar por " +
+            "MB WAY» ou «Gerar referência Multibanco»."),
         // d4 (24-11-2026): uma só resposta, com a frase da d100 e os prazos das constantes.
         `3. ${NADA_A_PAGAR_AGORA_NO_NOVO_MODELO} Só fica em atraso se passarem; aí, a conta fica suspensa até pagar; o ` +
           "pagamento confirmado desbloqueia-a sozinho. " +
           `Os ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias valem nos trabalhos de ${NOVO_MODELO_DESDE_POR_EXTENSO} em diante; ` +
           `as dívidas antigas, de dinheiro recebido antes, mantêm os ${DIAS_PARA_PAGAR_A_DIVIDA} dias.`,
-        "4. A fatura do trabalho é sua: emita-a ao cliente e junte-a ao pedido. A fatura da taxa da plataforma fica também no pedido.",
+        faturaUnica
+          ? "4. A fatura ao cliente é sua, uma só, pelo valor total: emita-a e junte-a ao pedido. A fatura da taxa da plataforma, a CLYON passa-lha a si."
+          : "4. A fatura do trabalho é sua: emita-a ao cliente e junte-a ao pedido. A fatura da taxa da plataforma fica também no pedido.",
         ...(EXEMPLO_NO_NOVO_MODELO
           ? [
               `Exemplo, num pedido com a taxa de ${EXEMPLO_NO_NOVO_MODELO.taxa} e um parceiro com IVA: proposta de 100 € + IVA. ` +
                 `O cliente paga-lhe ${EXEMPLO_NO_NOVO_MODELO.total} €; fica com ${EXEMPLO_NO_NOVO_MODELO.fica} € e passa ` +
-                `${EXEMPLO_NO_NOVO_MODELO.passa} € à CLYON (${EXEMPLO_NO_NOVO_MODELO.daTaxa} € de taxa e ${EXEMPLO_NO_NOVO_MODELO.ivaDaTaxa} € de IVA dela).`,
+                (faturaUnica
+                  ? `${EXEMPLO_NO_NOVO_MODELO.passa} € à CLYON: só a taxa, isenta de IVA.`
+                  : `${EXEMPLO_NO_NOVO_MODELO.passa} € à CLYON (${EXEMPLO_NO_NOVO_MODELO.daTaxa} € de taxa e ${EXEMPLO_NO_NOVO_MODELO.ivaDaTaxa} € de IVA dela).`),
             ]
           : []),
       ].join("\n"),
@@ -239,10 +260,18 @@ function respostasDoNovoModelo(taxas: Taxas | null): Record<string, PerguntaFreq
  * As perguntas do profissional, pela data: desde 15-11-2026 (d10) as do dinheiro
  * dizem o modelo novo. O painel passa as taxas em vigor.
  */
-export function perguntasDoProfissional(taxas: Taxas | null, agora: Date = new Date()): PerguntaFrequente[] {
+export function perguntasDoProfissional(
+  taxas: Taxas | null,
+  agora: Date = new Date(),
+  /**
+   * d163: a fatura única já vale (contratados a partir de 15-12-2026)? Sem ela, pela
+   * data. A app e o painel passam a do servidor (não têm a data do modelo).
+   */
+  faturaUnica?: boolean,
+): PerguntaFrequente[] {
   const antigas = perguntasDoProfissionalNoModeloAntigo(taxas);
   if (!novoModeloEmVigor(agora)) return [...antigas, ...perguntasDaAppEDoAtendimento()];
-  const novas = respostasDoNovoModelo(taxas);
+  const novas = respostasDoNovoModelo(taxas, faturaUnica ?? faturaUnicaEmVigor(agora));
   return [...antigas.map((p) => novas[p.pergunta] ?? p), novas[PERGUNTA_DO_DINHEIRO_RECEBIDO], ...perguntasDaAppEDoAtendimento()];
 }
 

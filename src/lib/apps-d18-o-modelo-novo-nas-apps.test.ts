@@ -175,7 +175,8 @@ describe("app Pro — d16: os textos escolhem pelo servidor, nunca pelo relógio
     }
     expect(ROTULOS_DA_CARTEIRA.aEsperaDaConfirmacao.nota).toContain("o cliente já pagou à CLYON");
     expect(novo.aEsperaDaConfirmacao.nota).toContain("antes de 15 de novembro");
-    expect(novo.aPagarAClyon.nota).toContain("a taxa da plataforma e o IVA dela");
+    // d163: a taxa da plataforma, com o IVA dela só nos contratados até 14/12.
+    expect(novo.aPagarAClyon.nota).toContain("a taxa da plataforma (com o IVA dela nos trabalhos contratados até 14/12)");
     // O mapa de sempre não muda (o painel e os textos antigos continuam a lê-lo).
     expect(ROTULOS_DA_CARTEIRA.aPagarAClyon.nota).toBe("IVA e taxa da plataforma de trabalhos pagos em dinheiro");
   });
@@ -185,7 +186,7 @@ describe("app Pro — d16: os textos escolhem pelo servidor, nunca pelo relógio
     expect(carteiraTsx).toContain("const noNovoModelo = dados.novoModelo != null;");
     expect(carteiraTsx).toContain("const R = rotulosDaCarteira(noNovoModelo);");
     expect(carteiraTsx).toContain("noNovoModelo ? PROMESSA_DO_NOVO_MODELO : PROMESSA");
-    expect(semComentarios(ler("app-pro/src/app/conta/como-funciona.tsx"))).toContain("comoRecebeDoModelo(perfil?.novoModelo != null)");
+    expect(semComentarios(ler("app-pro/src/app/conta/como-funciona.tsx"))).toContain("comoRecebeDoModelo(perfil?.novoModelo != null, perfil?.novoModelo?.faturaUnica === true)");
     const banco = semComentarios(ler("app-pro/src/app/conta/banco.tsx"));
     expect(banco).toContain("dica={ajudaDoMbway(Boolean(perfil.novoModelo))}");
     expect(banco).not.toContain('dica="Outra forma de lhe pagarmos');
@@ -272,10 +273,13 @@ describe("app Pro — d20: os Termos no primeiro acesso, pelo servidor", () => {
 
   it("no definir-senha, a versão só com a caixa marcada e os Termos em vigor", () => {
     expect(aceitaTermosNoCorpo(t, false)).toEqual({});
-    expect(aceitaTermosNoCorpo(t, true)).toEqual({ aceitaTermos: "2026-11-15" });
+    // d163: a versão em vigor (30-11), a que o servidor manda.
+    expect(aceitaTermosNoCorpo(t, true)).toEqual({ aceitaTermos: "2026-11-30" });
     expect(aceitaTermosNoCorpo({ ...t, emVigor: false }, true)).toEqual({});
     expect(aceitaTermosNoCorpo(null, true)).toEqual({});
-    expect(VERSAO_DOS_TERMOS).toBe(NOVO_MODELO_DESDE.toISOString().slice(0, 10));
+    // d163: a versão é a da publicação (30-11), já não a data do modelo (15-11).
+    expect(VERSAO_DOS_TERMOS).toBe("2026-11-30");
+    expect(VERSAO_DOS_TERMOS > NOVO_MODELO_DESDE.toISOString().slice(0, 10)).toBe(true);
   });
 
   it("os ecrãs: a caixa nunca vem marcada, o botão só com ela, e «Agora não» não grava nada", () => {
@@ -317,7 +321,8 @@ describe("app de cliente — d18: «Pagar ao parceiro» pela R5", () => {
     const site = semComentarios(ler("src/components/PagarAoParceiro.tsx"));
     expect(site).toContain("{visto.totalEmTexto}");
     expect(site).not.toContain("visto.conta.total");
-    expect(ler("src/lib/pagar-ao-parceiro-para-o-cliente.ts")).toContain("faturaDaTaxa: c.faturaDaTaxa }, regime)");
+    // d163: com a fatura única do trabalho (as taxas da negociação) também.
+    expect(ler("src/lib/pagar-ao-parceiro-para-o-cliente.ts")).toContain("faturaDaTaxa: c.faturaDaTaxa, faturaUnica: unica }, regime)");
   });
 
   it("ao parceiro isento, o total não diz «com IVA» do trabalho — só a taxa o leva (d6, 19-11-2026)", () => {

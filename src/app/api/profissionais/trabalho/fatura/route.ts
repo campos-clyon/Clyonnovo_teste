@@ -14,7 +14,9 @@ export const runtime = "nodejs";
  *
  * POST (multipart: `file`, `negociacaoId`): o parceiro junta ao pedido a fatura
  * que emitiu ao cliente. Só num trabalho dele, contratado e do modelo novo.
- * GET `?negociacaoId=`: as duas faturas desse trabalho (a dele e a da taxa).
+ * GET `?negociacaoId=`: as duas faturas desse trabalho (a dele e a da taxa). d163: com
+ * `faturaUnica` (contratado a partir de 15-12-2026), a dele é pelo total, ao cliente, e a
+ * da taxa é a que a CLYON lhe passa a ele, sem IVA.
  *
  * O id nunca é a autorização: o trabalho tem de ser da sessão.
  */
@@ -38,6 +40,8 @@ export async function GET(req: NextRequest) {
   const f = asDuasFaturas(await faturasDaNegociacao(r.t.negociacaoId));
   return NextResponse.json({
     novoModelo: r.t.novoModelo,
+    // d163: a fatura única, pela data do contrato (as taxas da negociação).
+    ...(r.t.taxas.faturaUnica ? { faturaUnica: true } : {}),
     daTaxa: f.clyon ? { url: f.clyon.url, nome: f.clyon.nome, em: f.clyon.carregadaEm } : null,
     doTrabalho: f.parceiro ? { url: f.parceiro.url, nome: f.parceiro.nome, em: f.parceiro.carregadaEm } : null,
   });

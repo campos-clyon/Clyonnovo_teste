@@ -60,7 +60,9 @@ export default function Ajuda() {
   const [taxas, setTaxas] = useState<Taxas | null>(null);
   const { perfil } = useConta();
   const noNovoModelo = perfil?.novoModelo != null;
-  const perguntas = useMemo(() => perguntasDaAjuda(taxas, noNovoModelo), [taxas, noNovoModelo]);
+  // d163: a fatura única também é o servidor que a diz (`faturaUnica` do perfil).
+  const faturaUnica = perfil?.novoModelo?.faturaUnica === true;
+  const perguntas = useMemo(() => perguntasDaAjuda(taxas, noNovoModelo, faturaUnica), [taxas, noNovoModelo, faturaUnica]);
   const telefone = IDENTIFICACAO.telefone;
 
   const ler = useCallback(() => {

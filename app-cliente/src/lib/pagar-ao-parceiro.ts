@@ -45,7 +45,12 @@ export type VistoDoPagarAoParceiro = {
    */
   dadosMudaram?: string | null;
   perfilFiscal?: { fatura: string; guia: string | null };
-  /** As duas faturas e o total, pelo regime do parceiro (d17, `total-ao-cliente.ts`): números do servidor. */
+  /**
+   * d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo
+   * total. O servidor manda-o; a app não sabe datas. Sem ele, as duas faturas.
+   */
+  faturaUnica?: boolean;
+  /** As duas faturas (ou a única, d163) e o total, pelo regime do parceiro (d17, `total-ao-cliente.ts`): números do servidor. */
   conta?: {
     semIva: number;
     total: number | null;

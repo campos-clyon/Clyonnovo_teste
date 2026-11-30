@@ -13,7 +13,7 @@ import { PROMESSA, promessaGeral } from "@/lib/pagamento-na-plataforma";
 import { ROTULOS_DA_CARTEIRA, rotulosDaCarteira } from "@/lib/rotulos-da-carteira";
 import { PAGAR_O_VALOR_EM_ATRASO } from "@/lib/valor-em-atraso";
 // As frases da dívida, as mesmas da app (11-11-2026): pela dívida inteira, nunca pelo que falta.
-import { faltaDaDivida, fraseDaDividaEmMao, fraseDaDividaNoSaldo, linhasDasPartesDaDivida } from "@/lib/frases-da-divida";
+import { aDividaTemIva, faltaDaDivida, fraseDaDividaEmMao, fraseDaDividaNoSaldo, linhasDasPartesDaDivida } from "@/lib/frases-da-divida";
 
 /**
  * A carteira.
@@ -528,9 +528,8 @@ function Divida({
                 </>
               ) : (
                 <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-                  {d.comReserva
-                    ? `A ${PARTE_DA_CLYON_COM_RESERVA} e o IVA dela deste trabalho, que o cliente lhe pagou com o preço.`
-                    : "A taxa da plataforma e o IVA dela deste trabalho, que o cliente lhe pagou com o preço."}
+                  {/* d163: na fatura única (contratados a partir de 15-12-2026) passa só a taxa, sem IVA. */}
+                  {`${d.comReserva ? `A ${PARTE_DA_CLYON_COM_RESERVA}` : "A taxa da plataforma"}${aDividaTemIva(d) ? " e o IVA dela" : ", sem IVA,"} deste trabalho, que o cliente lhe pagou com o preço.`}
                 </p>
               )}
               {diaDe(valorEmAtraso.prazoAte) && valorEmAtraso.estado !== "em_atraso" && (

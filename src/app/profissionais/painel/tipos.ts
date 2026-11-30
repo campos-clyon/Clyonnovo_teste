@@ -31,9 +31,11 @@ export type Pedido = {
   pagamentoACaminho?: "transferencia" | null;
   /** O trabalho segue o modelo de 15-11 (d17): o cliente paga-lhe a ele. Decidido no servidor. */
   noNovoModelo?: boolean;
+  /** d163: contratado (ou a contratar) a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA. Do servidor. */
+  faturaUnica?: boolean;
   /** A reserva do valor único (d39), em cêntimos: entra no que passa à CLYON. */
   reservaCent?: number | null;
-  /** No modelo de 15-11 (d65): a taxa da plataforma e o IVA dela, que passa à CLYON. Nulo fora dele. */
+  /** No modelo de 15-11 (d65): a taxa da plataforma e o IVA dela (na fatura única, d163, só a taxa), que passa à CLYON. Nulo fora dele. */
   aPassarAClyon?: number | null;
   /** d4: a frase do valor no modelo de 15-11 (fica consigo; a taxa e o IVA dela passam à CLYON), do servidor. */
   fraseDoValorNoNovoModelo?: string | null;

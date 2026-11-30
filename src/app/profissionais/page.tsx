@@ -10,7 +10,9 @@ import { modeloDeHoje } from "@/lib/iva-incluido";
 import {
   A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON,
   FICA_CONSIGO,
-  FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO,
+  SO_A_TAXA_PASSA_A_CLYON_SEM_IVA,
+  faturaUnicaEmVigor,
+  fraseDoQueFicaEPassa,
   novoModeloEmVigor,
 } from "@/lib/novo-modelo";
 import ProfissionaisComPagina from "@/components/ProfissionaisComPagina";
@@ -69,7 +71,10 @@ const O_QUE_RECEBE = [
  */
 const O_LIQUIDO_NO_NOVO_MODELO =
   `O valor aparece líquido: o cliente paga-lhe, ${FICA_CONSIGO} esse valor e ${A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON}. Sem contas para fazer e sem surpresas no fim.`;
-const NOTA_DO_RECEBE_NO_NOVO_MODELO = FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO;
+/** d163: nos contratados a partir de 15-12-2026, só a taxa passa à CLYON, sem IVA. */
+const O_LIQUIDO_NA_FATURA_UNICA =
+  `O valor aparece líquido: o cliente paga-lhe, ${FICA_CONSIGO} esse valor e ${SO_A_TAXA_PASSA_A_CLYON_SEM_IVA}. Sem contas para fazer e sem surpresas no fim.`;
+const notaDoRecebeNoNovoModelo = (agora: Date) => fraseDoQueFicaEPassa(faturaUnicaEmVigor(agora), true);
 
 /** Pela data (d10): desde 15-11-2026 o cliente paga ao parceiro. */
 const oQueRecebe = (agora: Date) =>
@@ -77,7 +82,7 @@ const oQueRecebe = (agora: Date) =>
     v.description === PROMESSA.recrutamentoCorpo
       ? { ...v, description: promessaGeral(agora).recrutamentoCorpo }
       : v.icon === HandCoins && novoModeloEmVigor(agora)
-        ? { ...v, description: O_LIQUIDO_NO_NOVO_MODELO }
+        ? { ...v, description: faturaUnicaEmVigor(agora) ? O_LIQUIDO_NA_FATURA_UNICA : O_LIQUIDO_NO_NOVO_MODELO }
         : v,
   );
 
@@ -177,7 +182,7 @@ export default async function ProfissionaisPage() {
                 </div>
                 <div className="mt-1.5 text-3xl font-bold text-emerald-600">{exemplo.recebe}</div>
                 <p className="mt-1 text-xs text-slate-500">
-                  {novoModeloEmVigor(agoraDoModelo()) ? NOTA_DO_RECEBE_NO_NOVO_MODELO : "Já com a taxa da plataforma descontada"}
+                  {novoModeloEmVigor(agoraDoModelo()) ? notaDoRecebeNoNovoModelo(agoraDoModelo()) : "Já com a taxa da plataforma descontada"}
                 </p>
               </div>
             </div>

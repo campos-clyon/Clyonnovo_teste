@@ -23,7 +23,8 @@ import { caminhoDoServicoNaCidade } from "@/lib/caminho-da-cidade";
 import { PRECOS, comMaiuscula, maisIva } from "@/lib/precos-publicos";
 import { MOVEIS_POR_PECA, MOVEIS_POR_PECA_COM_OS_ANDARES, RECOLHA_MINIMA_COM_IVA } from "@/lib/preco-de-referencia";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
-import { PRECO_FECHADO, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
+import { precoFechado, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { CONSULTADAS_EM, camarasDasZonas, primeiraFrase } from "@/lib/recolha-da-camara";
 import TerrasComServicos from "@/components/TerrasComServicos";
 
@@ -135,7 +136,7 @@ export default async function RegionPage({ params }: Props) {
       q: `Quanto custa uma recolha de móveis ${emTerra(regionData.name)}?`,
       // 30-09-2026: dizia «não acresce nada no fim» — falso para quem pede
       // factura. A frase vem de promessas-publicas, igual à do cartão.
-      a: `${comMaiuscula(MOVEIS_POR_PECA_COM_OS_ANDARES)}. ${PRECO_FECHADO}`,
+      a: `${comMaiuscula(MOVEIS_POR_PECA_COM_OS_ANDARES)}. ${precoFechado(agoraDoModelo())}`,
     },
     {
       // Treze das dezasseis câmaras dizem que é gratuita (Amadora, Oeiras e
@@ -182,7 +183,7 @@ export default async function RegionPage({ params }: Props) {
     {
       icon: ShieldCheck,
       titulo: "Escolha, ou não",
-      texto: `Aceite a proposta que quiser — ou nenhuma. ${PRECO_FECHADO}`,
+      texto: `Aceite a proposta que quiser — ou nenhuma. ${precoFechado(agoraDoModelo())}`,
     },
   ];
 

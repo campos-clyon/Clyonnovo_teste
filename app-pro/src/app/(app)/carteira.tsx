@@ -33,7 +33,7 @@ import {
   negociacoesDoValorEmAtraso,
   partesDoValorEmAtraso,
   valorEmAtraso,
-  EXPLICACAO_DO_VALOR_EM_ATRASO,
+  explicacaoDoValorEmAtraso,
   PAGAR_A_CLYON,
   PAGAR_O_VALOR_EM_ATRASO,
   type NovoModeloDaCarteira,
@@ -253,7 +253,7 @@ function ValorEmAtraso({ nm, aoMudar }: { nm: NovoModeloDaCarteira; aoMudar: () 
       {nm.standBy ? (
         <Text style={{ color: c.mau, fontSize: LETRA.pequena + 1, lineHeight: 20, fontWeight: "600" }}>{nm.standBy.explicacao}</Text>
       ) : (
-        <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{EXPLICACAO_DO_VALOR_EM_ATRASO}</Text>
+        <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{explicacaoDoValorEmAtraso(nm)}</Text>
       )}
       {nm.valores.map((v) => (
         <UmValorEmAtraso key={v.negociacaoId} v={v} passou={valorEmAtraso(v, agora)} aoMudar={aoMudar} />

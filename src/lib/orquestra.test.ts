@@ -1850,12 +1850,19 @@ describe("u–x) emails, taxa, plataforma e distância pelas fontes (d28, parte 
     expect(fonte).toContain("contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL }");
     const n = (cent: number) => (cent / 100 % 1 === 0 ? String(cent / 100) : (cent / 100).toFixed(2).replace(".", ","));
     const c = contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL }, "normal")!;
-    const exemplo = perguntasDoProfissional(null, new Date("2030-01-01T12:00:00Z"))
+    // Antes de 15-12: as duas faturas (a taxa e o IVA dela passam à CLYON).
+    const exemplo = perguntasDoProfissional(null, new Date("2026-12-01T12:00:00Z"))
       .map((p) => p.resposta)
       .find((r) => r.includes("Exemplo, num pedido com a taxa de"));
     expect(exemplo).toBeTruthy();
     expect(exemplo).toContain("fica com " + n(c.ficaAoProfissionalCent) + " € e passa " + n(c.aPassarAClyonCent) + " € à CLYON");
     expect(exemplo).toContain(n(c.taxaCent) + " € de taxa");
+    // d163 — a partir de 15-12: a fatura única (passa à CLYON só a taxa, sem IVA), pela mesma conta.
+    const u = contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL, faturaUnica: true }, "normal")!;
+    const depois = perguntasDoProfissional(null, new Date("2030-01-01T12:00:00Z"))
+      .map((p) => p.resposta)
+      .find((r) => r.includes("Exemplo, num pedido com a taxa de"));
+    expect(depois).toContain("fica com " + n(u.ficaAoProfissionalCent) + " € e passa " + n(u.aPassarAClyonCent) + " € à CLYON");
   });
 
   it("a distância das mudanças é uma só, na página de cidade e no que o modelo lê", async () => {

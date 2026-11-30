@@ -219,7 +219,8 @@ describe("a Política de Privacidade (d85)", () => {
     const html = await pagina();
     const t = texto(html);
     // d106 (24-11-2026): o convite para o teste da app de cliente, a contagem das aberturas e o «Algo não funciona?».
-    expect(t).toContain("Última atualização: 24 de novembro de 2026.");
+    // d163 (30-11-2026): a versão da fatura única passa a data a 30-11.
+    expect(t).toContain("Última atualização: 30 de novembro de 2026.");
     expect(t).toContain("Conversas com a assistente do WhatsApp:");
     expect(t).toContain("através da Vitória, a nossa assistente automática");
     expect(t).toContain("sem nome, telefone, email, morada nem código postal");

@@ -19,7 +19,7 @@
  */
 import { ITENS_A_MAIS_PARA_O_CLIENTE } from "./itens-a-mais";
 import { novoModeloEmVigor } from "./novo-modelo";
-import { REGRAS_DO_PAGAMENTO_PARA_O_MODELO } from "./o-pagamento-da-vitoria";
+import { regrasDoPagamentoParaOModelo } from "./o-pagamento-da-vitoria";
 import { promessaGeral } from "./pagamento-na-plataforma";
 import {
   O_IVA_NA_PROPOSTA,
@@ -61,7 +61,7 @@ import {
 } from "./promessas-publicas";
 import { A_GRANEL, PESO_DO_SACO, RESPOSTA_SOBRE_CONTENTORES } from "./sacos-de-entulho";
 import { PRAZO_DE_RESPOSTA, faturaEmPalavras } from "./seo-data";
-import { AS_DUAS_FATURAS_DO_TRABALHO } from "./voz-da-vitoria";
+import { asFaturasDoTrabalho } from "./voz-da-vitoria";
 import { servicosPorExtenso } from "./servicos-da-vitoria";
 import {
   DESMONTAGEM_NA_MUDANCA,
@@ -211,7 +211,8 @@ export function oQueOSiteSabe(agora: Date = agoraDoModelo()): string {
   // d10: os textos do dinheiro pela data — até 15-11-2026, os de hoje.
   const novo = novoModeloEmVigor(agora);
   const promessa = promessaGeral(agora);
-  const doPagamento = novo ? REGRAS_DO_PAGAMENTO_PARA_O_MODELO.map((r) => `\n- ${r}`).join("") : "";
+  // d163: a regra das faturas pela data de hoje (a fatura única a partir de 15-12).
+  const doPagamento = novo ? regrasDoPagamentoParaOModelo(agora).map((r) => `\n- ${r}`).join("") : "";
   return `O QUE O SITE DA CLYON DIZ (clyon.pt) — é o teu conhecimento. Responde com isto, e só com isto:
 
 QUEM É A CLYON
@@ -229,7 +230,7 @@ O PEDIDO E AS PROPOSTAS
 
 PREÇO, IVA E FATURA
 - ${novo ? PRECO_FECHADO_SEM_A_FATURA : PRECO_FECHADO}
-- ${novo ? AS_DUAS_FATURAS_DO_TRABALHO : faturaEmPalavras(agora)}
+- ${novo ? asFaturasDoTrabalho(agora) : faturaEmPalavras(agora)}
 - ${O_IVA_NA_PROPOSTA}
 - Por carga: ${O_QUE_E_A_CARGA}
 - Itens a mais no dia (orçamento de valor total): ${ITENS_A_MAIS_PARA_O_CLIENTE}, combinado com o cliente antes de avançar.

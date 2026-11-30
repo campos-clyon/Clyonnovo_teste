@@ -17,7 +17,7 @@ import { oSeuServico, servicoEmPalavras } from "./servico-em-palavras";
 import { comoTratar, saudacao } from "./whatsapp-recolha";
 import { totalEmPalavras } from "./conta-em-palavras";
 import {
-  deQueEFeitoOTotal,
+  comoOIvaVaiNoTotal,
   precoDaVitoria,
   quemPassaAFatura,
   totalDaVitoria,
@@ -377,7 +377,8 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
      * email — `totalAoClienteDaNegociacao`, pelo regime do parceiro — e quem
      * passa a fatura. Antes, a conta de sempre.
      */
-    const totalNovo = (valor: number) => totalDaVitoria(n, valor, novo);
+    // d163: o que ainda se contrata segue a fatura de hoje (`agora`); o contratado, a data do contrato.
+    const totalNovo = (valor: number) => totalDaVitoria(n, valor, novo, agora);
     // O preço dele, com a unidade quando é por carga.
     const dele = (valor: number) => comUnidade(precoDaVitoria(valor, taxas, modelo, totalNovo(valor)).aPagar);
     const totalDito = (valor: number, formaDaFrase: typeof forma) => {
@@ -481,12 +482,12 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
             : `, por ${dele(acordado)}, ${
                 // Com IVA incluído, e de que é feito — 03-10-2026. Ver `desdobramentoDoIva`.
                 totalNovo(acordado)
-                  ? `IVA incluído (${deQueEFeitoOTotal(totalNovo(acordado)!)})`
+                  ? comoOIvaVaiNoTotal(totalNovo(acordado)!)
                   : modelo === "iva_incluido"
                     ? `IVA incluído (${desdobramentoDoIva(precoDoCliente(acordado, taxas, modelo))})`
                     : "sem IVA"
-              }.${totalNovo(acordado) ? ` ${quemPassaAFatura(n)}` : ""}${novo ? ` ${pagaAoContratado(n.dadosPorConfirmar === true)}` : ""}`
-          : `.${novo ? ` ${pagaAoContratado(n.dadosPorConfirmar === true)}` : ""}`) +
+              }.${totalNovo(acordado) ? ` ${quemPassaAFatura(n, totalNovo(acordado)?.faturaUnica === true)}` : ""}${novo ? ` ${pagaAoContratado(n.dadosPorConfirmar === true, taxas.faturaUnica === true)}` : ""}`
+          : `.${novo ? ` ${pagaAoContratado(n.dadosPorConfirmar === true, taxas.faturaUnica === true)}` : ""}`) +
         eANota +
         (combinada ? "" : " Se já tem dia pensado, diga-me qual que eu deixo marcado."),
     });

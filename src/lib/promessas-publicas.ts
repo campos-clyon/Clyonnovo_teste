@@ -1,5 +1,5 @@
 import { PRAZO_DE_RESPOSTA } from "./seo-data";
-import { DUAS_FATURAS_POR_TRABALHO_CURTA } from "./pagar-ao-parceiro";
+import { DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta } from "./pagar-ao-parceiro";
 
 /**
  * O QUE AS PÁGINAS PÚBLICAS PROMETEM — ESCRITO UMA VEZ. (30-09-2026)
@@ -114,6 +114,15 @@ export const AO_FIM_DE_SEMANA =
 export const PRECO_FECHADO_SEM_AS_FATURAS =
   "O preço de cada proposta já é o total a pagar, com a taxa da plataforma, e fica fechado antes de começar.";
 export const PRECO_FECHADO = `${PRECO_FECHADO_SEM_AS_FATURAS} ${DUAS_FATURAS_POR_TRABALHO_CURTA}`;
+
+/**
+ * O PREÇO FECHADO PELA DATA — d163 (30-11-2026): a partir de 15-12-2026, com a
+ * frase da fatura única (uma só fatura, do parceiro, pelo total). Antes, `PRECO_FECHADO`.
+ * Quem desenha passa o dia (`agoraDoModelo()` no servidor, `new Date()` no browser).
+ */
+export function precoFechado(agora: Date): string {
+  return `${PRECO_FECHADO_SEM_AS_FATURAS} ${faturasPorTrabalhoCurta(agora)}`;
+}
 
 /*
  * O ESTADO VERDADEIRO DE UM PEDIDO SEM PROPOSTAS — 16-11-2026 (d53). A página

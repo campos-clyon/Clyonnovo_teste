@@ -23,12 +23,15 @@ import { comChave } from "./acesso-mvp";
 import { promessaDaForma, prazoDoEmailPorExtenso } from "./pagamento-na-plataforma";
 import { quemConfirmaAntesDeMarcar } from "./trabalho";
 import { modeloDaNegociacao } from "./iva-incluido";
-import { QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO } from "./identificacao-legal";
+import { QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NA_FATURA_UNICA, QUEM_FATURA_NO_NOVO_MODELO } from "./identificacao-legal";
 import { BUSINESS_EMAIL } from "./seo-data";
 
 import { NOMES_DOS_SERVICOS } from "./service-categories";
 import { A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON, FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO } from "./novo-modelo";
 import { PRAZO_DEPOIS_DE_CONFIRMAR } from "./como-recebe-no-novo-modelo";
+
+/** d163: a legenda do «Fica consigo» na fatura única (contratado a partir de 15-12-2026). */
+const FICA_CONSIGO_NA_FATURA_UNICA = "Fica consigo; passa à CLYON só a taxa da plataforma, sem IVA";
 const ETIQUETAS_DE_SERVICO: Record<string, string> = NOMES_DOS_SERVICOS;
 
 function euros(v: number | null): string {
@@ -36,8 +39,15 @@ function euros(v: number | null): string {
   return v.toFixed(2).replace(".", ",") + " €";
 }
 
-/** `novoModelo`: o trabalho segue o modelo de 15-11 (duas faturas) — d16. */
-function moldura(titulo: string, corpo: string, novoModelo = false): string {
+/**
+ * A FATURA ÚNICA NO RODAPÉ — d163 (contratado a partir de 15-12-2026): uma só
+ * fatura ao cliente, a do parceiro, pelo total; a taxa da plataforma é a CLYON
+ * que a fatura ao parceiro.
+ */
+export const RODAPE_DA_FATURA_UNICA = QUEM_FATURA_NA_FATURA_UNICA;
+
+/** `novoModelo`: o trabalho segue o modelo de 15-11 (duas faturas) — d16; `faturaUnica`: a de 15-12 (d163). */
+function moldura(titulo: string, corpo: string, novoModelo = false, faturaUnica = false): string {
   return `<!DOCTYPE html>
 <html lang="pt">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(titulo)}</title></head>
@@ -52,7 +62,7 @@ function moldura(titulo: string, corpo: string, novoModelo = false): string {
         <tr><td style="background:#f8fafc;padding:18px 32px;border-top:1px solid #e2e8f0;">
           <p style="margin:0;font-size:12px;line-height:1.5;color:#94a3b8;">
             A CLYON liga clientes a parceiros independentes. Quem executa o trabalho
-            é o parceiro. ${novoModelo ? QUEM_FATURA_NO_NOVO_MODELO : QUEM_FACTURA_EM_PALAVRAS}
+            é o parceiro. ${faturaUnica ? RODAPE_DA_FATURA_UNICA : novoModelo ? QUEM_FATURA_NO_NOVO_MODELO : QUEM_FACTURA_EM_PALAVRAS}
           </p>
         </td></tr>
       </table>
@@ -149,6 +159,11 @@ export type AvisoDeContratacao = {
     aPassarAClyon: number;
     /** d4: o regime de IVA do parceiro — «com IVA» só a quem tem regime normal. Sem ele, não se diz. */
     regime?: "normal" | "isento" | null;
+    /**
+     * d163: contratado a partir de 15-12-2026 — passa ao cliente uma só fatura,
+     * pelo total, e à CLYON só a taxa, sem IVA (a CLYON fatura-lha, isenta).
+     */
+    faturaUnica?: boolean;
   } | null;
   /**
    * O DIA COMBINADO, em palavras — d131 (26-11-2026): o que ele confirmou à
@@ -180,10 +195,19 @@ export async function avisarQueFoiContratado(p: AvisoDeContratacao): Promise<boo
         <p style="margin:0;font-size:28px;font-weight:700;color:#047857;">${euros(p.recebeLiquido)}</p>
         <p style="margin:4px 0 0;font-size:12px;color:#059669;">${
           // d4: no modelo de 15-11 a frase única, e o valor sem IVA ao lado.
-          p.novoModelo ? `${FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO} · o valor é sem IVA` : promessa.proLegendaDoValor
+          p.novoModelo
+            ? `${p.novoModelo.faturaUnica ? FICA_CONSIGO_NA_FATURA_UNICA : FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO} · o valor é sem IVA`
+            : promessa.proLegendaDoValor
         }</p>
         ${
-          p.novoModelo
+          p.novoModelo?.faturaUnica
+            ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:#065f46;">
+                 O cliente paga-lhe <strong>${euros(p.novoModelo.recebidoDoCliente)}</strong>${p.novoModelo.regime === "normal" ? ", com IVA" : ""},
+                 e passa-lhe uma só fatura, pelo total. Quando o trabalho fechar, passa à CLYON só a taxa da plataforma, sem IVA
+                 — <strong>${euros(p.novoModelo.aPassarAClyon)}</strong> — pela referência da sua carteira, ${PRAZO_DEPOIS_DE_CONFIRMAR};
+                 a CLYON fatura-lha, isenta (art. 53.º do CIVA).
+               </p>`
+            : p.novoModelo
             ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:#065f46;">
                  O cliente paga-lhe <strong>${euros(p.novoModelo.recebidoDoCliente)}</strong>${p.novoModelo.regime === "normal" ? ", com IVA" : ""}.
                  Quando o trabalho fechar, ${A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON} — <strong>${euros(p.novoModelo.aPassarAClyon)}</strong> —
@@ -255,7 +279,7 @@ export async function avisarQueFoiContratado(p: AvisoDeContratacao): Promise<boo
   return enviar(
     p.paraEmail,
     `Foi contratado — pedido #${p.pedidoId}`,
-    moldura("O trabalho é seu", corpo, p.novoModelo != null),
+    moldura("O trabalho é seu", corpo, p.novoModelo != null, p.novoModelo?.faturaUnica === true),
     "email-contratado",
   );
 }
@@ -307,6 +331,8 @@ export type PedidoDeConfirmacao = {
   criadaEm: Date | string | null;
   /** O modelo de 15-11-2026 (d10): o cliente paga ao parceiro — o servidor decide. */
   novoModelo?: boolean;
+  /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
+  faturaUnica?: boolean;
   baseUrl?: string;
 };
 
@@ -346,7 +372,7 @@ export async function pedirConfirmacaoAoCliente(p: PedidoDeConfirmacao): Promise
   return enviar(
     p.paraEmail,
     `O trabalho está feito — confirme o pedido #${p.pedidoId}`,
-    moldura("Confirme o trabalho", corpo, p.novoModelo === true),
+    moldura("Confirme o trabalho", corpo, p.novoModelo === true, p.novoModelo === true && p.faturaUnica === true),
     "email-confirmacao",
   );
 }

@@ -76,7 +76,15 @@ export async function propostasParaEscolherDeVerdade(pedidoId: number): Promise<
   if ((await pedidosComValorUnicoPorDecidir([pedidoId])).includes(pedidoId)) return [];
   const pedido = await db.getSimulatorOrderById(pedidoId);
   const linhas = (await db.negociacoesDoPedido(pedidoId)) as unknown as NegociacaoParaOAgente[];
-  return propostasParaOAgente(pedidoId, linhas, await doNovoModelo(linhas), (pedido as { baseDoPreco?: unknown } | undefined)?.baseDoPreco);
+  // d163: as propostas por contratar seguem a fatura do dia (`agoraDoModelo`).
+  const { agoraDoModelo } = await import("../relogio-do-modelo");
+  return propostasParaOAgente(
+    pedidoId,
+    linhas,
+    await doNovoModelo(linhas),
+    (pedido as { baseDoPreco?: unknown } | undefined)?.baseDoPreco,
+    agoraDoModelo(),
+  );
 }
 
 /** O que o fecho pelo agente precisa de saber do pedido. */

@@ -4,7 +4,8 @@ import { og } from "@/lib/open-graph";
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { PRAZO_DE_RESPOSTA, NA_PROPOSTA_COM_IVA, AVALIACOES, MES_DAS_CONTAGENS, NOTA_DE_PRECO, CIDADES_COM_PAGINA, NOTAS_EM_LINHA, BUSINESS_PHONE } from "@/lib/seo-data";
+import { PRAZO_DE_RESPOSTA, NA_PROPOSTA_COM_IVA, AVALIACOES, MES_DAS_CONTAGENS, CIDADES_COM_PAGINA, NOTAS_EM_LINHA, BUSINESS_PHONE, notaDePrecoCompleta } from "@/lib/seo-data";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { telefoneLegivel } from "@/lib/telefone-legivel";
 import { caminhoDoServicoNaCidade } from "@/lib/caminho-da-cidade";
 import { emTerra } from "@/lib/preposicao-da-terra";
@@ -641,7 +642,7 @@ export default async function HomePage() {
             plataforma. A nota diz as duas coisas (30-09-2026).
           */}
           <p className="mx-auto mt-6 max-w-2xl text-center text-[13px] leading-relaxed text-tinta-fraca">
-            {NOTA_DE_PRECO.completa}
+            {notaDePrecoCompleta(agoraDoModelo())}
           </p>
         </div>
       </section>

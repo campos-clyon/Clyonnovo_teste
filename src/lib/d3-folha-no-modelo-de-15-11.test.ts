@@ -123,6 +123,19 @@ describe("d3 — folha = folha final = valor final, nos dois regimes", () => {
     expect(cliente.linhas.some((l) => l.rotulo === "Fica consigo" || l.rotulo === "Passa à CLYON")).toBe(false);
   });
 
+  it("d163 — na fatura única (contratada a partir de 15-12): o total da fatura do parceiro, e passa à CLYON só a taxa, sem IVA", () => {
+    const unica = (regime: RegimeDoProfissional): ModeloDaFolha => ({ novoModelo: true, regime, faturaUnica: true });
+    const isento = folhaNoEcra(folha(QUATRO_HORAS, unica("isento")), "parceiro", 3);
+    // 220 € sem IVA, 22 € de taxa: o cliente paga 220 (sem IVA sobre a taxa); fica-lhe o mesmo, 198.
+    expect(isento.totalTexto).toBe("220,00 € (isento de IVA)");
+    expect(isento.recebeTexto).toBe("Fica consigo 198,00 €; passa à CLYON 22,00 € (só a taxa, sem IVA).");
+    expect(isento.linhas.some((l) => /IVA da taxa/.test(l.rotulo))).toBe(false);
+    const normal = folhaNoEcra(folha(QUATRO_HORAS, unica("normal")), "parceiro", 3);
+    // Com IVA: 220 × 1,23 = 270,60 (o de antes); fica-lhe 198 + o IVA, que é do Estado.
+    expect(normal.totalTexto).toBe("270,60 € com IVA (220,00 € sem IVA)");
+    expect(normal.recebeTexto).toBe("Fica consigo 248,60 €; passa à CLYON 22,00 € (só a taxa, sem IVA).");
+  });
+
   it("a folha gravada leva o modelo: quem só tem a folha (a app de cliente, o comprovativo) faz a mesma conta", () => {
     const f = folha(QUATRO_HORAS, modelo("isento"));
     const relida = folhaDeJson(JSON.stringify(f))!;

@@ -45,7 +45,7 @@ describe("d9 — o «como funciona» do parceiro no modelo de 15-11", () => {
 
   it("a app escolhe os passos pelo modelo do perfil, e as listas antigas já não se exportam", () => {
     const app = ler("app-pro/src/app/conta/como-funciona.tsx");
-    expect(app).toContain("passosDoProfissionalDoModelo(perfil?.novoModelo != null)");
+    expect(app).toContain("passosDoProfissionalDoModelo(perfil?.novoModelo != null, perfil?.novoModelo?.faturaUnica === true)");
     expect(app).not.toMatch(/PASSOS_DO_PROFISSIONAL/);
     const fonte = ler("src/lib/como-funciona-para-o-profissional.ts");
     expect(fonte).not.toMatch(/export const (PASSOS_DO_PROFISSIONAL|COMO_RECEBE)\b/);

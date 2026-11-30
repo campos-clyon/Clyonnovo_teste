@@ -18,10 +18,10 @@ import { NO_MESMO_DIA, QUEM_FAZ_O_TRABALHO, PROMESSA_DO_PRAZO } from "./promessa
 import { RESPOSTA_SOBRE_CONTENTORES } from "./sacos-de-entulho";
 import { NA_PROPOSTA_COM_IVA, PRAZO_DE_RESPOSTA, comoSePaga } from "./seo-data";
 import { novoModeloEmVigor } from "./novo-modelo";
-import { AS_DUAS_FATURAS_DO_TRABALHO } from "./voz-da-vitoria";
+import { asFaturasDoTrabalho } from "./voz-da-vitoria";
 import { agoraDoModelo } from "./relogio-do-modelo";
 import {
-  COMO_SE_PAGA_NO_WHATSAPP,
+  comoSePagaNoWhatsApp,
   OS_DADOS_DO_PARCEIRO_ESTAO_NO_PEDIDO,
   SEM_PAGAMENTO_ADIANTADO,
 } from "./o-pagamento-da-vitoria";
@@ -130,7 +130,7 @@ export function perguntaComoSePaga(texto: string): boolean {
  * (`comoSePaga`); desde então, ao parceiro, as duas faturas e nada adiantado.
  */
 export function respostaComoSePaga(agora: Date = agoraDoModelo()): string {
-  return novoModeloEmVigor(agora) ? COMO_SE_PAGA_NO_WHATSAPP : comoSePaga(agora);
+  return novoModeloEmVigor(agora) ? comoSePagaNoWhatsApp(agora) : comoSePaga(agora);
 }
 
 /*
@@ -297,7 +297,8 @@ export function respostaFrequente(texto: string, agora: Date = agoraDoModelo()):
   else if (novo && perguntaPeloAdiantado(t)) respostas.push(`${SEM_PAGAMENTO_ADIANTADO} ${PAGA_DIRETAMENTE_AO_PARCEIRO}`);
   if (novo && perguntaPelosDadosDoParceiro(t)) respostas.push(OS_DADOS_DO_PARCEIRO_ESTAO_NO_PEDIDO);
   // d30 (15-11-2026): as duas faturas, pela frase do Jurídico — ver `AS_DUAS_FATURAS_DO_TRABALHO`.
-  if (novo && perguntaPelaFatura(t) && !perguntaPeloIva(t)) respostas.push(AS_DUAS_FATURAS_DO_TRABALHO);
+  // d163: a partir de 15-12-2026, uma só fatura, do parceiro, pelo total (`asFaturasDoTrabalho`).
+  if (novo && perguntaPelaFatura(t) && !perguntaPeloIva(t)) respostas.push(asFaturasDoTrabalho(agora));
   if (perguntaComoFunciona(t)) respostas.push(COMO_FUNCIONA);
   return respostas.length > 0 ? respostas.join("\n\n") : null;
 }

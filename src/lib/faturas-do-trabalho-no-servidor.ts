@@ -3,7 +3,7 @@ import { put } from "@vercel/blob";
 import { obterTokenDoBlob } from "./blob-token";
 import { tipoDoFicheiro } from "./tipo-ficheiro";
 import { registarSemFalhar } from "./db";
-import { MENSAGENS_DA_FATURA, NOME_DA_FATURA, TAMANHO_MAXIMO_DA_FATURA, tipoDaFaturaAceite, type DeQuemEAFatura } from "./faturas-do-trabalho";
+import { MENSAGENS_DA_FATURA, nomeDaFatura, TAMANHO_MAXIMO_DA_FATURA, tipoDaFaturaAceite, type DeQuemEAFatura } from "./faturas-do-trabalho";
 import { guardarFaturaDoTrabalho } from "./faturas-do-trabalho-na-base";
 
 /** A variável do token do armazenamento PRIVADO das faturas (um store do Blob «Private»). */
@@ -22,7 +22,15 @@ export function tokenDoBlobDasFaturas(env: Record<string, string | undefined> = 
  */
 export async function receberFaturaDoTrabalho(
   req: NextRequest,
-  t: { negociacaoId: number; pedidoId: number; deQuem: DeQuemEAFatura; quem: string; autorTipo: "profissional" | "clyon" },
+  t: {
+    negociacaoId: number;
+    pedidoId: number;
+    deQuem: DeQuemEAFatura;
+    quem: string;
+    autorTipo: "profissional" | "clyon";
+    /** d163: o trabalho é da fatura única (as taxas da negociação) — só muda o nome no histórico. */
+    faturaUnica?: boolean;
+  },
 ): Promise<NextResponse> {
   let ficheiro: File | null = null;
   try {
@@ -81,7 +89,7 @@ export async function receberFaturaDoTrabalho(
       negociacaoId: t.negociacaoId,
       autorTipo: t.autorTipo,
       autorNome: t.quem,
-      resumo: `${NOME_DA_FATURA[t.deQuem]} junta ao pedido.`,
+      resumo: `${nomeDaFatura(t.deQuem, t.faturaUnica)} junta ao pedido.`,
       detalhe: { deQuem: t.deQuem, nome },
     });
     return NextResponse.json({ ok: true, deQuem: t.deQuem, nome });

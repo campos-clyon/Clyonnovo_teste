@@ -161,7 +161,10 @@ describe("d1 — a rota e o painel", () => {
 
   it("a carteira serve o cartão (o painel e a app CLYON Pro lêem a mesma lista)", () => {
     const rota = ler("src/app/api/profissionais/carteira/route.ts");
-    expect(rota).toContain("prontoParaReceber: perfil ? prontoParaReceber({ ...perfil, versaoDosTermosAceite, aceitouOsTermosAtuais: versaoDosTermosAceite === VERSAO_DOS_TERMOS_ATUAL }, agoraDoNovoModelo) : null");
+    expect(rota).toContain("prontoParaReceber: perfil ? prontoParaReceber({ ...perfil, versaoDosTermosAceite, aceitouOsTermosAtuais: aceitouParaORegime }, agoraDoNovoModelo) : null");
+    // d163 (30-11-2026): o prazo do regime conta a versão de 15-11 OU posterior (a de 30-11 não o solta a ninguém).
+    expect(rota).toContain("const aceitouParaORegime = novoModeloEmVigor(agoraDoNovoModelo) ? await aceitouOsTermosAtuais(sessao.providerId) : false;");
+    expect(rota).toContain("estadoDosDadosParaReceber({ ...perfil, aceitouOsTermosAtuais: aceitouParaORegime }, agoraDoNovoModelo)");
   });
 
   it("o Início do painel desenha o cartão do servidor, sem pílula por cima do título", () => {

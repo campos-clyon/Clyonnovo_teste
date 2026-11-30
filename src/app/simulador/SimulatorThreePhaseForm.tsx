@@ -61,7 +61,7 @@ import { PRAZO_DE_RESPOSTA, BUSINESS_PHONE } from "@/lib/seo-data";
 import { problemaDoTelefone, telefoneDoClienteValido } from "@/lib/telefone-do-cliente";
 import { SERVICOS_PUBLICOS } from "@/lib/service-categories";
 import { servicoDaLigacao } from "@/lib/servico-na-ligacao";
-import { DUAS_FATURAS_POR_TRABALHO_CURTA, O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE } from "@/lib/pagar-ao-parceiro";
+import { faturasPorTrabalhoCurta, O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE } from "@/lib/pagar-ao-parceiro";
 import { modeloDeHoje, temIvaIncluido } from "@/lib/iva-incluido";
 import { PEDIDO_URGENTE } from "@/lib/promessas-publicas";
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
@@ -2463,10 +2463,11 @@ function Phase3Contact({
           todas as vendas e o preço não muda; a pergunta passou a ser só se
           a factura leva o NIF (a coluna `precisaFatura` guarda a resposta).
           Desde 15-11-2026 (d30), as duas faturas do trabalho: a do parceiro e a da taxa.
+          Desde 15-12-2026 (d163), uma só, do parceiro, pelo total (pela data do browser).
         */}
         <p className="text-sm font-semibold text-gray-900">Quer o seu NIF na fatura? *</p>
         <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-          {DUAS_FATURAS_POR_TRABALHO_CURTA} {O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE}
+          {faturasPorTrabalhoCurta(new Date())} {O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE}
         </p>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {[

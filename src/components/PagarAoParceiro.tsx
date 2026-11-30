@@ -7,7 +7,8 @@ import { CRIAR_CONTA_PARA_PAGAR } from "@/lib/pagar-so-com-o-link";
 /**
  * PAGAR AO PARCEIRO — d10, o modelo de 15-11-2026 (`novo-modelo.ts`).
  *
- * Depois de contratar, num trabalho do modelo novo: o total (as duas faturas), o
+ * Depois de contratar, num trabalho do modelo novo: o total (as duas faturas, ou
+ * a fatura única do parceiro nos contratados a partir de 15-12 — d163), o
  * tipo de fatura do parceiro, o IBAN e o MB WAY dele, a escolha de como paga e as
  * faturas já juntas. Pergunta tudo a `/api/pagamentos/ao-parceiro`, que decide;
  * fora do modelo novo (antes de 15-11, um trabalho já pago à CLYON, um Trabalho
@@ -27,7 +28,9 @@ type Visto = {
   /** Os dados de pagamento mudaram depois de o contratar (d28): a frase pronta, antes de transferir. */
   dadosMudaram?: string | null;
   perfilFiscal?: { fatura: string; guia: string | null };
-  conta?: { semIva: number; total: number | null; faturaDoParceiro: number; faturaDaTaxa: number } | null;
+  conta?: { semIva: number; total: number | null; faturaDoParceiro: number; faturaDaTaxa: number; faturaUnica?: boolean } | null;
+  /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
+  faturaUnica?: boolean;
   /** d6 (19-11-2026): a frase do total, escrita no servidor pelo regime do parceiro — a mesma da app de cliente. */
   totalEmTexto?: string | null;
   comoPagar?: string | null;
@@ -258,12 +261,16 @@ export default function PagarAoParceiro({
             <li>
               {visto.faturas.doTrabalho ? (
                 <a className="underline" href={visto.faturas.doTrabalho.url} target="_blank" rel="noopener noreferrer">
-                  Fatura do trabalho
+                  {visto.faturaUnica ? "Fatura do parceiro" : "Fatura do trabalho"}
                 </a>
+              ) : visto.faturaUnica ? (
+                "Fatura do parceiro: ainda não foi junta"
               ) : (
                 "Fatura do trabalho: ainda não foi junta"
               )}
             </li>
+            {/* d163: na fatura única o cliente recebe só a do parceiro, pelo total. */}
+            {!visto.faturaUnica && (
             <li>
               {visto.faturas.daTaxa ? (
                 <a className="underline" href={visto.faturas.daTaxa.url} target="_blank" rel="noopener noreferrer">
@@ -273,6 +280,7 @@ export default function PagarAoParceiro({
                 "Fatura da taxa da plataforma: ainda não foi junta"
               )}
             </li>
+            )}
           </ul>
         </div>
       )}

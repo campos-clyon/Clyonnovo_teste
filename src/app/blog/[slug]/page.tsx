@@ -15,6 +15,8 @@ import { notFound } from "next/navigation";
 import { artigoPublicado, artigosPublicados } from "@/lib/artigos-do-blog";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import { partesDoTexto } from "@/lib/blog-data";
+import { comAsFaturasDeHojeEmTudo } from "@/lib/faturas-nos-textos";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
 import { BUSINESS_NAME, CONTACT_PATH, SITE_URL } from "@/lib/seo-data";
 import { zonasDoArtigo } from "@/lib/blog-zonas";
@@ -88,9 +90,11 @@ export const dynamicParams = false;
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
   const preco = await precoPublicoDasMudancas();
-  const post = artigoPublicado(slug, preco);
+  const publicado = artigoPublicado(slug, preco);
 
-  if (!post) notFound();
+  if (!publicado) notFound();
+  // d163: a partir de 15-12-2026 a frase das faturas é a da fatura única (uma só, do parceiro, pelo total).
+  const post = comAsFaturasDeHojeEmTudo(publicado, agoraDoModelo());
 
   const faqSchema = {
     "@context": "https://schema.org",

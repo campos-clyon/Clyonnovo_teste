@@ -7,7 +7,7 @@ import { MAX_PROPOSTAS_POR_EXTENSO } from "@/lib/negociacao";
 import { modeloDeHoje } from "@/lib/iva-incluido";
 import { pedidoNovoNoNovoModelo } from "@/lib/novo-modelo";
 import { NA_PROPOSTA_COM_IVA } from "@/lib/seo-data";
-import { AS_DUAS_FATURAS, DUAS_FATURAS_POR_TRABALHO_CURTA, O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE, COMO_PAGAR_AO_PARCEIRO, COMO_PAGAR_EM_PALAVRAS, PAGA_DIRETAMENTE_AO_PARCEIRO } from "@/lib/pagar-ao-parceiro";
+import { asFaturasAoCliente, faturasPorTrabalhoCurta, O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE, COMO_PAGAR_AO_PARCEIRO, COMO_PAGAR_EM_PALAVRAS, PAGA_DIRETAMENTE_AO_PARCEIRO } from "@/lib/pagar-ao-parceiro";
 import { perguntaDoOrcamento } from "@/lib/orcamento-do-cliente";
 
 /**
@@ -164,7 +164,7 @@ export default function ValoresEFaturacao({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">{AS_DUAS_FATURAS}</p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">{asFaturasAoCliente(new Date())}</p>
         </div>
       ) : (
       <div>
@@ -232,7 +232,7 @@ export default function ValoresEFaturacao({
                 Quero o meu NIF na fatura
               </span>
               <span className="mt-0.5 block text-xs leading-relaxed text-slate-600">
-                {DUAS_FATURAS_POR_TRABALHO_CURTA} {O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE}
+                {faturasPorTrabalhoCurta(new Date())} {O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE}
               </span>
             </span>
           </label>

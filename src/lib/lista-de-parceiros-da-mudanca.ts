@@ -212,10 +212,13 @@ export function modeloDoCartao(c: Pick<CandidatoDaMudanca, "regimeIva" | "regime
 /**
  * «61,50 €/h com IVA (50,00 €/h sem IVA)»; com um parceiro isento (d3),
  * «51,15 €/h com IVA (50,00 €/h sem IVA · parceiro isento de IVA)» — o IVA que
- * fica é só o da taxa da plataforma.
+ * fica é só o da taxa da plataforma. Na fatura única (d163, a partir de
+ * 15-12-2026): «50,00 €/h (parceiro isento de IVA)» — sem IVA nenhum.
  */
 export function valorDoCartaoEmTexto(v: { semIvaCent: number; comIvaCent: number }, modelo: ModeloDaMudanca | null, sufixo = ""): string {
   if (modelo?.regime === "isento") {
+    // d163: na fatura única (a partir de 15-12-2026) o isento não tem IVA nenhum — o total é o preço dele.
+    if (modelo.faturaUnica) return `${eur(v.comIvaCent)}${sufixo} (parceiro ${ISENTO_DE_IVA})`;
     return `${eur(v.comIvaCent)}${sufixo} com IVA (${eur(v.semIvaCent)}${sufixo} sem IVA · parceiro ${ISENTO_DE_IVA})`;
   }
   return valorEmTexto(v, sufixo);

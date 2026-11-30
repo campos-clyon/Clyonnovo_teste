@@ -46,7 +46,7 @@ import {
   TIPOLOGIA_POR_EXTENSO,
   horasEscritas,
   desdeDaMudanca,
-  IVA_INCLUIDO_NO_DESDE,
+  ivaDoIsento,
   acessoDificilNumaPonta,
   desmontagemSoPelaTabela,
   intervaloDeHorasEmTexto,
@@ -261,7 +261,7 @@ export function etiquetaDoCartao(servico: string, pp: PrecoPublicoDasMudancas = 
     // d17: a lista e a referência pela função única (a referência diz «referência»).
     const d = desdeDaMudanca(pp);
     // d157c: de um parceiro isento, o total — nunca «X + IVA».
-    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora (${IVA_INCLUIDO_NO_DESDE})`;
+    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora (${ivaDoIsento(d)})`;
     return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA`;
   }
   return maisIva(p.etiqueta);
@@ -282,7 +282,7 @@ export function etiquetaComOIvaAoLado(servico: string, pp: PrecoPublicoDasMudanc
     // Com parceiros na lista, o «desde» da lista (d2 de 22/11): a referência de 40 €/h só com a lista vazia (d7 de 11/11).
     // A referência da equipa de 2 (d60) só com a lista vazia; o número é o da função única (d17).
     const d = desdeDaMudanca(pp);
-    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora (${IVA_INCLUIDO_NO_DESDE})`;
+    if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora (${ivaDoIsento(d)})`;
     return `${d.referencia ? "referência " : ""}desde ${euros(d.semIvaCent / 100)}/hora + IVA (${euros(d.comIvaCent / 100)}/hora com IVA)`;
   }
   const u = p.unidade ? `/${p.unidade}` : "";
@@ -363,7 +363,7 @@ export function precoDeReferencia(servico: string | null | undefined, pp: PrecoP
     // Ao preço de cada parceiro (11-11-2026): o «desde» conhecido (equipa de 2), ou a referência.
     const d = desdeDaMudanca(pp);
     if (!d.referencia) {
-      if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora, equipa de 2 (${IVA_INCLUIDO_NO_DESDE}) — cada parceiro tem o seu preço`;
+      if (d.isento) return `desde ${euros(d.comIvaCent / 100)}/hora, equipa de 2 (${ivaDoIsento(d)}) — cada parceiro tem o seu preço`;
       return `desde ${euros(d.semIvaCent / 100)}/hora + IVA (${euros(d.comIvaCent / 100)}/hora com IVA), equipa de 2 — cada parceiro tem o seu preço`;
     }
     return REFERENCIA_DA_MUDANCA;

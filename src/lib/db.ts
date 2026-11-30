@@ -19251,6 +19251,9 @@ export type PedidoParaOAssistente = {
      */
     taxaCliente?: string | number | null;
     taxaProfissional?: string | number | null;
+    /** d163: quando foi contratada / atribuída — decidem a fatura única (`taxasDaNegociacao`). */
+    contratadaEm?: Date | string | null;
+    atribuidaEm?: Date | string | null;
     formaDePagamento?: string | null;
     /**
      * Quando a negociação abriu — decide o modelo do preço (01-10-2026): com
@@ -19349,6 +19352,8 @@ export async function pedidosParaOAssistente(limite = 120): Promise<PedidoParaOA
       criadaEm: (n.criadaEm as Date) ?? null,
       taxaCliente: (n.taxaCliente as string | number | null) ?? null,
       taxaProfissional: (n.taxaProfissional as string | number | null) ?? null,
+      contratadaEm: (n.contratadaEm as Date | string | null) ?? null,
+      atribuidaEm: (n.atribuidaEm as Date | string | null) ?? null,
       formaDePagamento: n.formaDePagamento == null ? null : String(n.formaDePagamento),
       ofertaClyon: n.ofertaClyon == null ? null : String(n.ofertaClyon),
       regimeDoProfissional: n.regimeDoProfissional == null ? null : String(n.regimeDoProfissional),

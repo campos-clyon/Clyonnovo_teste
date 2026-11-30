@@ -24,6 +24,8 @@ import { perguntasDoProfissional, type PerguntaFrequente } from "../../../src/li
 import type { Taxas } from "../../../src/lib/taxas-plataforma";
 import { PARTE_DA_CLYON_COM_RESERVA } from "../../../src/lib/reserva";
 import {
+  asFaturasDoTrabalhoAoParceiro,
+  NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA,
   diaEMesEmLisboa,
   PAGAR_A_CLYON,
   type EstadoDoValorAPassar,
@@ -32,6 +34,8 @@ import {
 import type { ProntoParaReceber } from "../../../src/lib/pronto-para-receber";
 
 export { PAGAR_O_VALOR_EM_ATRASO, NOME_DA_FATURA, MENSAGENS_DA_FATURA, COMO_PAGAR_EM_PALAVRAS, PARTE_DA_CLYON_COM_RESERVA };
+/** d163: as faturas do trabalho ditas ao parceiro (uma só, pelo total, nos contratados a partir de 15-12). */
+export { asFaturasDoTrabalhoAoParceiro, NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA };
 
 /** O que falta para receber, como `estadoDosDadosParaReceber` (src/lib/dados-para-receber.ts) o devolve. */
 export type DadosParaReceber =
@@ -54,6 +58,10 @@ export type NovoModeloDaCarteira = {
     multibanco: { entidade: string | null; referencia: string | null } | null;
     /** d39/d55: com valor único a parte da CLYON leva a reserva. O site manda-o; sem ele, fica a frase de hoje. */
     comReserva?: boolean;
+    /** d163: contratado a partir de 15-12-2026 — o valor é só a taxa, sem IVA. O site manda-o. */
+    faturaUnica?: boolean;
+    /** d89/d163: sem IVA por pagar — só a taxa. O site manda-o. */
+    semIva?: boolean;
     /** d4: «a_passar» dentro do prazo, «em_atraso» só depois dele. O site manda-o; sem ele, compara-se o prazo. */
     estado?: EstadoDoValorAPassar;
     /** d4: «A passar à CLYON · X € até dd/mm» ou «Em atraso · …», em hora de Lisboa (do site). */
@@ -79,6 +87,8 @@ export type NovoModeloDoPerfil = {
   dadosParaReceber: DadosParaReceber;
   perfilFiscal: { tipoDeFatura: "com_iva" | "isento" | "a_confirmar"; fatura: string; emiteGuia: boolean; guia: string | null };
   regimeIvaConfirmado: boolean;
+  /** d163: o servidor diz se a fatura única já vale (contratados a partir de 15-12-2026). Um site antigo não o manda. */
+  faturaUnica?: boolean;
 };
 
 /** As faturas de um trabalho, como `GET /api/profissionais/trabalho/fatura` as devolve. */
@@ -86,6 +96,8 @@ export type FaturasDoTrabalho = {
   novoModelo: boolean;
   daTaxa: { url: string; nome: string | null; em: string | null } | null;
   doTrabalho: { url: string; nome: string | null; em: string | null } | null;
+  /** d163: contratado a partir de 15-12-2026 — a do parceiro é pelo total e a da taxa é da CLYON para ele. Um site antigo não o manda. */
+  faturaUnica?: boolean;
 };
 
 export const ROTA_DA_FATURA = (negociacaoId: number) => `/api/profissionais/trabalho/fatura?negociacaoId=${negociacaoId}`;
@@ -141,6 +153,18 @@ export function impedimentoDoErro(
 export const EXPLICACAO_DO_VALOR_EM_ATRASO =
   "Passe à CLYON a taxa da plataforma e o IVA dela de cada trabalho até ao fim do prazo. Depois disso continua a ver os pedidos, mas não pode aceitar pedidos nem enviar propostas até o pagamento ser confirmado.";
 
+/** d163: nos contratados a partir de 15-12-2026 passa só a taxa, sem IVA (a CLYON fatura-lha isenta). */
+export const EXPLICACAO_DO_VALOR_EM_ATRASO_SEM_IVA =
+  "Passe à CLYON a taxa da plataforma de cada trabalho, sem IVA, até ao fim do prazo. Depois disso continua a ver os pedidos, mas não pode aceitar pedidos nem enviar propostas até o pagamento ser confirmado.";
+
+/** A explicação da caixa: sem o IVA quando nenhum valor o leva (fatura única, d163). */
+export function explicacaoDoValorEmAtraso(nm: Pick<NovoModeloDaCarteira, "valores"> | null | undefined): string {
+  const v = nm?.valores ?? [];
+  return v.length > 0 && v.every((x) => x.semIva === true || x.faturaUnica === true || !(x.iva > 0))
+    ? EXPLICACAO_DO_VALOR_EM_ATRASO_SEM_IVA
+    : EXPLICACAO_DO_VALOR_EM_ATRASO;
+}
+
 /** Os trabalhos com valor em atraso — saem da lista antiga das dívidas (lá a palavra é outra). */
 export function negociacoesDoValorEmAtraso(nm: NovoModeloDaCarteira | null | undefined): Set<number> {
   return new Set((nm?.valores ?? []).map((v) => v.negociacaoId));
@@ -175,6 +199,10 @@ export function linhaDoPerfilFiscal(p: NovoModeloDoPerfil["perfilFiscal"]): stri
 /** A rota aceita imagem ou PDF; a app manda uma fotografia ou uma captura (sem módulo nativo novo). */
 export const AJUDA_DA_FATURA_NA_APP =
   "Fotografe a fatura que emitiu ao cliente ou escolha uma captura da galeria. O cliente vê-a no pedido, ao lado da fatura da taxa da plataforma.";
+
+/** d163: na fatura única o cliente recebe só a sua, pelo total. */
+export const AJUDA_DA_FATURA_NA_APP_NA_FATURA_UNICA =
+  "Fotografe a fatura que emitiu ao cliente, pelo valor total da proposta, ou escolha uma captura da galeria. O cliente vê-a no pedido.";
 
 // ── d18 (13-11-2026): a faixa do Início, o regime por um toque e os Termos ──
 
@@ -228,7 +256,7 @@ export function faixaDoValorEmAtraso(
     emAtraso: atraso,
     titulo,
     texto:
-      `${nm.valores.some((v) => v.comReserva === true) ? `A ${PARTE_DA_CLYON_COM_RESERVA}` : "A taxa da plataforma"} e o IVA dela ${trabalhos}. Tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias depois de o trabalho ficar confirmado` +
+      `${nm.valores.some((v) => v.comReserva === true) ? `A ${PARTE_DA_CLYON_COM_RESERVA}` : "A taxa da plataforma"}${nm.valores.every((v) => !(v.iva > 0)) ? "" : " e o IVA dela"} ${trabalhos}. Tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias depois de o trabalho ficar confirmado` +
       (ate ? `: pague até ${ate}.` : ".") +
       " Depois disso, a conta fica suspensa até pagar.",
     botao: atraso ? PAGAR_O_VALOR_EM_ATRASO : PAGAR_A_CLYON,
@@ -307,8 +335,9 @@ const DEPOIS_DE_TUDO = new Date(8.64e15);
  * ou não do servidor passa à função do site como o primeiro instante possível
  * (modelo antigo) ou o último (modelo novo).
  */
-export function perguntasDaAjuda(taxas: Taxas | null, noNovoModelo: boolean): PerguntaFrequente[] {
-  const lista = perguntasDoProfissional(taxas, noNovoModelo ? DEPOIS_DE_TUDO : ANTES_DE_TUDO);
+export function perguntasDaAjuda(taxas: Taxas | null, noNovoModelo: boolean, faturaUnica = false): PerguntaFrequente[] {
+  // d163: a fatura única também é o servidor que a diz (`faturaUnica` do perfil); sem ela, as duas faturas.
+  const lista = perguntasDoProfissional(taxas, noNovoModelo ? DEPOIS_DE_TUDO : ANTES_DE_TUDO, faturaUnica);
   return noNovoModelo ? comONadaAPagarAgora(lista) : lista;
 }
 

@@ -38,7 +38,8 @@ import { NOME_DA_ASSISTENTE, O_QUE_ELA_FAZ, QUEM_FALA, SE_PREFERIR_UMA_PESSOA, S
 import { PROPRIO_DIA } from "../frases-proibidas";
 import { diaEmLisboa, horaEmLisboa } from "../hora-de-lisboa";
 import { MARCA_DO_CODIGO_POSTAL, MARCA_DO_CONTACTO } from "./anonimizar";
-import { REGRAS_DO_PAGAMENTO_PARA_O_MODELO } from "../o-pagamento-da-vitoria";
+import { REGRA_DA_FATURA_UNICA_PARA_O_MODELO, REGRAS_DO_PAGAMENTO_PARA_O_MODELO } from "../o-pagamento-da-vitoria";
+import { faturaUnicaEmVigor } from "../taxas-plataforma";
 import { eDaEquipa, semMarcaDeMao } from "../rajada-do-whatsapp";
 import { REGRA_DA_JANELA_PARA_O_MODELO } from "../janela-de-chegada";
 
@@ -65,10 +66,10 @@ O QUE TENS SEMPRE PRESENTE
 - Um valor sem IVA nunca vai sozinho: vai com o valor com IVA ao lado.
 - Para dizer se dois valores batem, compara o sem IVA com o sem IVA e o com IVA com o com IVA: «100 € + IVA» e «123 €» são o mesmo valor. Se batem, confirma («Sim, 100 € + IVA = 123 €, o total»). Nunca digas que um valor «não bate certo» nem peças desculpa por uma mensagem anterior que dizia o mesmo; se diferirem mesmo, passa à equipa.
 - «A quem pago?» responde-se com o que o pedido diz (ler_pedido e propostas_vivas, a mesma frase da confirmação e da adjudicação). Num Trabalho CLYON contratado é igual aos outros: paga o valor todo, com IVA, diretamente ao parceiro, pelos meios que ele aceita, e a fatura do trabalho é do parceiro — o pagamento nunca é à plataforma. Se o pedido não o disser, diz que uma pessoa da equipa lho confirma — sem desculpas.
-- Para perguntas sobre o IVA de uma proposta, usa a explicação e a conta de propostas_vivas (há parceiros isentos de IVA: aí só a taxa da plataforma leva IVA). Explica numa ou duas frases simples, com os números.
+- Para perguntas sobre o IVA de uma proposta, usa a explicação e a conta de propostas_vivas (há parceiros isentos de IVA: com duas faturas só a taxa da plataforma leva IVA; com uma só fatura, a do parceiro pelo total, o total de um isento não leva IVA nenhum — a explicação de propostas_vivas diz qual é). Explica numa ou duas frases simples, com os números.
 - Datas e horas combinam-se com o parceiro: diz a data combinada ou a preferida do pedido, se houver; se não, que confirmas com o parceiro escolhido. Nunca prometas «no ${PROPRIO_DIA}».
 - ${REGRA_DA_JANELA_PARA_O_MODELO}
-- Como se paga, só com estas regras (as do modelo de pagamento): ${REGRAS_DO_PAGAMENTO_PARA_O_MODELO.join(" ")} Nunca prometas que «só paga depois do trabalho feito» nem que o dinheiro fica guardado: não é uma garantia que a CLYON dê.
+- Como se paga, só com estas regras (as do modelo de pagamento): ${REGRAS_DO_PAGAMENTO_PARA_O_MODELO.join(" ")} Se a mensagem do turno trouxer a «Regra das faturas de hoje», é essa que vale para as faturas. Nunca prometas que «só paga depois do trabalho feito» nem que o dinheiro fica guardado: não é uma garantia que a CLYON dê.
 - A CLYON não tem contentores nem big bags. Percentagens e taxas internas não se dizem.
 - Entulho e guia de resíduos: se perguntarem por certificação, guia, seguro ou comprovativo, responde com verdade e em pouco texto — o parceiro compromete-se a entregar o entulho num centro de resíduos autorizado e não emite guia de resíduos (e-GAR); quem precisa de guia fala com uma pessoa da equipa. Nunca prometas seguro nem certificação, nem digas como certeza que ele «leva» o entulho a um sítio. Se o cliente disser que precisa de guia, que é uma empresa ou uma obra com licença, ou que exige certificado ou comprovativo de entrega, passa à equipa com o motivo «Precisa de guia de resíduos».
 - Para dúvidas gerais (como funciona, pagamentos, cancelar, cargas, a limpeza depois de esvaziar, só descer um móvel, o selo dos parceiros), lê perguntas_frequentes e o_que_o_site_sabe antes de responder, mesmo que te pareça que sabes. O que lá não estiver, diz que confirmas com o parceiro — não inventes.
@@ -124,7 +125,12 @@ export function mensagemDoTurno(agora: Date, conversa: readonly LinhaParaOModelo
     .map(linhaDoFioParaOModelo)
     .join("\n");
   const doNumero = pedidos.length > 0 ? `Pedidos deste número: ${pedidos.map((p) => `#${p}`).join(", ")}.` : "Este número ainda não tem pedidos.";
-  const base = `${linhaDoDia(agora)}\n${doNumero}\n\nA conversa até agora (a última linha do cliente é a que tens de responder):\n${fio}`;
+  /*
+   * d163 (CEO e dono, 30-11-2026): a partir de 15-12-2026 as faturas mudam (uma só, do
+   * parceiro, pelo total). A regra datada vai aqui, fora do aviso (a cache não leva datas).
+   */
+  const dasFaturas = faturaUnicaEmVigor(agora) ? `\nRegra das faturas de hoje: ${REGRA_DA_FATURA_UNICA_PARA_O_MODELO}` : "";
+  const base = `${linhaDoDia(agora)}${dasFaturas}\n${doNumero}\n\nA conversa até agora (a última linha do cliente é a que tens de responder):\n${fio}`;
   // d97: o que não é do cliente vai à parte, marcado (a resposta do parceiro, um fecho à espera do SIM).
   return nota && nota.trim() ? `${base}\n\nNota do sistema (não é do cliente): ${nota.replace(/\s+/g, " ").trim().slice(0, 1200)}` : base;
 }

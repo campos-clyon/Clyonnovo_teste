@@ -12,4 +12,5 @@ import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO } from "./novo-modelo";
 export const NADA_A_PAGAR_AGORA_NO_NOVO_MODELO =
   "Não tem nada a pagar agora: o cliente paga-lhe diretamente no dia do trabalho. " +
   "Quando o trabalho ficar confirmado, recebe no painel e por email a referência Multibanco da taxa da plataforma " +
-  `e do IVA dela, e tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para a pagar.`;
+  // d163: nos contratados a partir de 15-12-2026, só a taxa, sem IVA.
+  `(com o IVA dela nos trabalhos contratados até 14/12), e tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para a pagar.`;

@@ -3,12 +3,13 @@ import { GERADAS_QUE_FAZEM_301, TERRAS_JUNTAS_AO_CONCELHO } from "@/lib/paginas-
 import { TELEFONE_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { novoModeloEmVigor } from "@/lib/novo-modelo";
 import {
-  AS_DUAS_FATURAS,
-  DUAS_FATURAS_POR_TRABALHO,
+  asFaturasAoCliente,
   DUAS_FATURAS_POR_TRABALHO_CURTA,
+  faturasPorTrabalho,
   PAGA_DIRETAMENTE_AO_PARCEIRO,
   SO_PARA_OS_DADOS_DO_PEDIDO,
 } from "@/lib/pagar-ao-parceiro";
+import { comAsFaturasDeHoje } from "@/lib/faturas-nos-textos";
 
 export type RegionKey = "lisboa" | "margem-sul" | "setubal";
 
@@ -564,6 +565,14 @@ export const NOTA_DE_PRECO = {
 } as const;
 
 /**
+ * A NOTA COMPLETA PELA DATA — d163 (30-11-2026): a partir de 15-12-2026 a frase
+ * das faturas é a da fatura única (`comAsFaturasDeHoje`). Antes, a de sempre.
+ */
+export function notaDePrecoCompleta(agora: Date): string {
+  return comAsFaturasDeHoje(NOTA_DE_PRECO.completa, agora);
+}
+
+/**
  * QUEM PASSA A FACTURA, dito ao público — 30-09-2026.
  *
  * O site dizia três coisas diferentes: «emitimos fatura sempre» (/servicos),
@@ -578,10 +587,13 @@ export const NOTA_DE_PRECO = {
  * se pedir factura, acrescem 23 %».
  * E desde 26-10-2026 sem o nome da parceira (decisão do dono): só a categoria.
  */
-/** Desde 15-11-2026 (d10): duas faturas por trabalho. */
+/**
+ * Desde 15-11-2026 (d10): duas faturas por trabalho. Desde 15-12-2026 (d163):
+ * uma só, do parceiro, pelo total (`faturasPorTrabalho`).
+ */
 export function faturaEmPalavras(agora: Date = new Date()): string {
   if (!novoModeloEmVigor(agora)) return FACTURA_EM_PALAVRAS_ANTIGA;
-  return DUAS_FATURAS_POR_TRABALHO;
+  return faturasPorTrabalho(agora);
 }
 
 /** O ramo antigo de `faturaEmPalavras` (antes de 15-11-2026). */
@@ -634,10 +646,11 @@ export const COMO_SE_PAGA = COMO_SE_PAGA_NO_MODELO_ANTIGO;
 /**
  * DESDE 15-11-2026 (d10): o cliente paga ao parceiro, e há duas faturas. A
  * frase vem de `pagar-ao-parceiro.ts`, a mesma do simulador e do pedido.
+ * Desde 15-12-2026 (d163): uma só fatura, do parceiro (`asFaturasAoCliente`).
  */
 export function comoSePaga(agora: Date = new Date()): string {
   return novoModeloEmVigor(agora)
-    ? `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${SO_PARA_OS_DADOS_DO_PEDIDO} ${AS_DUAS_FATURAS}`
+    ? `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${SO_PARA_OS_DADOS_DO_PEDIDO} ${asFaturasAoCliente(agora)}`
     : COMO_SE_PAGA_NO_MODELO_ANTIGO;
 }
 

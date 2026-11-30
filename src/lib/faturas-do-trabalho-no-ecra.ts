@@ -7,6 +7,8 @@ import type { DeQuemEAFatura } from "./faturas-do-trabalho";
 
 /**
  * AS DUAS FATURAS DO TRABALHO, COMO A EQUIPA AS LÊ — d49 (CEO e dono, 16-11-2026).
+ * Na fatura única (d163, contratados a partir de 15-12-2026): a do parceiro ao
+ * cliente pelo total, e a da CLYON ao parceiro, sem IVA.
  *
  * *«Essa tela de juntar fatura está muito estranha, corrija.»* O quadro dizia só
  * «por juntar» e uma caixa vazia: não dizia que fatura era qual, de quanto, nem
@@ -38,6 +40,11 @@ export type LinhaDaFatura = {
 export const NOME_DA_FATURA_DO_PARCEIRO = "Fatura do parceiro — o trabalho";
 export const NOME_DA_FATURA_DA_CLYON = "Fatura da CLYON — taxa da plataforma";
 
+/** A FATURA ÚNICA — d163: a do parceiro ao cliente pelo total, e a da CLYON ao parceiro, sem IVA. */
+export const NOME_DA_FATURA_DO_PARCEIRO_PELO_TOTAL = "Fatura do parceiro ao cliente — o total da proposta";
+export const NOME_DA_FATURA_DA_CLYON_AO_PARCEIRO = "Fatura da CLYON ao parceiro — taxa da plataforma";
+export const QUEM_JUNTA_A_DA_CLYON_AO_PARCEIRO = "Emite-a a CLYON ao parceiro, sem IVA (isenta, art. 53.º do CIVA); junta-a a equipa, aqui. O cliente não a vê.";
+
 export function linhasDasFaturas(
   acordado: number | null | undefined,
   taxas: Taxas,
@@ -48,6 +55,25 @@ export function linhasDasFaturas(
   if (!c) return null;
   const doParceiro = c.faturaDoProfissionalCent / 100;
   const daClyon = c.faturaDaClyonCent / 100;
+  if (c.faturaUnica) {
+    // d163: a do parceiro leva o total (o trabalho e a taxa); a da CLYON vai ao parceiro, sem IVA.
+    return [
+      {
+        deQuem: "parceiro",
+        nome: NOME_DA_FATURA_DO_PARCEIRO_PELO_TOTAL,
+        valor: doParceiro,
+        valorPorExtenso: regime === "isento" ? `${emEuros(doParceiro)} — isento de IVA` : `${emEuros(doParceiro)} com IVA`,
+        quemJunta: "Emite-a o parceiro ao cliente, pelo total, e junta-a no painel ou na app CLYON Pro; a equipa também a pode juntar aqui.",
+      },
+      {
+        deQuem: "clyon",
+        nome: c.reservaCent !== 0 ? `${NOME_DA_FATURA_DA_CLYON_AO_PARCEIRO} e reserva` : NOME_DA_FATURA_DA_CLYON_AO_PARCEIRO,
+        valor: daClyon,
+        valorPorExtenso: `${emEuros(daClyon)} — isenta de IVA (art. 53.º do CIVA)`,
+        quemJunta: QUEM_JUNTA_A_DA_CLYON_AO_PARCEIRO,
+      },
+    ];
+  }
   return [
     {
       deQuem: "parceiro",

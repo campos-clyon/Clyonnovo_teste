@@ -36,7 +36,7 @@ import {
   tokenDoProfissional,
 } from "@/lib/profissional-auth";
 import { sessaoActivaDoProfissional } from "@/lib/sessao-activa-do-profissional";
-import { novoModeloEmVigor } from "@/lib/novo-modelo";
+import { faturaUnicaEmVigor, novoModeloEmVigor } from "@/lib/novo-modelo";
 import { aceitouOsTermosAtuais } from "@/lib/aceitacao-dos-termos-na-base";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { estadoDosDadosParaReceber } from "@/lib/dados-para-receber";
@@ -161,6 +161,8 @@ export async function GET(req: NextRequest) {
           ),
           perfilFiscal: perfilFiscalDoParceiro(p),
           regimeIvaConfirmado: p.regimeIvaConfirmadoEm != null,
+          // d163: a fatura única já vale para o que se contrata hoje — a app não tem a data.
+          faturaUnica: faturaUnicaEmVigor(agoraDoNovoModelo),
         }
       : null;
 

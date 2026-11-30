@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { MENSAGENS_DA_FATURA, TAMANHO_MAXIMO_DA_FATURA, tipoDaFaturaAceite } from "@/lib/faturas-do-trabalho";
+import { A_FATURA_UNICA_AO_PARCEIRO_NO_TRABALHO } from "@/lib/como-recebe-no-novo-modelo";
 
 /**
  * A FATURA DO TRABALHO, NO PAINEL — d10, o modelo de 15-11-2026 (paridade com a
@@ -17,6 +18,8 @@ type Faturas = {
   novoModelo: boolean;
   daTaxa: { url: string; nome: string | null } | null;
   doTrabalho: { url: string; nome: string | null } | null;
+  /** d163: contratado a partir de 15-12-2026 — a sua é pelo total e a da taxa é da CLYON para si, sem IVA. */
+  faturaUnica?: boolean;
 };
 
 export default function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: number }) {
@@ -61,15 +64,18 @@ export default function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: numbe
   }
 
   if (!faturas?.novoModelo) return null;
+  const unica = faturas.faturaUnica === true;
   return (
     <section className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
-      <p className="font-semibold text-slate-900">As duas faturas deste trabalho</p>
+      <p className="font-semibold text-slate-900">{unica ? "As faturas deste trabalho" : "As duas faturas deste trabalho"}</p>
       <p className="mt-1 text-xs leading-relaxed text-slate-600">
-        A do trabalho é sua: emita-a ao cliente e junte-a aqui. A da taxa da plataforma junta-a a CLYON.
+        {unica
+          ? `${A_FATURA_UNICA_AO_PARCEIRO_NO_TRABALHO} Junte aqui a sua.`
+          : "A do trabalho é sua: emita-a ao cliente e junte-a aqui. A da taxa da plataforma junta-a a CLYON."}
       </p>
       <ul className="mt-2 space-y-1 text-xs">
         <li>
-          A do trabalho:{" "}
+          {unica ? "A sua, ao cliente, pelo total:" : "A do trabalho:"}{" "}
           {faturas.doTrabalho ? (
             <a href={faturas.doTrabalho.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-acao underline">
               ver
@@ -79,13 +85,13 @@ export default function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: numbe
           )}
         </li>
         <li>
-          A da taxa da plataforma:{" "}
+          {unica ? "A da taxa da plataforma, da CLYON para si (sem IVA):" : "A da taxa da plataforma:"}{" "}
           {faturas.daTaxa ? (
             <a href={faturas.daTaxa.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-acao underline">
               ver
             </a>
           ) : (
-            <span className="text-slate-500">a CLYON junta-a ao pedido</span>
+            <span className="text-slate-500">{unica ? "a CLYON junta-a aqui" : "a CLYON junta-a ao pedido"}</span>
           )}
         </li>
       </ul>

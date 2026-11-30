@@ -6,8 +6,19 @@ import {
 } from "./forma-de-pagamento";
 import type { ModeloDoPreco } from "./iva-incluido";
 import { ROTULOS_DA_CARTEIRA } from "./rotulos-da-carteira";
-import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO, NOVO_MODELO_DESDE_POR_EXTENSO, novoModeloEmVigor } from "./novo-modelo";
-import { AS_DUAS_FATURAS, PAGA_DIRETAMENTE_AO_PARCEIRO, SO_PARA_OS_DADOS_DO_PEDIDO } from "./pagar-ao-parceiro";
+import {
+  DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO,
+  FATURA_UNICA_DESDE_POR_EXTENSO,
+  NOVO_MODELO_DESDE_POR_EXTENSO,
+  faturaUnicaEmVigor,
+  novoModeloEmVigor,
+} from "./novo-modelo";
+import {
+  AS_DUAS_FATURAS,
+  A_FATURA_UNICA,
+  PAGA_DIRETAMENTE_AO_PARCEIRO,
+  SO_PARA_OS_DADOS_DO_PEDIDO,
+} from "./pagar-ao-parceiro";
 
 /*
  * O MODELO DE 15-11-2026 — d10 (`novo-modelo.ts`). O cliente paga ao parceiro, e
@@ -141,8 +152,12 @@ export const COMO_SE_PAGA = COMO_SE_PAGA_NO_MODELO_ANTIGO;
 /** Desde 15-11-2026 (d10): paga-se ao parceiro, e há duas faturas. */
 export const COMO_SE_PAGA_NO_NOVO_MODELO = `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${SO_PARA_OS_DADOS_DO_PEDIDO} ${AS_DUAS_FATURAS}`;
 
+/** d163: a partir de 15-12-2026, uma só fatura, do parceiro, pelo total. */
+export const COMO_SE_PAGA_NA_FATURA_UNICA = `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${SO_PARA_OS_DADOS_DO_PEDIDO} ${A_FATURA_UNICA}`;
+
 /** O texto genérico do pagamento, pela data. */
 export function comoSePagaNoSite(agora: Date = new Date()): string {
+  if (faturaUnicaEmVigor(agora)) return COMO_SE_PAGA_NA_FATURA_UNICA;
   return novoModeloEmVigor(agora) ? COMO_SE_PAGA_NO_NOVO_MODELO : COMO_SE_PAGA_NO_MODELO_ANTIGO;
 }
 
@@ -300,8 +315,38 @@ export const PROMESSA_DO_NOVO_MODELO: Promessa = {
     "registo. O cliente paga-lhe diretamente, e passa depois à CLYON só a taxa da plataforma e o IVA dela.",
 };
 
-/** Os textos gerais do dinheiro, pela data (d10). */
+/**
+ * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026). Nos trabalhos contratados a
+ * partir de 15-12-2026: o cliente recebe uma só fatura, do parceiro, pelo total;
+ * a CLYON fatura a taxa ao parceiro, sem IVA, e é só ela que ele passa à CLYON.
+ */
+export const PROMESSA_DA_FATURA_UNICA: Promessa = {
+  ...PROMESSA_DO_NOVO_MODELO,
+  clienteCorpo:
+    `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${A_FATURA_UNICA} Os trabalhos contratados antes de ` +
+    `${FATURA_UNICA_DESDE_POR_EXTENSO} seguem como foram combinados. Em qualquer caso, é a sua confirmação ` +
+    "que dá o trabalho por concluído dos dois lados.",
+  proCorpo:
+    "Nos trabalhos novos, o cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY " +
+    "ou em dinheiro no local — o preço total (com IVA, se o cobrar), que já inclui a taxa da plataforma; " +
+    "passa-lhe uma só fatura, pelo total. A CLYON fatura-lhe a taxa da plataforma, sem IVA (isenta, art. 53.º " +
+    `do CIVA). Quando o trabalho fecha, essa taxa fica em «${ROTULOS_DA_CARTEIRA.aPagarAClyon.rotulo}», a passar ` +
+    `à CLYON até ao dia do prazo (${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias), com a referência Multibanco ou MB WAY ` +
+    "para a pagar; só fica em atraso se o prazo passar. Nos trabalhos contratados antes de " +
+    `${FATURA_UNICA_DESDE_POR_EXTENSO}, segue a regra de então: a taxa e o IVA dela.`,
+  proComoRecebe:
+    "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
+    "local — o preço total, com IVA se o cobrar, e passa-lhe uma só fatura, pelo total. Fica com a sua parte; " +
+    "passa à CLYON só a taxa da plataforma, sem IVA, por referência Multibanco ou MB WAY, uma por trabalho.",
+  recrutamentoCorpo:
+    "O preço fica acordado antes de sair de casa, escrito na plataforma, e nem o cliente " +
+    "nem ninguém o muda sozinho — se o trabalho mudar à porta, corrige-se aqui, com " +
+    "registo. O cliente paga-lhe diretamente, e passa depois à CLYON só a taxa da plataforma, sem IVA.",
+};
+
+/** Os textos gerais do dinheiro, pela data (d10; a fatura única desde 15-12-2026, d163). */
 export function promessaGeral(agora: Date = new Date()): Promessa {
+  if (faturaUnicaEmVigor(agora)) return PROMESSA_DA_FATURA_UNICA;
   return novoModeloEmVigor(agora) ? PROMESSA_DO_NOVO_MODELO : PROMESSA_DO_MODELO_ANTIGO;
 }
 

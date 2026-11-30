@@ -130,7 +130,8 @@ describe("quem emite a fatura não é quem presta o serviço nem quem gere o sit
     ]) {
       // «{…}» no JSX, «${…}» na frase do seo-data.ts.
       // d30: os ecrãs do pedido dizem-no pela frase do Jurídico (DUAS_FATURAS_POR_TRABALHO…).
-      expect(ler(ecra), ecra).toMatch(/emitida pela \$?\{EMPRESA_PARCEIRA_AO_PUBLICO\}|DUAS_FATURAS_POR_TRABALHO/);
+      // d163: desde 15-12-2026 pela data (`faturasPorTrabalhoCurta(…)`, a fatura única).
+      expect(ler(ecra), ecra).toMatch(/emitida pela \$?\{EMPRESA_PARCEIRA_AO_PUBLICO\}|DUAS_FATURAS_POR_TRABALHO|faturasPorTrabalho(?:Curta)?\(/);
       // O código, sem os comentários (que podem contar a história da constante).
       const codigo = ler(ecra).replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "").replace(/^\s*\/\/.*$/gm, "");
       expect(codigo, ecra).not.toContain("ENTIDADE_QUE_FACTURA");

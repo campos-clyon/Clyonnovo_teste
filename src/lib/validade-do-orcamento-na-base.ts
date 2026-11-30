@@ -377,6 +377,8 @@ async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null
       ...(doNovo.has(Number(n.id)) ? { noNovoModelo: true } : {}),
       ...(doNovo.has(Number(n.id)) && regimes.has(Number(n.id)) ? { regimeParaOTotal: regimes.get(Number(n.id)) } : {}),
     })),
+    // d163: propostas ainda por contratar — a fatura que valer hoje.
+    agoraDoModelo(),
   );
   if (propostas.length === 0) return null;
   const providerDe = new Map(negs.map((n) => [Number(n.id), Number(n.providerId)]));

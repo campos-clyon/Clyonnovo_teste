@@ -106,6 +106,8 @@ export async function POST(req: NextRequest) {
       total: visto.conta.total,
       semIva: visto.conta.semIva,
       formas: visto.opcoes.map((o) => o.id),
+      // d163: uma só fatura, do parceiro, pelo total (contratado a partir de 15-12-2026).
+      ...(visto.faturaUnica ? { faturaUnica: true } : {}),
       /*
        * d58: por carga, o total acima é de UMA carga; por hora (as horas por
        * confirmar), é a estimativa — a mensagem diz também o valor de uma hora.
