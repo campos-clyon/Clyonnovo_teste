@@ -52,7 +52,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // (dono). Antes, 28-10-2026 (d1): as avaliações por fonte, a promessa do prazo e os
   // botões do orçamento mudaram o texto destas páginas.
   // 29-11-2026 (d17): o formulário da inicial diz o «desde» da mudança da lista de parceiros.
-  "/": "2026-11-29",
+  // 30-11-2026 (d169): o comentário de uma cliente, abaixo do desfile de avaliações.
+  "/": "2026-11-30",
   // 10-11-2026 (d29): os dados estruturados de /avaliacoes, /trabalhos, /precos e /blog
   // (o que a página diz ao Google sobre si: o caminho, as perguntas, a lista dos artigos).
   "/avaliacoes": "2026-11-16",
@@ -88,7 +89,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/servicos/manutencao-casa": "2026-11-26",
   // 26-11-2026 (d132): a montagem de móveis volta, com a tabela por peça.
   "/servicos/montagem-moveis": "2026-11-26",
-  "/recolha-de-monos": "2026-11-17",
+  // 30-11-2026 (d169): o comentário de uma cliente, por baixo do primeiro ecrã.
+  "/recolha-de-monos": "2026-11-30",
   // 03-11-2026 (d1 v2): os andares sem elevador por m³ na calculadora e nos factores do preço.
   // E no mesmo dia (d4): o saco a 4,00–4,80 € (10 sacos 40–48 €) e os andares por trabalho.
   "/recolha-de-entulho": "2026-11-26",

@@ -41,6 +41,7 @@ import { NO_MESMO_DIA, PROMESSA_DO_PRAZO, PROPOSTAS_EM_ATE } from "@/lib/promess
 
 import { SERVICOS_PUBLICOS } from "@/lib/service-categories";
 import DesfileDeAvaliacoes from "@/components/DesfileDeAvaliacoes";
+import TestemunhoDeUmaCliente from "@/components/TestemunhoDeUmaCliente";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { WHATSAPP_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { DIAS_ATE_LIBERTAR_SOZINHO } from "@/lib/trabalho";
@@ -716,6 +717,9 @@ export default async function HomePage() {
         </div>
 
         <DesfileDeAvaliacoes />
+
+        {/* O comentário de uma cliente (d169, 30-11-2026), sem estrelas desenhadas. */}
+        <TestemunhoDeUmaCliente className="mt-8" />
 
         <div className="mt-10 text-center">
           <Link

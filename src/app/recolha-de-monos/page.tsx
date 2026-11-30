@@ -28,6 +28,7 @@ import { PRECOS } from "@/lib/precos-publicos";
 import { PRESTADOR, caminhoDaPagina } from "@/lib/dados-estruturados";
 import { NO_MESMO_DIA, O_DIA_DO_TRABALHO, O_DIA_DO_TRABALHO_NO_INICIO, PROPOSTAS_EM_ATE, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
 import { pedirNoSimulador } from "@/lib/servico-na-ligacao";
+import TestemunhoDeUmaCliente from "@/components/TestemunhoDeUmaCliente";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
 
 /*
@@ -235,6 +236,11 @@ export default function RecolhaMonosPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* O comentário de uma cliente (d169, 30-11-2026), perto do pedido. */}
+      <section className="mx-auto max-w-7xl px-6 pt-10 lg:px-8">
+        <TestemunhoDeUmaCliente />
       </section>
 
       {/* Benefícios */}
