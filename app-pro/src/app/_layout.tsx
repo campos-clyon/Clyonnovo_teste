@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { ActualizacaoAutomatica } from "../componentes/ActualizacaoAutomatica";
 import { FaixaDoGuardado } from "../componentes/Guardado";
+import { GrinaldaNoTopo } from "../componentes/Festa";
 import { Text } from "../componentes/Texto";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ContaProvider, useConta } from "../estado/Conta";
@@ -211,6 +212,8 @@ function Navegacao() {
         <ActualizacaoAutomatica />
         {/* «Guardado» no fundo, depois de gravar — fica à vista quando o ecrã que gravou fecha (d155). */}
         <FaixaDoGuardado />
+        {/* d173: a grinalda da época (Natal, passagem de ano), fina, no topo de todos os ecrãs; sozinha depois de 3/1. */}
+        <GrinaldaNoTopo />
       </ContaProvider>
     </TrabalhosProvider>
   );

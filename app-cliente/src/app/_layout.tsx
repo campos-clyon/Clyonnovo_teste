@@ -17,6 +17,7 @@ import { ActivityIndicator, Platform, Pressable, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ActualizacaoAutomatica } from "../componentes/ActualizacaoAutomatica";
 import { FaixaDoGuardado } from "../componentes/Guardado";
+import { GrinaldaNoTopo } from "../componentes/Festa";
 import { AvisoNoTopo } from "../componentes/AvisoNoTopo";
 import { Text } from "../componentes/Texto";
 import { CatalogoProvider } from "../estado/Catalogo";
@@ -219,6 +220,8 @@ function Navegacao() {
       <ActualizacaoAutomatica />
       {/* «Guardado» no fundo, depois de gravar (d155). */}
       <FaixaDoGuardado />
+      {/* d173: a grinalda da época (Natal, passagem de ano), fina, no topo de todos os ecrãs; sozinha depois de 3/1. */}
+      <GrinaldaNoTopo />
       {/* O aviso em pop-up no topo quando um pedido muda (02-11-2026). */}
       {ligado ? <AvisoNoTopo /> : null}
     </PedidosProvider>

@@ -9,6 +9,7 @@ import { Aviso, Botao, Carregando, PrecoDeReferencia, Seccao } from "../../compo
 import { VersaoNova } from "../../componentes/VersaoNova";
 import { OQueHaDeNovo } from "../../componentes/Novidades";
 import { PrimeiroUso } from "../../componentes/PrimeiroUso";
+import { ArvoreDaEpoca, NeveNoInicio } from "../../componentes/Festa";
 import { PedidosEmCurso } from "../../componentes/inicio/PedidoEmCurso";
 import { Intencoes } from "../../componentes/inicio/Intencoes";
 import { AjudaDiscreta, PorquePodeConfiar, TresPassos, VozesDoGoogle } from "../../componentes/inicio/Confianca";
@@ -205,9 +206,15 @@ export default function Inicio() {
         {c ? (
           <View style={{ gap: 18 }}>
             <View style={{ gap: 8 }}>
-              <Text titulo accessibilityRole="header" style={{ color: CORES.tinta, fontSize: 27, fontWeight: "700", lineHeight: 32 }}>
-                {TITULO_DO_INICIO}
-              </Text>
+              {/* d173: a árvore da época ao lado do título (no Natal; «Feliz 2027» na passagem de ano). */}
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <Text titulo accessibilityRole="header" style={{ flexShrink: 1, color: CORES.tinta, fontSize: 27, fontWeight: "700", lineHeight: 32 }}>
+                  {TITULO_DO_INICIO}
+                </Text>
+                <View style={{ marginVertical: -4 }}>
+                  <ArvoreDaEpoca altura={40} />
+                </View>
+              </View>
               {subtitulo ? <Text style={{ color: CORES.suave, fontSize: 14.5, lineHeight: 21 }}>{subtitulo}</Text> : null}
             </View>
             {c.info.grupos.length > 0 ? (
@@ -229,6 +236,8 @@ export default function Inicio() {
         <AjudaDiscreta aoCarregar={() => whatsappDaClyon()} />
         {c?.textos.fraseUnica ? <Text style={{ color: CORES.suave, fontSize: 12, lineHeight: 17, marginTop: -18 }}>{c.textos.fraseUnica}</Text> : null}
       </RolagemComTeclado>
+      {/* d173: a neve da época, leve, por cima do Início — não apanha toques. */}
+      <NeveNoInicio />
     </SafeAreaView>
   );
 }

@@ -11,6 +11,7 @@ import { OQueHaDeNovo } from "../../componentes/Novidades";
 import { AvisosDoNovoModelo } from "../../componentes/AvisosDoNovoModelo";
 import { PerguntaDoCliente } from "../../componentes/PerguntaDoCliente";
 import { AceitarOsTermos } from "../../componentes/AceitarOsTermos";
+import { ArvoreDaEpoca, NeveNoInicio } from "../../componentes/Festa";
 import { dataEHora } from "../../../../src/lib/historico-negociacao";
 import { ETIQUETA_DO_FECHO_SEM_RESPOSTA } from "../../../../src/lib/textos-dos-avisos-ao-profissional";
 import { useSessao } from "../../estado/Sessao";
@@ -103,7 +104,11 @@ export default function Trabalhos() {
   return (
     <View style={{ flex: 1, backgroundColor: c.fundo, paddingTop: margens.top }}>
       <View style={estilos.cabeca}>
-        <Text style={[estilos.titulo, { color: c.tinta }]}>Trabalhos</Text>
+        {/* d173: a árvore da época ao lado do título (no Natal; «Feliz 2027» na passagem de ano). */}
+        <View style={estilos.tituloComArvore}>
+          <Text style={[estilos.titulo, { color: c.tinta }]}>Trabalhos</Text>
+          <ArvoreDaEpoca altura={36} />
+        </View>
         <View style={estilos.direita}>
           <Text style={[estilos.ola, { color: c.suave }]} numberOfLines={1}>
             {nome ? `Olá, ${nome.split(" ")[0]}` : ""}
@@ -234,6 +239,8 @@ export default function Trabalhos() {
           )
         }
       />
+      {/* d173: a neve da época, leve, por cima da lista — não apanha toques. */}
+      <NeveNoInicio />
     </View>
   );
 }
@@ -480,6 +487,7 @@ const estilos = StyleSheet.create({
     gap: ESPACO.m,
   },
   titulo: { fontSize: LETRA.titulo + 2, fontWeight: "800" },
+  tituloComArvore: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, flexShrink: 0 },
   ola: { fontSize: LETRA.pequena + 1, fontWeight: "600", flexShrink: 1 },
   direita: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, flexShrink: 1 },
   sino: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
