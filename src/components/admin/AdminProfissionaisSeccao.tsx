@@ -7,6 +7,7 @@ import AdminCandidaturasPanel from "@/components/admin/AdminCandidaturasPanel";
 import AdminConvitesPanel from "@/components/admin/AdminConvitesPanel";
 import AdminErrosDaAppPanel from "@/components/admin/AdminErrosDaAppPanel";
 import AdminGmailsDoTestePanel from "@/components/admin/AdminGmailsDoTestePanel";
+import AdminAppESitePanel from "@/components/admin/AdminAppESitePanel";
 import CoberturaPorConcelho from "@/components/admin/CoberturaPorConcelho";
 import AvisoATodosOsProfissionais from "@/components/admin/AvisoATodosOsProfissionais";
 import QuemContaParaOs12 from "@/components/admin/QuemContaParaOs12";
@@ -51,6 +52,12 @@ import { useEAdministrador } from "@/hooks/useAdminAuth";
  * E «QUEM CONTA PARA OS 12» — 17-11-2026 (d60): quem usa a CLYON Pro, quem
  * parou e quem nunca entrou, para comparar com o número da Play. Só o
  * administrador, e monta-se só quando se abre.
+ */
+/*
+ * E «APP E SITE» — 30-11-2026 (d171): o separador dos Gmails do teste passa a
+ * abrir com todos os parceiros aprovados arrumados por quem usa a app, quem só
+ * usa o site e quem ainda não usou nenhum (`AdminAppESitePanel`). Os Gmails do
+ * teste ficam por baixo, iguais.
  */
 type Aba = "inscritos" | "candidaturas" | "convites" | "erros" | "gmails" | "quem" | "cobertura" | "aviso";
 
@@ -103,10 +110,11 @@ export default function AdminProfissionaisSeccao() {
     },
     // Os Gmails para pôr no teste da CLYON Pro (27-10-2026): o número são os que ainda não têm a app.
     {
+      // d171 (30-11-2026): o separador chama-se «App e site»; o número continua a ser o dos Gmails.
       id: "gmails",
-      rotulo: "Gmails do teste",
+      rotulo: "App e site",
       numero: gmailsPorPor > 0 ? gmailsPorPor : null,
-      dica: "Gmails por pôr no teste da CLYON Pro",
+      dica: "Quem usa a app e quem usa o site; Gmails por pôr no teste da CLYON Pro",
       alerta: gmailsPorPor > 0,
     },
     ...(eAdministrador
@@ -221,7 +229,11 @@ export default function AdminProfissionaisSeccao() {
           <AdminErrosDaAppPanel onTotal={setErrosDaApp} />
         </div>
         <div role="tabpanel" id="painel-gmails" aria-labelledby="separador-gmails" hidden={aba !== "gmails"}>
-          <AdminGmailsDoTestePanel onTotal={setGmailsPorPor} />
+          <AdminAppESitePanel podeAvisar={eAdministrador} />
+          <h3 className="mt-8 border-t border-slate-800 pt-5 text-sm font-semibold text-slate-100">Gmails do teste</h3>
+          <div className="mt-2">
+            <AdminGmailsDoTestePanel onTotal={setGmailsPorPor} />
+          </div>
         </div>
         {eAdministrador && (
           <div role="tabpanel" id="painel-quem" aria-labelledby="separador-quem" hidden={aba !== "quem"}>
