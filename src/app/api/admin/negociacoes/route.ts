@@ -149,11 +149,16 @@ async function aMesaCompleta(limite: number, soOPedido?: number) {
     const { foraDaZonaDosPedidos: foraDaZonaDe } = await import("@/lib/fora-da-zona-na-base");
     const foraDaZona = await foraDaZonaDe(pedidos.map((p) => Number(p.id)));
     // d88: o envio automático das propostas ao cliente — a linha do cartão (quando a Vitória envia, ou porque fica com uma pessoa).
-    const { linhasDoEnvioNaMesa } = await import("@/lib/envio-das-propostas-ao-cliente-na-base");
-    const envioAutomatico = await linhasDoEnvioNaMesa(agora, pedidos).catch(() => new Map<number, string>());
+    const { envioDosCartoesDaMesa } = await import("@/lib/envio-das-propostas-ao-cliente-na-base");
+    // d25: e, para os que a rotina não envia (acima de 500 €, à hora, valor único, Trabalho CLYON), o motivo e desde quando — o selo às 3 h.
+    const { linhas: envioAutomatico, selos: selosDasPropostas } = await envioDosCartoesDaMesa(agora, pedidos).catch(() => ({
+      linhas: new Map<number, string>(),
+      selos: new Map<number, { motivo: string; desde: string }>(),
+    }));
     return pedidos.map((p) => ({
         ...p,
         envioAutomatico: envioAutomatico.get(Number(p.id)) ?? null,
+        propostaComUmaPessoa: selosDasPropostas.get(Number(p.id)) ?? null,
         valorUnicoAceite: aceites.get(Number(p.id)) ?? null,
         foraDaGrelha: foraDaGrelha.get(Number(p.id)) ?? null,
         foraDaZona: foraDaZona.get(Number(p.id)) ?? null,

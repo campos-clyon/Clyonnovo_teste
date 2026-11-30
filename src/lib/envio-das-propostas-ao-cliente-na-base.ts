@@ -37,6 +37,7 @@ import { appendOrderHistory, ensureRegistoTable, getPool, registarNaTransaccao }
 import { propostasPorEnviarDoPedido, type PedidoParaOLado } from "./do-nosso-lado";
 import { diaEmLisboa, instanteDaBase } from "./hora-de-lisboa";
 import { naJanelaDasMensagensAutomaticas } from "./janela-das-mensagens-automaticas";
+import { propostaComUmaPessoa, type PropostaComUmaPessoa } from "./proposta-com-uma-pessoa";
 import { propostasParaOCliente, trabalhoFechado } from "./mensagem-das-propostas";
 import { nomeDoServicoDoOrcamento, type PedidoDoOrcamento } from "./texto-do-orcamento-da-mesa";
 import { chavesDasPropostasVivas } from "./chaves-das-propostas";
@@ -805,14 +806,27 @@ function linhaDoCandidato(c: CandidatoAoEnvio, ligado: boolean): string | null {
   return linhaDoEnvioNaMesa(c.estado, ligado);
 }
 
-/** As linhas dos cartões da Mesa (pedido → linha). Nunca lança: sem isto, a Mesa serve. */
-export async function linhasDoEnvioNaMesa(agora: Date = new Date(), pedidos?: readonly unknown[]): Promise<Map<number, string>> {
+/** d25: o selo de um pedido que a rotina não envia — o motivo e desde quando (ISO). */
+export type SeloDaPropostaNaMesa = { motivo: string; desde: string };
+
+/**
+ * As linhas dos cartões da Mesa (pedido → linha) e, para os que a rotina não
+ * envia (d25), o motivo e desde quando — com isso a Mesa põe o selo às 3 h.
+ * Nunca lança: sem isto, a Mesa serve.
+ */
+export async function envioDosCartoesDaMesa(
+  agora: Date = new Date(),
+  pedidos?: readonly unknown[],
+): Promise<{ linhas: Map<number, string>; selos: Map<number, SeloDaPropostaNaMesa> }> {
   const m = new Map<number, string>();
+  const selos = new Map<number, SeloDaPropostaNaMesa>();
   try {
     const ligado = await podeDizerAsPropostas();
     for (const c of await candidatosAoEnvio(agora, undefined, pedidos)) {
       const l = linhaDoCandidato(c, ligado);
       if (l) m.set(c.envio.pedidoId, l);
+      const s = propostaComUmaPessoa(c.envio.pedidoId, c.estado, c.envio.primeiraEm);
+      if (s) selos.set(s.pedidoId, { motivo: s.motivo, desde: s.desde.toISOString() });
     }
   } catch (e) {
     console.error("[envio-das-propostas] a Mesa não leu o envio automático:", e instanceof Error ? e.message : e);
@@ -825,7 +839,22 @@ export async function linhasDoEnvioNaMesa(agora: Date = new Date(), pedidos?: re
       /* sem isto, a Mesa serve */
     }
   }
-  return m;
+  return { linhas: m, selos };
+}
+
+/** As linhas dos cartões da Mesa (pedido → linha). Nunca lança: sem isto, a Mesa serve. */
+export async function linhasDoEnvioNaMesa(agora: Date = new Date(), pedidos?: readonly unknown[]): Promise<Map<number, string>> {
+  return (await envioDosCartoesDaMesa(agora, pedidos)).linhas;
+}
+
+/** d25: os pedidos que a rotina não envia, para o aviso das 9h (os avisos à equipa). Pode lançar: o aviso conta-o como «não lido». */
+export async function propostasComUmaPessoaNaBase(agora: Date = new Date()): Promise<PropostaComUmaPessoa[]> {
+  const out: PropostaComUmaPessoa[] = [];
+  for (const c of await candidatosAoEnvio(agora)) {
+    const s = propostaComUmaPessoa(c.envio.pedidoId, c.estado, c.envio.primeiraEm);
+    if (s) out.push(s);
+  }
+  return out;
 }
 
 export type EnsaioDasPropostas = {

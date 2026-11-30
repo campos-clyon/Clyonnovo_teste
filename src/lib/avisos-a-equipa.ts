@@ -4,6 +4,7 @@ import type { LinhaDoNossoLado } from "./do-nosso-lado";
 import { telefoneLegivel } from "./telefone-legivel";
 import { TITULO_DO_AVISO_SEM_RESPOSTA } from "./escolhidos-sem-resposta";
 import { rotuloDoCanal, type ContactoParaOAviso } from "./caixa-dos-contactos";
+import { avisosDasPropostasComUmaPessoa, type PropostaComUmaPessoa } from "./proposta-com-uma-pessoa";
 
 /**
  * OS AVISOS À EQUIPA — o que está parado chega ao telemóvel. d23, 10-11-2026.
@@ -68,7 +69,8 @@ export const ENTREGA_VALE_MS = 16 * 3600 * 1000;
 /** «suporte» (d140): uma mensagem no Suporte — quem tem o Suporte ou a Mesa. */
 export type SeccaoDoAviso = "mesa" | "whatsapp" | "contactos" | "suporte";
 
-export type TipoDoAviso = "nosso_lado" | "por_decidir" | "entregue" | "contacto" | "suporte";
+/** «proposta_pessoa» (d25): propostas que a rotina não envia, paradas desde antes das 9h. */
+export type TipoDoAviso = "nosso_lado" | "por_decidir" | "entregue" | "contacto" | "suporte" | "proposta_pessoa";
 
 export type AvisoAEquipa = {
   /** Única por pedido e por estado — ver `chaveDoAviso`. */
@@ -225,6 +227,8 @@ export type DependenciasDosAvisos = {
   lerPorDecidir: () => Promise<PedidoPorDecidir[]>;
   /** Os contactos da caixa «Contactos» fora do «Do nosso lado» acima do prazo (d85). Sem ela, não se lêem. */
   lerContactos?: () => Promise<ContactoParaOAviso[]>;
+  /** d25: as propostas que a rotina não envia ao cliente, com o motivo e desde quando. Sem ela, não se lêem. */
+  lerPropostasComUmaPessoa?: () => Promise<PropostaComUmaPessoa[]>;
   /**
    * Guarda o aviso e devolve `true` se há que o enviar: uma espera nova, ou a
    * mesma espera ainda por enviar. `false` se já chegou a alguém.
@@ -317,6 +321,12 @@ export async function correrOsAvisosDaEquipa(
       .then((c) => avisos.push(...avisosDosContactos(c)))
       .catch((e) => r.falhas.push(`contactos: ${e instanceof Error ? e.message : String(e)}`));
   }
+  if (deps.lerPropostasComUmaPessoa) {
+    await deps
+      .lerPropostasComUmaPessoa()
+      .then((l) => avisos.push(...avisosDasPropostasComUmaPessoa(l, agora)))
+      .catch((e) => r.falhas.push(`propostas com uma pessoa: ${e instanceof Error ? e.message : String(e)}`));
+  }
   r.acimaDosPrazos = avisos.length;
 
   for (const a of avisos) {
@@ -329,7 +339,7 @@ export async function correrOsAvisosDaEquipa(
       await deps.marcarEnviado(a.chave, "enviado");
       r.enviados++;
       r.linhas.push(
-        `${a.tipo === "por_decidir" ? "Orçamentos novos" : a.tipo === "contacto" ? "Contactos" : "Do nosso lado"}: ${
+        `${a.tipo === "por_decidir" ? "Orçamentos novos" : a.tipo === "contacto" ? "Contactos" : a.tipo === "proposta_pessoa" ? "Propostas por enviar" : "Do nosso lado"}: ${
           a.pedidoId != null ? `#${a.pedidoId}` : a.tipo === "contacto" ? "contacto sem pedido" : "conversa sem pedido"
         }.`,
       );

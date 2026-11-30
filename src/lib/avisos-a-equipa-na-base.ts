@@ -327,6 +327,14 @@ function dependencias(agora: Date): DependenciasDosAvisos {
       const { caixaDosContactos, contactosParaOAvisoNaBase } = await import("./caixa-dos-contactos-na-base");
       return contactosParaOAvisoNaBase(await caixaDosContactos({ agora, gravarODia: true }), agora);
     },
+    /*
+     * d25 (30-11-2026): as propostas que a rotina não envia (acima de 500 € com
+     * IVA, à hora, valor único, Trabalho CLYON) paradas desde antes das 9h.
+     */
+    lerPropostasComUmaPessoa: async () => {
+      const { propostasComUmaPessoaNaBase } = await import("./envio-das-propostas-ao-cliente-na-base");
+      return propostasComUmaPessoaNaBase(agora);
+    },
     reservar,
     entregasPorEnviar,
     aindaEntregue: async (telefone) => (await import("./db")).numeroInterrompidoWhatsApp(telefone),

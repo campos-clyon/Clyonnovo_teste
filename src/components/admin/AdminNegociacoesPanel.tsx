@@ -158,6 +158,7 @@ import {
   trabalhoFechado,
 } from "@/lib/mensagem-das-propostas";
 import { linkDeWhatsApp, numeroParaWhatsApp } from "@/lib/link-de-whatsapp";
+import { seloDaPropostaComUmaPessoa } from "@/lib/proposta-com-uma-pessoa";
 import {
   passoDoSeguimento,
   primeiraPropostaEm,
@@ -682,6 +683,8 @@ type Pedido = {
   propostaEnviadaEm?: string | null;
   /** d88: o envio automático das propostas ao cliente, numa linha (posta pela rota). */
   envioAutomatico?: string | null;
+  /** d25: propostas que a rotina não envia — o motivo e desde quando; a Mesa põe o selo às 3 h. */
+  propostaComUmaPessoa?: { motivo: string; desde: string } | null;
   /** d62: a validade dos orçamentos ligada e o cliente respondeu — posto pela Mesa ao ler (`validadeNaMesa`). */
   validadeParada?: boolean;
   /** O valor único ao cliente, sem IVA (d39, 15-11-2026). */
@@ -3151,6 +3154,17 @@ export default function AdminNegociacoesPanel({
                   {TEXTO_DO_SELO}
                 </span>
               )}
+              {/* d25 (30-11-2026): propostas que a rotina não envia, por enviar há mais de 3 h. */}
+              {(() => {
+                const selo = p.propostaComUmaPessoa
+                  ? seloDaPropostaComUmaPessoa(p.propostaComUmaPessoa.motivo, new Date(p.propostaComUmaPessoa.desde), new Date())
+                  : null;
+                return selo ? (
+                  <span className="rounded-full border border-amber-500/60 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200" title="A rotina não envia estas propostas ao cliente: envia a equipa">
+                    {selo}
+                  </span>
+                ) : null;
+              })()}
               <EtiquetaDaOrigem slug={p.origem} />
               <span className="truncate">
                 {/* A categoria em palavras, à frente da zona (21-10-2026). */}
