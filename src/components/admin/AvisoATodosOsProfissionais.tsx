@@ -25,6 +25,7 @@ import {
 type Estado = "pendente" | "a_enviar" | "enviado" | "falhou" | "parado";
 type Versao = ConteudoDoAviso & { id: number; criadoEm: string | null; porQuem: string | null };
 type Dados = {
+  campanha?: { chave: string; nome: string };
   destinatarios: { total: number; comEmail: number; comWhatsApp: number; semContacto: number; ids: number[] };
   contadores: Record<Canal, Record<Estado, number>>;
   envio: {
@@ -181,9 +182,16 @@ export default function AvisoATodosOsProfissionais() {
       {/* ── Quem recebe ─────────────────────────────────────────────────── */}
       <div className={caixa}>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Quem recebe</p>
+        {dados.campanha && (
+          <p className="mt-1 text-sm text-white">
+            Campanha em vigor: <span className="font-semibold">{dados.campanha.nome}</span>{" "}
+            <span className="text-xs text-slate-400">({dados.campanha.chave})</span>
+          </p>
+        )}
         <p className="mt-1 text-sm text-slate-300">
-          Profissionais aprovados e ativos, sem contas de teste nem a conta da casa. Cada um recebe este aviso uma só
-          vez em cada canal.
+          Profissionais aprovados e ativos, sem contas de teste nem a conta da casa. Cada um recebe o aviso desta
+          campanha uma só vez em cada canal, mesmo que já tenha recebido o de uma campanha anterior. Os contadores e o
+          envio são só desta campanha.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
@@ -210,7 +218,7 @@ export default function AvisoATodosOsProfissionais() {
         <p className="mt-1 text-sm text-slate-300">
           {ultima
             ? `Versão ${ultima.id}, guardada a ${lisboa(ultima.criadoEm)} por ${ultima.porQuem ?? "—"}${igualAUltima ? "" : " — com alterações por guardar"}.`
-            : "Ainda é o rascunho da d11: nada guardado."}{" "}
+            : "Ainda é o texto aprovado desta campanha: nada guardado. Guarde-o para poder enviar."}{" "}
           {"{nome}"} é o primeiro nome. No email: uma linha em branco separa parágrafos, «### » é um subtítulo, «- » ou
           «1. » fazem listas, **assim** fica a negrito. No WhatsApp, *assim* é negrito.
         </p>

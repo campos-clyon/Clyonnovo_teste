@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Resend } from "resend";
 import { ensureProvidersSchema, ensureRegistoTable, getPool, registarSemFalhar, whatsappLigado } from "./db";
 import {
+  CAMPANHA_EM_VIGOR,
   CANAIS,
   CHAVE_DO_AVISO,
   NOME_DO_INTERRUPTOR_DO_AVISO,
@@ -88,9 +89,11 @@ async function tabelas(): Promise<Pool> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
   /*
-   * UMA LINHA POR PROFISSIONAL E POR CANAL, PARA SEMPRE: a chave única
-   * (chave, providerId, canal) é o que faz cada um receber este aviso uma só
-   * vez em cada canal, por muitas vezes que se carregue em «Enviar».
+   * UMA LINHA POR PROFISSIONAL, POR CANAL E POR CAMPANHA, PARA SEMPRE: a chave
+   * única (chave, providerId, canal) é o que faz cada um receber o aviso de
+   * uma campanha uma só vez em cada canal, por muitas vezes que se carregue em
+   * «Enviar». A `chave` é a da campanha (d165): as linhas da campanha de
+   * 15-11 ficam como estão e não travam a de 15-12.
    */
   await pool.execute(`
     CREATE TABLE IF NOT EXISTS avisoProfissionaisDestinatarios (
@@ -184,7 +187,7 @@ export async function versoesDoAviso(limite = 10): Promise<VersaoDoAviso[]> {
   }));
 }
 
-/** A última versão guardada, ou o rascunho da d11 quando ainda não há nenhuma. */
+/** A última versão guardada da campanha em vigor, ou o texto aprovado dela quando ainda não há nenhuma. */
 export async function conteudoEmVigor(): Promise<ConteudoDoAviso & { versaoId: number | null }> {
   try {
     const [v] = await versoesDoAviso(1);
@@ -247,6 +250,8 @@ export type LinhaDoDestinatario = {
 };
 
 export type EstadoDoAviso = {
+  /** A campanha em vigor: os contadores, as linhas e o envio são só dela (d165). */
+  campanha: { chave: string; nome: string };
   destinatarios: ContagemDosDestinatarios;
   contadores: Record<Canal, Record<EstadoDoDestinatario, number>>;
   envio: {
@@ -301,6 +306,7 @@ export async function estadoDoAviso(agora: Date = new Date()): Promise<EstadoDoA
   )) as [Array<Record<string, unknown>>, unknown];
   const e = envios[0];
   return {
+    campanha: { chave: CAMPANHA_EM_VIGOR.chave, nome: CAMPANHA_EM_VIGOR.nome },
     destinatarios,
     contadores,
     envio: e
@@ -481,7 +487,7 @@ function repositorio(pool: Pool): RepositorioDoAviso {
         autorTipo: "sistema",
         autorNome: "aviso a todos os profissionais",
         estadoDepois: estado,
-        resumo: `Aviso do novo modelo por ${d.canal === "email" ? "email" : "WhatsApp"}: ${estado === "enviado" ? "enviado" : `falhou (${motivo ?? "sem motivo"})`} (d11).`,
+        resumo: `Aviso a todos os profissionais («${CHAVE_DO_AVISO}») por ${d.canal === "email" ? "email" : "WhatsApp"}: ${estado === "enviado" ? "enviado" : `falhou (${motivo ?? "sem motivo"})`} (d11).`,
       });
     },
     async ganharAVezDoWhatsApp(envioId, segundos) {

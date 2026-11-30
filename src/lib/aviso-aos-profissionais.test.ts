@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  CAMPANHAS_ANTERIORES,
+  CAMPANHA_EM_VIGOR,
+  CHAVE_DO_AVISO,
   blocosDoTexto,
   comONome,
   contarDestinatarios,
@@ -112,26 +115,96 @@ describe("os textos", () => {
     expect(comONome("Olá {nome}!", "Ana Maria Silva")).toBe("Olá Ana!");
     expect(comONome("Olá {nome}!", null)).toBe("Olá!");
   });
-  it("os textos aprovados (15-11): válidos, os 7 pontos no WhatsApp e no email, as 6 perguntas, e o telefone da fonte única", () => {
+  it("d165 (30-11-2026): o texto por omissão é o aprovado da faturação de 15/12, e o validarConteudo aceita-o", () => {
     const r = rascunhoDoAviso();
-    expect(typeof validarConteudo(r)).toBe("object");
-    expect(r.titulo).toBe("CLYON: o que muda a partir de 15 de novembro");
-    expect(r.textoWhatsApp.startsWith("Olá! Novidades importantes da CLYON para os profissionais.")).toBe(true);
-    expect(r.textoWhatsApp.endsWith("Dúvidas? Responda a esta mensagem.")).toBe(true);
-    for (let n = 1; n <= 7; n++) expect(r.textoWhatsApp).toContain(`*${n}. `);
-    for (let n = 1; n <= 7; n++) expect(r.textoEmail).toContain(`### ${n}. `);
-    for (let n = 1; n <= 6; n++) expect(r.textoEmail).toContain(`**${n}. `);
-    expect(r.textoEmail).toContain("Passa à CLYON 36,90 €: a taxa e o IVA dela.");
-    expect(r.textoEmail).toContain("931 632 622");
-    // O WhatsApp aprovado não leva ligação: o «Saber mais» não depende do interruptor para enviar.
+    const v = validarConteudo(r);
+    expect(typeof v).toBe("object");
+    expect(v).toEqual(r);
+    expect(r.titulo).toBe("CLYON — a faturação muda a 15 de dezembro");
+    // O WhatsApp aprovado, à letra (só os Termos «vão estar … antes de 15/12»).
+    expect(r.textoWhatsApp).toBe(
+      [
+        "CLYON · Muda a faturação a partir de 15/12",
+        "Nos trabalhos contratados a partir de 15 de dezembro de 2026:",
+        "1. Passa ao cliente uma só fatura, pelo valor total da proposta, com IVA ou isenta, conforme o seu regime.\n2. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (a CLYON está isenta, art. 53.º do CIVA).\n3. Passa à CLYON só a taxa da plataforma, sem IVA, pela referência de sempre.",
+        "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 15/12 seguem como estão.",
+        "Atenção: como passa a faturar o valor total, o que fatura por ano sobe. Se está isento de IVA, confirme com o seu contabilista o limite de 15 000 € por ano.",
+        "Os Termos e Condições novos vão estar no painel e na app antes de 15/12. Dúvidas? Responda a esta mensagem.",
+      ].join("\n\n"),
+    );
+    expect(r.textoEmail.startsWith("Olá,\n\nA partir de 15 de dezembro de 2026, nos trabalhos contratados a partir desse dia,")).toBe(true);
+    expect(r.textoEmail).toContain("- Passa à CLYON só a taxa da plataforma, sem IVA, pela referência Multibanco que já recebe.");
+    expect(r.textoEmail).toContain("Os Termos e Condições novos vão estar no painel e na app CLYON Pro antes de 15/12.");
+    expect(r.textoEmail.endsWith("Obrigado,\nEquipa CLYON")).toBe(true);
+    // No email, os três pontos são uma lista.
+    expect(blocosDoTexto(r.textoEmail).filter((b) => b.tipo === "lista")).toHaveLength(1);
+    // Os Termos novos ainda não estão publicados: nunca «ficam» nem «estão» no painel.
+    for (const t of [r.textoEmail, r.textoWhatsApp]) expect(t).not.toMatch(/Termos e Condições novos (ficam|estão)/);
+    // Sem a página «Saber mais» de 15-11 (o envio recusa-a) e sem nada do aviso antigo.
     expect(ligaAoSaberMais(r)).toBe(false);
-    expect(ler("src/lib/aviso-aos-profissionais.ts")).not.toMatch(/931\s?632\s?622/);
+    for (const t of [r.titulo, r.textoEmail, r.textoWhatsApp]) expect(t).not.toMatch(/15\/11|22\/11|novembro|IBAN|caução/);
+    const fonte = ler("src/lib/aviso-aos-profissionais.ts");
+    expect(fonte).not.toMatch(/FAIXA_DO_PAINEL|MODELO_ANTIGO_NO_AVISO|o que muda a partir de 15 de novembro/);
+  });
+});
+
+describe("d165 (30-11-2026): uma chave por campanha", () => {
+  it("a campanha em vigor é a faturação de 15/12; a de 15/11 fica como anterior", () => {
+    expect(CAMPANHA_EM_VIGOR.chave).toBe("faturacao-15-12");
+    expect(CHAVE_DO_AVISO).toBe("faturacao-15-12");
+    expect(CAMPANHAS_ANTERIORES.map((c) => c.chave)).toEqual(["novo-modelo-15-11"]);
+    // Cabe nas colunas VARCHAR(40) das três tabelas.
+    expect(CHAVE_DO_AVISO.length).toBeLessThanOrEqual(40);
+  });
+
+  it("quem recebeu o aviso de 15/11 recebe o de 15/12; e ninguém recebe duas vezes o de 15/12", async () => {
+    const b = baseEmMemoria([1, 2, 3]);
+    // As linhas de 15-11, já enviadas, para os profissionais 1 e 2.
+    b.comecar("novo-modelo-15-11");
+    for (const l of b.linhas) l.estado = "enviado";
+    b.linhas.splice(0, b.linhas.length, ...b.linhas.filter((l) => l.providerId !== 3));
+    expect(b.linhas).toHaveLength(4);
+
+    b.comecar(CHAVE_DO_AVISO);
+    b.comecar(CHAVE_DO_AVISO);
+    expect(b.linhas.filter((l) => l.chave === CHAVE_DO_AVISO)).toHaveLength(6);
+    for (let i = 0; i < 20; i++) {
+      await avancarOAviso(b.repo, b.portas, DE_DIA, { maxEmails: 10 });
+      b.avancarRelogio(60);
+    }
+    // Os três recebem o de 15/12 nos dois canais, uma só vez — o 1 e o 2 também.
+    expect(b.saidas).toHaveLength(6);
+    expect(new Set(b.saidas.map((s) => `${s.canal}:${s.para}`)).size).toBe(6);
+    expect(b.saidas.some((s) => s.para === "p1@exemplo.pt")).toBe(true);
+    // Carregar outra vez em «Enviar» na mesma campanha não volta a enviar a ninguém.
+    b.envio.activo = true;
+    b.comecar(CHAVE_DO_AVISO);
+    for (let i = 0; i < 5; i++) {
+      await avancarOAviso(b.repo, b.portas, DE_DIA, { maxEmails: 10 });
+      b.avancarRelogio(60);
+    }
+    expect(b.saidas).toHaveLength(6);
+    // As linhas de 15-11 ficam como estavam.
+    expect(b.linhas.filter((l) => l.chave === "novo-modelo-15-11").every((l) => l.estado === "enviado")).toBe(true);
+  });
+
+  it("na base, todas as consultas usam a chave da campanha em vigor, e o estado diz qual é", () => {
+    const base = ler("src/lib/aviso-aos-profissionais-na-base.ts");
+    expect(base).not.toMatch(/novo-modelo-15-11|faturacao-15-12/);
+    // A chave única e o «um envio de cada vez» são por chave (por campanha).
+    expect(base).toContain("UNIQUE KEY uq_uma_vez (chave, providerId, canal)");
+    expect(base).toMatch(/INSERT IGNORE INTO avisoProfissionaisDestinatarios \(chave, providerId, canal, envioId, estado\)[\s\S]{0,80}\[CHAVE_DO_AVISO, p\.id, canal, envioId\]/);
+    expect(base).toMatch(/FROM avisoProfissionaisDestinatarios\s+WHERE chave = \? ORDER BY providerId ASC, canal ASC`,\s+\[CHAVE_DO_AVISO\]/);
+    expect(base).toContain("campanha: { chave: CAMPANHA_EM_VIGOR.chave, nome: CAMPANHA_EM_VIGOR.nome }");
+    // O Resend também deixa de achar repetido o email de uma campanha nova.
+    expect(base).toContain("`aviso-${CHAVE_DO_AVISO}-${providerId}`");
+    expect(ler("src/components/admin/AvisoATodosOsProfissionais.tsx")).toContain("Campanha em vigor:");
   });
 });
 
 /* ── O motor, com uma base em memória ───────────────────────────────────── */
 
-type Linha = { id: number; providerId: number; canal: Canal; envioId: number; estado: string; motivo: string | null };
+type Linha = { id: number; chave: string; providerId: number; canal: Canal; envioId: number; estado: string; motivo: string | null };
 
 function baseEmMemoria(provs: number[], canais: Canal[] = ["email", "whatsapp"]) {
   const linhas: Linha[] = [];
@@ -139,11 +212,11 @@ function baseEmMemoria(provs: number[], canais: Canal[] = ["email", "whatsapp"])
   let relogio = 0;
   let n = 0;
   // A chave única (chave, providerId, canal): o mesmo «começar» duas vezes não duplica.
-  const comecar = () => {
+  const comecar = (chave: string = CHAVE_DO_AVISO) => {
     for (const canal of canais)
       for (const p of provs) {
-        if (!linhas.some((l) => l.providerId === p && l.canal === canal)) {
-          linhas.push({ id: ++n, providerId: p, canal, envioId: envio.id, estado: "pendente", motivo: null });
+        if (!linhas.some((l) => l.chave === chave && l.providerId === p && l.canal === canal)) {
+          linhas.push({ id: ++n, chave, providerId: p, canal, envioId: chave === CHAVE_DO_AVISO ? envio.id : 0, estado: "pendente", motivo: null });
         }
       }
   };

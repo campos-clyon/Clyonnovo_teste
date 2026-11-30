@@ -11,8 +11,9 @@
  * As regras que não se passam:
  *  - só os APROVADOS e activos, nunca uma conta de teste (`contaDeTeste` ou o
  *    nome com «teste», como o Fred Teste), nunca a conta da casa (`isClyon`);
- *  - cada profissional recebe ESTE aviso uma só vez por canal, mesmo que se
- *    carregue duas vezes em «Enviar» (a chave única da tabela);
+ *  - cada profissional recebe o aviso de cada campanha uma só vez por canal,
+ *    mesmo que se carregue duas vezes em «Enviar» (a chave única da tabela;
+ *    uma chave por campanha desde a d165, 30-11-2026);
  *  - o WhatsApp sai um de cada vez, com 20 a 45 s ao acaso entre mensagens, e
  *    só das 9h às 20h de Lisboa; fora disso fica na fila para as 9h;
  *  - nada sai sem o administrador escrever ENVIAR, e «Parar» pára.
@@ -20,11 +21,20 @@
 
 import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
 import { e } from "./escapar-html";
-import { TELEFONE_DA_CLYON_NACIONAL } from "./telefone-da-clyon";
-import { TAXA_DAS_MUDANCAS, TAXA_IVA } from "./taxas-plataforma";
 
-/** A chave DESTE aviso. Uma versão nova do texto não volta a enviar a quem já recebeu. */
-export const CHAVE_DO_AVISO = "novo-modelo-15-11";
+/*
+ * UMA CHAVE POR CAMPANHA — d165 (30-11-2026). Cada aviso novo é uma campanha
+ * com a sua chave: a chave única da tabela é (chave, profissional, canal), por
+ * isso quem já recebeu o aviso de uma campanha recebe o da seguinte, e dentro
+ * da mesma campanha ninguém recebe duas vezes. Uma versão nova do texto NÃO é
+ * uma campanha nova: não volta a enviar a quem já recebeu. Os registos das
+ * campanhas anteriores ficam na base como estão e só contam para a sua chave.
+ */
+export const CAMPANHA_EM_VIGOR = { chave: "faturacao-15-12", nome: "A faturação muda a 15/12" } as const;
+export const CAMPANHAS_ANTERIORES = [{ chave: "novo-modelo-15-11", nome: "O novo modelo de 15/11" }] as const;
+
+/** A chave da campanha em vigor — o que todas as consultas da base usam. */
+export const CHAVE_DO_AVISO: string = CAMPANHA_EM_VIGOR.chave;
 
 /** O título do interruptor nas Configs — o nome que o dono confirma. */
 export const NOME_DO_INTERRUPTOR_DO_AVISO = "Mostrar o aviso do novo modelo";
@@ -310,75 +320,42 @@ export function htmlDoEmailDoAviso(p: {
 </html>`;
 }
 
-/* ── Os textos aprovados (d11, 15-11-2026: o WhatsApp é o que o dono aprovou, letra a letra) ─ */
+/* ── O texto aprovado da campanha em vigor (d165, 30-11-2026: o dono aprovou, letra a letra) ─ */
 
-export const FAIXA_DO_PAINEL =
-  "A partir de 15/11 recebe directamente do cliente. Até 22/11, preencha o IBAN e o MB WAY no perfil.";
+export const ASSUNTO_DO_AVISO = "CLYON — a faturação muda a 15 de dezembro";
 
 /*
- * A frase dos trabalhos de antes de 15-11 fala da caução — e é verdade para
- * esses trabalhos, que seguem no modelo antigo até ao fim. Vive numa
- * declaração com «ANTIGO» no nome, como a regra s da orquestra pede.
+ * O texto que o dono aprovou para a campanha «faturacao-15-12». A única
+ * mudança ao aprovado: os Termos novos ainda não estão publicados, por isso
+ * «vão estar no painel e na app antes de 15/12» (d165).
  */
-export const TRABALHOS_DO_MODELO_ANTIGO_NO_AVISO = "Os trabalhos com caução de antes de 15/11 continuam como estavam.";
-export const PERGUNTA_DOS_TRABALHOS_DO_MODELO_ANTIGO =
-  "**6. Tenho um trabalho com caução feito antes de 15/11. Muda alguma coisa?**\nNão. Os trabalhos com caução de antes de 15/11 continuam como estavam: o pagamento segue pela CLYON, como foi combinado.";
-
-const euros = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
-
-/** O exemplo da pergunta 1, feito com a taxa de 10 % e o IVA de `taxas-plataforma.ts`. */
-function exemploDaTaxa(): string {
-  const trabalho = 300;
-  const taxa = trabalho * TAXA_DAS_MUDANCAS;
-  const iva = Math.round(taxa * TAXA_IVA * 100) / 100;
-  const pct = Math.round(TAXA_DAS_MUDANCAS * 100);
-  return `Exemplo de uma negociação de ${trabalho} € sem IVA, com a taxa de ${pct} %: a taxa são ${euros(taxa)} e o IVA dela ${euros(iva)}. Passa à CLYON ${euros(taxa + iva)}: a taxa e o IVA dela.`;
-}
-
-export const ASSUNTO_DO_AVISO = "CLYON: o que muda a partir de 15 de novembro";
-
 export function rascunhoDoAviso(_urlDoSite?: string): ConteudoDoAviso {
-  const ivaPct = Math.round(TAXA_IVA * 100);
   return {
     titulo: ASSUNTO_DO_AVISO,
     textoEmail: [
-      "Olá {nome},",
-      "A partir de 15/11/2026, às 00h (hora de Lisboa), o pagamento dos trabalhos muda. Eis o que precisa de saber.",
-      "### 1. Recebe directamente do cliente",
-      "O cliente paga-lhe directamente, por transferência, por MB WAY ou em dinheiro no local, e é ele que escolhe. O dinheiro do trabalho já não passa pela CLYON.",
-      "### 2. Passa à CLYON a taxa da plataforma e o IVA dela",
-      "Cada trabalho fechado gera uma referência Multibanco, que também pode pagar por MB WAY. Tem **4 dias** para pagar. Se não pagar a tempo, o valor fica em atraso: a partir do 5.º dia continua a ver os pedidos, mas não pode aceitar nem enviar ofertas até pagar. O botão «Pagar o valor em atraso» mostra o que falta, e quando o pagamento é confirmado a conta desbloqueia sozinha.",
-      "### 3. Faturas",
-      "Cada um passa a sua fatura: o profissional fatura o trabalho ao cliente, e há a fatura da taxa da plataforma. As duas faturas ficam juntas no pedido. No perfil, indique se emite fatura, se é com IVA ou com isenção, e se emite guia de transporte. O cliente vê isto quando escolhe.",
-      "### 4. Até 22/11, preencha o IBAN e o MB WAY no perfil",
-      "A partir dessa data, sem os dois, deixa de poder aceitar e enviar ofertas.",
-      "### 5. Os dias em que não pode trabalhar",
-      "Na Agenda da app pode marcar os dias e as horas em que não pode trabalhar. Nesses dias não recebe pedidos.",
-      "### 6. Mudanças à hora",
-      "No fim da mudança, preencha a folha na app: as horas, a deslocação e o material. Se não conseguir, ligue-nos e a equipa preenche consigo.",
-      "### 7. Os avisos na app",
-      "Os avisos estão agora no sino 🔔, e cada atualização da app diz o que traz.",
-      TRABALHOS_DO_MODELO_ANTIGO_NO_AVISO,
-      "### Perguntas frequentes",
-      `**1. Quanto passo à CLYON em cada trabalho?**\nPassa a taxa da plataforma do trabalho, mais ${ivaPct} % de IVA sobre essa taxa. O IVA conta só sobre a taxa, não sobre o trabalho todo. ${exemploDaTaxa()} O valor certo de cada trabalho aparece no trabalho fechado, com a referência.`,
-      "**2. E se o cliente não me pagar?**\nO pagamento do trabalho é entre o profissional e o cliente. Combine a forma de pagamento antes de começar e confirme que recebeu antes de fechar o trabalho. Se houver um problema, fale connosco pelo WhatsApp e ajudamos a falar com o cliente.",
-      "**3. O cliente pode pagar por Multibanco?**\nNão. O cliente paga-lhe por transferência, por MB WAY ou em dinheiro. A referência Multibanco serve só para pagar a taxa à CLYON.",
-      "**4. Não emito fatura (ou sou isento). Posso continuar?**\nPode. Indique no perfil se emite fatura, e se é com IVA ou com isenção. O cliente vê isto quando escolhe o profissional, por isso escreva exatamente como trabalha. A fatura da taxa da plataforma vem sempre à parte.",
-      "**5. Passaram os 4 dias. O que acontece?**\nO valor fica em atraso. Continua a ver os pedidos, mas a partir do 5.º dia não pode aceitar nem enviar ofertas. Toque em «Pagar o valor em atraso», pague por referência ou MB WAY, e a conta desbloqueia sozinha quando o pagamento é confirmado.",
-      PERGUNTA_DOS_TRABALHOS_DO_MODELO_ANTIGO,
-      `Dúvidas: fale connosco pelo WhatsApp ${TELEFONE_DA_CLYON_NACIONAL}.`,
+      "Olá,",
+      "A partir de 15 de dezembro de 2026, nos trabalhos contratados a partir desse dia, a faturação fica mais simples para o cliente:",
+      [
+        "- O cliente recebe uma só fatura, a sua, pelo valor total da proposta — com IVA ou isenta, conforme o seu regime.",
+        "- A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (a CLYON está isenta ao abrigo do art. 53.º do CIVA).",
+        "- Passa à CLYON só a taxa da plataforma, sem IVA, pela referência Multibanco que já recebe.",
+      ].join("\n"),
+      "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 15/12 seguem as regras de hoje até ao fim.",
+      "Uma atenção: como passa a faturar o valor total do trabalho, o volume que fatura por ano sobe. Se está isento de IVA (art. 53.º), confirme com o seu contabilista o limite de 15 000 € por ano.",
+      "Os Termos e Condições novos vão estar no painel e na app CLYON Pro antes de 15/12. Ao continuar a aceitar trabalhos a partir de 15/12, aceita-os. Se tiver dúvidas ou não concordar, responda a este email antes dessa data.",
+      "Obrigado,\nEquipa CLYON",
     ].join("\n\n"),
     textoWhatsApp: [
-      "Olá! Novidades importantes da CLYON para os profissionais.",
-      "*1. A partir de 15/11, recebe directamente do cliente.* O cliente paga-lhe por transferência, MB WAY ou em dinheiro no local (é ele que escolhe).",
-      "*2. Depois, passa à CLYON a taxa da plataforma e o IVA dela,* pela referência Multibanco ou MB WAY, em 4 dias. Se passar o prazo, a partir do 5.º dia não pode aceitar nem enviar ofertas até pagar (botão «Pagar o valor em atraso»).",
-      "*3. Faturas:* o profissional fatura o trabalho, e a taxa da plataforma tem a sua própria fatura. No perfil, indique se emite fatura (com IVA ou isento) e guia de transporte.",
-      "*4. Até 22/11, preencha o IBAN e o MB WAY no perfil.* Sem eles, deixa de poder aceitar e enviar ofertas.",
-      "*5. Na Agenda da app pode marcar os dias e as horas em que não pode trabalhar* — não recebe pedidos para esses dias.",
-      "*6. Mudanças à hora:* no fim, preencha a folha (horas, deslocação e material) na app. Se não conseguir, ligue-nos e a equipa preenche consigo.",
-      "*7. Na app,* os avisos estão agora no sino 🔔 e cada atualização diz o que traz.",
-      TRABALHOS_DO_MODELO_ANTIGO_NO_AVISO,
-      "Dúvidas? Responda a esta mensagem.",
+      "CLYON · Muda a faturação a partir de 15/12",
+      "Nos trabalhos contratados a partir de 15 de dezembro de 2026:",
+      [
+        "1. Passa ao cliente uma só fatura, pelo valor total da proposta, com IVA ou isenta, conforme o seu regime.",
+        "2. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (a CLYON está isenta, art. 53.º do CIVA).",
+        "3. Passa à CLYON só a taxa da plataforma, sem IVA, pela referência de sempre.",
+      ].join("\n"),
+      "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 15/12 seguem como estão.",
+      "Atenção: como passa a faturar o valor total, o que fatura por ano sobe. Se está isento de IVA, confirme com o seu contabilista o limite de 15 000 € por ano.",
+      "Os Termos e Condições novos vão estar no painel e na app antes de 15/12. Dúvidas? Responda a esta mensagem.",
     ].join("\n\n"),
   };
 }

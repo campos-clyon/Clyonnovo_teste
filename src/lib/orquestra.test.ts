@@ -137,6 +137,14 @@ const ROTULO_DO_QUE_PASSA = /^pass(?:a|am) à CLYON$/i;
 const PASSA_A_CLYON = /\bpass(?:a|am|a-a|a-as|a-os)\b[^.;!?«]*?\sà CLYON\b/i;
 const ONDE_OS_TERMOS_VIVEM = new Set(["src/app/termos/page.tsx"]);
 /*
+ * d165 (CEO e dono, 30-11-2026): o aviso aos parceiros da faturação de 15-12
+ * anuncia o modelo seguinte — nos trabalhos contratados a partir de 15-12 o
+ * parceiro passa à CLYON só a taxa, sem IVA (a CLYON está isenta, art. 53.º).
+ * É o texto que o dono aprovou, letra a letra; até 15-12 a regra d4 continua
+ * a valer em todo o resto.
+ */
+const O_AVISO_DO_MODELO_DE_15_12 = new Set(["src/lib/aviso-aos-profissionais.ts"]);
+/*
  * d6) «A PASSAR À CLYON» DENTRO DO PRAZO — d6 (CEO e dono, 19-11-2026). A d4
  * (18-11) decidiu: dentro dos 4 dias o que o parceiro passa à CLYON diz-se
  * «A passar à CLYON · X € até dd/mm», e «em atraso» só depois do prazo. Os
@@ -1093,7 +1101,7 @@ function achadosDe(f: string): Achado[] {
     // z) d39: «o parceiro escolhido» no que o cliente lê.
     if (O_CLIENTE_LE(f) && !ONDE_A_VERSAO_ANTERIOR_VIVE.has(f) && !E_SQL.test(texto)) marcar("z-parceiro-escolhido", PARCEIRO_QUE_ESCOLHER.exec(texto));
     // d4) «passa(m) à CLYON» sem «IVA», fora do backoffice e dos Termos; o SQL e os registos ficam de fora.
-    if (!DO_BACKOFFICE(f) && !ONDE_OS_TERMOS_VIVEM.has(f) && !E_SQL.test(texto) && !texto.startsWith("[")) {
+    if (!DO_BACKOFFICE(f) && !ONDE_OS_TERMOS_VIVEM.has(f) && !O_AVISO_DO_MODELO_DE_15_12.has(f) && !E_SQL.test(texto) && !texto.startsWith("[")) {
       const p = passaAClyonSemIva(texto);
       if (p) out.push({ ficheiro: f, linha, regra: "d4-passa-sem-iva", texto: p });
     }
