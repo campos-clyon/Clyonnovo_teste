@@ -21,6 +21,7 @@ import { APP_PRO_SO_EM_TESTE, APP_PRO_NA_PLAY } from "@/lib/links-da-app";
 import {
   DESCRICAO_DO_RECRUTAMENTO,
   FOTOGRAFIA_DE_UM_PARCEIRO,
+  TESTEMUNHO_DE_UM_PARCEIRO,
   TITULO_DO_RECRUTAMENTO,
   ZONAS_DO_RECRUTAMENTO,
 } from "@/lib/pagina-de-recrutamento";
@@ -350,6 +351,15 @@ export default async function QueroSerParceiroPage() {
             que quem lhe aparece foi aprovado. Se avançar, recebe por email a ligação
             para escolher a palavra-passe e entrar.
           </p>
+          {/* O testemunho de um parceiro (d168, 30-11-2026): perto de onde o candidato decide. Sem foto nem estrelas. */}
+          <figure className="mt-5 rounded-2xl border border-[#E2EEF3] bg-white p-5">
+            <blockquote className="text-sm leading-relaxed text-slate-700">
+              «{TESTEMUNHO_DE_UM_PARCEIRO.frase}»
+            </blockquote>
+            <figcaption className="mt-2 text-sm text-slate-500">
+              {TESTEMUNHO_DE_UM_PARCEIRO.nome}, {TESTEMUNHO_DE_UM_PARCEIRO.quem}
+            </figcaption>
+          </figure>
           <div className="mt-6">
             <FormularioDeCandidatura depoisDeAprovado={depoisDeAprovado(agoraDoModelo())} limiteDaZonaKm={limiteDaZona} />
           </div>

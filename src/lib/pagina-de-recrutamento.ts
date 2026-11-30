@@ -64,3 +64,14 @@ export const IMAGENS_QUE_NAO_SAO_REAIS: readonly string[] = [
   "/truck-bg.webp",
   "/og-image.jpg",
 ];
+
+/*
+ * O TESTEMUNHO DE UM PARCEIRO — d168, 30-11-2026. Autorizado por escrito pelo
+ * parceiro nesse dia. Texto e nome exactamente como autorizados; sem foto,
+ * sem estrelas, sem classificação.
+ */
+export const TESTEMUNHO_DE_UM_PARCEIRO = {
+  frase: "Já estamos habituados a trabalhar com plataformas, mas esta é uma plataforma consolidada. Parabéns pela aplicação!",
+  nome: "L cavalcante Multiservice",
+  quem: "parceiro CLYON",
+} as const;

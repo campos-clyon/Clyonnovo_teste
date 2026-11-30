@@ -110,6 +110,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 18-11-2026 (d8): o título e a descrição («Trabalho com carrinha…»), o bloco de Lisboa, Loures e
   // a Linha de Sintra com as ligações por zona, e a linha das mudanças escolhidas (3 horas).
   // 30-11-2026 (d167): o «como recebe» diz que a parte da CLYON se paga na carteira, em «Pagar».
+  // 30-11-2026 (d168): o testemunho de um parceiro, por cima do formulário.
   "/quero-ser-parceiro": "2026-11-30",
   // 17-11-2026 (d68): a Amora no título, na descrição e no H1 (a página para onde /recolha-moveis-amora vai).
   "/recolha-moveis-seixal": "2026-11-17",
