@@ -73,7 +73,7 @@ export default function EntulhoDetails({
       {/*
         O BIG BAG SAIU DAQUI.
 
-        Era uma das quatro opções e convertia-se, por trás, em 42 sacos. Só que
+        Era uma das quatro opções e convertia-se, por trás, em sacos. Só que
         a CLYON não recolhe big bags: um big bag cheio de entulho pesa perto de
         uma tonelada e não há forma de o carregar à mão. Aceitar a escolha era
         aceitar um trabalho que ninguém podia fazer — e o cliente só o descobria

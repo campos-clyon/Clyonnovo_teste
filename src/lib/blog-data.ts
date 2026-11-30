@@ -31,7 +31,7 @@ import { NA_PROPOSTA_COM_IVA } from "./seo-data";
  *
  * O artigo «Quanto custa uma mudança em Lisboa» prometia preços e dizia que
  * «o valor sai da descrição do caso, e não de uma tabela». Desde 13-10-2026
- * há tabela, e o dono manteve-a (50 € + IVA por hora). Os números saem de
+ * há tabela, e o dono manteve-a (o preço por hora de `tabela-das-mudancas.ts`). Os números saem de
  * tabela-das-mudancas.ts, para o artigo não voltar a divergir dela.
  *
  * DESDE 11-11-2026 CADA PARCEIRO TEM O SEU PREÇO: os números ficam como

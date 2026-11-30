@@ -567,8 +567,11 @@ const nextConfig: NextConfig = {
             *.doubleclick.net), pagead2.googlesyndication.com, www.google.com e
             www.google.<país> — para quem visita de Portugal, www.google.pt.
             Cada país escreve-se à mão: a CSP não aceita curinga no fim.
+            d30 (30-11-2026): o pixel de remarketing segue o país de quem visita,
+            e a diáspora vê o site de França, Espanha, Alemanha, Suíça, Reino Unido
+            e Brasil — lista curta e explícita, sem curinga (csp-google-tag.test.ts).
           */
-          "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.public.blob.vercel-storage.com https://www.googletagmanager.com https://www.google.com https://www.google.pt https://*.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://maps.gstatic.com https://maps.googleapis.com",
+          "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.public.blob.vercel-storage.com https://www.googletagmanager.com https://www.google.com https://www.google.pt https://www.google.fr https://www.google.es https://www.google.de https://www.google.ch https://www.google.co.uk https://www.google.com.br https://*.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://maps.gstatic.com https://maps.googleapis.com",
           /*
             Ligações de rede: self + APIs externas.
 

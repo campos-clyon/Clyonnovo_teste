@@ -49,8 +49,8 @@ import TrabalheConnosco from "@/components/TrabalheConnosco";
 /*
  * O PREÇO À HORA NO GOOGLE (14-10-2026). O título dizia «Sem Stress» e a
  * descrição não tinha número: quem procurava «mudanças lisboa preço» não via
- * a tabela que a página publica desde 13-10. O dono manteve-a («Mantenha as
- * mudanças a 50 € + IVA por hora»), e vai com a equipa ao lado. A descrição
+ * a tabela que a página publica desde 13-10. O dono manteve-a (o preço por hora
+ * vem de `tabela-das-mudancas.ts`), e vai com a equipa ao lado. A descrição
  * fica até 155 caracteres, o essencial primeiro (ver descricoes-seo.ts).
  *
  * AO PREÇO DE CADA PARCEIRO — 11-11-2026: o título e a descrição dizem o

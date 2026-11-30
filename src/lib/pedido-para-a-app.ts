@@ -177,8 +177,8 @@ export function textosDaConta(conta: PrecoDoCliente, nota: string): TextosDoPrec
 
 /**
  * OS TEXTOS DE UM PREÇO POR HORA — 31-10-2026. O número grande é o preço de
- * uma hora com IVA («61,50 €/hora com IVA»); por baixo, o sem IVA ao lado e o
- * mínimo («50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 3 horas»); e a
+ * uma hora com IVA («67,65 €/hora com IVA»); por baixo, o sem IVA ao lado e o
+ * mínimo («55,00 €/hora + IVA (67,65 €/hora com IVA), mínimo 3 horas»); e a
  * nota é a estimativa (horas previstas × valor por hora). Nunca um total e um
  * valor por hora misturados.
  */

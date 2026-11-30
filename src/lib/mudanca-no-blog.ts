@@ -34,7 +34,7 @@ import {
  * AS MUDANÇAS NO BLOG, PELO PREÇO PÚBLICO — d7, 11-11-2026.
  *
  * Os artigos de mudanças diziam sempre a tabela de referência («na
- * referência, 50 €/h + IVA — T2 310–410 € + IVA»), porque o blog não lia a
+ * referência, o preço por hora + IVA — T2 com a faixa da tabela»), porque o blog não lia a
  * base. Com parceiros na lista esse número não se contrata em lado nenhum, e
  * a lista dava cerca do dobro num T2. A regra (CEO e dono, 11-11-2026):
  *   · com parceiros na lista, o artigo diz o que a lista dá — o «desde» de 2

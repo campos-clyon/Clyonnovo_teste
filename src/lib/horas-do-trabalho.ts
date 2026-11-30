@@ -425,7 +425,7 @@ export function valorParaPagar(
  * O QUE SE DIZ
  * ────────────────────────────────────────────────────────────────────────── */
 
-/** «50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 3 horas» — o preço por hora ao cliente. */
+/** «55,00 €/hora + IVA (67,65 €/hora com IVA), mínimo 3 horas» — o preço por hora ao cliente. */
 export function porHoraParaOCliente(
   p: Pick<PrecoDoCliente, "semIva" | "total" | "ivaIncluido">,
   /** Numa mudança da lista, o mínimo do parceiro (d7, 11-11-2026); sem ele, o da casa. */

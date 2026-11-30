@@ -226,7 +226,7 @@ export const MOVEIS_POR_PECA_COM_IVA =
 
 /**
  * Só o com IVA da etiqueta de um serviço — «49,20 – 147,60 € com IVA»,
- * «desde 307,50 € com IVA», «desde 147,60 €/m³ com IVA», «61,50 €/hora com
+ * «desde 307,50 € com IVA», «desde 147,60 €/m³ com IVA», «67,65 €/hora com
  * IVA» —, para a linha pequena por baixo de `maisIva(etiqueta)` num cartão
  * onde a frase inteira não cabe. `null` quando o serviço não publica preço.
  */

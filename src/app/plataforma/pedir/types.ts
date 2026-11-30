@@ -99,7 +99,7 @@ export interface OrderData {
   entulhoQuantidade?: string;
   entulhoQuantidadeEnsacados?: string;   // misto: sacos já ensacados
   entulhoQuantidadePorEnsacar?: string;  // misto: sacos por ensacar
-  entulhoQuantidadeBigBags?: string;     // big bags: nº de big bags (1 = 42 sacos)
+  entulhoQuantidadeBigBags?: string;     // big bags: nº de big bags (1 = 38 sacos, SACOS_POR_BIG_BAG)
   entulhoVolume?: "carrinha" | "camiao_caixa" | "camiao_lixo" | "incerto"; // estimativa visual
   entulhoQuantidadeIncerta?: boolean;    // cliente marcou "não tenho a certeza"
   // Estimativa visual de quantidade — recolha_moveis, recolha_monos, esvaziamento_casa,

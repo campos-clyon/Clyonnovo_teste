@@ -43,6 +43,13 @@ describe("CSP — o Google tag do Ads", () => {
     expect(img).toContain("https://*.doubleclick.net");
   });
 
+  it("d30: o pixel de remarketing passa nos países da diáspora, por uma lista explícita", () => {
+    const img = diretiva("img-src");
+    for (const pais of ["fr", "es", "de", "ch", "co.uk", "com.br"]) {
+      expect(img, pais).toContain(`https://www.google.${pais}`);
+    }
+  });
+
   it("sem curingas largos no img-src", () => {
     const img = diretiva("img-src");
     for (const fonte of img) {

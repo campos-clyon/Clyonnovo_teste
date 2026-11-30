@@ -20,7 +20,7 @@
 
 /*
  * E À HORA — 13-10-2026. *«Não temos valores fixos para mudanças, e sim este
- * esquema»*: 50 € + IVA por hora, mínimo 3 horas (ver `tabela-das-mudancas.ts`).
+ * esquema»*: o preço por hora + IVA, mínimo 3 horas (ver `PRECO_POR_HORA` e `MINIMO_DE_HORAS` em `tabela-das-mudancas.ts`).
  * Como a carga, a base diz o que o número mede, e o total sai do que se fizer
  * no dia — aqui, das horas.
  */

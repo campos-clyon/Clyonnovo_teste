@@ -1368,7 +1368,7 @@ function desmontagemNaMudanca(input: FastEstimateInput): boolean {
 
 /**
  * A MENSAGEM AO CLIENTE NUMA MUDANÇA — d7, 11-11-2026. Dizia «Mudança à hora:
- * 50 € + IVA por hora (mínimo 3 h)» como se fosse o preço, com ou sem
+ * <preço de referência> + IVA por hora (mínimo 3 h)» como se fosse o preço, com ou sem
  * parceiros. Com parceiros na lista, o «desde» de 2 e de 3 e a estimativa do
  * cartão mais barato; com a lista vazia, a referência, dita como referência.
  */

@@ -133,7 +133,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // O PREÇO À HORA, E PARA QUANTOS É (14-10-2026). Aqui não havia número
   // nenhum: a meta description dizia «Preços desde 150€» para um serviço que
   // o motor facturava a partir de 490 €, e saiu. Desde 13-10-2026 há tabela,
-  // e o dono manteve-a («Mantenha as mudanças a 50 € + IVA por hora»): o
+  // e o dono manteve-a (o preço por hora vem de `tabela-das-mudancas.ts`): o
   // número que a página mostra é o que o Google mostra, com a equipa ao lado.
   //
   // E até 155 caracteres (29-09-2026): tinha 161 a 173, e o Google cortava o

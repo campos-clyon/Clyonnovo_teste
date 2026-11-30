@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limitarRotaPublica } from "@/lib/limite-rota-publica";
 import { getSimulatorSettings } from "@/lib/db";
 
 /**
@@ -34,7 +35,10 @@ const CHAVES_PUBLICAS = new Set([
   "hora_base",
 ]);
 
-export async function GET() {
+export async function GET(request: Request) {
+  // d30 (30-11-2026): rota pública — 60 pedidos por minuto e por máquina (o simulador pede uma vez por visita).
+  const limite = await limitarRotaPublica(request, "simulador-settings", 60, 60);
+  if (limite.erro) return limite.erro;
   try {
     const settings = await getSimulatorSettings();
     return NextResponse.json({
