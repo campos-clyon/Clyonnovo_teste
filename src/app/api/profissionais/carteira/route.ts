@@ -31,6 +31,8 @@ import { ibanEncurtado } from "@/lib/iban";
 import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 import { contaDaCarteira } from "@/lib/trabalhos-da-carteira";
 import { levantamentosComData, paraALista } from "@/lib/conta-da-carteira-na-base";
+import { negociacoesAPagar } from "@/lib/dividas-a-pagar-na-carteira";
+import { agrupadoVivoDoProfissional } from "@/lib/pagamento-agrupado-na-base";
 
 export const runtime = "nodejs";
 
@@ -180,6 +182,37 @@ export async function GET(req: NextRequest) {
         }),
     );
 
+    /*
+     * O «PAGAR» DA CARTEIRA — d167 (CEO e dono, 30-11-2026). O total do que deve
+     * (as dívidas acima, sem as que só se descontam no saldo), os trabalhos para
+     * «Pagar só alguns trabalhos», o pagamento vivo (a referência que gerou e
+     * ainda vale) e o telemóvel do perfil para o MB WAY. A referência gera-se
+     * só quando ele carrega em «Pagar» (`/api/profissionais/divida`).
+     */
+    const aPagar = negociacoesAPagar(dividas);
+    const vivo = await agrupadoVivoDoProfissional(sessao.providerId, agora).catch(() => null);
+    const pagar =
+      aPagar.length > 0 || vivo
+        ? {
+            total: Math.round(dividas.filter((d) => aPagar.includes(d.negociacaoId)).reduce((s, d) => s + Math.round(d.total * 100), 0)) / 100,
+            dividas: dividas
+              .filter((d) => aPagar.includes(d.negociacaoId))
+              .map((d) => ({ negociacaoId: d.negociacaoId, pedidoId: d.pedidoId, titulo: d.titulo, total: d.total })),
+            vivo: vivo
+              ? {
+                  id: vivo.id,
+                  metodo: vivo.metodo,
+                  entidade: vivo.entidade,
+                  referencia: vivo.referencia,
+                  valor: vivo.valor,
+                  expiraEm: vivo.expiraEm,
+                  negociacoes: vivo.negociacoes,
+                }
+              : null,
+            telemovel: typeof perfil?.phone === "string" ? perfil.phone : null,
+          }
+        : null;
+
     const iban = typeof perfil?.iban === "string" ? perfil.iban : "";
     const aPagarAClyon = aPagarAClyonDe(trabalhos, agora);
 
@@ -312,6 +345,7 @@ export async function GET(req: NextRequest) {
         ? { total: bloqueio.total, explicacao, negociacoes: bloqueio.dividas.map((d) => d.negociacaoId) }
         : null,
       dividas,
+      pagar,
       novoModelo,
       movimentos,
       iban: iban ? ibanEncurtado(iban) : "",

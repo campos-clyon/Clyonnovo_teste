@@ -142,8 +142,10 @@ describe("d14 — quem gerou a referência, e quantas nas últimas 24 horas", ()
     const [c] = sqlCom(/INSERT INTO pagamentos/);
     expect(c.sql).toContain("geradoPor");
     // A parte (31-10-2026) entrou a seguir: «trabalho» quando ninguém diz nada.
-    expect(c.args[c.args.length - 2]).toBe(9);
-    expect(c.args[c.args.length - 1]).toBe("trabalho");
+    expect(c.args[c.args.length - 3]).toBe(9);
+    expect(c.args[c.args.length - 2]).toBe("trabalho");
+    // d167 (30-11-2026): o pagamento na carteira que pagou a linha, nulo quando não foi assim.
+    expect(c.args[c.args.length - 1]).toBeNull();
   });
 
   it("conta as do colaborador nas últimas 24 horas", async () => {

@@ -382,6 +382,8 @@ export type DadosDaCarteira = {
     prontoParaReceber?: ProntoParaReceberDoServidor | null;
   } | null;
   dividas?: DividaDaCarteira[];
+  /** d167 (30-11-2026): o «Pagar» — o total, os trabalhos, a referência viva. Ausente num site antigo. */
+  pagar?: import("@/lib/pagar-na-carteira-no-ecra").PagarDaCarteira | null;
   movimentos: Movimento[];
   iban: string;
   temIban: boolean;

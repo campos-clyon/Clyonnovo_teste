@@ -177,13 +177,15 @@ describe("as respostas — o texto do CEO, na voz da equipa", () => {
   it("as 9 dizem o que o CEO reviu (as frases-chave)", () => {
     expect(respostaAoProfissional("quem_me_paga")).toContain("O cliente paga-lhe directamente, por transferência, MB WAY ou em dinheiro");
     expect(respostaAoProfissional("quem_me_paga")).toContain("Os trabalhos antigos, já pagos à CLYON, seguem como estavam");
-    expect(respostaAoProfissional("pagar_a_taxa")).toContain("Pode pagar por Multibanco (entidade e referência) ou por MB WAY");
+    // d167 (30-11-2026): a referência gera-se na hora, em «Pagar», pelo total.
+    expect(respostaAoProfissional("pagar_a_taxa")).toContain("carregue em «Pagar»: gera-se na hora uma referência Multibanco, ou um pedido MB WAY");
     // d4 (24-11-2026): «quando pago a referência?» — agora nada; chega na confirmação; os dias vêm da constante.
     expect(respostaAoProfissional("quando_pago_a_referencia")).toBe(NADA_A_PAGAR_AGORA_NO_NOVO_MODELO);
     expect(respostaAoProfissional("quando_pago_a_referencia")).toContain("nada a pagar agora");
     expect(respostaAoProfissional("quando_pago_a_referencia")).toContain("Quando o trabalho ficar confirmado");
     expect(respostaAoProfissional("quando_pago_a_referencia")).toContain(`${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias`);
-    expect(respostaAoProfissional("referencia_nao_da")).toContain("diga-nos o n.º do trabalho e geramos outra");
+    // d167: gera outra no «Pagar» da carteira.
+    expect(respostaAoProfissional("referencia_nao_da")).toContain("carregue outra vez em «Pagar» para gerar outra, ou diga-nos o n.º do trabalho");
     expect(respostaAoProfissional("stand_by")).toContain("mais de 4 dias");
     expect(respostaAoProfissional("stand_by")).toContain("«Pagar o valor em atraso»");
     expect(respostaAoProfissional("iban_e_mbway")).toContain("São 4: IBAN, nome do titular da conta, MB WAY e o regime de IVA confirmado");

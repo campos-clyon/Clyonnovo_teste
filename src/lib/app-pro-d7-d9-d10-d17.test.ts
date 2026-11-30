@@ -208,9 +208,9 @@ describe("d9 — a dívida de um pago em mão, com e sem IVA, como no painel", (
     expect(DIVIDA).not.toContain("em dinheiro, com IVA");
   });
 
-  it("os botões de pagar ficam como estavam", () => {
-    expect(DIVIDA).toContain('<Botao titulo="Gerar referência Multibanco"');
-    expect(DIVIDA).toContain('<Botao titulo="Pagar por MB WAY"');
+  it("d167: a dívida já não tem botões próprios — paga-se no «Pagar» do topo da carteira", () => {
+    expect(DIVIDA).not.toContain('<Botao titulo="Gerar referência Multibanco"');
+    expect(DIVIDA).toContain("Pague em «Pagar», no topo da carteira.");
   });
 });
 

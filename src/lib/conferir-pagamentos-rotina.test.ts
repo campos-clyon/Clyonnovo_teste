@@ -75,6 +75,8 @@ vi.mock("@/lib/pagamentos-na-base", () => ({
 
 // Os avisos do pagamento apanhado (10-11-2026, d26) têm teste próprio: d26-conferencia-avisa-como-o-webhook.
 vi.mock("@/lib/avisar-pagamento-recebido", () => ({ avisarQueOPagamentoEntrou: async () => {} }));
+// d167: os pagamentos na carteira também se perguntam — aqui não há nenhum.
+vi.mock("@/lib/pagamento-agrupado-na-base", () => ({ agrupadosParaSondar: async () => [], fecharAgrupadoSemPagar: async () => ({ feito: true }) }));
 
 beforeAll(() => {
   vi.stubEnv("CRON_SECRET", "cron-de-teste");

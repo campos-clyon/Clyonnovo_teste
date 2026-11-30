@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { idDoIdentificador, type Ambiente } from "./eupago";
+import { idDoAgrupado, idDoIdentificador, type Ambiente } from "./eupago";
 
 /**
  * O WEBHOOK DO euPAGO — a única forma de saber que um cliente pagou.
@@ -249,7 +249,8 @@ export function chaveDoAviso(
   const id = texto(t.id);
   if (id) return id;
   if (d.referencia) return chaveDaReferencia(d.entidade, d.referencia);
-  if (d.identificador && idDoIdentificador(d.identificador) != null) {
+  // d167: também o de um pagamento na carteira (vários trabalhos numa referência).
+  if (d.identificador && (idDoIdentificador(d.identificador) != null || idDoAgrupado(d.identificador) != null)) {
     return `id:${d.identificador}:${d.estado}`;
   }
   return null;

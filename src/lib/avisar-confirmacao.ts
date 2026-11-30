@@ -8,7 +8,6 @@ import { casoDoDestino } from "@/lib/fim-do-trabalho";
 import { trabalhosDaCarteira } from "@/lib/carteira-do-profissional";
 import { modeloDaNegociacao } from "@/lib/iva-incluido";
 import { dividaDoProfissional, temDividaDoProfissional } from "@/lib/divida-do-profissional";
-import { gerarReferenciaDaDivida } from "@/lib/cobrar-divida-do-profissional";
 import { taxaAPassarAClyon } from "@/lib/taxa-a-passar-a-clyon";
 
 /**
@@ -42,11 +41,8 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
      * DÍVIDA — 01-10-2026. "Paga essa dívida por referência MB WAY/Multibanco,
      * gerada quando o trabalho em dinheiro é confirmado (pelo cliente ou pelo
      * prazo dos 7 dias)." Os quatro caminhos que confirmam passam todos por
-     * aqui, e por isso é aqui que se gera — ANTES do email, para ele a levar.
-     *
-     * Gera-se mesmo sem email do profissional: a referência fica na carteira
-     * dele. Se falhar (euPago em baixo, sem chave), fica registado e ele pode
-     * pedi-la na carteira; o backoffice também.
+     * aqui. Desde a d167 (30-11-2026) a referência já não se gera aqui: o
+     * parceiro gera-a na carteira, em «Pagar», pelo total do que deve.
      */
     /*
      * ONDE FICOU O VALOR — perguntado como a carteira pergunta. 29-09-2026.
@@ -92,12 +88,14 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
         ? dividaDoRegistoEmMao(valor, taxas, lido?.valorQueEntrou)
         : null;
     const temDivida = contaDaDivida != null;
-    const referencia = temDivida
-      ? await gerarReferenciaDaDivida(dados.negociacaoId, {
-          metodo: "multibanco",
-          autor: { tipo: "sistema", nome: "confirmação do trabalho" },
-        })
-      : null;
+    /*
+     * SEM REFERÊNCIA NA CONFIRMAÇÃO — d167 (CEO e dono, 30-11-2026). «A entidade
+     * e a referência só devem ser criadas quando o profissional for fazer o
+     * pagamento.» A dívida nasce aqui como sempre (prazos, bloqueio e carteira
+     * leem-na das mesmas linhas), mas a referência já não: gera-se quando ele
+     * carregar em «Pagar» na carteira, pelo total (`pagar-na-carteira.ts`). O
+     * email e o aviso dizem quanto deve e mandam-no à carteira.
+     */
 
     const perfil = await perfilDoProfissional(n.providerId);
     const email = typeof perfil?.email === "string" ? perfil.email : null;
@@ -134,16 +132,8 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
             noNovoModelo: lido?.noNovoModelo === true,
             // d163: contratado a partir de 15-12-2026 — a taxa sem IVA, faturada pela CLYON ao parceiro.
             faturaUnica: lido?.noNovoModelo === true && taxas.faturaUnica === true,
-            referencia:
-              referencia?.ok && referencia.pagamento.metodo === "multibanco"
-                ? {
-                    entidade: referencia.pagamento.entidade,
-                    referencia: referencia.pagamento.referencia,
-                    expiraEm: referencia.pagamento.expiraEm
-                      ? new Date(referencia.pagamento.expiraEm)
-                      : null,
-                  }
-                : null,
+            // d167: sem números de referência — «Deve X € — pague na carteira».
+            referencia: null,
           }
         : null,
       baseUrl: dados.baseUrl,

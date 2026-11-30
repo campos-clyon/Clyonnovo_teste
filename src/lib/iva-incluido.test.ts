@@ -355,7 +355,7 @@ describe("a referência e o email do profissional", () => {
     expect(m).not.toContain("Este valor já inclui");
   });
 
-  it("o email da confirmação traz a conta e a referência", () => {
+  it("o email da confirmação traz a conta, e manda pagar na carteira (d167: sem números de referência)", () => {
     const t = textoDoTrabalhoConfirmado({
       pedidoId: 412,
       liquido: 327.08,
@@ -373,18 +373,18 @@ describe("a referência e o email do profissional", () => {
     expect(t.corpo).toContain("327,08 €");
     expect(t.corpo).toContain("124,95 €");
     expect(t.corpo).toContain("84,53 € de IVA");
-    expect(t.corpo).toContain("Referência <strong>123456789</strong>");
-    expect(t.corpo).toContain("«A pagar à CLYON»");
+    expect(t.corpo).not.toContain("123456789");
+    expect(t.corpo).toContain("na sua carteira, em «Pagar»");
   });
 
-  it("sem referência (euPago em baixo), manda-o à carteira", () => {
+  it("sem referência, manda-o à carteira", () => {
     const t = textoDoTrabalhoConfirmado({
       pedidoId: 412,
       liquido: 327.08,
       destino: "em_mao",
       divida: { recebidoDoCliente: 452.03, iva: 84.53, comissao: 40.42, total: 124.95, referencia: null },
     });
-    expect(t.corpo).toContain("está na sua carteira");
+    expect(t.corpo).toContain("na sua carteira, em «Pagar»");
   });
 });
 
@@ -458,12 +458,10 @@ describe("os textos públicos", () => {
 });
 
 describe("as peças estão ligadas", () => {
-  it("a confirmação gera a referência da dívida ANTES do email — nos quatro caminhos", () => {
+  it("a confirmação avisa da dívida (d167: sem gerar referência — paga-se na carteira) — nos quatro caminhos", () => {
     const AVISO = semComentarios(ler("src/lib/avisar-confirmacao.ts"));
-    const gera = AVISO.indexOf("gerarReferenciaDaDivida(dados.negociacaoId");
-    const email = AVISO.indexOf("await avisarTrabalhoConfirmado(");
-    expect(gera).toBeGreaterThan(-1);
-    expect(email).toBeGreaterThan(gera);
+    expect(AVISO).not.toContain("gerarReferenciaDaDivida(");
+    expect(AVISO).toContain("await avisarTrabalhoConfirmado(");
     // O link, a conta e a app de cliente confirmam por `agirComoCliente` (R8, 28-10-2026).
     for (const porta of ["src/app/api/negociacao/[token]/route.ts", "src/app/api/users/me/negociacao/route.ts"]) {
       expect(ler(porta), porta).toContain("agirComoCliente(");

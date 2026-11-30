@@ -481,6 +481,26 @@ export function idDoIdentificador(identifier: string | null | undefined): number
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+/**
+ * O IDENTIFICADOR DE UM PAGAMENTO NA CARTEIRA — d167 (CEO e dono, 30-11-2026).
+ * Uma referência (ou um MB WAY) pelo total de vários trabalhos do mesmo
+ * parceiro: o fio é a linha de `pagamentosAgrupados`, não uma de `pagamentos`.
+ * `idDoIdentificador` não o lê (dá «grupo-…», que não é número), e é de
+ * propósito: um aviso destes nunca pode cair numa linha de um trabalho.
+ */
+export const PREFIXO_DO_AGRUPADO = `${PREFIXO_DO_IDENTIFICADOR}grupo-`;
+
+export function identificadorDoAgrupado(id: number): string {
+  return `${PREFIXO_DO_AGRUPADO}${id}`;
+}
+
+/** O caminho de volta do pagamento na carteira. `null` para tudo o resto. */
+export function idDoAgrupado(identifier: string | null | undefined): number | null {
+  if (!identifier?.startsWith(PREFIXO_DO_AGRUPADO)) return null;
+  const n = Number(identifier.slice(PREFIXO_DO_AGRUPADO.length));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /** A data como o Multibanco a quer: YYYY-MM-DD, sem hora. */
 export function dataParaOEupago(d: Date): string {
   return d.toISOString().slice(0, 10);

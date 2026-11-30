@@ -36,6 +36,13 @@ import { motivoDaAnulacao } from "./anular-a-referencia";
  *  por REFERÊNCIA MB WAY/Multibanco, gerada quando o trabalho em dinheiro é
  *  confirmado (pelo cliente ou pelo prazo dos 7 dias)." — decisão do dono.
  *
+ * ⚠️ d167 (CEO e dono, 30-11-2026): JÁ NÃO HÁ REFERÊNCIA AUTOMÁTICA POR
+ * TRABALHO. A confirmação e o parceiro na carteira passaram para o pagamento
+ * na carteira (`pagar-na-carteira.ts`: uma referência pelo total, gerada
+ * quando ele carrega em «Pagar»). Esta função fica para o backoffice («Gerar
+ * referência» de um trabalho, e o «Refazer sem a reserva»), e `lerADividaDoTrabalho`
+ * é a conta de cada dívida para os dois caminhos. O que estava escrito antes:
+ *
  * Três portas, e a mesma função:
  *
  *   · AUTOMÁTICA, na confirmação — `avisarProfissionalTrabalhoConfirmado`, por
@@ -128,6 +135,89 @@ export function prazoHerdado(
   return melhor;
 }
 
+/**
+ * A DÍVIDA DE UM TRABALHO, PELA CONTA DE SEMPRE — d167 (CEO e dono, 30-11-2026).
+ * O que `gerarReferenciaDaDivida` fazia antes de pedir a referência, agora à
+ * parte: o pagamento na carteira (vários trabalhos numa só referência,
+ * `pagar-na-carteira.ts`) lê cada dívida por aqui, para o valor de cada uma
+ * ser exactamente o de hoje. Não fala com o euPago nem escreve nada.
+ */
+export async function lerADividaDoTrabalho(negociacaoId: number): Promise<
+  | {
+      ok: true;
+      t: Extract<Awaited<ReturnType<typeof trabalhoVistoPeloBackoffice>>, { ok: true }>["trabalho"];
+      jaHa: Pagamento[];
+      acerto: Awaited<ReturnType<typeof dividasDoProfissional>>[number] | null;
+      aCobrar: NonNullable<ReturnType<typeof dividaACobrar>>;
+      divida: DividaDoProfissional;
+      desta: Pagamento[];
+      deOutroValor: Pagamento[];
+    }
+  | { ok: false; porque: string }
+> {
+  const acesso = await trabalhoVistoPeloBackoffice(negociacaoId);
+  if (!acesso.ok) return { ok: false, porque: acesso.erro };
+  const t = acesso.trabalho;
+
+  /*
+   * EM DINHEIRO, OU PAGO EM MÃO NUM TRABALHO DA PLATAFORMA — 04-11-2026
+   * (d9). O segundo caso lê-se das linhas de `pagamentos` (o registo
+   * «pago ao profissional»), e as referências dele vivem à parte (`parte =
+   * 'divida'`): a negociação já está paga pelo registo. Ver `dividaACobrar`.
+   */
+  const jaHa = await pagamentosDaNegociacao(negociacaoId);
+  /*
+   * O ACERTO DA FOLHA FINAL — d38 v2. Num trabalho já pago, a folha final que
+   * lhe deu menos do que se lhe transferiu deixa-o a dever a diferença. O
+   * valor é o da carteira dele (`dividasDe`), nunca outra conta.
+   */
+  const outraDivida =
+    t.novoModelo ||
+    temDividaDoProfissional(t.formaDePagamento, t.modelo) ||
+    jaHa.some((l) => l.estado === "pago" && pagoAoProfissionalRegistado(t.formaDePagamento, l.metodo));
+  // Só quando não há outra: é a única dívida que um trabalho pago pela plataforma pode ter.
+  const acerto = outraDivida
+    ? null
+    : ((await dividasDoProfissional(t.providerId)).find(
+        (d) => d.negociacaoId === negociacaoId && d.acertoDaFolhaFinal === true,
+      ) ?? null);
+  const aCobrar = dividaACobrar(
+    {
+      negociacaoId,
+      formaDePagamento: t.formaDePagamento,
+      /*
+       * O MODELO DE 15-11 (d10): em qualquer forma, o parceiro recebeu do
+       * cliente e passa à CLYON a taxa da plataforma e o IVA dela — uma
+       * referência por trabalho (`taxa-a-passar-a-clyon.ts`).
+       */
+      dividaEmDinheiro: t.novoModelo
+        ? taxaAPassarAClyon(t.acordado, t.taxas, "normal", t.reservaCent ?? 0)
+        : temDividaDoProfissional(t.formaDePagamento, t.modelo)
+          ? dividaDoProfissional(t.acordado, t.taxas)
+          : null,
+      acordado: t.acordado,
+      taxas: t.taxas,
+      acertoContra: acerto?.totalDaDivida ?? null,
+    },
+    jaHa,
+  );
+  if (!aCobrar) {
+    return { ok: false, porque: "Este trabalho não tem nada a pagar pelo profissional." };
+  }
+  /*
+   * SÓ O QUE FALTA — 11-11-2026 (dono). O IVA e a taxa pagam-se cada um por
+   * si (`cobrancas-ao-profissional.ts`): com uma parte já marcada, a
+   * referência é da outra.
+   */
+  const marcas = (await marcasDasNegociacoes([negociacaoId])).get(negociacaoId) ?? [];
+  const divida = oQueFaltaDaDivida(aCobrar.divida, marcas);
+  // As referências DESTA dívida — num pago em mão, só as da parte «divida».
+  const desta = jaHa.filter((l) => lerParte(l.parte) === aCobrar.parte);
+  // As pendentes vivas de um valor que já não é o que falta (d160).
+  const deOutroValor = referenciasDeOutroValor(desta, divida.total, Date.now());
+  return { ok: true, t, jaHa, acerto, aCobrar, divida, desta, deOutroValor };
+}
+
 export async function gerarReferenciaDaDivida(
   negociacaoId: number,
   opcoes: {
@@ -147,66 +237,9 @@ export async function gerarReferenciaDaDivida(
   },
 ): Promise<ResultadoDaDivida> {
   try {
-    const acesso = await trabalhoVistoPeloBackoffice(negociacaoId);
-    if (!acesso.ok) return { ok: false, porque: acesso.erro };
-    const t = acesso.trabalho;
-
-    /*
-     * EM DINHEIRO, OU PAGO EM MÃO NUM TRABALHO DA PLATAFORMA — 04-11-2026
-     * (d9). O segundo caso lê-se das linhas de `pagamentos` (o registo
-     * «pago ao profissional»), e as referências dele vivem à parte (`parte =
-     * 'divida'`): a negociação já está paga pelo registo. Ver `dividaACobrar`.
-     */
-    const jaHa = await pagamentosDaNegociacao(negociacaoId);
-    /*
-     * O ACERTO DA FOLHA FINAL — d38 v2. Num trabalho já pago, a folha final que
-     * lhe deu menos do que se lhe transferiu deixa-o a dever a diferença. O
-     * valor é o da carteira dele (`dividasDe`), nunca outra conta.
-     */
-    const outraDivida =
-      t.novoModelo ||
-      temDividaDoProfissional(t.formaDePagamento, t.modelo) ||
-      jaHa.some((l) => l.estado === "pago" && pagoAoProfissionalRegistado(t.formaDePagamento, l.metodo));
-    // Só quando não há outra: é a única dívida que um trabalho pago pela plataforma pode ter.
-    const acerto = outraDivida
-      ? null
-      : ((await dividasDoProfissional(t.providerId)).find(
-          (d) => d.negociacaoId === negociacaoId && d.acertoDaFolhaFinal === true,
-        ) ?? null);
-    const aCobrar = dividaACobrar(
-      {
-        negociacaoId,
-        formaDePagamento: t.formaDePagamento,
-        /*
-         * O MODELO DE 15-11 (d10): em qualquer forma, o parceiro recebeu do
-         * cliente e passa à CLYON a taxa da plataforma e o IVA dela — uma
-         * referência por trabalho (`taxa-a-passar-a-clyon.ts`).
-         */
-        dividaEmDinheiro: t.novoModelo
-          ? taxaAPassarAClyon(t.acordado, t.taxas, "normal", t.reservaCent ?? 0)
-          : temDividaDoProfissional(t.formaDePagamento, t.modelo)
-            ? dividaDoProfissional(t.acordado, t.taxas)
-            : null,
-        acordado: t.acordado,
-        taxas: t.taxas,
-        acertoContra: acerto?.totalDaDivida ?? null,
-      },
-      jaHa,
-    );
-    if (!aCobrar) {
-      return { ok: false, porque: "Este trabalho não tem nada a pagar pelo profissional." };
-    }
-    /*
-     * SÓ O QUE FALTA — 11-11-2026 (dono). O IVA e a taxa pagam-se cada um por
-     * si (`cobrancas-ao-profissional.ts`): com uma parte já marcada, a
-     * referência é da outra.
-     */
-    const marcas = (await marcasDasNegociacoes([negociacaoId])).get(negociacaoId) ?? [];
-    const divida = oQueFaltaDaDivida(aCobrar.divida, marcas);
-    // As referências DESTA dívida — num pago em mão, só as da parte «divida».
-    const desta = jaHa.filter((l) => lerParte(l.parte) === aCobrar.parte);
-    // As pendentes vivas de um valor que já não é o que falta (d160).
-    const deOutroValor = referenciasDeOutroValor(desta, divida.total, Date.now());
+    const lida = await lerADividaDoTrabalho(negociacaoId);
+    if (!lida.ok) return { ok: false, porque: lida.porque };
+    const { t, acerto, aCobrar, divida, desta, deOutroValor } = lida;
     if (!aCobrar.jaPaga && !(divida.total > 0)) {
       /*
        * JÁ NÃO HÁ NADA A PAGAR, E HAVIA UMA REFERÊNCIA — d160. Deixa de valer
@@ -378,38 +411,69 @@ export async function gerarReferenciaDaDivida(
   }
 }
 
+/** O motivo gravado na referência que o valor novo deixou para trás (d167). */
+export const MOTIVO_DO_VALOR_MUDADO = "o valor do trabalho mudou; o parceiro paga o valor novo na carteira";
+
 /**
  * A REFERÊNCIA DA DÍVIDA ACOMPANHA O VALOR CORRIGIDO — d160 (CEO e dono,
- * 29-11-2026). Chama-se depois de gravar um valor (ou uma taxa) novo num
- * trabalho fechado — «Corrigir o valor», a folha final, o Trabalho CLYON que
- * fica com quem o tinha. Se o parceiro tinha uma referência por pagar de outro
- * valor, gera-se a do valor certo, com o mesmo prazo, e a antiga fica
- * `substituido`.
+ * 29-11-2026), e desde a d167 (30-11-2026) SEM GERAR OUTRA. Chama-se depois de
+ * gravar um valor (ou uma taxa) novo num trabalho fechado — «Corrigir o
+ * valor», a folha final, «Corrigir o pagamento». Se o parceiro tinha uma
+ * referência por pagar de outro valor, ela deixa de valer na plataforma
+ * (cancelada com o motivo da anulação); e o pagamento na carteira que cobria
+ * este trabalho por outro valor passa a substituído. O parceiro vê na carteira
+ * o total novo e gera a referência lá, em «Pagar».
  *
  * O euPAGO NÃO FICA A SABER: a integração não tem forma documentada de anular
  * uma referência (`anular-a-referencia.ts`). Se a antiga for paga na mesma, o
  * aviso entra fora de vigor (`pagamentoForaDeVigor`), não fecha a dívida e
- * fica à vista nos Pagamentos, para devolver.
+ * fica à vista nos Pagamentos, para devolver. Um pagamento na carteira
+ * substituído aplica-se ao que ainda estiver em aberto (`repartirOPagamento`).
  *
- * JÁ PAGA, NÃO SE MEXE: a dívida fica dada por paga (`dividaPagaEm`) e a
- * diferença não vira crédito nem acerto sozinha.
- *
- * Nunca lança. Devolve a referência nova, ou `null` quando não houve nada a
- * substituir.
+ * JÁ PAGA, NÃO SE MEXE. Nunca lança. Devolve a dívida de agora (para o aviso
+ * dizer quanto deve), ou `null` quando não havia nada a deixar para trás.
  */
-/** O que o aviso ao parceiro leva da referência nova. Puro. */
-export function referenciaParaOAviso(p: Pick<Pagamento, "entidade" | "referencia" | "valor">): {
-  entidade: string | null;
-  referencia: string | null;
-  valor: number;
-} {
-  return { entidade: p.entidade, referencia: p.referencia, valor: p.valor };
-}
-
 export async function acompanharOValorNaReferencia(
   negociacaoId: number,
   autor: { tipo: "sistema" | "profissional" | "clyon"; nome: string },
-): Promise<{ pagamento: Pagamento; divida: DividaDoProfissional } | null> {
-  const r = await gerarReferenciaDaDivida(negociacaoId, { metodo: "multibanco", autor, soParaSubstituir: true });
-  return r.ok && !r.reaproveitada ? { pagamento: r.pagamento, divida: r.divida } : null;
+): Promise<{ divida: DividaDoProfissional; anuladas: Pagamento[]; agrupados: number } | null> {
+  try {
+    const l = await lerADividaDoTrabalho(negociacaoId);
+    if (!l.ok || l.aCobrar.jaPaga) return null;
+    const anuladas: Pagamento[] = [];
+    for (const p of l.deOutroValor) {
+      const r = await fecharSemPagar(p.id, "cancelado", { motivo: motivoDaAnulacao(autor.nome, MOTIVO_DO_VALOR_MUDADO) });
+      if (r.feito) anuladas.push(p);
+    }
+    const { substituirOsAgrupadosDoTrabalho } = await import("./pagamento-agrupado-na-base");
+    const agrupados = await substituirOsAgrupadosDoTrabalho(
+      negociacaoId,
+      l.divida.total,
+      `O valor do #${l.t.pedidoId} mudou para ${l.divida.total.toFixed(2).replace(".", ",")} €: o parceiro paga o novo na carteira.`,
+    );
+    if (anuladas.length === 0 && agrupados === 0) return null;
+    await registarSemFalhar({
+      acontecimento: "referencia_anulada",
+      pedidoId: l.t.pedidoId,
+      negociacaoId,
+      providerId: l.t.providerId,
+      autorTipo: autor.tipo,
+      autorNome: autor.nome,
+      resumo:
+        `O valor do trabalho mudou: ${anuladas.length > 0 ? anuladas.map((p) => `a referência ${p.referencia ?? p.metodo} de ${p.valor.toFixed(2).replace(".", ",")} €`).join(" e ") + " deixou de valer" : ""}` +
+        `${anuladas.length > 0 && agrupados > 0 ? "; " : ""}${agrupados > 0 ? `${agrupados} pagamento(s) na carteira substituído(s)` : ""}. ` +
+        `O parceiro paga ${l.divida.total.toFixed(2).replace(".", ",")} € na carteira.`,
+      detalhe: { anuladas: anuladas.map((p) => p.id), agrupados, valor: l.divida.total },
+    });
+    return { divida: l.divida, anuladas, agrupados };
+  } catch (e) {
+    console.error("[cobrar-divida-do-profissional] acompanhar o valor:", e);
+    return null;
+  }
 }
+
+/** O que o aviso ao parceiro leva depois da correcção — só o valor novo (d167: sem números de referência). Puro. */
+export function aPagarParaOAviso(r: { divida: Pick<DividaDoProfissional, "total"> }): { valor: number } {
+  return { valor: r.divida.total };
+}
+

@@ -41,8 +41,10 @@ describe("d100 (1): nada a pagar agora, no aviso ao escolhido", () => {
     expect(t).toContain("o cliente paga-lhe diretamente no dia do trabalho");
     expect(t).toContain("Quando o trabalho ficar confirmado");
     // d163: com o IVA dela só nos contratados até 14/12 (depois, só a taxa, sem IVA).
-    expect(t).toContain("referência Multibanco da taxa da plataforma (com o IVA dela nos trabalhos contratados até 14/12)");
-    expect(t).toContain(`tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para a pagar`);
+    // d167: a taxa aparece na carteira, e a referência gera-se em «Pagar».
+    expect(t).toContain("a taxa da plataforma (com o IVA dela nos trabalhos contratados até 14/12) aparece na sua carteira");
+    expect(t).toContain("Em «Pagar», a referência Multibanco (ou o MB WAY) gera-se na hora");
+    expect(t).toContain(`Tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para a pagar`);
     // A frase vem depois da morada e do contacto, e o aviso continua a dar o painel.
     expect(t.indexOf("A morada e o contacto do cliente")).toBeLessThan(t.indexOf("Não tem nada a pagar agora"));
   });

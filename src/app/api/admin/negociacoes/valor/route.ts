@@ -4,7 +4,7 @@ import { lerForma, excedeONumerario, MAXIMO_EM_NUMERARIO } from "@/lib/forma-de-
 import { modeloDaNegociacao } from "@/lib/iva-incluido";
 import { valorEmNumerario } from "@/lib/divida-do-profissional";
 import { requireAdminGeral } from "@/lib/admin-auth-helper";
-import { acompanharOValorNaReferencia, referenciaParaOAviso } from "@/lib/cobrar-divida-do-profissional";
+import { acompanharOValorNaReferencia, aPagarParaOAviso } from "@/lib/cobrar-divida-do-profissional";
 import { assumirPedidoSeLivre } from "@/lib/assistentes";
 import { getPool, appendOrderHistory, registarSemFalhar } from "@/lib/db";
 import {
@@ -256,8 +256,7 @@ export async function POST(req: NextRequest) {
       `Ele passa a receber ${eur(recebe)}; o cliente paga ${eur(conta.total)}.` +
       (linha.pagoEm ? " ATENÇÃO: o trabalho já estava pago." : "") +
       (novaReferencia
-        ? ` A referência da taxa passou a ${eur(novaReferencia.pagamento.valor)} ` +
-          `(Ref. ${novaReferencia.pagamento.referencia ?? "—"}); a anterior ficou substituída.`
+        ? ` A referência da taxa por pagar deixou de valer: o parceiro paga ${eur(novaReferencia.divida.total)} na carteira (d167).`
         : "") +
       (motivo ? ` Motivo: ${motivo}` : "");
 
@@ -283,7 +282,7 @@ export async function POST(req: NextRequest) {
     await avisarProfissional(Number(linha.providerId), "valor_corrigido", {
       pedidoId: Number(linha.pedidoId),
       negociacaoId,
-      referencia: novaReferencia ? referenciaParaOAviso(novaReferencia.pagamento) : null,
+      referencia: novaReferencia ? aPagarParaOAviso(novaReferencia) : null,
     });
 
     return NextResponse.json({
@@ -292,7 +291,7 @@ export async function POST(req: NextRequest) {
       recebe,
       clientePaga: conta.total,
       jaPago: Boolean(linha.pagoEm),
-      referenciaNova: novaReferencia ? referenciaParaOAviso(novaReferencia.pagamento) : null,
+      referenciaNova: novaReferencia ? aPagarParaOAviso(novaReferencia) : null,
     });
   } catch (e) {
     console.error("[api/admin/negociacoes/valor]", e);

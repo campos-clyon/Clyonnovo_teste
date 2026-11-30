@@ -130,9 +130,13 @@ describe("«O cliente pagou-me: e agora?» na Ajuda do painel e da app Pro (d4, 
     expect(p!.resposta).toContain(`${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias`);
     expect(p!.resposta).toContain(`mantêm os ${DIAS_PARA_PAGAR_A_DIVIDA} dias`);
     expect(p!.resposta).not.toContain("Carteira › Pagamentos em dinheiro");
-    for (const botao of ["Pagar por MB WAY", "Gerar referência Multibanco"]) {
-      expect(ler("src/app/profissionais/painel/Carteira.tsx")).toContain(botao);
-      expect(ler("app-pro/src/app/(app)/carteira.tsx")).toContain(botao);
+    // d167 (30-11-2026): um botão «Pagar» na carteira (Multibanco ou MB WAY), e a ajuda di-lo.
+    expect(p!.resposta).toContain("«Pagar»");
+    expect(ler("src/app/profissionais/painel/Carteira.tsx")).toContain("<PagarNaCarteira");
+    expect(ler("app-pro/src/app/(app)/carteira.tsx")).toContain("<PagarNaCarteira");
+    for (const meio of ["Multibanco", "MB WAY"]) {
+      expect(ler("src/app/profissionais/painel/PagarNaCarteira.tsx")).toContain(meio);
+      expect(ler("app-pro/src/app/(app)/carteira.tsx")).toContain(meio);
     }
   });
 

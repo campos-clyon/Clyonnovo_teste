@@ -146,7 +146,9 @@ describe("app Pro — o valor em atraso na carteira", () => {
 
   it("a carteira paga pela mesma rota do painel e lê os campos que a rota manda", () => {
     const ecra = ler("app-pro/src/app/(app)/carteira.tsx");
-    expect(ecra).toContain('pedir("/api/profissionais/divida", { metodo: "POST", corpo: { negociacaoId: v.negociacaoId, metodo } })');
+    // d167: um pagamento pelo total (ou pelos marcados), pela mesma rota do painel.
+    expect(ecra).toContain('pedir<RespostaDoPagar>("/api/profissionais/divida", {');
+    expect(ecra).toContain("...(alguns ? { negociacoes: [...marcadas] } : {}),");
     expect(ecra).toContain("!doValorEmAtraso.has(d.negociacaoId)");
     const rota = ler("src/app/api/profissionais/carteira/route.ts");
     for (const campo of ["valorEmAtraso:", "valores,", "prazoAte:", "multibanco:", "standBy:", "dadosParaReceber:"]) expect(rota).toContain(campo);

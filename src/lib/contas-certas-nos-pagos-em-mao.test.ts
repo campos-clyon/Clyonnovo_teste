@@ -395,9 +395,10 @@ describe("4. na plataforma, pago em mão: a dívida na Carteira, com referência
     const aviso = semComentarios(ler("src/lib/avisar-confirmacao.ts"));
     expect(aviso).toContain("pagoAoProfissionalRegistado(n.formaDePagamento, lido.comoEntrou)");
     expect(aviso).toContain("dividaDoRegistoEmMao(valor, taxas, lido?.valorQueEntrou)");
-    expect(aviso.indexOf("const emMao =")).toBeLessThan(aviso.indexOf("gerarReferenciaDaDivida(dados.negociacaoId"));
+    // d167 (30-11-2026): nem a confirmação nem o registo geram a referência — a dívida paga-se na carteira, em «Pagar».
+    expect(aviso).not.toContain("gerarReferenciaDaDivida(");
     const recebido = semComentarios(ler("src/app/api/admin/pagamentos/recebido/route.ts"));
-    expect(recebido).toMatch(/if \(emMao\) \{\s*await gerarReferenciaDaDivida\(negociacaoId/);
+    expect(recebido).toMatch(/if \(emMao\) \{\s*await acompanharOValorNaReferencia\(negociacaoId/);
     // A carteira do parceiro mostra a referência viva da dívida dele, e os botões (não «só no saldo»).
     expect(ler("src/app/api/profissionais/carteira/route.ts")).toContain('(!d.aParte || p.parte === "divida")');
   });

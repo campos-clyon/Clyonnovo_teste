@@ -313,8 +313,9 @@ export function respostaAoProfissional(
       );
     case "pagar_a_taxa":
       return (
-        `Na carteira (app CLYON Pro ou painel) aparece uma referência por trabalho, ${valoresDaReferencia(valores)} ` +
-        "Pode pagar por Multibanco (entidade e referência) ou por MB WAY. " +
+        // d167 (30-11-2026): a referência gera-se na hora, em «Pagar», pelo total (ou só dos trabalhos marcados).
+        `Na carteira (app CLYON Pro ou painel) carregue em «Pagar»: gera-se na hora uma referência Multibanco, ou um pedido MB WAY, ${valoresDaReferencia(valores)} ` +
+        "Com vários trabalhos, paga tudo de uma vez; em «Pagar só alguns trabalhos» escolhe quais. " +
         "Quando o pagamento é confirmado, a carteira atualiza sozinha; não precisa de nos mandar o comprovativo."
       );
     case "quando_pago_a_referencia":
@@ -325,7 +326,7 @@ export function respostaAoProfissional(
       return (
         "Veja se o valor está exatamente igual ao da carteira e se a referência ainda está dentro do prazo. " +
         "Se não der, escolha MB WAY na mesma carteira: chega-lhe um pedido no telemóvel para aprovar. " +
-        "Se nenhuma das duas der, diga-nos o n.º do trabalho e geramos outra."
+        "Se nenhuma das duas der, carregue outra vez em «Pagar» para gerar outra, ou diga-nos o n.º do trabalho."
       );
     case "stand_by": {
       const agora =

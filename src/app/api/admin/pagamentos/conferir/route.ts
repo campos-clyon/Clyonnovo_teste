@@ -9,6 +9,7 @@ import { estadoDaReferencia } from "@/lib/pedir-ao-eupago";
 import { darPorPago, pagamentoPorId, pagamentosDaNegociacao } from "@/lib/pagamentos-na-base";
 import { daMesmaConta } from "@/lib/parte-do-pagamento";
 import { consultaDaPago, pagamentoForaDeVigor } from "@/lib/conferir-o-pagamento";
+import { conferirOPagamentoNaCarteira } from "@/lib/conferir-pagamento-na-carteira";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,16 +40,28 @@ export const dynamic = "force-dynamic";
  * tenhamos percebido seria inventar um desfecho.
  */
 
+/**
+ * «JÁ FOI PAGO?» NUM PAGAMENTO NA CARTEIRA — d167 (30-11-2026): a mesma
+ * pergunta, em `conferir-pagamento-na-carteira.ts` (os Pagamentos chamam-na também).
+ */
+async function conferirAgrupado(agrupadoId: number, quem: string) {
+  const r = await conferirOPagamentoNaCarteira(agrupadoId, quem);
+  return NextResponse.json(r.corpo, { status: r.estado });
+}
+
 export async function POST(req: NextRequest) {
   const { err, colab } = await requireAdmin(req);
   if (err) return err;
 
-  let corpo: { pagamentoId?: unknown };
+  let corpo: { pagamentoId?: unknown; agrupadoId?: unknown };
   try {
-    corpo = (await req.json()) as { pagamentoId?: unknown };
+    corpo = (await req.json()) as { pagamentoId?: unknown; agrupadoId?: unknown };
   } catch {
     return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   }
+
+  // d167: um pagamento na carteira (uma referência por vários trabalhos do mesmo parceiro).
+  if (corpo.agrupadoId != null) return conferirAgrupado(Number(corpo.agrupadoId), colab?.nome ?? "a CLYON");
 
   const pagamentoId = Number(corpo.pagamentoId);
   if (!Number.isInteger(pagamentoId) || pagamentoId <= 0) {

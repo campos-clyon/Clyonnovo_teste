@@ -23,6 +23,8 @@ import { avisarQueOPagamentoEntrou } from "@/lib/avisar-pagamento-recebido";
 import { bearerConfere } from "@/lib/segredo-igual";
 import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
 import { fecharOsQueChegaramADia, fecharSePagoDosDoisLados } from "@/lib/fecho-automatico";
+import { agrupadosParaSondar, fecharAgrupadoSemPagar, type PagamentoAgrupado } from "@/lib/pagamento-agrupado-na-base";
+import { aplicarPagamentoNaCarteira } from "@/lib/aplicar-pagamento-na-carteira";
 
 export const runtime = "nodejs";
 /** Uma chamada ao euPago por pagamento. Trinta referências não são instantâneas. */
@@ -155,6 +157,50 @@ async function conferirUm(
   }
 }
 
+/**
+ * OS PAGAMENTOS NA CARTEIRA — d167 (30-11-2026). A mesma pergunta, pela
+ * referência do pagamento único; pago e a bater, cada trabalho que cobria fica
+ * pago em separado (`aplicarPagamentoNaCarteira`). Por pagar e caducada com
+ * folga, fecha-se como expirada.
+ */
+async function conferirUmAgrupado(
+  conf: { config: Parameters<typeof estadoDaReferencia>[0] },
+  a: PagamentoAgrupado,
+  s: Saida,
+): Promise<void> {
+  if (!a.referencia) return;
+  const r = await estadoDaReferencia(conf.config, a.referencia, a.metodo === "multibanco" ? a.entidade : null);
+  if (!r.ok) {
+    (a.metodo === "mbway" ? s.porConfirmar : s.falhas).push(`carteira #${a.id}: ${r.porque}`);
+    return;
+  }
+  const decisao = consultaDaPago(r, a.valor);
+  if (!decisao.aplicar) {
+    if (decisao.porConfirmar) {
+      s.porConfirmar.push(`carteira #${a.id}: ${decisao.porque}`);
+      return;
+    }
+    if (a.estado === "pendente" && fechaPorCaducar(a)) {
+      const f = await fecharAgrupadoSemPagar(a.id, "expirado", {
+        motivo: "Passou o prazo da referência e o euPago diz que não foi paga.",
+      });
+      if (f.feito) s.caducados += 1;
+    }
+    return;
+  }
+  const feito = await aplicarPagamentoNaCarteira(
+    a.id,
+    { trid: chaveDaReferencia(a.entidade, a.referencia), valorPago: decisao.valor, comissao: r.comissao ?? null, quando: new Date() },
+    { tipo: "sistema", nome: "conferência" },
+  );
+  if (feito.feito) {
+    s.apanhados += 1;
+    console.warn("[cron/conferir-pagamentos] pagamento na carteira apanhado sem webhook:", a.id);
+  } else {
+    s.falhas.push(`carteira #${a.id}: ${feito.porque}`);
+  }
+}
+
 export async function GET(req: NextRequest) {
   // Falha fechada: sem CRON_SECRET definido, a rota recusa. Aberta, seria um
   // endereço público que credita carteiras.
@@ -215,6 +261,19 @@ export async function GET(req: NextRequest) {
         for (const p of [...multibanco, ...mbway]) {
           s.perguntados += 1;
           await conferirUm(conf, p, s);
+        }
+        // d167: os pagamentos na carteira (uma referência por vários trabalhos).
+        try {
+          const agrupados = [
+            ...(await agrupadosParaSondar(MINUTOS_ANTES_DE_PERGUNTAR, POR_PASSAGEM, "multibanco", DIAS_DA_MULTIBANCO)),
+            ...(await agrupadosParaSondar(MINUTOS_ANTES_DO_MBWAY, MBWAY_POR_PASSAGEM, "mbway", DIAS_DO_MBWAY)),
+          ];
+          for (const a of agrupados) {
+            s.perguntados += 1;
+            await conferirUmAgrupado(conf, a, s);
+          }
+        } catch (e) {
+          s.falhas.push(`pagamentos na carteira: ${e instanceof Error ? e.message : String(e)}`);
         }
         /*
          * d76 (20-11-2026): os pagos dos dois lados com a data por chegar fecham

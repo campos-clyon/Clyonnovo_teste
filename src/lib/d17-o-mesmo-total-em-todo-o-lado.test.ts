@@ -320,11 +320,11 @@ describe("a app Pro e o painel deixam de dizer «O cliente ainda não pagou à C
     const { ondeEstaODinheiro, avisoDoConfirmado } = await import("./fim-do-trabalho");
     const onde = ondeEstaODinheiro({ fase: "confirmado", valorAcordado: 350, taxas: { cliente: 0, profissional: 0.1 }, clientePagou: null, noNovoModelo: true });
     expect(onde?.frase).toBe(
-      "O cliente paga-lhe diretamente: 315,00 € do trabalho são seus. Passe à CLYON a taxa da plataforma e o IVA dela, 43,05 €, com a referência na carteira.",
+      "O cliente paga-lhe diretamente: 315,00 € do trabalho são seus. Passe à CLYON a taxa da plataforma e o IVA dela, 43,05 € — pague na carteira, em «Pagar».",
     );
     for (const caso of ["disponivel", "por_cobrar", "em_mao_com_divida", "pago"] as const) {
       const a = avisoDoConfirmado({ pedidoId: 800, caso, liquido: 315, aPagarAClyon: 43.05, noNovoModelo: true });
-      expect(a.body).toBe("O pedido #800 ficou confirmado. Passe à CLYON a taxa da plataforma e o IVA dela: 43,05 €, com a referência na carteira.");
+      expect(a.body).toBe("O pedido #800 ficou confirmado. Passe à CLYON a taxa da plataforma e o IVA dela: 43,05 € — pague na carteira, em «Pagar».");
     }
   });
 });

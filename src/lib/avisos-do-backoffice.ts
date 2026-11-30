@@ -1,4 +1,5 @@
 import { avisoATirada } from "./tirar-a-empresa";
+import { avisoDeDividaNaCarteira } from "./pagar-na-carteira-no-ecra";
 import { sendPushToUser } from "./webpush";
 import { urlDeAccao } from "./url-do-site";
 import { avisarOClienteDoPedido, type TipoDeAvisoAoCliente } from "./avisos-ao-cliente";
@@ -31,8 +32,11 @@ export type TipoDeAvisoAoProfissional =
   | "horas_confirmadas_pela_clyon"
   | "horas_contestadas";
 
-/** A referência nova da taxa, quando a correcção do valor a substituiu (d160). */
-export type ReferenciaNoAviso = { entidade: string | null; referencia: string | null; valor: number };
+/**
+ * O QUE ELE PASSA À CLYON DEPOIS DA CORRECÇÃO — d160, e desde a d167
+ * (30-11-2026) sem números de referência: o valor novo, a pagar na carteira.
+ */
+export type ReferenciaNoAviso = { valor: number };
 
 export function avisoAoProfissional(
   tipo: TipoDeAvisoAoProfissional,
@@ -43,18 +47,16 @@ export function avisoAoProfissional(
   switch (tipo) {
     case "valor_corrigido": {
       /*
-       * COM A REFERÊNCIA NOVA — d160 (29-11-2026). Se a correcção mudou o que
-       * ele passa à CLYON e havia uma referência por pagar, o aviso leva a nova
-       * e diz que a anterior deixou de valer.
+       * COM O VALOR NOVO — d160 (29-11-2026). Se a correcção mudou o que ele
+       * passa à CLYON e havia uma referência por pagar, ela deixou de valer; o
+       * aviso diz quanto deve agora e manda-o à carteira (d167: sem números de
+       * referência — gera-a lá, em «Pagar»).
        */
       const r = extra.referencia;
-      if (r && r.referencia) {
-        const valor = `${r.valor.toFixed(2).replace(".", ",")} €`;
+      if (r && r.valor > 0) {
         return {
           title: `Valor do #${id} corrigido`,
-          body:
-            `A CLYON corrigiu o valor combinado do #${id}. Nova referência da taxa: ` +
-            `Ent. ${r.entidade ?? "—"}, Ref. ${r.referencia}, ${valor}. A anterior deixou de valer.`,
+          body: `A CLYON corrigiu o valor combinado do #${id}. ${avisoDeDividaNaCarteira(r.valor)} A referência anterior deixou de valer.`,
         };
       }
       return { title: `Valor do #${id} corrigido`, body: `A CLYON corrigiu o valor combinado do #${id}. Toque para ver.` };

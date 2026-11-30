@@ -153,7 +153,7 @@ const PASSOS_DO_PROFISSIONAL_NO_MODELO_ANTIGO: PassoDoProfissional[] = [
 const PASSO_DO_DINHEIRO_NO_NOVO_MODELO =
   "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
   "local — o preço total, com IVA se o cobrar. Fica com a sua parte, emite ao cliente a fatura do trabalho " +
-  "e passa à CLYON a taxa da plataforma e o IVA dela, por referência, uma por trabalho. Propõe o seu valor, sem IVA, e o " +
+  "e passa à CLYON a taxa da plataforma e o IVA dela, na carteira, em «Pagar» (Multibanco ou MB WAY). Propõe o seu valor, sem IVA, e o " +
   "cliente vê o total a pagar: com IVA incluído, ou sem IVA se estiver isento. Responder a pedidos não custa nada, e um orçamento que não dá em nada " +
   // d30 (15-11-2026): a frase das faturas do Jurídico, dita ao profissional.
   "não lhe custa um cêntimo. Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida por " +
@@ -167,7 +167,7 @@ const PASSO_DO_DINHEIRO_NA_FATURA_UNICA =
   "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
   "local — o preço total, com IVA se o cobrar. Passa-lhe uma só fatura, pelo valor total da proposta, com IVA ou " +
   "isenta conforme o seu regime. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (isenta, artigo 53.º " +
-  "do CIVA), e passa à CLYON só a taxa, sem IVA, por referência, uma por trabalho. Propõe o seu valor, sem IVA, e o " +
+  "do CIVA), e passa à CLYON só a taxa, sem IVA, na carteira, em «Pagar» (Multibanco ou MB WAY). Propõe o seu valor, sem IVA, e o " +
   "cliente vê o total a pagar: com IVA incluído, ou sem IVA se estiver isento. Responder a pedidos não custa nada, e um " +
   "orçamento que não dá em nada não lhe custa um cêntimo.";
 
@@ -319,7 +319,7 @@ const COMO_RECEBE_NA_FATURA_UNICA: Array<{ forma: string; texto: string }> = [
     forma: "Passa à CLYON só a taxa, sem IVA",
     texto:
       "Quando o trabalho fecha, a taxa da plataforma aparece na sua carteira em «A passar à CLYON», sem IVA: a CLYON " +
-      `fatura-lha, isenta (artigo 53.º do CIVA). Com o valor, o dia até quando (${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias) e a referência Multibanco ou MB WAY ` +
+      `fatura-lha, isenta (artigo 53.º do CIVA). Com o valor, o dia até quando (${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias) e o botão «Pagar» (Multibanco ou MB WAY) ` +
       "para a pagar. Só fica em atraso se o prazo passar; aí, a conta fica suspensa até pagar.",
   },
 ];
@@ -335,7 +335,7 @@ const COMO_RECEBE_NO_NOVO_MODELO: Array<{ forma: string; texto: string }> = [
     forma: "Passa à CLYON a taxa e o IVA dela",
     texto:
       "Quando o trabalho fecha, a taxa da plataforma e o IVA dela aparecem na sua carteira em «A passar à CLYON», " +
-      `com o valor, o dia até quando (${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias) e a referência Multibanco ou MB WAY ` +
+      `com o valor, o dia até quando (${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias) e o botão «Pagar» (Multibanco ou MB WAY) ` +
       "para os pagar. Só ficam em atraso se o prazo passar; aí, a conta fica suspensa até pagar.",
   },
 ];

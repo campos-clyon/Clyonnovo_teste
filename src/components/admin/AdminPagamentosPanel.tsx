@@ -17,6 +17,7 @@ import {
 import { useAdminAuth, useEAdministrador, useMexeNoDinheiro } from "@/hooks/useAdminAuth";
 import PagosEmMaoAfectados from "./PagosEmMaoAfectados";
 import PagosDosDoisLados from "./PagosDosDoisLados";
+import PagamentosNaCarteira from "./PagamentosNaCarteira";
 import AReceberDosProfissionais, { useAReceberDosProfissionais } from "./AReceberDosProfissionais";
 import { useProcuraDoBackoffice } from "@/components/admin/NoutrosSitios";
 import { combinaComABusca } from "@/lib/procurar-pedido";
@@ -144,6 +145,8 @@ type Pagamento = {
   id: number;
   /** O trabalho a que o pagamento pertence — é por ele que a linha abre (26-10-2026, d25). */
   negociacaoId: number;
+  /** d167: o pagamento na carteira que pagou esta linha (com outros trabalhos), quando foi assim. */
+  agrupadoId?: number | null;
   metodo: string;
   estado: string;
   valor: number;
@@ -3664,6 +3667,9 @@ export default function AdminPagamentosPanel({ novosRecebidos = 0 }: { novosRece
         registo={resumo.porDestino ?? null}
       />
 
+      {/* d167 (30-11-2026): os pagamentos na carteira — «1 pagamento de 40,00 € · 4 trabalhos». */}
+      <PagamentosNaCarteira token={token} />
+
       {/*
         OS ÚLTIMOS PAGAMENTOS ABREM-SE — 26-10-2026 (d25). *«Esses pedidos que
         estão como pagos deveríamos poder abrir para ver do que se trata.»*
@@ -3721,6 +3727,7 @@ export default function AdminPagamentosPanel({ novosRecebidos = 0 }: { novosRece
                         ? ` · ${p.entidade} / ${p.referencia}`
                         : ""}
                     {DIA(p.pagoEm ?? p.criadoEm) ? ` · ${DIA(p.pagoEm ?? p.criadoEm)}` : ""}
+                    {p.agrupadoId ? ` · do pagamento na carteira n.º ${p.agrupadoId}` : ""}
                     {t && (t.registos ?? []).some((r) => r.alvo === "pagamento" && r.alvoId === p.id && r.semComprovativo) && (
                       <span className="ml-1.5"><EtiquetaSemComprovativo /></span>
                     )}

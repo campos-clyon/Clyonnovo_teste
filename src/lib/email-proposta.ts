@@ -330,13 +330,12 @@ export function textoDoTrabalhoConfirmado(p: {
      * fatura dele ao cliente é pelo total.
      */
     const unica = d.faturaUnica === true;
-    const ref = d.referencia;
-    const comoPagar = ref
-      ? `Pague-os por Multibanco — Entidade <strong>${e(ref.entidade ?? "—")}</strong>, ` +
-        `Referência <strong>${e(ref.referencia ?? "—")}</strong>, Valor <strong>${euros(d.total)}</strong>` +
-        (ref.expiraEm ? `, válida até ${dataCurta(ref.expiraEm)}` : "") +
-        ". Também a encontra na sua carteira, em «A pagar à CLYON», onde pode pedir uma por MB WAY."
-      : "A referência para os pagar está na sua carteira, em «A pagar à CLYON» — por Multibanco ou MB WAY.";
+    /*
+     * SEM NÚMEROS DE REFERÊNCIA — d167 (CEO e dono, 30-11-2026). A referência
+     * gera-se na hora, na carteira, quando ele carrega em «Pagar» (pelo total,
+     * ou só de alguns trabalhos): o email diz quanto deve e manda-o lá.
+     */
+    const comoPagar = COMO_PAGAR_NA_CARTEIRA;
     return {
       assunto: `Trabalho #${p.pedidoId} confirmado — passe à CLYON a taxa da plataforma`,
       corpo: unica
@@ -363,13 +362,12 @@ export function textoDoTrabalhoConfirmado(p: {
      * dele, o que é da CLYON e porquê, e traz a referência quando a há.
      */
     const d = p.divida;
-    const ref = d.referencia;
-    const comoPagar = ref
-      ? `Pague-os por Multibanco — Entidade <strong>${e(ref.entidade ?? "—")}</strong>, ` +
-        `Referência <strong>${e(ref.referencia ?? "—")}</strong>, Valor <strong>${euros(d.total)}</strong>` +
-        (ref.expiraEm ? `, válida até ${dataCurta(ref.expiraEm)}` : "") +
-        ". Também a encontra na sua carteira, em «A pagar à CLYON», onde pode pedir uma por MB WAY."
-      : "A referência para os pagar está na sua carteira, em «A pagar à CLYON» — por Multibanco ou MB WAY.";
+    /*
+     * SEM NÚMEROS DE REFERÊNCIA — d167 (CEO e dono, 30-11-2026). A referência
+     * gera-se na hora, na carteira, quando ele carrega em «Pagar» (pelo total,
+     * ou só de alguns trabalhos): o email diz quanto deve e manda-o lá.
+     */
+    const comoPagar = COMO_PAGAR_NA_CARTEIRA;
     return {
       assunto: `Trabalho #${p.pedidoId} confirmado — entregue à CLYON o IVA e a taxa da plataforma`,
       corpo:
@@ -420,6 +418,10 @@ export function textoDoTrabalhoConfirmado(p: {
  * Sem token e sem link mágico: a carteira exige entrar com a palavra-passe,
  * e um email sobre dinheiro não deve carregar credenciais.
  */
+/** Como se paga o que se deve à CLYON — d167: na carteira, em «Pagar», sem números de referência no email. */
+export const COMO_PAGAR_NA_CARTEIRA =
+  "Pague-os na sua carteira, em «Pagar» — a referência Multibanco (ou o MB WAY) gera-se na hora, e pode juntar vários trabalhos num só pagamento.";
+
 /** A dívida do dinheiro com IVA incluído, como o email a diz. */
 export type DividaNoEmail = {
   recebidoDoCliente: number;
@@ -432,15 +434,6 @@ export type DividaNoEmail = {
   /** d163: contratado a partir de 15-12-2026 — a taxa sem IVA (`iva` = 0), faturada pela CLYON ao parceiro. */
   faturaUnica?: boolean;
 };
-
-function dataCurta(d: Date): string {
-  return new Intl.DateTimeFormat("pt-PT", {
-    timeZone: "Europe/Lisbon",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(d);
-}
 
 export async function avisarTrabalhoConfirmado(p: {
   para: string;

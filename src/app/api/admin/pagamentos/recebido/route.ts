@@ -18,7 +18,7 @@ import { registarRecebimentoAMao } from "@/lib/pagamentos-na-base";
 import { valorDoPagamento } from "@/lib/pagamento-declarado";
 import { dividaDoRegistoEmMao, pagoAoProfissionalRegistado } from "@/lib/pago-em-mao";
 import { fraseDoPagoEmDinheiro } from "@/lib/pagamento-da-divida";
-import { gerarReferenciaDaDivida } from "@/lib/cobrar-divida-do-profissional";
+import { acompanharOValorNaReferencia } from "@/lib/cobrar-divida-do-profissional";
 import { segueONovoModelo } from "@/lib/novo-modelo-no-servidor";
 import { taxaAPassarAClyon } from "@/lib/taxa-a-passar-a-clyon";
 import { conferirRegistoAMao } from "@/lib/origem-do-pagamento";
@@ -289,12 +289,13 @@ export async function POST(req: NextRequest) {
     });
 
     /*
-     * A REFERÊNCIA DA DÍVIDA DE UM PAGO EM MÃO — 04-11-2026 (d9). Se o trabalho
-     * já está feito, gera-se já, como na confirmação; se ainda não, gera-se ao
-     * confirmar (`avisar-confirmacao.ts`). Nunca lança, e não desfaz o registo.
+     * A DÍVIDA DE UM PAGO EM MÃO — 04-11-2026 (d9). Desde a d167 (30-11-2026)
+     * não se gera a referência aqui: a dívida aparece na carteira do parceiro,
+     * que a paga em «Pagar» (com as outras, se quiser). Se uma referência
+     * antiga ficou de outro valor, deixa de valer. Nunca lança.
      */
     if (emMao) {
-      await gerarReferenciaDaDivida(negociacaoId, { metodo: "multibanco", autor: { tipo: "clyon", nome: porQuem } });
+      await acompanharOValorNaReferencia(negociacaoId, { tipo: "clyon", nome: porQuem });
     }
 
     // S19 (BO26, 29-10-2026): o «pago» também quando se regista à mão — a

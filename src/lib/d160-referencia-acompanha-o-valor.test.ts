@@ -8,6 +8,10 @@ import { join } from "node:path";
  * pagar, corrigido depois para um valor mais baixo: fica UMA só referência
  * pendente, com o valor novo e o prazo da antiga; a antiga passa a
  * «substituido». Dados inventados.
+ *
+ * d167 (CEO e dono, 30-11-2026): a correcção já não gera outra referência —
+ * a antiga deixa de valer (cancelada com o motivo) e o parceiro paga o valor
+ * novo na carteira, em «Pagar». O aviso diz quanto deve, sem números.
  */
 
 const linhas: Array<Record<string, unknown>> = [];
@@ -37,6 +41,7 @@ vi.mock("./acesso-ao-pagamento", () => ({
   trabalhoVistoPeloBackoffice: vi.fn(async () => ({ ok: true, trabalho: { ...trabalho } })),
 }));
 vi.mock("./marcas-da-divida-na-base", () => ({ marcasDasNegociacoes: vi.fn(async () => new Map()) }));
+vi.mock("./pagamento-agrupado-na-base", () => ({ substituirOsAgrupadosDoTrabalho: vi.fn(async () => 0) }));
 vi.mock("./cobrancas-na-base", () => ({ dividasDoProfissional: vi.fn(async () => []) }));
 vi.mock("./pedir-ao-eupago", () => ({
   pedirPagamento: vi.fn(async () => ({ ok: true, referencia: "111 222 333", entidade: "12345", trid: "t-160" })),
@@ -112,24 +117,22 @@ describe("d160 — a referência da taxa ao parceiro acompanha o valor corrigido
     process.env.EUPAGO_AMBIENTE = antes.ambiente;
   });
 
-  it("valor corrigido com referência pendente → uma só referência pendente, com o valor novo e o mesmo prazo", async () => {
+  it("valor corrigido com referência pendente → a antiga deixa de valer e não se gera outra (d167: paga-se na carteira)", async () => {
     const r = await acompanharOValorNaReferencia(1600, { tipo: "clyon", nome: "teste" });
     expect(r).not.toBeNull();
     expect(r!.divida.total).toBe(17.93);
-    expect(r!.pagamento.valor).toBe(17.93);
-    expect(vi.mocked(base.abrirPagamento).mock.calls[0][0]).toMatchObject({ valor: 17.93, metodo: "multibanco" });
-    expect((vi.mocked(base.abrirPagamento).mock.calls[0][0] as { expiraEm: Date }).expiraEm.getTime()).toBe(PRAZO_ANTIGO.getTime());
-    expect(pendentes()).toHaveLength(1);
-    expect(pendentes()[0]).toMatchObject({ valor: 17.93, referencia: "111 222 333" });
-    expect(linhas.find((l) => l.id === 600)?.estado).toBe("substituido");
+    expect(r!.anuladas.map((p) => p.id)).toEqual([600]);
+    expect(vi.mocked(pedir.pedirPagamento)).not.toHaveBeenCalled();
+    expect(vi.mocked(base.abrirPagamento)).not.toHaveBeenCalled();
+    expect(pendentes()).toHaveLength(0);
+    expect(linhas.find((l) => l.id === 600)?.estado).toBe("cancelado");
   });
 
-  it("a seguir, não gera outra: já não há nada de outro valor", async () => {
+  it("a seguir, nada mais: já não há nada de outro valor", async () => {
     await acompanharOValorNaReferencia(1600, { tipo: "clyon", nome: "teste" });
     const outra = await acompanharOValorNaReferencia(1600, { tipo: "clyon", nome: "teste" });
     expect(outra).toBeNull();
-    expect(vi.mocked(pedir.pedirPagamento)).toHaveBeenCalledTimes(1);
-    expect(pendentes()).toHaveLength(1);
+    expect(vi.mocked(pedir.pedirPagamento)).not.toHaveBeenCalled();
   });
 
   it("sem referência pendente, a correcção não gera nenhuma (o parceiro pede-a na carteira)", async () => {
@@ -183,11 +186,12 @@ describe("d160 — as regras puras", () => {
     expect(referenciaVivaDaDivida({ aParte: false, total: 17.93 }, l, new Date())).toBeNull();
     expect(referenciaVivaDaDivida({ aParte: false, total: 27.06 }, l, new Date())).not.toBeNull();
   });
-  it("o aviso ao parceiro leva a referência nova", () => {
-    const a = avisoAoProfissional("valor_corrigido", 9160, { referencia: { entidade: "12345", referencia: "111 222 333", valor: 17.93 } });
-    expect(a.body).toContain("Ref. 111 222 333");
-    expect(a.body).toContain("17,93 €");
-    expect(a.body).toContain("A anterior deixou de valer");
+  it("o aviso ao parceiro diz quanto deve, sem números de referência (d167)", () => {
+    const a = avisoAoProfissional("valor_corrigido", 9160, { referencia: { valor: 17.93 } });
+    expect(a.body).not.toContain("Ref.");
+    expect(a.body).not.toContain("Ent.");
+    expect(a.body).toContain("Deve 17,93 € à CLYON — pague na carteira");
+    expect(a.body).toContain("A referência anterior deixou de valer");
     expect(avisoAoProfissional("valor_corrigido", 9160).body).toContain("Toque para ver");
   });
 });
@@ -204,7 +208,7 @@ describe("d160 — os caminhos que mudam o valor chamam a regra antes do aviso",
       const aviso = s.indexOf('"valor_corrigido", {');
       expect(regra).toBeGreaterThan(0);
       expect(aviso).toBeGreaterThan(regra);
-      expect(s).toContain("referencia: novaReferencia ? referenciaParaOAviso(novaReferencia.pagamento) : null");
+      expect(s).toContain("referencia: novaReferencia ? aPagarParaOAviso(novaReferencia) : null");
     });
   }
 });

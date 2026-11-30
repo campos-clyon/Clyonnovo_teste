@@ -71,7 +71,7 @@ describe("2 — o sino no modelo de 15-11", () => {
   it("confirmado: pede para passar a taxa, nunca «disponível na carteira»", () => {
     const [texto] = mudou([T({ noNovoModelo: true })], [T({ fase: "confirmado", noNovoModelo: true, aPassarAClyon: 24.6 })]);
     expect(texto).toBe(
-      "Trabalho #101 confirmado — passe à CLYON a taxa da plataforma e o IVA dela: 24,60 €, com a referência na carteira.",
+      "Trabalho #101 confirmado — passe à CLYON a taxa da plataforma e o IVA dela: 24,60 € — pague na carteira, em «Pagar».",
     );
     expect(texto).not.toContain("disponíve");
   });

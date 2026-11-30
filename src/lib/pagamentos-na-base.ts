@@ -137,6 +137,8 @@ export type Pagamento = {
    * confirmadas num trabalho por hora, 31-10-2026).
    */
   parte: ParteDoPagamento;
+  /** O pagamento na carteira que pagou esta linha (d167); nulo em todas as outras. */
+  agrupadoId?: number | null;
   erro: string | null;
   criadoEm: Date;
   actualizadoEm: Date;
@@ -309,6 +311,14 @@ async function garantirTabelas() {
      * antigas e em tudo o que não é transferência.
      */
     "ALTER TABLE pagamentos ADD COLUMN contaDeDestino VARCHAR(60) NULL DEFAULT NULL",
+    /*
+     * O PAGAMENTO NA CARTEIRA QUE PAGOU ESTA LINHA — d167 (30-11-2026). Uma
+     * referência pelo total de vários trabalhos (`pagamentosAgrupados`): cada
+     * trabalho fica pago na sua linha, como sempre, e esta coluna diz qual foi
+     * o pagamento único. Nula em todas as outras. Só acrescenta.
+     */
+    "ALTER TABLE pagamentos ADD COLUMN agrupadoId INT UNSIGNED NULL DEFAULT NULL",
+    "ALTER TABLE pagamentos ADD KEY idx_agrupado (agrupadoId)",
   ]) {
     try {
       await pool.execute(sql);
@@ -371,6 +381,7 @@ function comoPagamento(l: Record<string, unknown>): Pagamento {
     pagoEm: (l.pagoEm as Date) ?? null,
     faturaEmitidaEm: (l.faturaEmitidaEm as Date) ?? null,
     parte: lerParte(l.parte),
+    agrupadoId: l.agrupadoId == null ? null : Number(l.agrupadoId),
     erro: (l.erro as string) ?? null,
     criadoEm: l.criadoEm as Date,
     actualizadoEm: l.actualizadoEm as Date,
@@ -402,6 +413,8 @@ export async function abrirPagamento(d: {
   geradoPor?: number | null;
   /** A diferença das horas (31-10-2026); sem nada, o pagamento do trabalho. */
   parte?: ParteDoPagamento;
+  /** O pagamento na carteira que paga esta linha (d167). */
+  agrupadoId?: number | null;
 }): Promise<number> {
   await garantirTabelas();
   const pool = await getPool();
@@ -410,8 +423,8 @@ export async function abrirPagamento(d: {
   const [r] = (await pool.execute(
     `INSERT INTO pagamentos
        (negociacaoId, pedidoId, providerId, metodo, ambiente, valor, comFactura,
-        deTeste, telemovel, expiraEm, geradoPor, parte)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        deTeste, telemovel, expiraEm, geradoPor, parte, agrupadoId)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       d.negociacaoId,
       d.pedidoId,
@@ -425,6 +438,7 @@ export async function abrirPagamento(d: {
       d.expiraEm ? toMySQLDateTime(d.expiraEm) : null,
       d.geradoPor ?? null,
       d.parte ?? "trabalho",
+      d.agrupadoId ?? null,
     ],
   )) as any[];
   return Number((r as { insertId?: number })?.insertId ?? 0);

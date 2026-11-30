@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registarSemFalhar } from "@/lib/db";
-import { configuracaoDoEupago, NOME_DO_METODO, type Ambiente } from "@/lib/eupago";
+import { configuracaoDoEupago, idDoAgrupado, NOME_DO_METODO, type Ambiente } from "@/lib/eupago";
+import { confereComOAgrupado } from "@/lib/pagamento-agrupado";
+import { agrupadoPorId, fecharAgrupadoSemPagar } from "@/lib/pagamento-agrupado-na-base";
+import { aplicarPagamentoNaCarteira } from "@/lib/aplicar-pagamento-na-carteira";
 import {
   ambienteDaAssinatura,
   assinaturaValida,
@@ -153,6 +156,13 @@ async function receber(req: NextRequest) {
      */
     const guardado = await guardarAviso(aviso, corpoCru);
     if (!guardado.novo && !avisoFicouAMeio(guardado)) return OK();
+
+    /*
+     * UM PAGAMENTO NA CARTEIRA — d167 (30-11-2026): uma referência pelo total
+     * de vários trabalhos do mesmo parceiro. O fio é `pagamentosAgrupados`.
+     */
+    const agrupadoId = aviso.pagamentoId == null ? idDoAgrupado(aviso.identificador) : null;
+    if (agrupadoId != null) return await aplicarAgrupado(aviso, agrupadoId, ambienteDoAviso);
 
     if (aviso.pagamentoId == null) {
       // Do euPago, mas de outro produto na mesma conta. Fica guardado — a
@@ -338,6 +348,66 @@ async function aplicar(aviso: AvisoDoEupago, p: Pagamento, ambienteDoAviso: Ambi
    * resolvido, com a nota a dizê-lo, e não conta no alarme (19-11-2026, d72).
    * Um «pago» num pagamento já fechado continua por aplicar (acima).
    */
+  await anotarAviso(aviso.trid, aviso.estado, anotacaoDoFechoSemPagar(aviso.estado, r));
+  return OK();
+}
+
+/**
+ * O AVISO DE UM PAGAMENTO NA CARTEIRA — d167 (CEO e dono, 30-11-2026).
+ *
+ * As mesmas regras de um trabalho: o ambiente e o valor conferem-se antes de
+ * se creditar nada; um «expirado» atrasado não desfaz um pago. Pago, cada
+ * trabalho que cobria e ainda está em aberto fica pago em separado
+ * (`aplicarPagamentoNaCarteira`); o que sobrar fica escrito, para a equipa.
+ * Um pagamento substituído por outro, se for pago na mesma, aceita-se.
+ */
+async function aplicarAgrupado(aviso: AvisoDoEupago, agrupadoId: number, ambienteDoAviso: Ambiente | null) {
+  const a = await agrupadoPorId(agrupadoId);
+  if (!a) {
+    await anotarAviso(aviso.trid, aviso.estado, { aplicado: false, nota: `Não existe o pagamento na carteira #${agrupadoId}.` });
+    return OK();
+  }
+  if (ambienteDoAviso && ambienteDoAviso !== a.ambiente) {
+    await anotarAviso(aviso.trid, aviso.estado, {
+      aplicado: false,
+      nota: `O aviso vem do ambiente ${ambienteDoAviso} e o pagamento na carteira #${a.id} foi gerado em ${a.ambiente}.`,
+    });
+    return OK();
+  }
+  const comum = { providerId: a.providerId, autorTipo: "sistema" as const, autorNome: "euPago" };
+
+  if (aviso.estado === "pago") {
+    const diferenca = confereComOAgrupado(aviso, a, ambienteDoAviso);
+    if (diferenca) {
+      await anotarAviso(aviso.trid, aviso.estado, { aplicado: false, nota: diferenca });
+      await registarSemFalhar({
+        ...comum,
+        acontecimento: "pagamento_falhado",
+        resumo: `Aviso do pagamento na carteira #${a.id} recusado — ${diferenca}`,
+        detalhe: { agrupadoId: a.id, trid: aviso.trid, valorDoAviso: aviso.valor },
+      });
+      return OK();
+    }
+    const r = await aplicarPagamentoNaCarteira(
+      a.id,
+      { trid: aviso.trid, valorPago: aviso.valor, comissao: aviso.comissao, quando: aviso.quando },
+      { tipo: "sistema", nome: "euPago" },
+    );
+    await anotarAviso(aviso.trid, aviso.estado, r.feito ? { aplicado: true, nota: null } : { aplicado: false, nota: r.porque });
+    return OK();
+  }
+
+  if (aviso.estado === "reembolsado") {
+    // Raro, e a repartir à mão: fica por aplicar, à vista nos Pagamentos.
+    await anotarAviso(aviso.trid, aviso.estado, {
+      aplicado: false,
+      nota: `Reembolso do pagamento na carteira #${a.id} (${euros(aviso.valor)}) — ver à mão os trabalhos que pagou.`,
+    });
+    return OK();
+  }
+
+  const fecho = aviso.estado === "expirado" ? "expirado" : aviso.estado === "cancelado" ? "cancelado" : "falhado";
+  const r = await fecharAgrupadoSemPagar(a.id, fecho, { trid: aviso.trid, motivo: `O euPago disse: ${aviso.estado}.` });
   await anotarAviso(aviso.trid, aviso.estado, anotacaoDoFechoSemPagar(aviso.estado, r));
   return OK();
 }

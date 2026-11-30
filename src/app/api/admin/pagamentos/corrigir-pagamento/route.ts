@@ -7,7 +7,7 @@ import {
   lerCorreccaoDoPagamento,
 } from "@/lib/corrigir-pagamento-registado";
 import { corrigirPagamentoRegistado } from "@/lib/corrigir-pagamento-na-base";
-import { gerarReferenciaDaDivida } from "@/lib/cobrar-divida-do-profissional";
+import { acompanharOValorNaReferencia } from "@/lib/cobrar-divida-do-profissional";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
  *
  * NÃO PAGA NEM COBRA NADA. Num pago em mão com a dívida do profissional ainda
  * aberta e o trabalho feito, a referência dela gera-se de novo com o valor
- * novo — como na confirmação (`gerarReferenciaDaDivida`).
+ * novo na carteira do parceiro (d167: deixa de valer a de outro valor; já não se gera aqui).
  */
 const NAO_ENCONTRADO: Record<string, [string, number]> = {
   nao_existe: ["Trabalho não encontrado.", 404],
@@ -93,9 +93,10 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // A dívida de um pago em mão, ainda aberta: a referência com o valor novo (só se o trabalho está feito).
+    // A dívida de um pago em mão, ainda aberta: a referência de outro valor deixa de valer, e o
+    // parceiro paga o valor novo na carteira, em «Pagar» (d167 — já não se gera aqui).
     if (depois.dividaEmMao && r.plano.dividaFechadaCom == null) {
-      await gerarReferenciaDaDivida(negociacaoId, { metodo: "multibanco", autor: { tipo: "clyon", nome: quem } });
+      await acompanharOValorNaReferencia(negociacaoId, { tipo: "clyon", nome: quem });
     }
 
     return NextResponse.json({ ok: true, feito: frase });

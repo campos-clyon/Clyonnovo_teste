@@ -330,12 +330,12 @@ describe("regra 2 — «O trabalho já foi feito?» → «Sim» fecha e a taxa n
     expect(d?.porPagar).toBeGreaterThan(0);
   });
 
-  it("a confirmação gera a referência da taxa no modelo novo (o mesmo aviso de qualquer confirmação)", () => {
+  it("a confirmação faz nascer a taxa no modelo novo (o mesmo aviso de qualquer confirmação; d167: a referência gera-se na carteira)", () => {
     const f = ler("src/lib/avisar-confirmacao.ts");
     expect(f).toContain("lido?.noNovoModelo === true");
     // d39: com a reserva do valor único na parte da CLYON.
     expect(f).toContain('taxaAPassarAClyon(valor, taxas, "normal", lido.reservaCent ?? 0)');
-    expect(f).toContain("await gerarReferenciaDaDivida(dados.negociacaoId");
+    expect(f).not.toContain("await gerarReferenciaDaDivida(");
   });
 
   it("as três portas do cliente e o link do email passam pela mesma função", () => {

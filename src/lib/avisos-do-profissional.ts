@@ -121,8 +121,8 @@ export function oQueMudou(
         ? aPassar != null && Number.isFinite(aPassar)
           ? aPassar > 0
             ? pd.faturaUnica === true
-              ? `Trabalho #${pd.pedidoId} confirmado — passe à CLYON só a taxa da plataforma, sem IVA: ${emEuros(aPassar)}, com a referência na carteira.`
-              : `Trabalho #${pd.pedidoId} confirmado — passe à CLYON a taxa da plataforma e o IVA dela: ${emEuros(aPassar)}, com a referência na carteira.`
+              ? `Trabalho #${pd.pedidoId} confirmado — passe à CLYON só a taxa da plataforma, sem IVA: ${emEuros(aPassar)} — pague na carteira, em «Pagar».`
+              : `Trabalho #${pd.pedidoId} confirmado — passe à CLYON a taxa da plataforma e o IVA dela: ${emEuros(aPassar)} — pague na carteira, em «Pagar».`
             : `Trabalho #${pd.pedidoId} confirmado.`
           : `Trabalho #${pd.pedidoId} confirmado — veja na carteira a taxa da plataforma a passar à CLYON.`
         : pd.clientePagou === false

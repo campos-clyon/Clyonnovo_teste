@@ -11,6 +11,8 @@ import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO } from "./novo-modelo";
  */
 export const NADA_A_PAGAR_AGORA_NO_NOVO_MODELO =
   "Não tem nada a pagar agora: o cliente paga-lhe diretamente no dia do trabalho. " +
-  "Quando o trabalho ficar confirmado, recebe no painel e por email a referência Multibanco da taxa da plataforma " +
+  "Quando o trabalho ficar confirmado, a taxa da plataforma " +
   // d163: nos contratados a partir de 15-12-2026, só a taxa, sem IVA.
-  `(com o IVA dela nos trabalhos contratados até 14/12), e tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para a pagar.`;
+  "(com o IVA dela nos trabalhos contratados até 14/12) aparece na sua carteira. Em «Pagar», a referência Multibanco (ou o MB WAY) " +
+  // d167 (30-11-2026): a referência gera-se na hora, na carteira, pelo total — já não chega por email.
+  `gera-se na hora, para os trabalhos todos de uma vez. Tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para a pagar.`;

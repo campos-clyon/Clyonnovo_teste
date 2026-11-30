@@ -14,6 +14,7 @@ import { ROTULOS_DA_CARTEIRA, rotulosDaCarteira } from "@/lib/rotulos-da-carteir
 import { PAGAR_O_VALOR_EM_ATRASO } from "@/lib/valor-em-atraso";
 // As frases da dívida, as mesmas da app (11-11-2026): pela dívida inteira, nunca pelo que falta.
 import { aDividaTemIva, faltaDaDivida, fraseDaDividaEmMao, fraseDaDividaNoSaldo, linhasDasPartesDaDivida } from "@/lib/frases-da-divida";
+import PagarNaCarteira from "./PagarNaCarteira";
 
 /**
  * A carteira.
@@ -87,6 +88,9 @@ export default function Carteira({
           {dados.bloqueioEmDinheiro.explicacao}
         </p>
       )}
+
+      {/* d167 (30-11-2026): «Pagar» — o total do que deve à CLYON, numa só referência (ou MB WAY), gerada na hora. */}
+      {dados.pagar && <PagarNaCarteira pagar={dados.pagar} onMudou={onRecarregar} />}
 
       {/*
         OS TRÊS BLOCOS — 30-10-2026 (dono): o que falta receber, o que já
@@ -474,36 +478,7 @@ function Divida({
   onMudou: () => void;
   valorEmAtraso?: { prazoAte: string | null; estado?: string; linha?: string } | null;
 }) {
-  const [aPedir, setAPedir] = useState<"multibanco" | "mbway" | null>(null);
-  const [erro, setErro] = useState("");
-  const [aviso, setAviso] = useState("");
-
-  async function pedir(metodo: "multibanco" | "mbway") {
-    setAPedir(metodo);
-    setErro("");
-    setAviso("");
-    try {
-      const res = await fetch("/api/profissionais/divida", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ negociacaoId: d.negociacaoId, metodo }),
-      });
-      const r = await res.json();
-      if (!res.ok) {
-        setErro(r.error ?? "Não foi possível.");
-        return;
-      }
-      if (metodo === "mbway") {
-        setAviso("Enviámos o pedido para o seu MB WAY — abra a aplicação e confirme (tem 5 minutos).");
-      }
-      onMudou();
-    } catch {
-      setErro("Erro de rede.");
-    } finally {
-      setAPedir(null);
-    }
-  }
-
+  void onMudou;
   const ref = d.referencia?.metodo === "multibanco" ? d.referencia : null;
   return (
     <article className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm">
@@ -582,41 +557,10 @@ function Divida({
         </dl>
       ) : (
         <p className="mt-3 text-xs text-slate-500">
-          {valorEmAtraso ? "Ainda não há uma referência viva para este valor em atraso." : "Ainda não há uma referência viva para esta dívida."}
+          {/* d167 (30-11-2026): a referência gera-se na hora, no «Pagar» de cima (este trabalho e os outros, ou só alguns). */}
+          Pague em «Pagar», no topo da carteira.
         </p>
       )}
-
-      {erro && (
-        <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-          {erro}
-        </p>
-      )}
-      {aviso && (
-        <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-          {aviso}
-        </p>
-      )}
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        {!ref && (
-          <button
-            onClick={() => pedir("multibanco")}
-            disabled={aPedir != null}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-acao px-4 text-sm font-semibold text-white transition active:bg-acao-hover disabled:opacity-40"
-          >
-            {aPedir === "multibanco" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Gerar referência Multibanco
-          </button>
-        )}
-        <button
-          onClick={() => pedir("mbway")}
-          disabled={aPedir != null}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-cyan-600 px-4 text-sm font-semibold text-cyan-700 transition active:bg-cyan-50 disabled:opacity-40"
-        >
-          {aPedir === "mbway" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          Pagar por MB WAY
-        </button>
-      </div>
     </article>
   );
 }
