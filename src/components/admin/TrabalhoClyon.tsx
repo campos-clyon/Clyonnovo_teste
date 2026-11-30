@@ -45,7 +45,8 @@ import {
   type ModoDaOferta,
 } from "@/lib/oferta-clyon";
 import { quantoOProfissionalRecebe } from "@/lib/taxas-plataforma";
-import { linkDaPropostaClyon } from "@/lib/proposta-clyon-ao-cliente";
+import { linkDaPropostaClyon, viaturaDoTrabalho } from "@/lib/proposta-clyon-ao-cliente";
+import { VIATURAS } from "@/lib/viaturas";
 import { abrirWhatsAppNaLingua } from "@/lib/abrir-whatsapp-na-lingua";
 import JanelaDoSimDoCliente from "@/components/admin/JanelaDoSimDoCliente";
 import { MARCA_FALTA_O_SIM, MARCA_RESERVADO, type ReservaDoValorFixo, type SimDoCliente } from "@/lib/sim-do-cliente";
@@ -202,6 +203,8 @@ export type TrabalhoClyon = {
   origem: string | null;
   /** Pelo trabalho todo, por carga ou por hora (22-10-2026). */
   base?: string | null;
+  /** d164: a viatura da proposta por carga (chave de `viaturas.ts`); nula sem escolha. */
+  viaturaDaCarga?: string | null;
   negociacoes: NegociacaoDoTrabalho[];
   /** O mesmo que `resumoDaOferta` devolve no servidor. */
   resumo: {
@@ -497,10 +500,13 @@ export function TrabalhoClyonComAccoes({
   const [notaAqui, setNotaAqui] = useState<string | null | undefined>(undefined);
   const [vistoAqui, setVistoAqui] = useState(false);
   useEffect(() => setNotaAqui(undefined), [t.notas]);
+  /** d164: a viatura escolhida no cartão, antes de a proposta a gravar. */
+  const [viaturaAqui, setViaturaAqui] = useState<string | null>(null);
   const tAqui: TrabalhoClyon = {
     ...t,
     notas: notaAqui === undefined ? t.notas : notaAqui,
     concluidoVistoEm: t.concluidoVistoEm ?? (vistoAqui ? new Date().toISOString() : null),
+    viaturaDaCarga: viaturaAqui ?? t.viaturaDaCarga ?? null,
   };
 
   async function agir(url: string, corpo: Record<string, unknown>, negociacaoId: number, feito: string): Promise<boolean> {
@@ -828,6 +834,16 @@ export function TrabalhoClyonComAccoes({
     void mexer({ accao: "proposta_aberta" }, (d) => String(d.feito ?? "Proposta enviada."));
   };
 
+  /*
+   * A VIATURA DA PROPOSTA POR CARGA — d164 (30-11-2026). Escolhida no cartão,
+   * grava-se logo (e a proposta grava a do valor, se ninguém escolheu): a
+   * frase «1 carga = …» e a imagem saem sempre com a mesma.
+   */
+  const escolherViatura = (chave: string) => {
+    setViaturaAqui(chave);
+    void mexer({ accao: "viatura", viatura: chave }, (d) => String(d.feito ?? `#${t.pedidoId}: viatura escolhida.`));
+  };
+
   // «O cliente aceitou (por telefone)» — 29-10-2026 (S20).
   const clienteAceitou = () => {
     if (!window.confirm(`O cliente do #${t.pedidoId} aceitou o preço?\n\nFica registado como o «Aceito este preço» da app e do site.`)) return;
@@ -955,6 +971,7 @@ Valor de partida, sem IVA (o que o cliente paga). Corrija-o se o cliente aceitou
       token={token}
       onAvaliar={avaliar}
       onPropostaAberta={propostaAberta}
+      onViatura={escolherViatura}
       onJaEnviei={jaEnviei}
       onClienteAceitou={clienteAceitou}
       onPedirOSim={() => void pedirOSim()}
@@ -1081,6 +1098,7 @@ function CartaoDoTrabalho({
   token = null,
   onAvaliar,
   onPropostaAberta,
+  onViatura,
   onJaEnviei,
   onClienteAceitou,
   onPedirOSim,
@@ -1124,6 +1142,8 @@ function CartaoDoTrabalho({
   token?: string | null;
   onAvaliar: (n: NegociacaoDoTrabalho, estrelas: number, comentario: string | undefined, comoDisse: string) => Promise<string | null>;
   onPropostaAberta: () => void;
+  /** d164: a viatura da proposta por carga, escolhida no cartão. */
+  onViatura?: (chave: string) => void;
   onJaEnviei: () => void;
   onClienteAceitou: () => void;
   /** d130: já atribuído sem o sim do cliente — pede-lho (envia o valor). */
@@ -1222,6 +1242,8 @@ function CartaoDoTrabalho({
    * num cancelado não há proposta nenhuma a fazer.
    */
   // d55: só antes de haver quem o faça (o #623 mostrava-a já feito).
+  // d164: por carga (recolha ou esvaziamento), a viatura — na frase da proposta e em imagem.
+  const viatura = viaturaDoTrabalho(t);
   const proposta =
     !botoes.proposta
       ? null
@@ -2079,6 +2101,39 @@ function CartaoDoTrabalho({
             <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Enviar proposta ao cliente · {euros(proposta.total)}
           </a>
+        )}
+        {/*
+          A VIATURA DA PROPOSTA POR CARGA — d164 (30-11-2026). A equipa escolhe-a
+          (por omissão, a do valor por carga); vai na frase «1 carga = …». Pelo
+          link do seu WhatsApp vai só o texto: a imagem anexa-se à mão («Ver
+          imagem»). O envio do texto com a imagem pelo número da CLYON existe no
+          servidor (`accao: "proposta"`), sem botão no cartão desde a d19.
+        */}
+        {proposta && viatura && (
+          <span className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              Viatura
+              <select
+                value={viatura.chave}
+                onChange={(e) => onViatura?.(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200"
+              >
+                {VIATURAS.map((v) => (
+                  <option key={v.chave} value={v.chave}>
+                    {v.nome} · {v.m3} · até {v.pesoAte}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <a
+              href={viatura.imagem}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-slate-400 underline hover:text-slate-200"
+            >
+              Ver imagem
+            </a>
+          </span>
         )}
         {/*
           OS VALORES PARA PAGAMENTO — 05-11-2026 (d19), no lugar do «Enviar pela

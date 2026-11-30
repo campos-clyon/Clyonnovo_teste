@@ -104,7 +104,8 @@ describe("as ligações", () => {
   it("a ponte leva a fila COM prazo, nos dois sítios", () => {
     const ponte = ler("src/app/api/whatsapp/ponte/route.ts");
     expect(ponte).not.toContain("filaWhatsAppPorEnviar");
-    expect(ponte.match(/paraEnviar: await filaWhatsAppParaAPonte\(\)/g)?.length).toBe(2);
+    // d164: com o sinal de que a ponte sabe enviar imagens.
+    expect(ponte.match(/paraEnviar: await filaWhatsAppParaAPonte\(20, new Date\(\), ponteComImagens\(req\)\)/g)?.length).toBe(2);
   });
 
   it("a Mesa mostra as atrasadas com Enviar e Descartar, e elas contam no selo do WhatsApp", () => {

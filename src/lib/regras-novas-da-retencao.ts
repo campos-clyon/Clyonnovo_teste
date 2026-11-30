@@ -330,6 +330,8 @@ export const COMO_SE_ANONIMIZA_O_PEDIDO: Record<string, ComoSeAnonimiza> = {
   precisaGuiaTransporte: "fica",
   valorDesejadoCliente: "fica",
   baseDoPreco: "fica",
+  // d164: a viatura da proposta por carga — não é de ninguém.
+  viaturaDaCarga: "fica",
   formaDePagamento: "fica",
   statusAntesDeCancelar: "fica",
   valorDoClienteComIva: "fica",

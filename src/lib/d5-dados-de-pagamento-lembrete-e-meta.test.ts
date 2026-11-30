@@ -177,7 +177,8 @@ describe("(3) a trava da API da Meta", () => {
   it("o código: os três caminhos da Cloud API passam pelo interruptor, e um erro da Meta fica marcado", () => {
     const nuvem = ler("src/lib/whatsapp-cloud.ts");
     expect(nuvem).toContain("!whatsappConfigurado() || !(await enviarPelaMeta())");
-    expect(nuvem.match(/whatsappConfigurado\(\) && \(await enviarPelaMeta\(\)\)/g)?.length).toBe(2);
+    // d164 (30-11-2026): mais um — a imagem da viatura (`enviarImagemManualWhatsApp`), também pelo interruptor.
+    expect(nuvem.match(/whatsappConfigurado\(\) && \(await enviarPelaMeta\(\)\)/g)?.length).toBe(3);
     expect(nuvem).toContain("await registarErroDaMeta(res.status, detalhe)");
     // Nenhum `if (whatsappConfigurado())` a mandar para a Meta sem o interruptor.
     expect(nuvem).not.toMatch(/\n\s*(?:\} else )?if \(whatsappConfigurado\(\)\) \{/);

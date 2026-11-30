@@ -668,6 +668,44 @@ export async function enviarBotoesWhatsApp(
 }
 
 /**
+ * UMA IMAGEM POR URL, DO PAINEL — d164 (30-11-2026): a viatura da proposta por
+ * carga, logo a seguir ao texto. O mesmo caminho do envio à mão
+ * (`enviarTextoManualWhatsApp`): a Meta, se estiver ligada; senão a fila da
+ * ponte, com o MESMO atraso que o texto levou (nunca sai antes dele); à mão
+ * não há imagem. A legenda vai na língua do cliente, como o texto.
+ *
+ * NUNCA ATIRA e nunca bloqueia nada: devolve false e regista porquê. Quem
+ * chama já mandou o texto, e o texto vale sozinho.
+ */
+export async function enviarImagemManualWhatsApp(para: string, url: string, legenda = ""): Promise<boolean> {
+  try {
+    if (!/^https:\/\//.test(url)) return false;
+    const emPortugues = paraTeclado(legenda.trim());
+    const traduzida = emPortugues ? paraTeclado(await naLinguaDoCliente(para, emPortugues)) : "";
+    let saiu = false;
+    if (whatsappConfigurado() && (await enviarPelaMeta())) {
+      saiu = await enviar({
+        to: telefoneParaWhatsApp(para),
+        type: "image",
+        image: traduzida ? { link: url, caption: traduzida.slice(0, 1024) } : { link: url },
+      });
+    } else if (ponteConfigurada()) {
+      const { guardarImagemNaFilaWhatsApp, atrasoDeRespostaDoAssistente } = await import("@/lib/db");
+      const atraso = await atrasoDeRespostaDoAssistente().catch(() => 0);
+      await guardarImagemNaFilaWhatsApp(telefoneParaWhatsApp(para), url, traduzida, atraso);
+      saiu = true;
+    }
+    // No fio fica em português, com a marca da imagem (como as que chegam).
+    if (saiu) await registarSaida(para, `[imagem]${emPortugues ? ` ${emPortugues}` : ""}`);
+    else console.error("[whatsapp] a imagem não saiu (sem canal para imagens):", url);
+    return saiu;
+  } catch (e) {
+    console.error("[whatsapp] a imagem não saiu:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+/**
  * A assinatura do webhook — sem ela, qualquer pessoa que descubra o endereço
  * "responde" pelos clientes. A Meta assina cada entrega com HMAC-SHA256 do
  * corpo cru; compara-se em tempo constante.

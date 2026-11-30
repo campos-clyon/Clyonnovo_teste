@@ -55,7 +55,8 @@ import { comOLink, linkParaPagar, mensagemDosValoresParaPagamento, oQueNaoPodeIr
 import { contaDoTrabalhoClyon, emEuros, taxaDoProfissionalSeDifere } from "@/lib/conta-do-pagamento";
 import { folhasFinaisActivas, type FolhaFinalGravada } from "@/lib/folha-final-na-base";
 import { linkParaQuemFechou } from "@/lib/link-de-quem-fecha-pelo-whatsapp";
-import { enviarTextoManualWhatsApp } from "@/lib/whatsapp-cloud";
+import { enviarImagemManualWhatsApp, enviarTextoManualWhatsApp } from "@/lib/whatsapp-cloud";
+import { aViaturaAplicaSe, legendaDaViatura, urlDaImagemDaViatura, viaturaDaChave, viaturaDaProposta } from "@/lib/viaturas";
 import { quantoOProfissionalRecebe } from "@/lib/taxas-plataforma";
 import { avisarOClienteDoPedido } from "@/lib/avisos-ao-cliente";
 import { choquesDoProfissional } from "@/lib/choques-de-agenda";
@@ -291,6 +292,8 @@ export async function GET(req: NextRequest) {
           }),
           origem: o.origem,
           base: o.base,
+          // d164: a viatura da proposta por carga (nula sem escolha: vale a do valor).
+          viaturaDaCarga: o.viaturaDaCarga ?? null,
           negociacoes,
           resumo: resumoDaOferta(negociacoes, o.estadoDoPedido),
         };
@@ -645,6 +648,8 @@ export async function PATCH(req: NextRequest) {
     /** d54: a escolha do motivo, obrigatória ao cancelar e ao arquivar. */
     motivoDoFecho?: unknown;
     quantoQueriaPagar?: unknown;
+    /** d164: por carga, a viatura escolhida pela equipa (chave de `viaturas.ts`). */
+    viatura?: unknown;
   };
   try {
     corpo = (await req.json()) as typeof corpo;
@@ -697,6 +702,14 @@ export async function PATCH(req: NextRequest) {
         );
       }
       const quandoFoi = pedido.dataAgendada ? new Date(pedido.dataAgendada as string) : null;
+      /*
+       * A VIATURA DA CARGA — d164 (30-11-2026). Por carga (recolha ou
+       * esvaziamento), a que a equipa escolheu no cartão; sem escolha, a
+       * gravada; sem nenhuma, a do valor por carga (280 → 10 m³, 350 → 16 m³,
+       * 360 → 19–22 m³). Vai na frase da proposta e, a seguir, em imagem.
+       */
+      const comViatura = aViaturaAplicaSe(lerBase(pedido.baseDoPreco), (pedido.serviceType as string) ?? null);
+      const viatura = comViatura ? viaturaDaProposta(corpo.viatura ?? pedido.viaturaDaCarga, preco.semIva) : null;
       const texto = mensagemDaPropostaClyon(
         {
           cliente: (pedido.contactName as string) ?? null,
@@ -712,6 +725,7 @@ export async function PATCH(req: NextRequest) {
           ),
           // d62 (18-11-2026): o orçamento vale 3 dias.
           comValidade: true,
+          viatura,
         },
         new Date(),
       );
@@ -750,11 +764,24 @@ export async function PATCH(req: NextRequest) {
           { status: 400 },
         );
       }
+      /*
+       * d164: logo a seguir ao texto, a imagem da viatura. Se falhar, o texto já
+       * saiu e a proposta segue — fica escrito no histórico, nunca bloqueia.
+       */
+      let notaDaImagem = "";
+      if (viatura) {
+        const { gravarViaturaDaCarga } = await import("@/lib/db");
+        await gravarViaturaDaCarga(pedidoId, viatura.chave).catch(() => {});
+        const imagemSaiu = await enviarImagemManualWhatsApp(telefone, urlDaImagemDaViatura(viatura), legendaDaViatura(viatura));
+        notaDaImagem = imagemSaiu
+          ? ` Com a imagem da viatura (${legendaDaViatura(viatura)}).`
+          : ` A imagem da viatura (${legendaDaViatura(viatura)}) não saiu; o texto seguiu.`;
+      }
       await retomarNumeroWhatsApp(telefone);
       await marcarPropostaEnviada(pedidoId);
       // Na app de cliente aparece o preço com «Aceito este preço» (S7, S10).
       await avisarOClienteDoPedido(pedidoId, "preco_clyon");
-      const resumo = `Proposta de ${euros(preco.total)} enviada ao cliente pelo WhatsApp da CLYON, por ${quem}.`;
+      const resumo = `Proposta de ${euros(preco.total)} enviada ao cliente pelo WhatsApp da CLYON, por ${quem}.${notaDaImagem}`;
       await appendOrderHistory(pedidoId, { type: "note", by: por, message: resumo });
       return NextResponse.json({ ok: true, feito: resumo });
     }
@@ -947,7 +974,31 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, feito: `#${pedidoId}: ${r.frase ?? "a reserva caiu."}`, avisado: r.avisado });
     }
 
+    // ── d164: a viatura da proposta por carga, escolhida no cartão ──
+    if (accao === "viatura") {
+      const v = viaturaDaChave(corpo.viatura);
+      if (!v) return NextResponse.json({ error: "Viatura inválida." }, { status: 400 });
+      const { gravarViaturaDaCarga } = await import("@/lib/db");
+      await gravarViaturaDaCarga(pedidoId, v.chave);
+      return NextResponse.json({ ok: true, feito: `#${pedidoId}: viatura da carga — ${legendaDaViatura(v)}.` });
+    }
+
     if (accao === "proposta_aberta") {
+      // d164: a proposta por carga grava a viatura que levou (a escolhida, ou a do valor).
+      {
+        const p = (await getSimulatorOrderById(pedidoId)) as unknown as Record<string, unknown> | undefined;
+        const numero = (v: unknown) => (v == null || v === "" ? null : Number(v));
+        if (p && p.valorFixoClyon != null && aViaturaAplicaSe(lerBase(p.baseDoPreco), (p.serviceType as string) ?? null)) {
+          const preco = precoDaPropostaClyon({
+            valorFixo: Number(p.valorFixoClyon),
+            taxa: numero(p.taxaClyon),
+            precoAoCliente: numero(p.precoClienteClyon),
+          });
+          const v = viaturaDaProposta(p.viaturaDaCarga, preco?.semIva ?? null);
+          const { gravarViaturaDaCarga } = await import("@/lib/db");
+          await gravarViaturaDaCarga(pedidoId, v.chave).catch(() => {});
+        }
+      }
       await marcarPropostaEnviada(pedidoId);
       // Na app de cliente aparece o preço com «Aceito este preço» (S7, S10).
       await avisarOClienteDoPedido(pedidoId, "preco_clyon");

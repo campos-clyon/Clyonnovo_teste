@@ -8,6 +8,25 @@ import { linkDeWhatsApp } from "./link-de-whatsapp";
 import { lerBase } from "./base-do-preco";
 import { mensagemDoOrcamento } from "./mensagem-do-orcamento";
 import { comValidade } from "./validade-do-orcamento";
+import { aViaturaAplicaSe, viaturaDaProposta, type Viatura } from "./viaturas";
+
+/**
+ * A VIATURA DE UM TRABALHO CLYON POR CARGA — d164 (30-11-2026). A escolhida
+ * (gravada, ou mudada agora no cartão); sem escolha, a do valor por carga ao
+ * cliente, sem IVA (280 → 10 m³, 350 → 16 m³, 360 → 19–22 m³). Null quando não
+ * é por carga, ou não é recolha nem esvaziamento.
+ */
+export function viaturaDoTrabalho(t: {
+  base?: string | null;
+  servico: string | null;
+  viaturaDaCarga?: string | null;
+  valorFixo: number;
+  taxa: number | null;
+  precoAoCliente: number | null;
+}): Viatura | null {
+  if (!aViaturaAplicaSe(lerBase(t.base), t.servico)) return null;
+  return viaturaDaProposta(t.viaturaDaCarga, precoDaPropostaClyon(t)?.semIva ?? null);
+}
 
 /**
  * A PROPOSTA DE UM TRABALHO CLYON, NO WHATSAPP DO CLIENTE — 08-10-2026.
@@ -74,6 +93,8 @@ export function mensagemDaPropostaClyon(
     novoModelo?: boolean;
     /** «Esta proposta é válida até …» no fim (d62, 18-11-2026) — o que vai mesmo ao cliente. */
     comValidade?: boolean;
+    /** d164: por carga, a viatura escolhida pela equipa (a frase «1 carga = …»). */
+    viatura?: Viatura | null;
   },
   agora: Date,
 ): string {
@@ -101,6 +122,8 @@ export function mensagemDaPropostaClyon(
       comQuemJaEscolhido: Boolean(t.profissional?.trim()),
       // Quem faz, quando já está escolhido (d12) — «verificado» só com as três confirmações.
       quemFaz: t.profissional?.trim() ? parceiroNaFrase(t.profissional.trim(), t.profissionalVerificado === true) : null,
+      // d164: por carga (recolha ou esvaziamento), a viatura — «1 carga = a carrinha cheia de 16 m³…».
+      viatura: aViaturaAplicaSe(base, t.servico) ? (t.viatura ?? null) : null,
     },
     agora,
   );
@@ -130,12 +153,17 @@ export function linkDaPropostaClyon(
     novoModelo?: boolean;
     /** Com «Esta proposta é válida até …» (d62). */
     comValidade?: boolean;
+    /** d164: por carga, a viatura escolhida; sem ela, a de `viaturaDaCarga` ou a do valor. */
+    viatura?: Viatura | null;
+    /** d164: a viatura gravada (ou escolhida agora no cartão). */
+    viaturaDaCarga?: string | null;
   },
   agora: Date,
 ): { link: string; total: number; texto: string } | null {
   const preco = precoDaPropostaClyon(t);
   if (!preco) return null;
-  const texto = mensagemDaPropostaClyon({ ...t, preco }, agora);
+  const viatura = t.viatura !== undefined ? t.viatura : viaturaDoTrabalho(t);
+  const texto = mensagemDaPropostaClyon({ ...t, preco, viatura }, agora);
   const link = linkDeWhatsApp(t.telefone, texto);
   // O texto vai também, para o botão o pôr na língua do cliente antes de abrir (d47).
   return link ? { link, total: preco.total, texto } : null;

@@ -257,6 +257,15 @@ function autorizado(req: NextRequest): boolean {
  * custo é um UPDATE por chave primária, ao lado das consultas que esta rota
  * já faz. E `carimbarPonte` nunca atira — ver `db.ts`.
  */
+/**
+ * A PONTE SABE ENVIAR IMAGENS? — d164 (30-11-2026). A ponte nova diz-o no
+ * cabeçalho `X-Ponte-Imagens: 1`; a antiga não, e não recebe as linhas de
+ * imagem (ficam na fila até a nova chegar, em vez de sair uma mensagem vazia).
+ */
+function ponteComImagens(req: NextRequest): boolean {
+  return req.headers.get("x-ponte-imagens") === "1";
+}
+
 async function portao(req: NextRequest): Promise<NextResponse | null> {
   if (!ponteConfigurada()) {
     return NextResponse.json({ error: "Ponte não configurada" }, { status: 503 });
@@ -329,7 +338,7 @@ export async function GET(req: NextRequest) {
     }
   });
   if (!(await whatsappLigado())) return NextResponse.json({ paraEnviar: [] });
-  return NextResponse.json({ paraEnviar: await filaWhatsAppParaAPonte() });
+  return NextResponse.json({ paraEnviar: await filaWhatsAppParaAPonte(20, new Date(), ponteComImagens(req)) });
 }
 
 export async function POST(req: NextRequest) {
@@ -773,18 +782,31 @@ export async function POST(req: NextRequest) {
     // para o bot de leads, que lhe responderia como a um desconhecido.
     console.error("[whatsapp/ponte]", e);
   }
-  return NextResponse.json({ meu: true, paraEnviar: await filaWhatsAppParaAPonte() });
+  return NextResponse.json({ meu: true, paraEnviar: await filaWhatsAppParaAPonte(20, new Date(), ponteComImagens(req)) });
 }
 
 export async function PATCH(req: NextRequest) {
   const erro = await portao(req);
   if (erro) return erro;
 
-  let corpo: { ids?: unknown };
+  let corpo: { ids?: unknown; imagemFalhou?: { id?: unknown; porque?: unknown } | null };
   try {
     corpo = await req.json();
   } catch {
     return NextResponse.json({ error: "Pedido inválido" }, { status: 400 });
+  }
+  /*
+   * A IMAGEM QUE NÃO SAIU — d164 (30-11-2026). A ponte não a conseguiu ir
+   * buscar: a linha fica riscada como descartada «pela ponte», com o porquê
+   * (vê-se na Mesa), e o texto da proposta, que já saiu antes, não fica preso.
+   */
+  if (corpo.imagemFalhou && typeof corpo.imagemFalhou === "object") {
+    const id = Number(corpo.imagemFalhou.id);
+    const porque = String(corpo.imagemFalhou.porque ?? "").slice(0, 120);
+    console.error("[whatsapp/ponte] a imagem não saiu:", id, porque);
+    const { descartarDaFilaWhatsApp } = await import("@/lib/db");
+    await descartarDaFilaWhatsApp(id, "ponte", `a imagem não saiu: ${porque || "sem motivo"}`).catch(() => false);
+    return NextResponse.json({ ok: true });
   }
   const ids = Array.isArray(corpo.ids) ? corpo.ids.map(Number) : [];
   await marcarFilaWhatsAppEnviadas(ids);

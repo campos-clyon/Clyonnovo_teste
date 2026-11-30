@@ -12,7 +12,7 @@
  *
  * ESTE FICHEIRO É PURO: lê o texto e devolve a resposta, ou nada.
  */
-import { O_QUE_E_UMA_CARGA } from "./base-do-preco";
+import { oQueEUmaCargaComAsViaturas } from "./viaturas";
 import { semAcentos } from "./leitor-da-recolha";
 import { NO_MESMO_DIA, QUEM_FAZ_O_TRABALHO, PROMESSA_DO_PRAZO } from "./promessas-publicas";
 import { RESPOSTA_SOBRE_CONTENTORES } from "./sacos-de-entulho";
@@ -31,10 +31,14 @@ import { PAGA_DIRETAMENTE_AO_PARCEIRO } from "./pagar-ao-parceiro";
 export const PODE_MANDAR_IMAGENS =
   "Pode, sim! Mande as fotografias ou os vídeos por aqui — ficam juntos ao seu pedido e ajudam os parceiros a acertar o preço.";
 
-/** A carga, explicada com a mesma frase da nota da proposta (`O_QUE_E_UMA_CARGA`). */
+/**
+ * A carga, explicada com as viaturas da fonte única (`viaturas.ts`, d164) — a
+ * mesma parte final da frase que a proposta por carga leva, sem inventar
+ * viaturas. A do trabalho dele vem na proposta.
+ */
 export const O_QUE_E_A_CARGA =
-  `${O_QUE_E_UMA_CARGA.charAt(0).toUpperCase()}${O_QUE_E_UMA_CARGA.slice(1)}. ` +
-  "O preço por carga é o de cada carrinha cheia: o total depende de quantas cargas forem, " +
+  `${oQueEUmaCargaComAsViaturas()} ` +
+  "A viatura do seu trabalho vem na proposta. O total depende de quantas cargas forem, " +
   "e o número de cargas confirma-se consigo antes de começar.";
 
 /** O IVA: incluído na proposta, e o valor sem IVA sempre ao lado. */

@@ -4444,6 +4444,8 @@ export type OfertaClyonNaBase = {
   origem: string | null;
   /** Pelo trabalho todo, por carga ou por hora (22-10-2026). */
   base: string | null;
+  /** d164: a viatura da proposta por carga (chave de `viaturas.ts`); nula sem escolha. */
+  viaturaDaCarga?: string | null;
   negociacoes: Array<{
     negociacaoId: number;
     providerId: number;
@@ -4659,6 +4661,20 @@ export async function marcarPropostaEnviada(pedidoId: number): Promise<void> {
   await sairDoPrecisaInfo(pedidoId, "orcamento").catch(() => {});
 }
 
+/**
+ * A VIATURA DA PROPOSTA POR CARGA — d164 (30-11-2026). Grava-se com a proposta
+ * (o «Enviar pela CLYON» e o «Enviar proposta ao cliente»). Só uma chave de
+ * `viaturas.ts`; outra coisa não se grava.
+ */
+export async function gravarViaturaDaCarga(pedidoId: number, chave: string): Promise<void> {
+  const { chaveDaViaturaValida } = await import("./viaturas");
+  if (!chaveDaViaturaValida(chave)) return;
+  await ensureSimulatorOrdersTable();
+  const pool = await getPool();
+  if (!pool) return;
+  await pool.execute("UPDATE simulatorOrders SET viaturaDaCarga = ?, updatedAt = updatedAt WHERE id = ?", [chave, pedidoId]);
+}
+
 /*
  * O ORÇAMENTO DE UMA NEGOCIAÇÃO FOI AO CLIENTE — 21-10-2026. A mesma coluna
  * dos Trabalhos CLYON (`marcarPropostaEnviada`), num pedido que negoceia:
@@ -4847,7 +4863,7 @@ export async function ofertasClyon(limite = 100): Promise<OfertaClyonNaBase[]> {
             o.contactName, o.contactPhone, o.status, o.createdAt, o.baseDoPreco,
             -- Como na Mesa (19-10-2026): a nota, o «por ver» e de onde entrou.
             o.notasInternas, v.vistoEm AS concluidoVistoEm,
-            o.propostaEnviadaEm, o.precoAceiteEm,
+            o.propostaEnviadaEm, o.precoAceiteEm, o.viaturaDaCarga,
             CASE WHEN JSON_VALID(o.rawOrderJson) THEN COALESCE(
               JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemPedido')),
               JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$._source')),
@@ -4958,6 +4974,8 @@ export async function ofertasClyon(limite = 100): Promise<OfertaClyonNaBase[]> {
     precoAceiteEm: data(p.precoAceiteEm),
     origem: (p.origem as string) ?? null,
     base: (p.baseDoPreco as string) ?? null,
+    // d164: a viatura da proposta por carga.
+    viaturaDaCarga: (p.viaturaDaCarga as string) ?? null,
     negociacoes: porPedido.get(Number(p.id)) ?? [],
   }));
 }
@@ -10160,7 +10178,8 @@ let _simulatorOrdersEnsured = false;
 // 30 — `valorUnicoCliente` e `valorUnicoEm` (15-11-2026, d39), o valor único ao cliente.
 // 36 — `descricaoComContactos` (23-11-2026, d2), a descrição como o cliente a escreveu, com o telefone ou o email que tapámos — só a equipa a vê.
 // 31 — `descricaoOriginal`, `linguaDaDescricao` e `descricaoPorTraduzir` (15-11-2026, d46), a descrição sempre em português.
-const MIGRATION_VERSION = 36;
+// 37 — `viaturaDaCarga` (30-11-2026, d164), a viatura de uma proposta por carga.
+const MIGRATION_VERSION = 37;
 let _migrationVersion = 0;
 
 export async function ensureSimulatorOrdersTable() {
@@ -10442,6 +10461,10 @@ export async function ensureSimulatorOrdersTable() {
     // escreveu, com o telefone ou o email, fica aqui — só a equipa o vê, e o
     // parceiro contratado. Nulo quando nada foi tapado e nos pedidos de antes.
     `ALTER TABLE simulatorOrders ADD COLUMN descricaoComContactos LONGTEXT NULL DEFAULT NULL`,
+    // v37 — A VIATURA DA CARGA (30-11-2026, d164). Numa proposta por carga, a
+    // viatura que a equipa escolheu (`viaturas.ts`: carrinha_10m3,
+    // carrinha_16m3, camiao_19_22m3). Nula nos de antes: aí vale a do valor.
+    `ALTER TABLE simulatorOrders ADD COLUMN viaturaDaCarga VARCHAR(20) NULL DEFAULT NULL`,
     // Os pedidos que já existem passam a ter o valor desejado igual ao que
     // pediram como mínimo — era esse o número que o profissional via.
     `UPDATE simulatorOrders SET valorDesejadoCliente = valorMinimoCliente
@@ -12167,6 +12190,12 @@ async function ensureFilaWhatsAppTable() {
     "ALTER TABLE whatsappFila ADD COLUMN descartadaEm DATETIME NULL DEFAULT NULL",
     "ALTER TABLE whatsappFila ADD COLUMN descartadaPor VARCHAR(80) NULL DEFAULT NULL",
     "ALTER TABLE whatsappFila ADD COLUMN descartadaPorque VARCHAR(160) NULL DEFAULT NULL",
+    /*
+     * UMA IMAGEM POR URL — d164 (30-11-2026). Com `imagemUrl`, a linha é uma
+     * imagem (a viatura da proposta por carga) e o `texto` é a legenda. A ponte
+     * vai buscá-la ao site e envia-a; nula em todas as outras linhas.
+     */
+    "ALTER TABLE whatsappFila ADD COLUMN imagemUrl VARCHAR(500) NULL DEFAULT NULL",
   ]) {
     await pool.execute(sql).catch(() => {});
   }
@@ -12225,10 +12254,41 @@ export async function guardarNaFilaWhatsApp(
   );
 }
 
+/**
+ * UMA IMAGEM NA FILA — d164 (30-11-2026). Entra com o MESMO atraso que o texto
+ * que a precede (quem chama passa-o), para nunca sair antes dele; a ordem da
+ * fila (criadoEm, id) põe-na logo a seguir.
+ */
+export async function guardarImagemNaFilaWhatsApp(
+  telefone: string,
+  imagemUrl: string,
+  legenda: string,
+  atrasoSegundos = 0,
+): Promise<void> {
+  await ensureFilaWhatsAppTable();
+  const pool = await getPool();
+  if (!pool) throw new Error("DB not available");
+  const espera = Math.max(0, Math.min(600, Math.floor(atrasoSegundos)));
+  if (espera === 0) {
+    await pool.execute("INSERT INTO whatsappFila (telefone, texto, imagemUrl) VALUES (?, ?, ?)", [
+      telefone,
+      legenda.slice(0, 1024),
+      imagemUrl.slice(0, 500),
+    ]);
+    return;
+  }
+  await pool.execute(
+    "INSERT INTO whatsappFila (telefone, texto, imagemUrl, enviarApartirDe) VALUES (?, ?, ?, NOW() + INTERVAL ? SECOND)",
+    [telefone, legenda.slice(0, 1024), imagemUrl.slice(0, 500), espera],
+  );
+}
+
 export interface MensagemNaFilaWhatsApp {
   id: number;
   telefone: string;
   texto: string;
+  /** d164: a linha é uma imagem por URL, e o `texto` é a legenda. */
+  imagem?: string | null;
 }
 
 /** Uma mensagem da fila ainda por enviar — para o painel a marcar como enviada à mão. */
@@ -12260,7 +12320,7 @@ export async function filaWhatsAppPorEnviar(limite = 20): Promise<MensagemNaFila
   // As atrasadas não estão aqui: têm a caixa delas na Mesa (`filaWhatsAppAtrasadas`, d7).
   const [rows] = (await pool.execute(
     `SELECT id, telefone, texto FROM whatsappFila
-      WHERE enviadoEm IS NULL AND atrasadaEm IS NULL
+      WHERE enviadoEm IS NULL AND atrasadaEm IS NULL AND imagemUrl IS NULL
         AND (enviarApartirDe IS NULL OR enviarApartirDe <= NOW())
       ORDER BY criadoEm ASC, id ASC
       LIMIT ${Math.max(1, Math.min(100, Math.floor(limite)))}`,
@@ -12277,7 +12337,16 @@ export async function filaWhatsAppPorEnviar(limite = 20): Promise<MensagemNaFila
  * escrever agora. As idades contam-se na base, com o relógio da base dos dois
  * lados (como `quandoAPonteVeio`).
  */
-export async function filaWhatsAppParaAPonte(limite = 20, agora: Date = new Date()): Promise<MensagemNaFilaWhatsApp[]> {
+export async function filaWhatsAppParaAPonte(
+  limite = 20,
+  agora: Date = new Date(),
+  /**
+   * d164: a ponte sabe enviar imagens (diz-o no cabeçalho `X-Ponte-Imagens`).
+   * Uma ponte antiga não as recebe — ficam na fila até a nova chegar, em vez de
+   * sair uma mensagem vazia.
+   */
+  comImagens = false,
+): Promise<MensagemNaFilaWhatsApp[]> {
   await ensureFilaWhatsAppTable();
   const pool = await getPool();
   if (!pool) return [];
@@ -12285,14 +12354,18 @@ export async function filaWhatsAppParaAPonte(limite = 20, agora: Date = new Date
   const { horaDeFalar } = await import("./assistente-interruptores");
   await descartarAtrasadasVelhas(pool as never);
   const [rows] = (await pool.execute(
-    `SELECT id, telefone, texto, (soltaEm IS NOT NULL) AS solta,
+    `SELECT id, telefone, texto, imagemUrl, (soltaEm IS NOT NULL) AS solta,
             TIMESTAMPDIFF(SECOND, COALESCE(soltaEm, criadoEm), NOW()) AS idadeS
        FROM whatsappFila
       WHERE enviadoEm IS NULL AND atrasadaEm IS NULL
         AND (enviarApartirDe IS NULL OR enviarApartirDe <= NOW())
+        ${comImagens ? "" : "AND imagemUrl IS NULL"}
       ORDER BY criadoEm ASC, id ASC
       LIMIT 100`,
-  )) as [Array<{ id: number; telefone: string; texto: string; solta: number; idadeS: number | string }>, unknown];
+  )) as [
+    Array<{ id: number; telefone: string; texto: string; imagemUrl: string | null; solta: number; idadeS: number | string }>,
+    unknown,
+  ];
   if (rows.length === 0) return [];
 
   // De noite: quando escreveu cada cliente pela última vez (só então se pergunta).
@@ -12329,7 +12402,11 @@ export async function filaWhatsAppParaAPonte(limite = 20, agora: Date = new Date
     );
     if (destino === "atrasada") atrasadas.push(Number(r.id));
     else if (destino === "sai" && sai.length < Math.max(1, Math.min(100, Math.floor(limite)))) {
-      sai.push({ id: Number(r.id), telefone: r.telefone, texto: r.texto });
+      sai.push(
+        r.imagemUrl
+          ? { id: Number(r.id), telefone: r.telefone, texto: r.texto, imagem: r.imagemUrl }
+          : { id: Number(r.id), telefone: r.telefone, texto: r.texto },
+      );
     }
   }
   if (atrasadas.length > 0) {

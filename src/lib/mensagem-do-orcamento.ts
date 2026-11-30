@@ -4,6 +4,7 @@ import { type BaseDoPreco } from "./base-do-preco";
 import { extraNoLocal, INCLUI, oQueGanha, valorComIva } from "./extra-no-local";
 import { QUEM_FAZ_NO_VALOR_UNICO_CURTO } from "./valor-unico-ao-cliente";
 import { minimoDasHoras, regraDaBase } from "./frase-da-base";
+import { fraseDaViatura, type Viatura } from "./viaturas";
 
 export { eurosCurtos, extraComPreco, extraNoLocal, INCLUI, oQueGanha, TABELA_DAS_PECAS_CURTA, valorComIva } from "./extra-no-local";
 
@@ -83,6 +84,12 @@ export type DadosDoOrcamento = {
   comQuemJaEscolhido?: boolean;
   /** «Mudanças Exemplo, parceiro da CLYON» (`parceiroNaFrase`): quem faz, quando já se sabe (d12). */
   quemFaz?: string | null;
+  /**
+   * d164 (30-11-2026): por carga, a viatura escolhida pela equipa — a frase
+   * «1 carga = a carrinha cheia de 16 m³…» vai logo a seguir ao valor (e a
+   * imagem dela a seguir à mensagem, por quem envia). Só por carga.
+   */
+  viatura?: Viatura | null;
 };
 
 const unidade = (b: BaseDoPreco | null | undefined) => (b === "carga" ? " por carga" : b === "hora" ? " por hora" : "");
@@ -101,6 +108,8 @@ export function linhasDoOrcamento(d: DadosDoOrcamento, agora: Date): string[] {
   const oQue = `${d.servicoComArtigo?.trim() || "o seu pedido"}${zona ? ` em ${zona}` : ""}`;
   return [
     `${saudacaoCurta(d.cliente, agora)} O orçamento para ${oQue}${d.paraQuando ? `${d.paraQuando},` : ""} é ${valorComIva(d.semIva, d.total)}${unidade(d.base)}.`,
+    // d164: por carga, o que é uma carga — a viatura, da fonte única (`viaturas.ts`).
+    d.base === "carga" && d.viatura ? fraseDaViatura(d.viatura) : "",
     // d63: por carga ou por hora, a regra da base (com o exemplo das cargas) — nunca «o volume a mais».
     (d.base === "carga" || d.base === "hora"
       ? [oQueGanha(d.servicoId), d.base === "hora" ? minimoDasHoras(d.minimoHoras) : "", regraDaBase(d.base, d.servicoId, { semIva: d.semIva, total: d.total, minimoHoras: d.minimoHoras })]
@@ -114,7 +123,7 @@ export function linhasDoOrcamento(d: DadosDoOrcamento, agora: Date): string[] {
       : d.comQuemJaEscolhido
         ? RESPONDA_SIM_COM_QUEM
         : RESPONDA_SIM_CURTO,
-  ];
+  ].filter(Boolean);
 }
 
 export function mensagemDoOrcamento(d: DadosDoOrcamento, agora: Date): string {

@@ -125,11 +125,11 @@ export function notaDaCargaParaOCliente(b: BaseDoPreco, v: ValorDaBase = {}): st
  * responder; respondeu uma pessoa da equipa. Uma frase só, para a nota da
  * proposta e para a resposta da Vitória dizerem o mesmo.
  *
- * Sem metros cúbicos de propósito: a lista dos veículos tem os seus («8 a
- * 15 m³» na carrinha grande), e um número diferente aqui seria o site a falar
- * duas línguas.
+ * d164 (30-11-2026): a carga é uma VIATURA cheia — carrinha ou camião —, e as
+ * viaturas, com os metros cúbicos e o peso, vivem em `viaturas.ts` (a fonte
+ * única da proposta por carga e da Vitória).
  */
-export const O_QUE_E_UMA_CARGA = "uma carga é uma carrinha cheia, o que cabe de uma vez na viatura";
+export { UMA_CARGA_E_UMA_VIATURA_CHEIA as O_QUE_E_UMA_CARGA } from "./viaturas";
 
 /** "150,00 € por carga", "50,00 € por hora" ou "150,00 €" — o número e a unidade, juntos. */
 export function precoComBase(texto: string, b: BaseDoPreco): string {
