@@ -166,6 +166,20 @@ describe("d164 — as ligações: backoffice, fila, ponte", () => {
     expect(ponte).toContain('descartarDaFilaWhatsApp(id, "ponte"');
   });
 
+  it("a ponte envia a imagem por URL com as mesmas guardas, e a falha não prende a conversa", () => {
+    const ponte = ler("ponte-whatsapp/index.js");
+    expect(ponte).toContain("const { Client, LocalAuth, MessageMedia } = pkg;");
+    expect(ponte).toContain('"X-Ponte-Imagens": "1"');
+    expect(ponte).toContain("new MessageMedia(mime,");
+    expect(ponte).toContain("if (m.imagem) await enviarImagem(m.telefone, m.imagem, m.texto);");
+    const imagem = ponte.slice(ponte.indexOf("async function enviarImagem("), ponte.indexOf("/** Envia o que o site mandou"));
+    // A marca ANTES do envio, como no texto.
+    expect(imagem.indexOf("marcarAEnviar(chave)")).toBeLessThan(imagem.indexOf("client.sendMessage("));
+    expect(imagem).toContain("enviadasPorMim.add(");
+    expect(ponte).toContain("imagemFalhou: { id: m.id, porque: e.message }");
+    expect(ponte).toContain("if (falhouPara.has(m.telefone)) continue;");
+  });
+
   it("o cartão do Trabalho CLYON escolhe a viatura e grava-a; a proposta aberta grava a que levou", () => {
     const cartao = ler("src/components/admin/TrabalhoClyon.tsx");
     expect(cartao).toContain("VIATURAS.map((v) =>");

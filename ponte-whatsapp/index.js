@@ -46,7 +46,7 @@ import pkg from "whatsapp-web.js";
 import qrcode from "qrcode-terminal";
 import { deveSairAgora, CODIGO_DA_SAIDA_DIARIA } from "./saida-diaria.js";
 
-const { Client, LocalAuth } = pkg;
+const { Client, LocalAuth, MessageMedia } = pkg;
 
 const SITE = (process.env.SITE_URL ?? "https://clyon.pt").replace(/\/+$/, "");
 const SEGREDO = process.env.PONTE_WHATSAPP_SEGREDO ?? "";
@@ -333,7 +333,8 @@ const AUDIO_MAXIMO_BASE64 = 4_000_000;
 async function site(metodo, corpo) {
   const res = await fetch(`${SITE}/api/whatsapp/ponte`, {
     method: metodo,
-    headers: { Authorization: `Bearer ${SEGREDO}`, "Content-Type": "application/json" },
+    // d164: «sei enviar imagens» — só assim o site nos dá as linhas de imagem da fila.
+    headers: { Authorization: `Bearer ${SEGREDO}`, "Content-Type": "application/json", "X-Ponte-Imagens": "1" },
     body: corpo ? JSON.stringify(corpo) : undefined,
     signal: AbortSignal.timeout(PRAZO_DO_PEDIDO_MS),
   });
@@ -677,6 +678,67 @@ async function enviar(telefone, texto) {
   if (typeof t.unref === "function") t.unref();
 }
 
+/*
+ * UMA IMAGEM POR URL — d164 (30-11-2026): a viatura da proposta por carga,
+ * logo a seguir ao texto. A ponte vai buscá-la ao site (só https, só imagem,
+ * no máximo 5 MB, com prazo) e envia-a com a legenda, pelo mesmo caminho e com
+ * as mesmas guardas do texto (a marca ANTES do envio, o id guardado).
+ *
+ * `ImagemQueNaoAbriu` é a imagem que nem se conseguiu ir buscar: não adianta
+ * tentar outra vez — o site risca-a e regista porquê, e o texto já seguiu.
+ * Um erro ao ENVIAR fica na fila, como o do texto.
+ */
+class ImagemQueNaoAbriu extends Error {}
+
+const IMAGEM_MAXIMA_BYTES = 5_000_000;
+
+/**
+ * Imagens a sair neste momento sem legenda: o `message_create` delas traz o
+ * corpo vazio e a marca pelo texto não as apanha — sem isto, a imagem da
+ * própria ponte entregava a conversa a uma pessoa.
+ */
+let imagensSemLegendaAEnviar = 0;
+
+async function buscarImagem(url) {
+  if (!/^https:\/\//.test(String(url ?? ""))) throw new ImagemQueNaoAbriu("o endereço não é https");
+  let res;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(PRAZO_DO_PEDIDO_MS) });
+  } catch (e) {
+    throw new ImagemQueNaoAbriu(`não descarregou (${e.message})`);
+  }
+  if (!res.ok) throw new ImagemQueNaoAbriu(`o site respondeu ${res.status}`);
+  const mime = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+  if (!/^image\/(png|jpe?g|webp)$/.test(mime)) throw new ImagemQueNaoAbriu(`não é imagem (${mime || "sem tipo"})`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > IMAGEM_MAXIMA_BYTES) throw new ImagemQueNaoAbriu(`tamanho ${bytes.length} bytes`);
+  const nome = decodeURIComponent(new URL(url).pathname.split("/").pop() || "imagem");
+  return new MessageMedia(mime, bytes.toString("base64"), nome, bytes.length);
+}
+
+async function enviarImagem(telefone, url, legenda) {
+  if (!client || !ligado) throw new Error("WhatsApp não está ligado");
+  const media = await buscarImagem(url);
+  const texto = String(legenda ?? "").trim();
+  const chave = chaveDoEnvio(texto);
+  if (chave) marcarAEnviar(chave);
+  else imagensSemLegendaAEnviar++;
+  let m;
+  try {
+    m = await client.sendMessage(chatIdDe(telefone), media, texto ? { caption: texto } : {});
+  } catch (e) {
+    if (chave) desmarcarAEnviar(chave);
+    else imagensSemLegendaAEnviar = Math.max(0, imagensSemLegendaAEnviar - 1);
+    throw e;
+  }
+  if (m?.id?._serialized) enviadasPorMim.add(m.id._serialized);
+  const t = setTimeout(() => {
+    if (chave) desmarcarAEnviar(chave);
+    else imagensSemLegendaAEnviar = Math.max(0, imagensSemLegendaAEnviar - 1);
+  }, 60_000);
+  if (typeof t.unref === "function") t.unref();
+}
+
 /** Envia o que o site mandou e confirma-lhe, uma a uma — só se risca o que saiu. */
 /*
  * AS MENSAGENS SAÍAM A DOBRAR, e a culpa era desta função ser chamada por dois
@@ -705,15 +767,32 @@ function despachar(paraEnviar) {
 }
 
 async function despacharPorOrdem(paraEnviar) {
+  /*
+   * A ORDEM DE CADA CONVERSA — d164. Se uma mensagem a um número não saiu, as
+   * seguintes a esse número esperam pela ronda seguinte: a imagem da viatura
+   * nunca chega antes do texto da proposta.
+   */
+  const falhouPara = new Set();
   for (const m of paraEnviar ?? []) {
     if (jaDespachadas.has(m.id)) continue;
+    if (falhouPara.has(m.telefone)) continue;
     jaDespachadas.add(m.id);
     try {
-      await enviar(m.telefone, m.texto);
+      if (m.imagem) await enviarImagem(m.telefone, m.imagem, m.texto);
+      else await enviar(m.telefone, m.texto);
       await site("PATCH", { ids: [m.id] });
-      log("→", m.telefone, m.texto.slice(0, 60).replace(/\n/g, " "));
+      log("→", m.telefone, m.imagem ? `[imagem] ${m.imagem}` : m.texto.slice(0, 60).replace(/\n/g, " "));
     } catch (e) {
+      if (e instanceof ImagemQueNaoAbriu) {
+        // A imagem não abre: risca-se (o site regista porquê) e a conversa segue.
+        log("a imagem não saiu para", m.telefone, "-", e.message, "-", m.imagem);
+        await site("PATCH", { imagemFalhou: { id: m.id, porque: e.message } }).catch((x) =>
+          log("não consegui registar a imagem que falhou:", x.message),
+        );
+        continue;
+      }
       jaDespachadas.delete(m.id);
+      falhouPara.add(m.telefone);
       log("não saiu para", m.telefone, "-", e.message);
       // Fica na fila; a ronda seguinte tenta outra vez.
     }
@@ -1307,6 +1386,11 @@ async function arrancar() {
          * sua própria resposta — e calava-se para sempre naquele número.
          */
         if (eraNossa(msg.body)) return;
+        // d164: a imagem da viatura sem legenda, a sair agora — também é nossa.
+        if (msg.type === "image" && !String(msg.body ?? "").trim() && imagensSemLegendaAEnviar > 0) {
+          imagensSemLegendaAEnviar--;
+          return;
+        }
         /*
          * E O QUE ESCREVEU VAI COM O AVISO — 21-10-2026. Sem o texto, o site
          * não sabia se a conversa tinha resposta: as «entregues a si» eram
