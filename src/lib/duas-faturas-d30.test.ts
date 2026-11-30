@@ -19,12 +19,13 @@ import { PRECO_FECHADO } from "./promessas-publicas";
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 
 describe("d30 — as duas faturas de cada trabalho", () => {
+  // d162 (30-11-2026, CEO e dono): sem dizer quem emite a da taxa da plataforma.
   it("o texto do Jurídico, tal e qual", () => {
     expect(DUAS_FATURAS_POR_TRABALHO).toBe(
-      "Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida pelo parceiro, com IVA ou com isenção de IVA conforme o regime dele, e a da taxa da plataforma, emitida pela empresa parceira da CLYON, com IVA. O preço da proposta já é o total a pagar, e no perfil de cada parceiro vê, antes de o escolher, o tipo de fatura que ele emite.",
+      "Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida pelo parceiro, com IVA ou com isenção de IVA conforme o regime dele, e a da taxa da plataforma, com IVA. O preço da proposta já é o total a pagar, e no perfil de cada parceiro vê, antes de o escolher, o tipo de fatura que ele emite.",
     );
     expect(DUAS_FATURAS_POR_TRABALHO_CURTA).toBe(
-      "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), e a da taxa da plataforma, passada pela empresa parceira da CLYON.",
+      "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), e a da taxa da plataforma.",
     );
   });
 

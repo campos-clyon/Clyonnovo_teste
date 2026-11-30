@@ -39,7 +39,6 @@ import { propostasDe, type DadosDaCarteira, type Pedido, type Perfil } from "./t
 import Avaliacoes from "./Avaliacoes";
 import AvisosNoTelemovel from "./AvisosNoTelemovel";
 import ConviteDaAppPro from "./ConviteDaAppPro";
-import AvisoDoNovoModelo from "./AvisoDoNovoModelo";
 import PerguntaDoCliente from "./PerguntaDoCliente";
 import AceitarOsTermos, { ABRIR_OS_TERMOS } from "./AceitarOsTermos";
 import ProntoParaReceber from "./ProntoParaReceber";
@@ -57,7 +56,6 @@ import {
   lerTemaGuardado,
   type TemaDoPainel,
 } from "@/lib/tema-do-painel";
-import { EMPRESA_PARCEIRA_AO_PUBLICO } from "@/lib/identificacao-legal";
 import { avisosDoSinoDoFim, type AvisoDoFimNoServidor } from "@/lib/fim-do-pedido";
 import {
   fasesDosTrabalhos,
@@ -735,9 +733,6 @@ function PainelNoBrowser() {
       */}
       <AvisosNoTelemovel />
 
-      {/* O aviso do modelo de 15-11 (d11): só com «Mostrar o aviso do novo modelo» ligado nas Configs. */}
-      <AvisoDoNovoModelo onCompletarPerfil={() => abrir("banco")} />
-
       {/* d97: o cliente quer escolher a proposta dele com uma condição — responde aqui (ou no WhatsApp). */}
       <PerguntaDoCliente />
 
@@ -1029,14 +1024,10 @@ function PainelNoBrowser() {
         <LinhaDeMenu icone={LogOut} rotulo="Sair" tom="perigo" onClick={sair} />
       </GrupoDeLinhas>
 
-      {/*
-        A FACTURA AO CLIENTE É DA PARCEIRA — 22-09-2026. Dizia «quem executa o
-        trabalho e emite a fatura é o profissional»; a segunda metade deixou de
-        ser verdade (29-09-2026).
-      */}
+      {/* d162 (30-11-2026, CEO e dono): o mesmo rodapé da app CLYON Pro — quem faz o trabalho passa a fatura dele. */}
       <p className="mt-6 text-center text-xs leading-relaxed text-slate-400 lg:text-left">
-        A CLYON liga clientes a profissionais independentes. Quem executa o trabalho é o
-        profissional. A fatura ao cliente é emitida pela {EMPRESA_PARCEIRA_AO_PUBLICO}.
+        A CLYON liga clientes a profissionais independentes. Quem executa o trabalho e passa a fatura é o
+        profissional.
       </p>
     </>
   );

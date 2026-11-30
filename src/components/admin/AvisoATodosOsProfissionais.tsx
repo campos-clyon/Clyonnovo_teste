@@ -6,7 +6,6 @@ import {
   CAMINHO_DO_SABER_MAIS,
   INTERVALO_DO_WHATSAPP_S,
   JANELA_DO_WHATSAPP,
-  NOME_DO_INTERRUPTOR_DO_AVISO,
   comONome,
   htmlDoEmailDoAviso,
   type Canal,
@@ -327,10 +326,10 @@ export default function AvisoATodosOsProfissionais() {
           {JANELA_DO_WHATSAPP.as}h de Lisboa (fora disso espera pelas {JANELA_DO_WHATSAPP.das}h). As respostas chegam à
           Mesa das conversas como hoje. Com esta página fechada, o envio continua a cada ronda da ponte.
         </p>
-        {ligaAoSaberMais && !dados.interruptor.ligado && (
+        {ligaAoSaberMais && (
           <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-            O texto liga para a página «Saber mais», que só abre com «{NOME_DO_INTERRUPTOR_DO_AVISO}» ligado nas Configs.
-            O envio fica recusado até lá.
+            O texto liga para a página «Saber mais» do aviso de 15-11, que já não existe (d162). O envio fica recusado
+            até tirar a ligação.
           </p>
         )}
         {!dados.whatsappLigado && (

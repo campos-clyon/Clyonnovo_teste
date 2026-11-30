@@ -72,15 +72,15 @@ describe("o que o comprovativo diz", () => {
     expect(c.destinatario.nome).toBe("Recolhas Exemplo");
   });
 
-  it("com fatura, diz que a emite a empresa parceira — sem o nome nem o NIF dela", () => {
-    // 26-10-2026, o dono: a parceira não se expõe; o nome vai só na factura.
+  it("com fatura, diz que não a substitui — sem dizer quem a emite (d162)", () => {
+    // 26-10-2026, o dono: a parceira não se expõe; o nome vai só na factura. d162 (30-11-2026): nem a categoria.
     const comFactura = contaDaLinha(
       { valorAcordado: 282, taxaCliente: 0, taxaProfissional: 0.11, formaDePagamento: "na_plataforma", negociacaoCriadaEm: "2026-10-23T10:00:00Z", semFactura: 0 },
       true,
     )!;
     const c = conteudoDoComprovativo({ ...base, semFactura: false, conta: comFactura, para: "cliente", pagoEm: null, como: null }, EMITIDO);
     expect(c.valores.map((v) => v.valor)).toEqual(["282,00 €", "64,86 €", "346,86 €"]);
-    expect(c.nota).toContain("não substitui a fatura, emitida pela empresa parceira da CLYON.");
+    expect(c.nota).toBe("Este documento comprova o pagamento e não substitui a fatura.");
     expect(c.nota).not.toContain(ENTIDADE_QUE_FACTURA.nomeCurto);
     expect(c.nota).not.toContain(ENTIDADE_QUE_FACTURA.nif);
   });

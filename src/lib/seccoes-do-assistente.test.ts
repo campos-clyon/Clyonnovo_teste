@@ -311,7 +311,6 @@ const SO_DO_ADMINISTRADOR: Array<{ seccao: SeccaoDoAssistente; rota: string; por
   { seccao: "profissionais", rota: "/api/admin/quem-conta-para-os-12/avisar", porque: "o «Avisar no WhatsApp» de quem não usa a CLYON Pro é do administrador, como o quadro (d134, 26-11-2026)" },
   { seccao: "contas", rota: "/api/admin/quem-conta-para-os-12/avisar", porque: "o mesmo ecrã do quadro; o aviso só aparece na CLYON Pro e é do administrador (d134, 26-11-2026)" },
   { seccao: "contas", rota: "/api/admin/app-cliente-sinais", porque: "o «Algo não funciona?» da app de cliente pode trazer o email da conta; fica no Programa da app, do administrador (d108, 24-11-2026)" },
-  { seccao: "configs", rota: "/api/admin/aviso-aos-profissionais", porque: "o interruptor «Mostrar o aviso do novo modelo» é do administrador, com o sim do dono (d11, 15-11-2026)" },
   { seccao: "configs", rota: "/api/admin/vitoria-seguimento/interruptor", porque: "ligar a mensagem gentil da Vitória a quem fica calado é do administrador, com o sim do dono (d25, 14-11-2026)" },
   // «Confirmei com o parceiro» (d5, 19-11-2026): os dados de pagamento que o cliente passa a ver.
   { seccao: "negociacoes_clyon", rota: "/api/admin/negociacoes/dados-de-pagamento", porque: "libertar o IBAN e o MB WAY ao cliente é do administrador (d5)" },

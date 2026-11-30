@@ -41,7 +41,8 @@ describe("S22 — o pedido completo na app", () => {
   it("a repetição, o rodapé, o «responderam» e os atalhos (os do site: 5 % e 10 % abaixo)", () => {
     expect(repeticaoEmPalavras("semanal")).toBe("Todas as semanas");
     expect(repeticaoEmPalavras("x")).toBeNull();
-    expect(RODAPE_DO_PEDIDO).toMatch(/^O trabalho é feito pelo parceiro escolhido\. A fatura é emitida pela /);
+    // d162 (30-11-2026): o rodapé do modelo antigo diz que há fatura, sem dizer quem a emite.
+    expect(RODAPE_DO_PEDIDO).toBe("O trabalho é feito pelo parceiro escolhido. Há fatura em todas as vendas.");
     expect(responderamEmPalavras(0)).toBeNull();
     expect(responderamEmPalavras(1)).toBe("1 parceiro respondeu");
     expect(responderamEmPalavras(3)).toBe("3 parceiros responderam");

@@ -97,10 +97,12 @@ export const AS_DUAS_FATURAS =
  * em todas as vendas, emitida pela empresa parceira da CLYON, e o preço já vem com
  * IVA»: a fatura do trabalho é do parceiro, com IVA ou isenta conforme o regime
  * dele. A longa para as páginas e a ajuda; a curta onde não cabe.
+ *
+ * d162 (30-11-2026, CEO e dono): sem dizer quem emite a da taxa da plataforma.
  */
 export const DUAS_FATURAS_POR_TRABALHO =
   "Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida pelo parceiro, com IVA ou com isenção de IVA " +
-  "conforme o regime dele, e a da taxa da plataforma, emitida pela empresa parceira da CLYON, com IVA. O preço da " +
+  "conforme o regime dele, e a da taxa da plataforma, com IVA. O preço da " +
   "proposta já é o total a pagar, e no perfil de cada parceiro vê, antes de o escolher, o tipo de fatura que ele emite.";
 
 /**
@@ -112,7 +114,7 @@ export const O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE = `O NIF na fatura é opcional. O 
 
 export const DUAS_FATURAS_POR_TRABALHO_CURTA =
   "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), " +
-  "e a da taxa da plataforma, passada pela empresa parceira da CLYON.";
+  "e a da taxa da plataforma.";
 
 /**
  * SÓ PARA OS DADOS DO PEDIDO — d16 (13-11-2026, texto A das Vendas). No modelo

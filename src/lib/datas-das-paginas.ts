@@ -57,7 +57,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // (o que a página diz ao Google sobre si: o caminho, as perguntas, a lista dos artigos).
   "/avaliacoes": "2026-11-16",
   "/faq": "2026-11-26",
-  "/sobre-nos": "2026-11-26",
+  "/sobre-nos": "2026-11-30",
   "/trabalhos": "2026-11-10",
   // 18-11-2026 (d8): o guia novo para quem tem carrinha entra na lista dos artigos.
   "/blog": "2026-11-18",

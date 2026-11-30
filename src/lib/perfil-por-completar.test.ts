@@ -287,8 +287,9 @@ describe("o «como funciona» diz o mesmo aos dois lados", () => {
     expect(recebe?.texto).not.toContain("Quem lhe paga é o cliente");
     expect(recebe?.texto).not.toContain("fica retido");
     expect(recebe?.texto).not.toContain("A fatura do serviço é sua");
-    // Da empresa parceira, sem o nome dela desde 26-10-2026 (decisão do dono).
-    expect(recebe?.texto).toContain(`emitida pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`);
+    // Sem o nome dela desde 26-10-2026 (decisão do dono); sem a categoria desde a d162 (30-11-2026).
+    expect(recebe?.texto).toContain("Há fatura em todas as vendas.");
+    expect(recebe?.texto).not.toContain(EMPRESA_PARCEIRA_AO_PUBLICO);
     expect(recebe?.texto).not.toContain(ENTIDADE_QUE_FACTURA.nomeCurto);
     expect(recebe?.titulo).not.toContain("Recebe do cliente");
   });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { EMPRESA_PARCEIRA_AO_PUBLICO, QUEM_FACTURA_EM_PALAVRAS } from "./identificacao-legal";
+import { EMPRESA_PARCEIRA_AO_PUBLICO, QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO } from "./identificacao-legal";
 import { ENTIDADE_QUE_FACTURA } from "./entidade-que-factura";
 import { perguntaDo } from "./whatsapp-recolha";
 import { mensagemDaReferencia } from "./mensagem-da-referencia";
@@ -32,8 +32,10 @@ describe("a fatura é da parceira, e diz-se assim", () => {
      * Até 26-10-2026 levava o nome da parceira. O dono: ela não é a CLYON e
      * não se expõe ao público; o nome vai só na factura impressa.
      */
-    expect(QUEM_FACTURA_EM_PALAVRAS).toBe("A fatura é emitida pela empresa parceira da CLYON.");
-    expect(QUEM_FACTURA_EM_PALAVRAS).toContain(EMPRESA_PARCEIRA_AO_PUBLICO);
+    // d162 (30-11-2026): nem a categoria — só que há fatura (vale só para os trabalhos do modelo antigo).
+    expect(QUEM_FACTURA_EM_PALAVRAS).toBe("Há fatura em todas as vendas.");
+    expect(QUEM_FACTURA_EM_PALAVRAS).not.toContain(EMPRESA_PARCEIRA_AO_PUBLICO);
+    expect(QUEM_FATURA_NO_NOVO_MODELO).toBe("A fatura do trabalho é passada pelo parceiro; a da taxa da plataforma fica também no pedido.");
     expect(QUEM_FACTURA_EM_PALAVRAS).not.toContain(ENTIDADE_QUE_FACTURA.nomeCurto);
     expect(QUEM_FACTURA_EM_PALAVRAS).not.toContain(ENTIDADE_QUE_FACTURA.nif);
   });
@@ -108,8 +110,9 @@ describe("a fatura é da parceira, e diz-se assim", () => {
   it("e o perfil do profissional já não diz que há clientes que só contratam quem a passa", () => {
     const perfil = semComentarios(ler("src/app/profissionais/painel/Perfil.tsx"));
     expect(perfil).not.toContain("Há clientes que só contratam quem passa fatura");
-    // Diz que a factura é da empresa parceira — sem o nome dela (26-10-2026).
-    expect(perfil).toContain("${EMPRESA_PARCEIRA_AO_PUBLICO}");
+    // Sem o nome dela (26-10-2026) e, desde a d162 (30-11-2026), sem a empresa parceira.
+    expect(perfil).toContain('descricao="Não muda os pedidos que lhe chegam."');
+    expect(perfil).not.toContain("EMPRESA_PARCEIRA_AO_PUBLICO");
     expect(perfil).not.toContain("ENTIDADE_QUE_FACTURA");
   });
 });

@@ -31,7 +31,6 @@ import {
   type Perfil,
   type SeccaoComFalta,
 } from "../../lib/conta";
-import { QUEM_FACTURA_EM_PALAVRAS } from "../../../../src/lib/identificacao-legal";
 import { ESPACO, escolherModo, LETRA, useCores, useModo } from "../../tema";
 
 /**
@@ -188,7 +187,7 @@ export default function Conta() {
       </Caixa>
 
       <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>
-        A CLYON liga clientes a profissionais independentes. Quem executa o trabalho é o profissional. {QUEM_FACTURA_EM_PALAVRAS}
+        A CLYON liga clientes a profissionais independentes. Quem executa o trabalho e passa a fatura é o profissional.
       </Text>
       <Text style={{ color: c.suave, fontSize: LETRA.pequena, textAlign: "center" }}>CLYON Pro {Constants.expoConfig?.version ?? ""}</Text>
     </RolagemComTeclado>

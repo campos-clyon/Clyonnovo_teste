@@ -168,12 +168,19 @@ describe("d4 — o email do trabalho: «Fica consigo», e «com IVA» só no reg
 });
 
 describe("d4 — os dois prazos da d1 também nos textos da aprovação e dos Termos", () => {
-  it("basta um meio de receber, e o regime até 30-11", () => {
-    for (const t of [DEPOIS_DE_APROVADO_NO_NOVO_MODELO, TEXTOS_DA_ACEITACAO.resumo]) {
-      expect(t).toContain(O_MEIO_DE_RECEBER_EM_PALAVRAS);
-      expect(t).toContain("basta um");
-      expect(t).toContain(REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO);
-      expect(t).not.toMatch(/do IBAN, do titular e do número MB WAY|são obrigatórios/);
+  it("basta um meio de receber, e o regime sem data (d162: o prazo já passou)", () => {
+    const t = DEPOIS_DE_APROVADO_NO_NOVO_MODELO;
+    expect(t).toContain(O_MEIO_DE_RECEBER_EM_PALAVRAS);
+    expect(t).toContain("basta um");
+    expect(t).toContain("regime de IVA");
+    expect(t).not.toContain(REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO);
+    expect(t).not.toMatch(/do IBAN, do titular e do número MB WAY|são obrigatórios/);
+  });
+  it("d162: o ecrã dos Termos só pede para aceitar — sem datas, faturas nem empresa parceira", () => {
+    expect(TEXTOS_DA_ACEITACAO.titulo).toBe("Os Termos e Condições foram atualizados");
+    expect(TEXTOS_DA_ACEITACAO.resumo).toBe("Leia os novos Termos e Condições e aceite-os para continuar a receber pedidos.");
+    for (const t of [TEXTOS_DA_ACEITACAO.titulo, TEXTOS_DA_ACEITACAO.resumo]) {
+      expect(t).not.toMatch(/novembro|\d{1,2}\/\d{1,2}|fatura|empresa parceira/i);
     }
   });
 });

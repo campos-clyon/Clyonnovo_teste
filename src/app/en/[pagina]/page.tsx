@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin, MessageCircle, Phone } from "lucide-react";
 
 import { PRESTADOR } from "@/lib/dados-estruturados";
-import { EMPRESA_PARCEIRA_EM_INGLES } from "@/lib/identificacao-legal";
 import { jsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
 import {
@@ -96,8 +95,8 @@ export default async function PaginaEmInglesPage({ params }: Props) {
     },
     {
       q: "Do I get an invoice?",
-      // Sem o nome da parceira desde 26-10-2026 (decisão do dono): só a categoria.
-      a: `Yes. Every job comes with an invoice, issued by ${EMPRESA_PARCEIRA_EM_INGLES}, and the prices in the quotes already include VAT.`,
+      // d162 (30-11-2026, CEO e dono): a fatura do trabalho é do parceiro que o faz, conforme o regime dele.
+      a: "Yes. The invoice for the job is issued by the partner who does it — with VAT, or VAT-exempt, depending on their tax regime. Each quote shows the total you pay.",
     },
   ];
 

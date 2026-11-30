@@ -15,9 +15,7 @@ import { MAX_PROPOSTAS_POR_EXTENSO } from "@/lib/negociacao";
 import {
   EMPRESA_PARCEIRA_AO_PUBLICO,
   IDENTIFICACAO,
-  identificacaoCompleta,
   linhaDeIdentificacao,
-  O_QUE_FALTA,
   TAXA_IVA,
 } from "@/lib/identificacao-legal";
 /*
@@ -182,16 +180,6 @@ export default async function TermosPage() {
           )}
         </div>
       </section>
-
-      {!identificacaoCompleta() && (
-        <div className="mx-auto mt-6 max-w-5xl px-4 sm:px-6 lg:px-8">
-          <p className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-sm leading-relaxed text-red-800">
-            <strong>Falta um dado obrigatório.</strong> {O_QUE_FALTA}{" "}
-            Até lá, estes termos não cumprem integralmente o artigo 10.º do
-            Decreto-Lei 7/2004.
-          </p>
-        </div>
-      )}
 
       <section className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-cyan-100 bg-cyan-50/40 p-5">

@@ -258,7 +258,7 @@ export function mensagemDoValorFinal(d: DadosDaMensagem, agora: Date): string {
       [
         `Paga diretamente ao parceiro${p?.nome ? ` ${p.nome}` : ""}, em duas faturas:`,
         `• Fatura do trabalho, passada pelo parceiro: ${emEuros(c.faturaDoParceiro)}${c.regime === "isento" ? " (isento de IVA)" : " (com IVA)"}`,
-        `• Fatura da taxa da plataforma, passada pela CLYON: ${emEuros(c.faturaDaClyon)} (com IVA)`,
+        `• Fatura da taxa da plataforma: ${emEuros(c.faturaDaClyon)} (com IVA)`,
       ].join("\n"),
     );
     const formas = [

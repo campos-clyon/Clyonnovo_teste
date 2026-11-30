@@ -1,14 +1,10 @@
 import {
   DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO,
-  IBAN_E_MBWAY_OBRIGATORIOS_ATE,
-  REGIME_DE_IVA_EM_AVISO_ATE,
-  NOVO_MODELO_DESDE,
   novoModeloEmVigor,
 } from "./novo-modelo";
 import { NADA_A_PAGAR_AGORA_NO_NOVO_MODELO } from "./aviso-de-oferta-clyon";
 import { PAGAR_O_VALOR_EM_ATRASO } from "./valor-em-atraso";
 import { ATENDIMENTO_ABRE_AS, ATENDIMENTO_FECHA_AS, emHorarioDeAtendimento, quandoSeResponde } from "./horario-de-atendimento";
-import { pecasEmLisboa } from "./hora-de-lisboa";
 import {
   ENTRAR_E_PALAVRA_PASSE,
   ETIQUETA_DO_GMAIL_DO_TESTE,
@@ -122,12 +118,6 @@ const semAcentos = (s: string) =>
 /** «30,75 €» */
 function euros(v: number): string {
   return `${(Math.round(v * 100) / 100).toFixed(2).replace(".", ",")} €`;
-}
-
-/** «15/11» — o dia e o mês em Lisboa. */
-function diaEMes(d: Date): string {
-  const p = pecasEmLisboa(d);
-  return `${p.dia}/${p.mes}`;
 }
 
 /** Um IBAN escrito na mensagem (PT50 e os dígitos, com ou sem espaços). */
@@ -309,15 +299,13 @@ export function respostaAoProfissional(
   /** A mensagem trazia um IBAN — não se repete, nem se grava. */
   comIbanNaMensagem = false,
 ): string {
-  const desde = diaEMes(NOVO_MODELO_DESDE);
-  const ate = diaEMes(IBAN_E_MBWAY_OBRIGATORIOS_ATE);
-  const depois = diaEMes(new Date(IBAN_E_MBWAY_OBRIGATORIOS_ATE.getTime() + 1000));
+  // d162 (30-11-2026): a regra de hoje, sem as datas de 15-11 e 22-11 — já não é novidade.
   switch (pergunta) {
     case "quem_me_paga":
       return (
-        "Nos pedidos novos, o cliente paga-lhe directamente, por transferência, MB WAY ou em dinheiro. " +
+        "O cliente paga-lhe directamente, por transferência, MB WAY ou em dinheiro. " +
         "Depois passa à CLYON a taxa da plataforma e o IVA dessa taxa. " +
-        `Os trabalhos já pagos à CLYON, ou com a referência emitida ao cliente antes de ${desde}, seguem como estavam.`
+        "Os trabalhos antigos, já pagos à CLYON, seguem como estavam."
       );
     case "pagar_a_taxa":
       return (
@@ -354,9 +342,9 @@ export function respostaAoProfissional(
           ? "Por segurança, não registo nem mudo dados bancários por mensagem: grave-os na sua conta, no painel ou na app CLYON Pro. "
           : "") +
         "Porque são os dados que o cliente vê para lhe pagar. São 4: IBAN, nome do titular da conta, MB WAY e o regime de IVA confirmado. " +
-        // d1 (18-11-2026): os dois prazos — basta um meio de receber; o regime até 30-11.
-        `Para receber, basta um: o IBAN com o titular, ou o MB WAY. Quem já está aprovado tem até ${ate}; a partir de ${depois}, sem nenhum dos dois, não pode aceitar nem enviar ofertas. ` +
-        `O regime de IVA confirme-o até ${diaEMes(REGIME_DE_IVA_EM_AVISO_ATE)} se já aceitou os Termos (a quem ainda não os aceitou, avisamos com 15 dias); depois disso, sem ele, também não. ` +
+        // d1 (18-11-2026): basta um meio de receber. d162 (30-11-2026): sem as datas dos prazos, a regra de hoje.
+        "Para receber pedidos tem de ter no perfil pelo menos um: o IBAN com o titular, ou o MB WAY. Sem nenhum dos dois, não pode aceitar nem enviar ofertas. " +
+        "Confirme também o regime de IVA: sem ele, também não (a quem ainda não aceitou os Termos, avisamos com 15 dias de antecedência). " +
         "Mudar estes dados pede a sua palavra-passe."
       );
     case "regime_de_iva":

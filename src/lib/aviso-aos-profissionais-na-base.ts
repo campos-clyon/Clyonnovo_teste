@@ -345,10 +345,9 @@ export async function comecarOEnvio(versaoId: number, canais: Canal[], porQuem: 
   if (!ultima || ultima.id !== Number(versao.id)) {
     throw new AvisoRecusado("Há uma versão mais recente do texto. Envie a última, ou guarde esta outra vez.");
   }
-  if (ligaAoSaberMais(versao) && !(await interruptorDoAviso()).ligado) {
-    throw new AvisoRecusado(
-      `O texto liga para a página «Saber mais», que só abre com «${NOME_DO_INTERRUPTOR_DO_AVISO}» ligado nas Configs. Ligue-o antes de enviar.`,
-    );
+  // d162 (30-11-2026): a página «Saber mais» do aviso de 15-11 já não existe (leva ao painel) — um texto que liga para lá não sai.
+  if (ligaAoSaberMais(versao)) {
+    throw new AvisoRecusado("O texto liga para a página «Saber mais» do aviso de 15-11, que já não existe. Tire a ligação antes de enviar.");
   }
 
   let envioId: number;

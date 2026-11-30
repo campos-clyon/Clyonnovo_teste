@@ -52,7 +52,6 @@ import InterruptorDoWhatsAppPelaMeta from "@/components/admin/InterruptorDoWhats
 import InterruptorDoEnvioAutomatico from "@/components/admin/InterruptorDoEnvioAutomatico";
 import LembretesDoQueFalta from "@/components/admin/LembretesDoQueFalta";
 import EnviarAsPropostas from "@/components/admin/EnviarAsPropostas";
-import InterruptorDoAvisoDoNovoModelo from "@/components/admin/InterruptorDoAvisoDoNovoModelo";
 import InterruptorDoSeguimentoDaVitoria from "@/components/admin/InterruptorDoSeguimentoDaVitoria";
 import InterruptorDaVitoriaAgente from "@/components/admin/InterruptorDaVitoriaAgente";
 import AdminRotinasPanel from "@/components/admin/AdminRotinasPanel";
@@ -3670,9 +3669,6 @@ export default function ColaboradorAdminClient({
 
               {/* As propostas ao cliente (d88): o orçamento sai sozinho pela Vitória; ligado por omissão, só o administrador, com o ensaio. */}
               <EnviarAsPropostas />
-
-              {/* A faixa e a página «Saber mais» do aviso do novo modelo (d11): desligadas por omissão, só o administrador. */}
-              <InterruptorDoAvisoDoNovoModelo />
 
               {/* A mensagem gentil da Vitória a quem fica calado (d25 v2): desligada por omissão, só o administrador. */}
               <InterruptorDoSeguimentoDaVitoria />

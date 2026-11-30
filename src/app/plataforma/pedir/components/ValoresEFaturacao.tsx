@@ -4,7 +4,6 @@ import { FORMA_EM_PALAVRAS, formasDisponiveis, lerForma } from "@/lib/forma-de-p
 import { Banknote, CreditCard, FileText, Truck, Info } from "lucide-react";
 import type { ErroDeValor } from "@/lib/pedido-valores";
 import { MAX_PROPOSTAS_POR_EXTENSO } from "@/lib/negociacao";
-import { EMPRESA_PARCEIRA_AO_PUBLICO } from "@/lib/identificacao-legal";
 import { modeloDeHoje } from "@/lib/iva-incluido";
 import { pedidoNovoNoNovoModelo } from "@/lib/novo-modelo";
 import { NA_PROPOSTA_COM_IVA } from "@/lib/seo-data";

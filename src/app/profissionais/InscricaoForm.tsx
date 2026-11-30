@@ -24,7 +24,7 @@ import {
   avisoDoCodigoApa,
 } from "@/lib/guia-de-residuos";
 import AjudaDaGuia from "@/components/AjudaDaGuia";
-import { NOVO_MODELO_DESDE_POR_EXTENSO, novoModeloEmVigor } from "@/lib/novo-modelo";
+import { novoModeloEmVigor } from "@/lib/novo-modelo";
 import { avisoDaZonaParaOParceiro } from "@/lib/parceiro-fora-da-zona";
 
 // A lista única das categorias (29-10-2026) — a mesma do backoffice e da app Pro.
@@ -462,7 +462,7 @@ export default function InscricaoForm({
         <fieldset className="space-y-3">
           <legend className="text-base font-bold text-slate-900">Para o cliente lhe pagar</legend>
           <p className="text-sm text-slate-600">
-            Desde {NOVO_MODELO_DESDE_POR_EXTENSO} o cliente paga-lhe diretamente, por
+            O cliente paga-lhe diretamente, por
             transferência ou MB WAY. Só o cliente que o contratar vê estes dados, na
             página desse pedido.
           </p>

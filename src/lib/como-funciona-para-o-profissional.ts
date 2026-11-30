@@ -6,10 +6,9 @@ import type { ModeloDoPreco } from "./iva-incluido";
 import { quotaDaClyon } from "./quota-da-clyon";
 import { FORMA_EM_PALAVRAS } from "./forma-de-pagamento";
 import { PROMESSA } from "./pagamento-na-plataforma";
-import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO, REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO, novoModeloEmVigor } from "./novo-modelo";
+import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO, novoModeloEmVigor } from "./novo-modelo";
 import { contaDoValorAcordado } from "./pagamento-directo";
 import { O_MEIO_DE_RECEBER_EM_PALAVRAS } from "./dados-para-receber";
-import { EMPRESA_PARCEIRA_AO_PUBLICO } from "./identificacao-legal";
 import type { SeccaoComFalta } from "./perfil-por-completar";
 
 /**
@@ -130,8 +129,7 @@ const PASSOS_DO_PROFISSIONAL_NO_MODELO_ANTIGO: PassoDoProfissional[] = [
       " Propõe o seu valor, sem IVA, e o cliente vê-o com IVA " +
       "incluído. A taxa da plataforma já vem descontada em todos os números que lhe mostramos: " +
       "o que aparece é o que fica para si. Responder a pedidos não custa nada, e um orçamento " +
-      "que não dá em nada não lhe custa um cêntimo. Há fatura em todas as vendas, " +
-      `emitida pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`,
+      "que não dá em nada não lhe custa um cêntimo. Há fatura em todas as vendas.",
     seccao: "banco",
   },
 ];
@@ -159,8 +157,7 @@ const PASSO_DO_DINHEIRO_NO_NOVO_MODELO =
   "cliente vê o total a pagar: com IVA incluído, ou sem IVA se estiver isento. Responder a pedidos não custa nada, e um orçamento que não dá em nada " +
   // d30 (15-11-2026): a frase das faturas do Jurídico, dita ao profissional.
   "não lhe custa um cêntimo. Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida por " +
-  "si, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, emitida pela " +
-  `${EMPRESA_PARCEIRA_AO_PUBLICO}, com IVA.`;
+  "si, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, com IVA.";
 
 /** O titulo do passo do dinheiro no modelo de 15-11-2026 (d9, 27-11-2026): o cliente paga ao parceiro, nao ha espera por nada. */
 const TITULO_DO_DINHEIRO_NO_NOVO_MODELO = "O cliente paga-lhe diretamente, e a taxa da plataforma só existe se fechar";
@@ -353,7 +350,8 @@ export const O_QUE_A_CLYON_NAO_FAZ: string[] = [
 const DEPOIS_DE_APROVADO_NO_MODELO_ANTIGO = "O NIF, a morada fiscal e o IBAN preenche-os lá dentro, com calma.";
 export const DEPOIS_DE_APROVADO_NO_NOVO_MODELO =
   `Para enviar propostas, indique lá dentro ${O_MEIO_DE_RECEBER_EM_PALAVRAS} (basta um): é para lá que o cliente lhe paga. ` +
-  `Confirme também o regime de IVA até ${REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO}: é o que diz ao cliente que fatura recebe, e depois dessa data, sem ele, não pode propor.`;
+  // d162 (30-11-2026): sem a data do prazo do regime, que já passou.
+  "Confirme também o regime de IVA: é o que diz ao cliente que fatura recebe, e sem ele não pode propor.";
 
 /** O que falta depois de aprovado, pela data do modelo. */
 export function depoisDeAprovado(agora: Date = new Date()): string {

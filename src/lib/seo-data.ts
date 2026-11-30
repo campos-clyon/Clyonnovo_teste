@@ -1,4 +1,4 @@
-import { EMPRESA_PARCEIRA_AO_PUBLICO, IDENTIFICACAO, TAXA_IVA } from "@/lib/identificacao-legal";
+import { IDENTIFICACAO, TAXA_IVA } from "@/lib/identificacao-legal";
 import { GERADAS_QUE_FAZEM_301, TERRAS_JUNTAS_AO_CONCELHO } from "@/lib/paginas-consolidadas";
 import { TELEFONE_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { novoModeloEmVigor } from "@/lib/novo-modelo";
@@ -587,8 +587,7 @@ export function faturaEmPalavras(agora: Date = new Date()): string {
 /** O ramo antigo de `faturaEmPalavras` (antes de 15-11-2026). */
 export const FACTURA_EM_PALAVRAS_ANTIGA =
   `O preço de cada proposta vem com IVA incluído (${IVA_EM_PALAVRAS}) e já inclui a taxa da ` +
-  "plataforma. Há fatura em todas as vendas, com o seu NIF se o quiser na fatura, emitida " +
-  `pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`;
+  "plataforma. Há fatura em todas as vendas, com o seu NIF se o quiser na fatura.";
 
 /**
  * AS EMPRESAS DESDE 15-11-2026 — d16 (texto J das Vendas). Os pedidos frequentes

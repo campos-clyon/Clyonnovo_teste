@@ -213,7 +213,8 @@ describe("as frases que saem dizem a categoria", () => {
     semNome(NOTA_DE_PRECO.completa, "NOTA_DE_PRECO");
     for (const p of [...passosDoProfissionalDoModelo(false), ...passosDoProfissionalDoModelo(true)]) semNome(`${p.titulo} ${p.texto}`, `passo ${p.chave}`);
     for (const p of PERGUNTAS_DO_PROFISSIONAL) semNome(`${p.pergunta} ${p.resposta}`, p.pergunta);
-    expect(FACTURA_EM_PALAVRAS_ANTIGA).toContain(EMPRESA_PARCEIRA_AO_PUBLICO);
+    // d162 (30-11-2026): nem a categoria — a frase só fica nos Termos e na Privacidade.
+    expect(FACTURA_EM_PALAVRAS_ANTIGA).not.toContain(EMPRESA_PARCEIRA_AO_PUBLICO);
   });
 
   it("a mensagem da referência ao cliente", () => {

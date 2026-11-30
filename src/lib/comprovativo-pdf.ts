@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { ContaDoPagamento } from "./conta-do-pagamento";
-import { EMPRESA_PARCEIRA_AO_PUBLICO, IDENTIFICACAO } from "./identificacao-legal";
+import { IDENTIFICACAO } from "./identificacao-legal";
 import { pecasEmLisboa } from "./hora-de-lisboa";
 import { servicoEmPalavras } from "./servico-em-palavras";
 
@@ -120,7 +120,7 @@ export function conteudoDoComprovativo(d: DadosDoComprovativo, emitidoEm: Date) 
     ];
     nota = d.semFactura
       ? "Pagamento sem fatura, a pedido do cliente. Este documento comprova o pagamento e não é uma fatura."
-      : `Este documento comprova o pagamento e não substitui a fatura, emitida pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`;
+      : "Este documento comprova o pagamento e não substitui a fatura.";
   } else {
     /*
      * O valor do trabalho é o degrau com esse nome, quando há taxa do cliente

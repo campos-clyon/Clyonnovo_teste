@@ -149,7 +149,9 @@ describe("as mensagens", () => {
     );
     expect(m).toContain("Paga diretamente ao parceiro Mudanças Exemplo");
     expect(m).toContain("Fatura do trabalho, passada pelo parceiro");
-    expect(m).toContain("Fatura da taxa da plataforma, passada pela CLYON");
+    // d162 (30-11-2026): a fatura da taxa da plataforma, sem dizer quem a emite.
+    expect(m).toContain("Fatura da taxa da plataforma: ");
+    expect(m).not.toContain("passada pela CLYON");
     expect(m).toContain("IBAN PT50");
     expect(m).toContain("https://exemplo.test/f1.pdf");
     expect(m).not.toContain(REFERENCIA_POR_GERAR);

@@ -19,12 +19,13 @@ import { notaDoPrecoPara, O_IVA_ESTA_INCLUIDO } from "./whatsapp-recolha";
 // relógio: datas explícitas — cada chamada leva a data (DEPOIS), nunca a do relógio.
 const DEPOIS = new Date("2026-11-15T10:00:00Z");
 
+// d162 (30-11-2026, CEO e dono): sem dizer quem emite a da taxa da plataforma.
 const FRASE_DO_JURIDICO =
   "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), " +
-  "e a da taxa da plataforma, passada pela empresa parceira da CLYON.";
+  "e a da taxa da plataforma.";
 
 /** As formas antigas, que já não saem da boca da Vitória. */
-const ANTIGA = /fatura em todas as vendas|emitida pela empresa parceira/i;
+const ANTIGA = /fatura em todas as vendas|emitida pela empresa parceira|parceira da CLYON/i;
 
 describe("«passam fatura?» → as duas faturas", () => {
   it("a frase é a do Jurídico, carácter a carácter", () => {

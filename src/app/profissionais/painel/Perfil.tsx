@@ -37,7 +37,6 @@ import {
 import type { Perfil as PerfilTipo } from "./tipos";
 import MoradaDaBase from "./MoradaDaBase";
 import Avaliacoes from "./Avaliacoes";
-import { EMPRESA_PARCEIRA_AO_PUBLICO } from "@/lib/identificacao-legal";
 import {
   AJUDA_DAS_FOTOGRAFIAS_DA_CARRINHA,
   MAXIMO_DE_FOTOGRAFIAS_DA_CARRINHA,
@@ -1024,7 +1023,7 @@ export default function Perfil({
               ligado={dados.emiteFatura}
               onMudar={(v) => mudar("emiteFatura", v)}
               etiqueta="Emito fatura"
-              descricao={`Não muda os pedidos que lhe chegam: a fatura ao cliente é emitida pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`}
+              descricao="Não muda os pedidos que lhe chegam."
             />
 
             {/*

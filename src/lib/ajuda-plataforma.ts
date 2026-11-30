@@ -1,5 +1,4 @@
 import { IPHONE_USA_O_PAINEL, PARAR_E_VOLTAR_A_RECEBER_AVISOS, QUANDO_RESPONDEM, textoSemPedidos } from "./textos-aos-parceiros";
-import { EMPRESA_PARCEIRA_AO_PUBLICO } from "./identificacao-legal";
 
 /**
  * As perguntas que um profissional faz antes de escrever para o apoio.
@@ -144,8 +143,7 @@ function perguntasDoProfissionalNoModeloAntigo(taxas: Taxas | null): PerguntaFre
     {
       pergunta: "Que IVA devo cobrar?",
       resposta:
-        `Ao cliente, nenhum: quem lhe passa a fatura é a ${EMPRESA_PARCEIRA_AO_PUBLICO}, ` +
-        "e é ela que liquida os 23 % — há fatura em todas as vendas, e os preços que o " +
+        "Ao cliente, nenhum: a fatura ao cliente não é sua — há fatura em todas as vendas, e os preços que o " +
         "cliente vê já vêm com IVA incluído. Em dinheiro, o IVA que recebe do cliente entrega-o à " +
         "CLYON, com a taxa da plataforma, por referência. O seu regime continua a " +
         "contar entre si e nós — declare-o em Faturação e IVA — e é com ele que nos fatura " +
@@ -188,8 +186,8 @@ function respostasDoNovoModelo(taxas: Taxas | null): Record<string, PerguntaFreq
       pergunta: "Que IVA devo cobrar?",
       resposta:
         "O do seu regime. Cada trabalho tem duas faturas, juntas ao pedido: a do trabalho, emitida por si ao " +
-        "cliente, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, emitida pela " +
-        `${EMPRESA_PARCEIRA_AO_PUBLICO}, com IVA. Declare o seu regime em Faturação e IVA: é o tipo de fatura ` +
+        "cliente, com IVA ou com isenção de IVA conforme o seu regime, e a da taxa da plataforma, com IVA. " +
+        "Declare o seu regime em Faturação e IVA: é o tipo de fatura " +
         "que o cliente vê no seu perfil antes de o escolher.",
     },
     "Quanto é que a CLYON leva?": {
@@ -224,8 +222,7 @@ function respostasDoNovoModelo(taxas: Taxas | null): Record<string, PerguntaFreq
           "pagamento confirmado desbloqueia-a sozinho. " +
           `Os ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias valem nos trabalhos de ${NOVO_MODELO_DESDE_POR_EXTENSO} em diante; ` +
           `as dívidas antigas, de dinheiro recebido antes, mantêm os ${DIAS_PARA_PAGAR_A_DIVIDA} dias.`,
-        "4. A fatura do trabalho é sua: emita-a ao cliente e junte-a ao pedido. A da taxa da plataforma é passada " +
-          `pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`,
+        "4. A fatura do trabalho é sua: emita-a ao cliente e junte-a ao pedido. A fatura da taxa da plataforma fica também no pedido.",
         ...(EXEMPLO_NO_NOVO_MODELO
           ? [
               `Exemplo, num pedido com a taxa de ${EXEMPLO_NO_NOVO_MODELO.taxa} e um parceiro com IVA: proposta de 100 € + IVA. ` +

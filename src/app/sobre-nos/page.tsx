@@ -253,7 +253,7 @@ const PAGA_COMO_PREFERIR_NO_MODELO_ANTIGO =
 const PAGA_COMO_PREFERIR_NO_NOVO_MODELO = PAGA_DIRETAMENTE_AO_PARCEIRO;
 
 /** A frase de quem passa a fatura em «Quem somos», antes de 15-11-2026 (d30). */
-const QUEM_FATURA_NO_MODELO_ANTIGO = `${QUEM_FACTURA_EM_PALAVRAS} Há fatura em todas as vendas.`;
+const QUEM_FATURA_NO_MODELO_ANTIGO = QUEM_FACTURA_EM_PALAVRAS;
 
 const PRINCIPIOS = [
   {
@@ -392,7 +392,7 @@ export default async function SobreNosPage() {
   const pp = await precoPublicoDasMudancas();
   const servicos = SERVICOS.map((s) => (s.href === "/mudancas" ? { ...s, preco: etiquetaComOIvaAoLado("mudanca", pp) } : s));
   const novo = novoModeloEmVigor(agoraDoModelo());
-  // d16: desde 15-11 a fatura do trabalho é do parceiro e a da taxa da empresa parceira da CLYON.
+  // d16: desde 15-11 a fatura do trabalho é do parceiro; d162: sem dizer quem emite a da taxa.
   const comAFaturaDoModelo = (t: string) => (novo ? t.replace(QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO) : t);
   const faqsDoModelo = faqs.map((f) => ({ ...f, answer: comAFaturaDoModelo(f.answer) }));
   const faqSchemaDoModelo = {

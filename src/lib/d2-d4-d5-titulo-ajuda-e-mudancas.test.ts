@@ -64,7 +64,7 @@ describe("d4 (24/11): uma só resposta ao parceiro — nada a pagar agora, a ref
       "src/lib/aviso-de-oferta-clyon.ts",
       "src/lib/como-funciona-para-o-profissional.ts",
       "src/lib/como-recebe-no-novo-modelo.ts",
-      "src/lib/aceitacao-dos-termos.ts",
+      // d162 (30-11-2026): o ecrã dos Termos já não diz o prazo — só pede para aceitar.
       "src/components/admin/frase-do-novo-modelo.ts",
       "src/app/termos/page.tsx",
     ]) {

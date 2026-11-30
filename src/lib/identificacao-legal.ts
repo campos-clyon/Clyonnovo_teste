@@ -162,15 +162,18 @@ export const IDENTIFICACAO = {
  * no painel do profissional e na app Pro diz-se só o que o cliente precisa: o
  * preço tem IVA incluído e a factura vem da empresa parceira da CLYON.
  *
+ * d162 (CEO e dono, 30-11-2026): «empresa parceira da CLYON» sai de todo o lado
+ * menos dos Termos e da Privacidade (que mudam na ordem da facturação). Nos
+ * ecrãs, mensagens e na Vitória diz-se só o que o cliente precisa: a fatura do
+ * trabalho é passada pelo parceiro, e há a fatura da taxa da plataforma. O teste
+ * `empresa-parceira-so-nos-termos.test.ts` chumba se a frase voltar.
+ *
  * O nome, o NIF e a morada dela vivem em `entidade-que-factura.ts`, que só o
  * backoffice importa. Este ficheiro é importado pelas páginas públicas e pela
  * app Pro: nada do que está aqui pode identificá-la. O teste
  * `empresa-parceira-fora-do-publico.test.ts` guarda as duas coisas.
  */
 export const EMPRESA_PARCEIRA_AO_PUBLICO = "empresa parceira da CLYON";
-
-/** O mesmo, em inglês, para /en. */
-export const EMPRESA_PARCEIRA_EM_INGLES = "CLYON's partner company";
 
 /**
  * QUEM EMITE A FACTURA, NUMA FRASE — a que vai para rodapés, emails e
@@ -180,16 +183,20 @@ export const EMPRESA_PARCEIRA_EM_INGLES = "CLYON's partner company";
  * profissional», e um a dizer «para lhe podermos passar factura», como se
  * fosse a CLYON. Nenhum era verdade desde 22-09-2026. Escrita uma vez, a
  * frase muda num sítio só.
+ *
+ * d162 (30-11-2026): já só vale para os trabalhos do modelo antigo (pagos à
+ * CLYON antes de 15-11) — diz que há fatura, sem dizer quem a emite.
  */
-export const QUEM_FACTURA_EM_PALAVRAS = `A fatura é emitida pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`;
+const QUEM_FACTURA_NO_MODELO_ANTIGO = "Há fatura em todas as vendas.";
+export const QUEM_FACTURA_EM_PALAVRAS = QUEM_FACTURA_NO_MODELO_ANTIGO;
 
 /**
  * DESDE 15-11-2026 (d16, texto B das Vendas): duas faturas — a do trabalho, do
- * parceiro, e a da taxa da plataforma, da empresa parceira da CLYON. Os Trabalhos
- * CLYON continuam com a frase de cima.
+ * parceiro, e a da taxa da plataforma. Os Trabalhos CLYON do modelo antigo
+ * continuam com a frase de cima. d162 (30-11-2026): sem dizer quem emite a da taxa.
  */
 export const QUEM_FATURA_NO_NOVO_MODELO =
-  `A fatura do trabalho é emitida pelo parceiro; a da taxa da plataforma, pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`;
+  "A fatura do trabalho é passada pelo parceiro; a da taxa da plataforma fica também no pedido.";
 
 /** Quem emite a fatura, pela data do modelo (`novo-modelo.ts`). */
 export function quemFaturaEmPalavras(agora: Date = new Date()): string {

@@ -38,7 +38,6 @@
  */
 
 import { semAcentos } from "./leitor-da-recolha";
-import { EMPRESA_PARCEIRA_AO_PUBLICO } from "./identificacao-legal";
 
 export const NOME_DA_ASSISTENTE = "Vitória";
 
@@ -139,11 +138,11 @@ export const PEDIR_PARA_REENVIAR_A_FOTOGRAFIA =
  * e o preço já vem com IVA» — o modelo de antes. Desde 15-11 o parceiro passa
  * a do trabalho (com IVA ou isento, conforme o regime dele) e a empresa
  * parceira da CLYON a da taxa. É a resposta a «passam fatura?» e a linha do
- * aviso ao modelo.
+ * aviso ao modelo. d162 (30-11-2026): sem dizer quem emite a da taxa.
  */
 export const AS_DUAS_FATURAS_DO_TRABALHO =
   "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), " +
-  `e a da taxa da plataforma, passada pela ${EMPRESA_PARCEIRA_AO_PUBLICO}.`;
+  "e a da taxa da plataforma.";
 
 export const PERGUNTA_ANOTADA =
   "Boa pergunta! Deixo-a anotada para uma pessoa da CLYON lhe responder.";

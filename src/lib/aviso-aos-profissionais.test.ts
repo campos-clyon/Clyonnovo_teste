@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   blocosDoTexto,
@@ -310,9 +310,15 @@ describe("as guardas na base e nas rotas", () => {
     expect(rota.match(/requireAdminGeral\(req\)/g)).toHaveLength(2);
     expect(rota).toContain('!== "ENVIAR"');
   });
-  it("a faixa e o «Saber mais» só com o interruptor ligado (desligado por omissão)", () => {
-    expect(ler("src/app/profissionais/novo-modelo/page.tsx")).toContain("if (!(await interruptorDoAviso()).ligado) notFound();");
-    expect(ler("src/app/api/profissionais/aviso-do-novo-modelo/route.ts")).toMatch(/ligado \?[\s\S]*: \{ mostrar: false \}/);
-    expect(base).toMatch(/const desligado: InterruptorDoAviso = \{ ligado: false/);
+  it("d162 (30-11-2026): a faixa saiu do painel e o «Saber mais» leva ao painel, sempre", () => {
+    const pagina = ler("src/app/profissionais/novo-modelo/page.tsx");
+    expect(pagina).toContain('redirect("/profissionais/painel")');
+    expect(pagina).not.toMatch(/conteudoEmVigor|interruptorDoAviso/);
+    expect(existsSync(join(process.cwd(), "src/app/api/profissionais/aviso-do-novo-modelo/route.ts"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "src/app/profissionais/painel/AvisoDoNovoModelo.tsx"))).toBe(false);
+    expect(ler("src/app/profissionais/painel/PainelDoProfissional.tsx")).not.toContain("AvisoDoNovoModelo");
+    expect(ler("src/components/admin/LegacyAdminClient.tsx")).not.toContain("InterruptorDoAvisoDoNovoModelo");
+    // Um texto do aviso que ainda ligue à página antiga não sai.
+    expect(base).toMatch(/if \(ligaAoSaberMais\(versao\)\) \{\s*throw new AvisoRecusado/);
   });
 });
