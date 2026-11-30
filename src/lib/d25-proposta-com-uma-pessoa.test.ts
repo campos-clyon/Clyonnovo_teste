@@ -9,6 +9,7 @@ import {
   passouANoite,
   propostaComUmaPessoa,
   seloDaPropostaComUmaPessoa,
+  TEXTO_POR_MOTIVO,
   type PropostaComUmaPessoa,
 } from "./proposta-com-uma-pessoa";
 
@@ -65,10 +66,11 @@ describe("d25 — o selo às 3 h", () => {
   });
   it("às 3 h há selo, com as horas e o motivo", () => {
     expect(seloDaPropostaComUmaPessoa("trabalho_clyon", desde, em("2026-11-30T13:00:00Z"))).toBe(
-      "propostas por enviar há 3 h: é um Trabalho CLYON, envia a equipa",
+      "propostas por enviar há 3 h",
     );
     expect(seloDaPropostaComUmaPessoa("acima_de_500", desde, em("2026-11-30T16:30:00Z"))).toContain("há 6 h");
-    expect(seloDaPropostaComUmaPessoa("acima_de_500", desde, em("2026-11-30T16:30:00Z"))).toContain("500 € com IVA");
+    expect(seloDaPropostaComUmaPessoa("acima_de_500", desde, em("2026-11-30T16:30:00Z"))).not.toContain(":");
+    expect(TEXTO_POR_MOTIVO.acima_de_500).toContain("500 € com IVA");
   });
   it("um motivo desconhecido não dá selo", () => {
     expect(seloDaPropostaComUmaPessoa("sem_telemovel", desde, em("2026-12-01T10:00:00Z"))).toBeNull();

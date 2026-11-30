@@ -55,13 +55,13 @@ export function horasPorEnviar(desde: Date, agora: Date): number {
   return Math.max(0, Math.floor((agora.getTime() - desde.getTime()) / 3_600_000));
 }
 
-/** O selo da Mesa: «propostas por enviar há 5 h: …» — ou null antes das 3 h. */
+/** O selo da Mesa: «propostas por enviar há 5 h» (o motivo vai no title, em TEXTO_POR_MOTIVO) — ou null antes das 3 h. */
 export function seloDaPropostaComUmaPessoa(motivo: string, desde: Date, agora: Date): string | null {
   const texto = TEXTO_POR_MOTIVO[motivo];
   if (!texto) return null;
   const horas = horasPorEnviar(desde, agora);
   if (horas < HORAS_PARA_O_SELO_DA_PROPOSTA) return null;
-  return `propostas por enviar há ${horas} h: ${texto}`;
+  return `propostas por enviar há ${horas} h`;
 }
 
 /** A espera passou a noite? Começou antes das 9h de hoje (Lisboa) e já são as 9h ou mais. */

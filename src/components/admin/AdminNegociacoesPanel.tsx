@@ -158,13 +158,14 @@ import {
   trabalhoFechado,
 } from "@/lib/mensagem-das-propostas";
 import { linkDeWhatsApp, numeroParaWhatsApp } from "@/lib/link-de-whatsapp";
-import { seloDaPropostaComUmaPessoa } from "@/lib/proposta-com-uma-pessoa";
+import { seloDaPropostaComUmaPessoa, TEXTO_POR_MOTIVO } from "@/lib/proposta-com-uma-pessoa";
 import {
   passoDoSeguimento,
   primeiraPropostaEm,
   ROTULO_DO_SEGUIMENTO,
   temOSeloDasPropostas,
   TEXTO_DO_SELO,
+  TITULO_DO_SELO,
   textoDoSeguimentoDasPropostas,
 } from "@/lib/seguimento-das-propostas";
 import { abrirWhatsAppNaLingua } from "@/lib/abrir-whatsapp-na-lingua";
@@ -3107,7 +3108,7 @@ export default function AdminNegociacoesPanel({
                 />
               )}
             </p>
-            <p className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-slate-500">
               {/*
                 A FASE, derivada e não guardada — e na linha das etiquetas, não
                 por baixo do número.
@@ -3150,7 +3151,7 @@ export default function AdminNegociacoesPanel({
               )}
               {/* d6 (23-11-2026): propostas há mais de 1 h e o cliente ainda não as viu. */}
               {temOSeloDasPropostas(p, new Date()) && (
-                <span className="rounded-full border border-amber-500/60 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200" title="O cliente ainda não abriu as propostas, na ligação nem na conta">
+                <span className="whitespace-nowrap rounded-full border border-amber-500/60 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200" title={TITULO_DO_SELO}>
                   {TEXTO_DO_SELO}
                 </span>
               )}
@@ -3160,7 +3161,7 @@ export default function AdminNegociacoesPanel({
                   ? seloDaPropostaComUmaPessoa(p.propostaComUmaPessoa.motivo, new Date(p.propostaComUmaPessoa.desde), new Date())
                   : null;
                 return selo ? (
-                  <span className="rounded-full border border-amber-500/60 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200" title="A rotina não envia estas propostas ao cliente: envia a equipa">
+                  <span className="whitespace-nowrap rounded-full border border-amber-500/60 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200" title={`A rotina não envia estas propostas ao cliente: ${TEXTO_POR_MOTIVO[p.propostaComUmaPessoa?.motivo ?? ""] ?? "envia a equipa"}`}>
                     {selo}
                   </span>
                 ) : null;

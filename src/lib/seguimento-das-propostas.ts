@@ -27,7 +27,9 @@ export const HORAS_PARA_O_SELO = 1;
 export const HORAS_DO_SEGUIMENTO_1 = 24;
 export const HORAS_DO_SEGUIMENTO_2 = 72;
 
-export const TEXTO_DO_SELO = "propostas há mais de 1 h e o cliente ainda não as viu";
+/** Curto, para caber numa linha ao lado dos outros selos; a frase completa vai no title. */
+export const TEXTO_DO_SELO = "propostas por ver há +1 h";
+export const TITULO_DO_SELO = "Propostas há mais de 1 h e o cliente ainda não as viu (nem na ligação, nem na conta)";
 
 /** A parte de um pedido que estas contas lêem — o que a Mesa já carrega. */
 export type PedidoParaOSeguimento = {
