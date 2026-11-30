@@ -16,6 +16,7 @@ import type { OperacaoDoInicio } from "@/lib/desempenho";
 const DesempenhoDoInicio = dynamic(() => import("@/components/admin/DesempenhoDoInicio"), { ssr: false });
 // O simulador passo a passo (d56, 16-11-2026).
 const FunilDoSimulador = dynamic(() => import("@/components/admin/FunilDoSimulador"), { ssr: false });
+const ResumoPorServico = dynamic(() => import("@/components/admin/ResumoPorServico"), { ssr: false });
 const FalhasDaIa = dynamic(() => import("@/components/admin/FalhasDaIa"), { ssr: false });
 
 /**
@@ -196,6 +197,7 @@ export default function AdminInicioPanel({ onAbrir }: { onAbrir: (s: Seccao) => 
       {/* 3. DESEMPENHO */}
       <DesempenhoDoInicio />
       <FunilDoSimulador />
+      <ResumoPorServico />
       <FalhasDaIa />
     </div>
   );
