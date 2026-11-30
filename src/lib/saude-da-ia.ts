@@ -47,13 +47,103 @@ export function eUsoDaIa(v: unknown): v is UsoDaIa {
 export type FalhaDaIa = {
   uso: UsoDaIa;
   motivo: string;
-  /** Quantas falharam desde a última que correu bem. */
+  /** Quantas falharam desde a última que correu bem (0: só há respostas travadas). */
   falhas: number;
   /** Quando foi a última falha, em ISO (contado no relógio da base). */
   quando: string;
+  /**
+   * Quantas horas vão da primeira à última falha desde a última que correu
+   * bem — há quanto tempo se tenta sem nenhuma resposta boa (d166).
+   */
+  horasEmFalha?: number;
+  /**
+   * As respostas travadas pela guarda HOJE (dia de Lisboa): o modelo
+   * respondeu, mas fora das regras, e ficou o caminho das regras (d166).
+   * Não são avarias: são a guarda a funcionar.
+   */
+  travadas?: {
+    hoje: number;
+    /** Destas, quantas foram por inventar («inventou «1 cama»»). */
+    inventadas: number;
+    motivo: string;
+    quando: string;
+  } | null;
 };
 
-/** A linha do painel. Pura. */
+/* ──────────────────────────────────────────────────────────────────────────
+ * O ALARME SÓ TOCA QUANDO É AVARIA — 30-11-2026 (decisão d166).
+ *
+ * O cartão «A IA está a falhar» acendia-se com UMA ocorrência: a descrição de
+ * um pedido em que o modelo inventou «1 cama» e a guarda (`validarAResposta`)
+ * a travou. Isso é a guarda a funcionar, não uma avaria. Agora:
+ *
+ *   · o cartão só aparece com 3 falhas SEGUIDAS sem nenhuma boa pelo meio,
+ *     ou quando se tenta há 24 h sem nenhuma resposta boa (da primeira à
+ *     última falha da série);
+ *   · uma resposta travada por sair das regras não conta como falha: fica
+ *     numa linha discreta, com o motivo à vista para quem quiser ver;
+ *   · as falhas reais abaixo do limiar também ficam numa linha discreta.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+/** Falhas seguidas (sem nenhuma boa pelo meio) que acendem o cartão. */
+export const FALHAS_SEGUIDAS_DO_ALARME = 3;
+/** Horas a tentar sem nenhuma resposta boa que acendem o cartão. */
+export const HORAS_SEM_RESPOSTA_BOA = 24;
+
+/** O cartão «A IA está a falhar» acende-se para este uso? Pura. */
+export function eAlarmeDaIa(f: Pick<FalhaDaIa, "falhas" | "horasEmFalha">): boolean {
+  if (!(f.falhas >= 1)) return false;
+  return f.falhas >= FALHAS_SEGUIDAS_DO_ALARME || (f.horasEmFalha ?? 0) >= HORAS_SEM_RESPOSTA_BOA;
+}
+
+/** O que fica no lugar de uma resposta travada — dito para quem lê o painel. */
+export const O_QUE_FICA_QUANDO_TRAVADA: Record<UsoDaIa, string> = {
+  tradutor: "saiu pela tradução fixa",
+  leitura: "a conversa ficou por ler",
+  imagem: "a fotografia contou sem a frase",
+  descricao: "ficou a descrição das regras",
+  leitor: "a app seguiu sem sugestões",
+};
+
+/** A linha do cartão de alarme. Pura. */
 export function linhaDaFalha(f: FalhaDaIa): string {
   return `${NOME_DO_USO[f.uso]}: ${f.falhas} falha(s) desde a última que correu bem — ${O_QUE_ACONTECE[f.uso]}.`;
+}
+
+export type LinhaDiscretaDaIa = { texto: string; motivo: string; quando: string };
+
+/**
+ * As linhas discretas de um uso (não alarmantes), cada uma com o motivo à
+ * parte: as respostas travadas hoje e, se o cartão não se acendeu, as falhas
+ * reais abaixo do limiar. Pura.
+ */
+export function linhasDiscretasDaIa(f: FalhaDaIa): LinhaDiscretaDaIa[] {
+  const linhas: LinhaDiscretaDaIa[] = [];
+  const t = f.travadas;
+  if (t && t.hoje > 0) {
+    const n = t.hoje;
+    const so = t.inventadas >= n;
+    const nome = so
+      ? n === 1
+        ? "invenção travada"
+        : "invenções travadas"
+      : n === 1
+        ? "resposta fora das regras travada"
+        : "respostas fora das regras travadas";
+    linhas.push({
+      texto: `${NOME_DO_USO[f.uso]}: ${n} ${nome} hoje (${O_QUE_FICA_QUANDO_TRAVADA[f.uso]}).`,
+      motivo: t.motivo,
+      quando: t.quando,
+    });
+  }
+  if (f.falhas >= 1 && !eAlarmeDaIa(f)) {
+    linhas.push({
+      texto:
+        `${NOME_DO_USO[f.uso]}: ${f.falhas} falha(s) desde a última que correu bem — ainda não é alarme ` +
+        `(só com ${FALHAS_SEGUIDAS_DO_ALARME} seguidas ou ${HORAS_SEM_RESPOSTA_BOA} h sem nenhuma resposta boa).`,
+      motivo: f.motivo,
+      quando: f.quando,
+    });
+  }
+  return linhas;
 }

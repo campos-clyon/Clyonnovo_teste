@@ -730,6 +730,20 @@ async function anotar(motivo: string | null): Promise<void> {
 }
 
 /**
+ * Uma resposta travada pela guarda (`validarAResposta`) não é uma avaria —
+ * 30-11-2026 (d166): vai para a linha discreta do painel, não para o alarme.
+ * Nunca atira.
+ */
+async function anotarTravada(motivo: string): Promise<void> {
+  try {
+    const { anotarRespostaTravada } = await import("./saude-da-ia-na-base");
+    await anotarRespostaTravada("descricao", motivo);
+  } catch {
+    /* sem base, sem termómetro — e o resto segue na mesma */
+  }
+}
+
+/**
  * O MODELO ESCREVE A DESCRIÇÃO — ou diz porque não. Nunca atira. Usa o mesmo
  * modelo da Vitória (`modeloDoAssistente`, que passa por `modeloDoGemini`), a
  * mesma escada e o mesmo castigo de quem fica sem quota
@@ -747,6 +761,8 @@ export async function escreverADescricao(
   }
   const entrada = entradaDoModelo(fontes, pedido);
   let motivo = "nenhum modelo respondeu";
+  // O modelo respondeu, mas fora das regras: a guarda travou-o (d166).
+  let travada = false;
   try {
     const { escadaDeModelos, modeloDoAssistente, porDeCastigo } = await import("./whatsapp-compreensao");
     const modelos = (await escadaDeModelos(modeloDoAssistente())).slice(0, 2);
@@ -795,6 +811,7 @@ export async function escreverADescricao(
         if (!v.ok) {
           // A mesma pergunta a outro modelo dá quase sempre o mesmo: fica a das regras.
           motivo = `${nome} respondeu fora das regras (${v.motivo})`;
+          travada = true;
           console.error(`[descricao] ${motivo}`);
           break;
         }
@@ -817,6 +834,7 @@ export async function escreverADescricao(
   } catch (e) {
     motivo = e instanceof Error ? e.message : String(e);
   }
-  await anotar(`${motivo.slice(0, 300)} — ficou a descrição das regras`);
+  if (travada) await anotarTravada(`${motivo.slice(0, 300)} — ficou a descrição das regras`);
+  else await anotar(`${motivo.slice(0, 300)} — ficou a descrição das regras`);
   return { ok: false, motivo };
 }

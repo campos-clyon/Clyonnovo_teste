@@ -45,7 +45,7 @@ import TelefoneComWhatsApp from "./TelefoneComWhatsApp";
 import { hojeOuOntem } from "@/lib/hora-de-lisboa";
 import { conversasVisiveis, procuraActiva } from "@/lib/procurar-conversas";
 import { fichaDaPonte, type EstadoDaPonte } from "@/lib/ponte-viva";
-import { linhaDaFalha, type FalhaDaIa } from "@/lib/saude-da-ia";
+import { eAlarmeDaIa, linhaDaFalha, linhasDiscretasDaIa, type FalhaDaIa } from "@/lib/saude-da-ia";
 import { eDaEquipa, semMarcaDeMao } from "@/lib/rajada-do-whatsapp";
 import { linhaDaEntrega } from "@/lib/sinais-da-equipa";
 import {
@@ -1073,6 +1073,9 @@ export default function AdminWhatsAppPanel() {
    */
   const quemE = (telefone: string) => quemPeloTelefone(estado.mesa, telefone);
   const resumo = resumoDoTopo(linhas);
+  // O termómetro da IA (d166): o cartão só para as avarias; o resto, discreto.
+  const iaEmAlarme = (estado.ia ?? []).filter((f) => eAlarmeDaIa(f));
+  const iaDiscreta = (estado.ia ?? []).flatMap((f) => linhasDiscretasDaIa(f));
   // Os separadores à vista, e os do «Mais» (sempre o aberto, mesmo com o «Mais» fechado).
   const separadoresAVista = [
     ...SEPARADORES_A_VISTA,
@@ -1088,14 +1091,19 @@ export default function AdminWhatsAppPanel() {
         das conversas e a das fotografias falhavam só para a consola; o
         tradutor esteve morto um mês assim. Cada linha desaparece sozinha na
         primeira vez que esse uso corra bem.
+
+        O ALARME SÓ TOCA QUANDO É AVARIA — 30-11-2026 (d166). O cartão só se
+        acende com 3 falhas seguidas ou 24 h sem nenhuma resposta boa
+        (`eAlarmeDaIa`); uma resposta travada pela guarda, ou uma falha abaixo
+        do limiar, fica numa linha discreta por baixo, com o motivo à vista.
       */}
-      {(estado.ia?.length ?? 0) > 0 && (
+      {iaEmAlarme.length > 0 && (
         <section className="rounded-2xl border border-amber-500/40 bg-amber-500/[0.08] px-4 py-3">
           <p className="flex items-center gap-2 text-sm font-bold text-amber-200">
             <Bot className="h-4 w-4" aria-hidden="true" />A IA está a falhar
           </p>
           <ul className="mt-2 space-y-2">
-            {estado.ia?.map((f) => (
+            {iaEmAlarme.map((f) => (
               <li key={f.uso}>
                 <p className="text-xs leading-relaxed text-amber-100/80">{linhaDaFalha(f)}</p>
                 <p className="mt-1 rounded-lg bg-slate-950/50 p-2 font-mono text-[11px] leading-relaxed break-words text-amber-100/70">
@@ -1106,6 +1114,22 @@ export default function AdminWhatsAppPanel() {
             ))}
           </ul>
         </section>
+      )}
+      {iaDiscreta.length > 0 && (
+        <ul className="space-y-1 px-1">
+          {iaDiscreta.map((l) => (
+            <li key={l.texto} className="text-[11px] leading-relaxed text-slate-400">
+              <details>
+                <summary className="cursor-pointer list-none">
+                  <Bot className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden="true" />
+                  {l.texto} <span className="underline decoration-dotted">Ver o motivo</span>
+                </summary>
+                <p className="mt-1 rounded-lg bg-slate-950/50 p-2 font-mono break-words text-slate-400">{l.motivo}</p>
+                {l.quando && <p className="mt-0.5">Última: {desde(l.quando)}.</p>}
+              </details>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/*

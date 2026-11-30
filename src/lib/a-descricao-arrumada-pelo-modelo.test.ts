@@ -60,9 +60,14 @@ import { NOME_DO_USO, USOS_DA_IA } from "./saude-da-ia";
  */
 
 const anotadas: Array<{ uso: string; motivo: string | null }> = [];
+// As respostas travadas pela guarda vão à parte (d166): não são falhas.
+const travadas: Array<{ uso: string; motivo: string }> = [];
 vi.mock("./saude-da-ia-na-base", () => ({
   anotarSaudeDaIa: async (uso: string, motivo: string | null) => {
     anotadas.push({ uso, motivo });
+  },
+  anotarRespostaTravada: async (uso: string, motivo: string) => {
+    travadas.push({ uso, motivo });
   },
   falhasDaIa: async () => [],
 }));
@@ -483,6 +488,7 @@ describe("5. o modelo a falhar: fica a descrição das regras, e a falha fica à
   const antes = { ...process.env };
   beforeEach(() => {
     anotadas.length = 0;
+    travadas.length = 0;
     chamados.length = 0;
     respostas = [];
     process.env.GEMINI_API_KEY = "chave-de-teste";
@@ -525,10 +531,17 @@ describe("5. o modelo a falhar: fica a descrição das regras, e a falha fica à
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/fora das regras \(falou de preços/);
     expect(chamados).toHaveLength(1);
+    // A guarda a funcionar não é uma avaria (d166): vai para as travadas, não para as falhas.
+    expect(anotadas).toEqual([]);
+    expect(travadas.at(-1)?.uso).toBe("descricao");
+    expect(travadas.at(-1)?.motivo).toMatch(/fora das regras \(falou de preços.*ficou a descrição das regras/);
     respostas = [{ texto: "Aqui está a descrição: sofá e mesa." }];
     const fora = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(!fora.ok && fora.motivo).toMatch(/fora do formato \(texto \d+ car\./);
     expect(!fora.ok && fora.motivo).not.toContain("sofá");
+    // Fora do formato em todos os modelos é uma falha a sério: conta para o alarme.
+    expect(anotadas.at(-1)?.uso).toBe("descricao");
+    expect(anotadas.at(-1)?.motivo).toMatch(/fora do formato/);
   }, COM_TEMPO);
 
   it("fora do formato: pergunta-se outra vez (ao mesmo, se a escada só tem um) — 01-11-2026", async () => {
