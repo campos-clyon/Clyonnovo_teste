@@ -206,6 +206,12 @@ export function passaAClyonSemIva(texto: string): string | null {
   if (ROTULO_DO_QUE_PASSA.test(texto.trim())) return null;
   for (const frase of texto.split(/(?<=[.;!?])\s+/)) {
     const m = PASSA_A_CLYON.exec(frase);
+    /*
+     * d163 (CEO e dono, 30-11-2026): na fatura única (contratados a partir de
+     * 15-12) o parceiro passa à CLYON «só a taxa, sem IVA» — dito assim, diz tudo
+     * o que passa. A frase tem de dizer as duas coisas: «só a taxa» e «sem IVA».
+     */
+    if (m && /\bsó a taxa\b[^.;!?]*\bsem IVA\b/i.test(frase)) continue;
     // «sem IVA», «com IVA» e «+ IVA» falam do valor, não do que passa à CLYON.
     if (m && !/\bIVA\b/.test(frase.replace(/(sem|com|\+) IVA\b/gi, ""))) return m[0];
   }

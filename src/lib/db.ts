@@ -3316,7 +3316,7 @@ export async function pedidosComNegociacoes(limite = 30, soOPedido?: number): Pr
     // como se lá chegou — que é justamente o que se quer ver quando uma
     // negociação corre mal.
     `SELECT n.id, n.pedidoId, n.providerId, n.estado, n.valorAcordado, n.propostasJson,
-            n.taxaCliente, n.taxaProfissional, n.formaDePagamento, n.acrescimoPagamento,
+            n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento, n.acrescimoPagamento,
             n.execucaoEnviadaEm, n.provaJson, n.confirmadoEm, n.pagoEm,
             -- A nota, para o painel saber se ja ha alguma e nao a pedir duas vezes.
             n.estrelas, n.avaliadoEm, n.dataCombinada,
@@ -5085,7 +5085,7 @@ export async function passarOTrabalhoAOutroProfissional(
   if (!pool) throw new Error("DB not available");
 
   const [fechadas] = (await pool.execute(
-    `SELECT n.id, n.providerId, n.valorAcordado, n.taxaCliente, n.taxaProfissional,
+    `SELECT n.id, n.providerId, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm,
             n.formaDePagamento, n.acrescimoPagamento, n.dataCombinada, n.duracaoMinutos,
             n.confirmadoEm, n.pagoEm, pr.name AS profissionalNome,
             -- Num Trabalho CLYON a marca, a data e a proposta passam também (19-10-2026).
@@ -5198,6 +5198,15 @@ export async function passarOTrabalhoAOutroProfissional(
      * pelas taxas e não pelo valor fixo), e o profissional não a via como
      * Trabalho CLYON.
      */
+    /*
+     * d163 (30-11-2026): O CONTRATO VAI COM O TRABALHO. A data em que o cliente
+     * contratou decide a fatura única (`faturaUnicaDaNegociacao`); passar o
+     * trabalho a outro parceiro não é contratar de novo — sem isto, um trabalho
+     * contratado antes de 15-12 e passado depois mudava de conta.
+     */
+    if (antes.contratadaEm) {
+      await conn.execute("UPDATE negociacoes SET contratadaEm = ? WHERE id = ?", [antes.contratadaEm as Date | string, paraId]);
+    }
     if (antes.ofertaClyon) {
       await conn.execute(
         `UPDATE negociacoes
@@ -5746,6 +5755,9 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
     /** A comissão com que esta negociação nasceu. Nulas = as de origem. */
     taxaCliente: string | null;
     taxaProfissional: string | null;
+    /** d163: quando foi contratada (ou atribuída, num Trabalho CLYON) — decide a fatura única. */
+    contratadaEm?: Date | string | null;
+    atribuidaEm?: Date | string | null;
     propostasJson: string | null;
     updatedAt: Date;
     /**
@@ -5880,7 +5892,7 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
             -- carteira (VERIFICAR_PAGAMENTO_DESDE). Sem ela, um trabalho novo
             -- contava como antigo e deixava levantar o que nao foi pago.
             n.createdAt,
-            n.taxaCliente, n.taxaProfissional, n.formaDePagamento, n.acrescimoPagamento,
+            n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento, n.acrescimoPagamento,
             n.execucaoEnviadaEm, n.feitoEm, n.provaJson, n.confirmadoEm, n.confirmadoPor, n.pagoEm,
             n.aCaminhoEm, n.proximoEm, n.chegouEm, n.chegadaConfirmadaEm, n.ajustesJson,
             n.valorPorHora, n.horasInicioEm, n.horasFimEm, n.horasMinutos, n.horasFaturadas, n.valorDasHoras,
@@ -8266,7 +8278,7 @@ export async function negociacaoNoTerreno(negociacaoId: number): Promise<Negocia
             n.valorPorHora, n.horasInicioEm, n.horasFimEm, n.horasMinutos, n.horasFaturadas, n.valorDasHoras,
             n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao,
             n.materiaisJson, n.materiaisUsadosJson, n.semFactura,
-            n.taxaCliente, n.taxaProfissional, n.createdAt, n.ofertaClyon,
+            n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.createdAt, n.ofertaClyon,
             p.name AS profissionalNome, p.email AS profissionalEmail, p.phone AS profissionalTelefone,
             o.contactName, o.contactEmail, o.contactPhone, o.serviceType, o.baseDoPreco, o.valorFixoClyon
        FROM negociacoes n
@@ -8678,7 +8690,7 @@ async function tudoOQueOLivroPrecisa(): Promise<
 
   const [nLinhas] = (await pool.execute(
     `SELECT id, providerId, pedidoId, estado, valorAcordado,
-            taxaCliente, taxaProfissional, formaDePagamento,
+            taxaCliente, taxaProfissional, contratadaEm, atribuidaEm, formaDePagamento,
             execucaoEnviadaEm, provaJson, confirmadoEm, pagoEm, createdAt
        FROM negociacoes`,
   )) as any[];
@@ -17284,7 +17296,7 @@ export async function apagarProfissional(
     // Negociações cruas — sem passar pelos pedidos, que podem já ter sido
     // expurgados sem que isso apague o dinheiro que geraram.
     const [nLinhas] = (await conn.execute(
-      `SELECT id, estado, valorAcordado, taxaCliente, taxaProfissional, provaJson,
+      `SELECT id, estado, valorAcordado, taxaCliente, taxaProfissional, contratadaEm, atribuidaEm, provaJson,
               execucaoEnviadaEm, confirmadoEm, pagoEm, createdAt
          FROM negociacoes WHERE providerId = ?`,
       [providerId],
@@ -19305,7 +19317,7 @@ export async function pedidosParaOAssistente(limite = 120): Promise<PedidoParaOA
 
   const [negs] = (await pool.execute(
     `SELECT n.id, n.pedidoId, n.estado, n.valorAcordado, n.propostasJson,
-            n.taxaCliente, n.taxaProfissional, n.formaDePagamento, n.acrescimoPagamento,
+            n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento, n.acrescimoPagamento,
             n.execucaoEnviadaEm, n.provaJson, n.confirmadoEm, n.pagoEm, n.dataCombinada, n.avaliadoEm,
             n.updatedAt AS actualizadaEm, n.createdAt AS criadaEm, n.ofertaClyon,
             n.regimeDoProfissional,
@@ -20184,7 +20196,7 @@ export async function mudarAFacturaDaNegociacao(
   try {
     await conn.beginTransaction();
     const [linhas] = (await conn.execute(
-      `SELECT pedidoId, estado, valorAcordado, taxaCliente, taxaProfissional, formaDePagamento,
+      `SELECT pedidoId, estado, valorAcordado, taxaCliente, taxaProfissional, contratadaEm, atribuidaEm, formaDePagamento,
               pagoEm, ofertaClyon, semFactura, taxasComFacturaJson
          FROM negociacoes WHERE id = ? LIMIT 1 FOR UPDATE`,
       [negociacaoId],

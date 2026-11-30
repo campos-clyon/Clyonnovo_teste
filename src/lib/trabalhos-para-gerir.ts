@@ -171,7 +171,7 @@ export async function trabalhosParaGerir(soA?: number): Promise<TrabalhoParaGeri
     `SELECT n.id AS negociacaoId, n.pedidoId, n.providerId, n.valorAcordado, n.estado, n.provaJson,
             -- O regime do modelo de 15-11 (d31): o congelado ao contratar, ou o do perfil.
             n.regimeDoProfissional, pr.regimeIva, pr.regimeIvaConfirmadoEm,
-            n.taxaCliente, n.taxaProfissional, n.formaDePagamento,
+            n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento,
             n.confirmadoEm, n.pagoEm, n.dataCombinada, n.execucaoEnviadaEm, n.feitoEm,
             n.pagamentoParaQue, n.pagamentoComo, n.pagamentoDeclaradoEm, n.pagamentoDeclaradoPor,
             n.createdAt AS negociacaoCriadaEm, n.semFactura, n.motivoSemFactura,

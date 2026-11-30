@@ -1,6 +1,6 @@
 import { getPool, toMySQLDateTime } from "./db";
 import { VERSAO_DOS_TERMOS, type OrigemDaAceitacao } from "./aceitacao-dos-termos";
-import { VERSAO_DOS_TERMOS_ATUAL } from "./novo-modelo";
+import { aceitouTermosDoModeloDe15_11, VERSAO_DOS_TERMOS_DO_MODELO_DE_15_11 } from "./novo-modelo";
 
 /**
  * A TABELA DAS ACEITAÇÕES DOS TERMOS — d20 (13-11-2026). Ver `aceitacao-dos-termos.ts`.
@@ -58,8 +58,21 @@ export async function aceitacaoDoProfissional(
  * nunca se bloqueia por engano.
  */
 export async function aceitouOsTermosAtuais(providerId: number): Promise<boolean> {
+  /*
+   * d163 (30-11-2026): a versão de 30-11 dos Termos (a fatura única) não mexe no
+   * prazo do regime de IVA — quem aceitou a de 15-11 OU uma posterior conta como
+   * tendo aceitado (`aceitouTermosDoModeloDe15_11`). Pedir a versão nova aqui
+   * soltava, sem querer, o bloqueio de 01-12 a todos os que aceitaram a de 15-11.
+   */
   try {
-    return (await aceitacaoDoProfissional(providerId, VERSAO_DOS_TERMOS_ATUAL)) !== null;
+    await garantirTabelaDasAceitacoes();
+    const pool = await getPool();
+    if (!pool) return false;
+    const [linhas] = (await pool.execute(
+      "SELECT versao FROM aceitacoesDosTermos WHERE providerId = ? AND versao >= ?",
+      [providerId, VERSAO_DOS_TERMOS_DO_MODELO_DE_15_11],
+    )) as unknown as [Array<Record<string, unknown>>];
+    return linhas.some((l) => aceitouTermosDoModeloDe15_11(String(l.versao)));
   } catch {
     return false;
   }

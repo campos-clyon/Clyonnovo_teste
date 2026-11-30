@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
   try {
     const [linhas] = (await pool.execute(
       `SELECT n.pedidoId, n.providerId, n.estado, n.valorAcordado, n.confirmadoEm, n.pagoEm, n.formaDePagamento,
-              n.taxaCliente, n.taxaProfissional, n.createdAt,
+              n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.createdAt,
               p.name AS profissionalNome, p.regimeIva,
               -- O preço do Trabalho CLYON acompanha a correcção (19-10-2026).
               n.ofertaClyon, o.valorFixoClyon, o.taxaClyon, o.precoClienteClyon, o.serviceType

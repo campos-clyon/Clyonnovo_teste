@@ -254,7 +254,8 @@ export type PreviaDaFolhaFinal = {
   /** A taxa sobre horas + deslocação. */
   taxa: number;
   /** Modelo de 15-11: a fatura do parceiro e a da CLYON (com IVA). */
-  novoModelo: null | { faturaDoParceiro: number; faturaDaClyon: number; regime: RegimeDoProfissional };
+  /** d163: com `faturaUnica`, a do parceiro é pelo total (ao cliente) e a da CLYON é ao parceiro, sem IVA. */
+  novoModelo: null | { faturaDoParceiro: number; faturaDaClyon: number; regime: RegimeDoProfissional; faturaUnica?: boolean };
 };
 
 /**
@@ -265,10 +266,14 @@ export type PreviaDaFolhaFinal = {
 export function previaDaFolhaFinal(
   conta: ContaDaFolhaFinal,
   gravar: OQueGravar,
-  modelo: { novoModelo: boolean; regime: RegimeDoProfissional },
+  modelo: { novoModelo: boolean; regime: RegimeDoProfissional; faturaUnica?: boolean },
 ): PreviaDaFolhaFinal {
   if (modelo.novoModelo) {
-    const c = contaDoValorAcordado(gravar.valorAcordado, { cliente: 0, profissional: gravar.taxaProfissional }, modelo.regime);
+    const c = contaDoValorAcordado(
+      gravar.valorAcordado,
+      { cliente: 0, profissional: gravar.taxaProfissional, ...(modelo.faturaUnica ? { faturaUnica: true } : {}) },
+      modelo.regime,
+    );
     if (c) {
       return {
         semIva: gravar.valorAcordado,
@@ -277,7 +282,12 @@ export function previaDaFolhaFinal(
         profissional: c.liquidoDoProfissionalCent / 100,
         clyon: c.taxaCent / 100,
         taxa: gravar.taxaBase,
-        novoModelo: { faturaDoParceiro: c.faturaDoProfissionalCent / 100, faturaDaClyon: c.faturaDaClyonCent / 100, regime: modelo.regime },
+        novoModelo: {
+          faturaDoParceiro: c.faturaDoProfissionalCent / 100,
+          faturaDaClyon: c.faturaDaClyonCent / 100,
+          regime: modelo.regime,
+          ...(c.faturaUnica ? { faturaUnica: true } : {}),
+        },
       };
     }
   }
@@ -306,7 +316,7 @@ export function fazerAFolhaFinal(a: {
   corpo: CorpoDaFolhaFinal;
   tarifa: TarifaCongelada | null;
   taxa: Parameters<typeof taxaDaFolhaFinal>[0];
-  modelo: { novoModelo: boolean; regime: RegimeDoProfissional };
+  modelo: { novoModelo: boolean; regime: RegimeDoProfissional; faturaUnica?: boolean };
   /** d70: quem grava (para o acordo do cliente com as pessoas a mais). */
   registo?: RegistoDoAcordo;
 }): { ok: true; folha: FolhaFinalFeita } | { ok: false; erro: string } {

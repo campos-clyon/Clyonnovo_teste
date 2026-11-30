@@ -16,11 +16,11 @@ import {
   type TrabalhoNaCarteira,
 } from "@/lib/carteira";
 import { bloqueioEmDinheiro, explicacaoDoBloqueio, standByDoNovoModelo, venceEm } from "@/lib/bloqueio-por-divida";
-import { novoModeloEmVigor, VERSAO_DOS_TERMOS_ATUAL } from "@/lib/novo-modelo";
+import { novoModeloEmVigor } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { estadoDosDadosParaReceber } from "@/lib/dados-para-receber";
 import { prontoParaReceber } from "@/lib/pronto-para-receber";
-import { aceitacaoDoProfissional } from "@/lib/aceitacao-dos-termos-na-base";
+import { aceitacaoDoProfissional, aceitouOsTermosAtuais } from "@/lib/aceitacao-dos-termos-na-base";
 import { explicacaoDoStandBy, PAGAR_O_VALOR_EM_ATRASO, prazoDoValorEmAtraso } from "@/lib/valor-em-atraso";
 import { faixaDoValorAPassar, linhaDoValorAPassar } from "@/lib/como-recebe-no-novo-modelo";
 import { pagamentosDaNegociacao } from "@/lib/pagamentos-na-base";
@@ -219,6 +219,8 @@ export async function GET(req: NextRequest) {
           () => undefined,
         )
       : undefined;
+    // d163 (30-11-2026): a versão nova dos Termos não mexe no prazo do regime de IVA — conta a de 15-11 ou posterior.
+    const aceitouParaORegime = novoModeloEmVigor(agoraDoNovoModelo) ? await aceitouOsTermosAtuais(sessao.providerId) : false;
     const novoModelo = novoModeloEmVigor(agoraDoNovoModelo)
       ? (() => {
           const s = standByDoNovoModelo(trabalhos, agoraDoNovoModelo);
@@ -272,10 +274,10 @@ export async function GET(req: NextRequest) {
                 }
               : null,
             dadosParaReceber: perfil
-              ? estadoDosDadosParaReceber({ ...perfil, aceitouOsTermosAtuais: versaoDosTermosAceite === VERSAO_DOS_TERMOS_ATUAL }, agoraDoNovoModelo)
+              ? estadoDosDadosParaReceber({ ...perfil, aceitouOsTermosAtuais: aceitouParaORegime }, agoraDoNovoModelo)
               : null,
             // d1: o cartão do Início, linha a linha — o painel e a app CLYON Pro desenham esta lista.
-            prontoParaReceber: perfil ? prontoParaReceber({ ...perfil, versaoDosTermosAceite, aceitouOsTermosAtuais: versaoDosTermosAceite === VERSAO_DOS_TERMOS_ATUAL }, agoraDoNovoModelo) : null,
+            prontoParaReceber: perfil ? prontoParaReceber({ ...perfil, versaoDosTermosAceite, aceitouOsTermosAtuais: aceitouParaORegime }, agoraDoNovoModelo) : null,
           };
         })()
       : null;

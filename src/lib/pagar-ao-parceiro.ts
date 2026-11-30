@@ -1,4 +1,4 @@
-import { TAXA_IVA } from "./taxas-plataforma";
+import { faturaUnicaEmVigor, TAXA_IVA } from "./taxas-plataforma";
 import { MAXIMO_EM_NUMERARIO } from "./forma-de-pagamento";
 
 /**
@@ -115,6 +115,69 @@ export const O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE = `O NIF na fatura é opcional. O 
 export const DUAS_FATURAS_POR_TRABALHO_CURTA =
   "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), " +
   "e a da taxa da plataforma.";
+
+/*
+ * ── A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026) ─────────────────────────
+ *
+ * Nos trabalhos contratados a partir de 15-12-2026 (`FATURA_UNICA_DESDE`) o
+ * cliente recebe UMA só fatura, do parceiro, pelo valor total da proposta; a
+ * taxa da plataforma é a CLYON que a fatura ao parceiro. Ao cliente diz-se que o
+ * preço inclui a remuneração da plataforma, paga pelo parceiro (Jurídico,
+ * 30-11-2026, §1 n.º 7). As frases das duas faturas ficam para os trabalhos
+ * contratados antes, até ao fim.
+ *
+ * Os textos gerais (as páginas, a ajuda, a Vitória) escolhem pela data de hoje
+ * (`faturasPorTrabalho(agoraDoModelo())` — o relógio passa-se, este ficheiro não o lê: a app importa-o); um trabalho concreto escolhe pela dele
+ * (`faturaUnica` da conta, que vem das taxas da negociação).
+ */
+
+/** A fatura única, dita ao cliente (no lugar de `AS_DUAS_FATURAS`). */
+export const A_FATURA_UNICA =
+  "Recebe uma só fatura, do parceiro, pelo valor total que paga, junta ao pedido.";
+
+/** A longa, para as páginas e a ajuda (no lugar de `DUAS_FATURAS_POR_TRABALHO`). */
+export const FATURA_UNICA_POR_TRABALHO =
+  "Cada trabalho tem uma só fatura, do parceiro, pelo valor total da proposta, junta ao pedido: com IVA ou com isenção " +
+  "de IVA, conforme o regime dele. O preço da proposta já é o total a pagar e inclui a remuneração da plataforma, " +
+  "paga pelo parceiro. No perfil de cada parceiro vê, antes de o escolher, o tipo de fatura que ele emite.";
+
+/** A curta, onde não cabe a longa (no lugar de `DUAS_FATURAS_POR_TRABALHO_CURTA`). */
+export const FATURA_UNICA_POR_TRABALHO_CURTA =
+  "Cada trabalho tem uma só fatura, do parceiro, pelo valor total (com IVA ou isenta, conforme o regime dele).";
+
+/** O que se contrata AGORA leva uma fatura ou duas? (a data de hoje, pelo relógio do modelo) */
+function unicaAgora(agora: Date): boolean {
+  return faturaUnicaEmVigor(agora);
+}
+
+/** «Recebe uma só fatura…» ou «Recebe duas faturas…», pela data de hoje — ou pelo trabalho (`unica`). */
+export function asFaturasAoCliente(agora: Date, unica?: boolean): string {
+  return (unica ?? unicaAgora(agora)) ? A_FATURA_UNICA : AS_DUAS_FATURAS;
+}
+
+/** A frase longa das faturas de cada trabalho, pela data de hoje — ou pelo trabalho (`unica`). */
+export function faturasPorTrabalho(agora: Date, unica?: boolean): string {
+  return (unica ?? unicaAgora(agora)) ? FATURA_UNICA_POR_TRABALHO : DUAS_FATURAS_POR_TRABALHO;
+}
+
+/** A frase curta das faturas de cada trabalho, pela data de hoje — ou pelo trabalho (`unica`). */
+export function faturasPorTrabalhoCurta(agora: Date, unica?: boolean): string {
+  return (unica ?? unicaAgora(agora)) ? FATURA_UNICA_POR_TRABALHO_CURTA : DUAS_FATURAS_POR_TRABALHO_CURTA;
+}
+
+/*
+ * ── AO PARCEIRO — d163 ─────────────────────────────────────────────────────
+ */
+
+/** A frase do parceiro, nos trabalhos contratados a partir de 15-12-2026. */
+export const FATURA_UNICA_AO_PARCEIRO =
+  "Passa ao cliente uma só fatura, pelo valor total da proposta (o trabalho e a taxa da plataforma), com IVA ou isenta, " +
+  "conforme o seu regime. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (isenta, art. 53.º do CIVA), " +
+  "e passa à CLYON só a taxa, sem IVA.";
+
+/** A curta: o que fatura e o que passa. */
+export const FATURA_UNICA_AO_PARCEIRO_CURTA =
+  "Fatura ao cliente o total da proposta; a CLYON fatura-lhe a taxa da plataforma, e passa à CLYON só a taxa, sem IVA.";
 
 /**
  * SÓ PARA OS DADOS DO PEDIDO — d16 (13-11-2026, texto A das Vendas). No modelo

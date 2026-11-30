@@ -144,7 +144,7 @@ export async function gravarReservaAoFechar(pedidoId: number, negociacaoId: numb
   const pool = await getPool();
   if (!pool) return null;
   const [linhas] = (await pool.execute(
-    `SELECT n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.reservaCent, o.valorUnicoCliente
+    `SELECT n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.reservaCent, o.valorUnicoCliente
        FROM negociacoes n JOIN simulatorOrders o ON o.id = n.pedidoId
       WHERE n.id = ? AND n.pedidoId = ? LIMIT 1`,
     [negociacaoId, pedidoId],

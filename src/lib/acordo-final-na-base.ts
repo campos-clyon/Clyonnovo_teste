@@ -70,7 +70,7 @@ export async function gravarAcordoFinal(
     };
 
     const [linhas] = (await conn.execute(
-      `SELECT n.pedidoId, n.providerId, n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional,
+      `SELECT n.pedidoId, n.providerId, n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm,
               n.formaDePagamento, n.pagoEm, n.ofertaClyon, n.semFactura, n.pagamentoParaQue,
               n.createdAt AS negociacaoCriadaEm, n.acordoFinalCliente, n.acordoFinalMotivo,
               pr.name AS profissional

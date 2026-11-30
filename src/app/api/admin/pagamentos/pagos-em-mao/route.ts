@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
   try {
     const [linhas] = (await pool.execute(
       `SELECT n.id AS negociacaoId, n.pedidoId, n.providerId, pr.name AS profissional,
-              n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.pagoEm,
+              n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.pagoEm,
               COALESCE(p.valorPago, p.valor) AS valorQueEntrou, p.pagoEm AS registadoEm
          FROM pagamentos p
          JOIN negociacoes n ON n.id = p.negociacaoPaga

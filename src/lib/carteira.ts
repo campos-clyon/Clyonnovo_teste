@@ -68,6 +68,10 @@ export type TrabalhoNaCarteira = Trabalho & {
    */
   taxaProfissional?: number | string | null;
   taxaCliente?: number | string | null;
+  /** d163: quando foi contratada / atribuída / aberta — decidem a fatura única (`taxasDaNegociacao`). */
+  contratadaEm?: unknown;
+  atribuidaEm?: unknown;
+  createdAt?: unknown;
   /**
    * COMO O CLIENTE PAGOU — 21-09-2026. Nulo = na plataforma.
    *

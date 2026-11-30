@@ -1,5 +1,6 @@
 import { contasDoTrabalhoClyon, EMPRESA_PARCEIRA } from "./contas-do-trabalho-clyon";
 import {
+  comAFaturaDeAgora,
   contaDoCliente,
   quantoOProfissionalRecebe,
   taxasDaNegociacao,
@@ -99,6 +100,13 @@ export function emPercentagem(p: number): string {
 
 /** A nota do IVA: quem o recebe, e porquê. */
 export const NOTA_DO_IVA = `vai para a ${EMPRESA_PARCEIRA}, que emite a fatura`;
+
+/**
+ * A FATURA ÚNICA — d163 (contratado a partir de 15-12-2026): a CLYON fatura a
+ * taxa ao parceiro, sem IVA; o parceiro fatura ao cliente o total.
+ */
+export const NOTA_DA_TAXA_NA_FATURA_UNICA = "sem IVA: a CLYON fatura-a ao parceiro, isenta (art. 53.º do CIVA)";
+export const FICA_COM_O_PROFISSIONAL_NA_FATURA_UNICA = "Fica com o profissional";
 
 /** O primeiro degrau diz se o dinheiro já entrou: sim, não, ou não se sabe. */
 function rotuloDoTotal(pago: boolean | null, emMao: boolean): string {
@@ -516,7 +524,9 @@ export function contaDoNovoModelo(
   if (!c) return null;
   const e = (v: number) => v / 100;
   const total = e(c.totalAoClienteCent);
-  const doProfissional = e(c.faturaDoProfissionalCent);
+  // O que fica com o profissional: a fatura dele (duas faturas), ou o total menos a taxa (fatura única, d163).
+  const doProfissional = e(c.ficaAoProfissionalCent);
+  const unica = c.faturaUnica;
   const taxa = e(c.taxaCent);
   const reserva = e(c.reservaCent);
   const parte = e(c.baseDaFaturaDaClyonCent);
@@ -551,15 +561,23 @@ export function contaDoNovoModelo(
       },
       {
         tipo: "menos",
-        rotulo: "Fatura do profissional",
+        rotulo: unica ? FICA_COM_O_PROFISSIONAL_NA_FATURA_UNICA : "Fatura do profissional",
         valor: doProfissional,
-        nota: regime === "isento" ? "fica com ele — isento de IVA" : "fica com ele — com o IVA dele",
+        nota: unica
+          ? regime === "isento"
+            ? "fatura ao cliente o total, isento de IVA"
+            : "fatura ao cliente o total, com IVA — o IVA é dele, para o Estado"
+          : regime === "isento"
+            ? "fica com ele — isento de IVA"
+            : "fica com ele — com o IVA dele",
       },
       {
         tipo: "igual",
         rotulo: taxaPaga ? TAXA_RECEBIDA_DO_PARCEIRO : TAXA_POR_RECEBER_DO_PARCEIRO,
         valor: aPassar,
-        nota: comReserva
+        nota: unica
+          ? `${emEuros(taxa)} de taxa da plataforma${comReserva ? ` ${reserva >= 0 ? "+" : "−"} ${emEuros(Math.abs(reserva))} de reserva para imprevistos (valor único)` : ""} — ${NOTA_DA_TAXA_NA_FATURA_UNICA} — paga pelo profissional, por referência`
+          : comReserva
           ? `${emEuros(taxa)} de taxa da plataforma ${reserva >= 0 ? "+" : "−"} ${emEuros(Math.abs(reserva))} de reserva para imprevistos (valor único) + ${emEuros(ivaDaTaxa)} de IVA (${NOTA_DO_IVA}) — paga pelo profissional, por referência`
           : `${emEuros(taxa)} de taxa da plataforma + ${emEuros(ivaDaTaxa)} de IVA (${NOTA_DO_IVA}) — paga pelo profissional, por referência`,
         final: true,
@@ -587,9 +605,12 @@ export function contaDoTrabalhoClyonNoNovoModelo(
   t: { valorFixo: number; taxa: number | null; taxaDoProfissional?: number | null },
   regime: RegimeDoProfissional = "normal",
   taxaPaga = false,
+  /** d163: ainda sem contrato, o dia de hoje — a fatura única vale se já estiver em vigor. Sem ele, as duas faturas. */
+  agora?: Date,
 ): ContaDoPagamento | null {
   if (t.taxa == null || !Number.isFinite(t.valorFixo) || t.valorFixo <= 0) return null;
-  return contaDoNovoModelo(t.valorFixo, { cliente: 0, profissional: t.taxaDoProfissional ?? t.taxa }, regime, taxaPaga);
+  const taxas = { cliente: 0, profissional: t.taxaDoProfissional ?? t.taxa };
+  return contaDoNovoModelo(t.valorFixo, agora ? comAFaturaDeAgora(taxas, agora) : taxas, regime, taxaPaga);
 }
 
 /**

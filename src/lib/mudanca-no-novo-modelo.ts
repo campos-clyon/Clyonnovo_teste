@@ -20,16 +20,21 @@ import { contaDoValorAcordado, type ContaDoPagamentoDirecto, type RegimeDoProfis
  * importam isto.
  */
 
-export type ModeloDaMudanca = { novoModelo: boolean; regime: RegimeDoProfissional };
+export type ModeloDaMudanca = {
+  novoModelo: boolean;
+  regime: RegimeDoProfissional;
+  /** d163: contratada (ou a contratar) a partir de 15-12-2026 — a fatura única do parceiro, pelo total. */
+  faturaUnica?: boolean;
+};
 
 /**
  * O modelo como viaja no `contexto` da folha (texto e números soltos). `null`
  * fora do modelo de 15-11. No modelo novo sem regime conhecido, conta como com
  * IVA (a regra de `perfil-fiscal.ts`: nunca um preço abaixo do que se paga).
  */
-export function lerModeloDaMudanca(novoModelo: unknown, regime: unknown): ModeloDaMudanca | null {
+export function lerModeloDaMudanca(novoModelo: unknown, regime: unknown, faturaUnica?: unknown): ModeloDaMudanca | null {
   if (novoModelo !== true) return null;
-  return { novoModelo: true, regime: regime === "isento" ? "isento" : "normal" };
+  return { novoModelo: true, regime: regime === "isento" ? "isento" : "normal", ...(faturaUnica === true ? { faturaUnica: true } : {}) };
 }
 
 /**
@@ -49,9 +54,15 @@ export function taxaEfectivaDaMudanca(semIvaCent: number, profissionalCent: numb
 export function contaDaMudancaNoNovoModelo(
   c: { semIvaCent: number; profissionalCent: number },
   regime: RegimeDoProfissional,
+  /** d163: a fatura única (contratada a partir de 15-12-2026). */
+  faturaUnica = false,
 ): ContaDoPagamentoDirecto | null {
   if (!(c.semIvaCent > 0)) return null;
-  return contaDoValorAcordado(c.semIvaCent / 100, { cliente: 0, profissional: taxaEfectivaDaMudanca(c.semIvaCent, c.profissionalCent) }, regime);
+  return contaDoValorAcordado(
+    c.semIvaCent / 100,
+    { cliente: 0, profissional: taxaEfectivaDaMudanca(c.semIvaCent, c.profissionalCent), ...(faturaUnica ? { faturaUnica: true } : {}) },
+    regime,
+  );
 }
 
 /**
@@ -63,7 +74,7 @@ export function aoClienteNoModelo(
   modelo: ModeloDaMudanca | null | undefined,
 ): { semIvaCent: number; comIvaCent: number } {
   if (modelo?.novoModelo) {
-    const n = contaDaMudancaNoNovoModelo(c, modelo.regime);
+    const n = contaDaMudancaNoNovoModelo(c, modelo.regime, modelo.faturaUnica === true);
     if (n) return { semIvaCent: c.semIvaCent, comIvaCent: n.totalAoClienteCent };
   }
   return { semIvaCent: c.semIvaCent, comIvaCent: c.totalCent };

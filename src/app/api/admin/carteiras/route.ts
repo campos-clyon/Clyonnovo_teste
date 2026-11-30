@@ -156,7 +156,7 @@ export async function GET(req: NextRequest) {
               p.moradaFiscal, p.codigoPostalFiscal, p.localidadeFiscal,
               p.regimeIva, p.emiteFatura,
               n.id AS negociacaoId, n.pedidoId, n.valorAcordado,
-              n.taxaCliente, n.taxaProfissional, n.formaDePagamento, n.semFactura,
+              n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento, n.semFactura,
               -- Trabalho CLYON de valor fixo (02-10-2026): o preço do cliente passa por fora.
               n.ofertaClyon,
               -- Para o lucro da CLYON em cada trabalho (09-10-2026): o acréscimo
@@ -694,7 +694,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const [antes] = (await pool.execute(
-      `SELECT n.pedidoId, n.valorAcordado, n.taxaCliente, n.taxaProfissional,
+      `SELECT n.pedidoId, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm,
               n.formaDePagamento,
               p.name AS profissionalNome, p.email AS emailDoProfissional,
               -- Como o cliente pagou (04-11-2026, d9): registado «pago ao profissional»

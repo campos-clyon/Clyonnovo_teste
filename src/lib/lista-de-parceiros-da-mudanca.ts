@@ -35,7 +35,7 @@ import { SELO_DO_CARTAO } from "./parceiro-verificado";
 import { formatarEuros } from "./formatar-euros";
 import { REFERENCIA_DA_MUDANCA } from "./modelo-da-mudanca";
 import { aoClienteNoModelo, ISENTO_DE_IVA, type ModeloDaMudanca } from "./mudanca-no-novo-modelo";
-import { novoModeloEmVigor } from "./novo-modelo";
+import { faturaUnicaEmVigor, novoModeloEmVigor } from "./novo-modelo";
 import { perfilFiscalDoParceiro } from "./perfil-fiscal";
 
 /**
@@ -205,7 +205,8 @@ export type CandidatoDaMudanca = ProfissionalParaAvaliar & {
  */
 export function modeloDoCartao(c: Pick<CandidatoDaMudanca, "regimeIva" | "regimeIvaConfirmadoEm" | "emiteGuiaTransporte" | "guiaVerificadaEm">, agora: Date): ModeloDaMudanca | null {
   if (!novoModeloEmVigor(agora)) return null;
-  return { novoModelo: true, regime: perfilFiscalDoParceiro(c).regimeParaAConta };
+  // d163: o cartão é antes de contratar — a fatura única vale se já estiver em vigor.
+  return { novoModelo: true, regime: perfilFiscalDoParceiro(c).regimeParaAConta, ...(faturaUnicaEmVigor(agora) ? { faturaUnica: true } : {}) };
 }
 
 /**

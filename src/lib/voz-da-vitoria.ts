@@ -38,6 +38,7 @@
  */
 
 import { semAcentos } from "./leitor-da-recolha";
+import { faturaUnicaEmVigor } from "./taxas-plataforma";
 
 export const NOME_DA_ASSISTENTE = "Vitória";
 
@@ -143,6 +144,18 @@ export const PEDIR_PARA_REENVIAR_A_FOTOGRAFIA =
 export const AS_DUAS_FATURAS_DO_TRABALHO =
   "Cada trabalho tem duas faturas: a do trabalho, passada pelo parceiro (com IVA ou isento, conforme o regime dele), " +
   "e a da taxa da plataforma.";
+
+/**
+ * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026): nos trabalhos contratados a
+ * partir de 15-12-2026, uma só fatura, do parceiro, pelo total. Tem tradução fixa.
+ */
+export const A_FATURA_UNICA_DO_TRABALHO =
+  "Cada trabalho tem uma só fatura, passada pelo parceiro pelo valor total (com IVA ou isenta, conforme o regime dele).";
+
+/** A frase das faturas que a Vitória diz hoje (pela data; um trabalho concreto passa o seu `unica`). */
+export function asFaturasDoTrabalho(agora: Date, unica?: boolean): string {
+  return (unica ?? faturaUnicaEmVigor(agora)) ? A_FATURA_UNICA_DO_TRABALHO : AS_DUAS_FATURAS_DO_TRABALHO;
+}
 
 export const PERGUNTA_ANOTADA =
   "Boa pergunta! Deixo-a anotada para uma pessoa da CLYON lhe responder.";

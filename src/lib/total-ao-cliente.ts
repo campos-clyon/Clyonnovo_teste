@@ -3,6 +3,7 @@ import { perfilFiscalDoParceiro, type ProfissionalParaOPerfil } from "./perfil-f
 import { taxasDaNegociacao, type Taxas } from "./taxas-plataforma";
 import { baseDoPrecoDoCliente, precoParaOCliente, type PrecoDoCliente } from "./preco-do-cliente";
 import type { ModeloDoPreco } from "./iva-incluido";
+import type { NegociacaoParaAFatura } from "./novo-modelo";
 import { reservaParaOValor } from "./reserva";
 
 /**
@@ -39,10 +40,19 @@ export type TotalAoCliente = {
   /** A fatura do trabalho, emitida pelo parceiro. */
   faturaDoParceiro: number;
   ivaDoParceiro: number;
-  /** A fatura da taxa da plataforma (a taxa e o IVA dela). */
+  /**
+   * A fatura da taxa da plataforma (a taxa e o IVA dela) — ao cliente, nas duas
+   * faturas. Na fatura única (d163) é a que a CLYON passa ao PARCEIRO, sem IVA:
+   * o cliente não a recebe, e o ecrã dele não a mostra.
+   */
   faturaDaTaxa: number;
   ivaDaTaxa: number;
   regime: RegimeDoProfissional;
+  /**
+   * d163: contratado a partir de 15-12-2026 — uma só fatura ao cliente, a do
+   * parceiro, pelo total (`faturaDoParceiro` = `total`). Ausente nas duas faturas.
+   */
+  faturaUnica?: true;
 };
 
 export function totalAoCliente(
@@ -64,11 +74,14 @@ export function totalAoCliente(
     faturaDaTaxa: c.faturaDaClyonCent / 100,
     ivaDaTaxa: c.ivaDaTaxaCent / 100,
     regime: c.regime,
+    ...(c.faturaUnica ? { faturaUnica: true as const } : {}),
   };
 }
 
 /** O que a conta lê de uma negociação (com o perfil do parceiro junto, como vem da base). */
-export type LinhaParaOTotal = ProfissionalParaOPerfil & {
+export type LinhaParaOTotal = ProfissionalParaOPerfil &
+  /** d163: a data do contrato (ou o estado) decide a fatura única — `taxasDaNegociacao`. */
+  NegociacaoParaAFatura & {
   /** A reserva do valor único (d39), gravada ao fechar; com o estado e o acordado, para só contar no acordado. */
   reservaCent?: unknown;
   estado?: unknown;
@@ -90,9 +103,11 @@ export function regimeDaNegociacao(linha: LinhaParaOTotal): RegimeDoProfissional
 export function totalAoClienteDaNegociacao(
   linha: LinhaParaOTotal,
   valor: number | null | undefined,
+  /** d163: o dia de hoje, para uma negociação ainda por contratar (`taxasDaNegociacao`). */
+  agora?: Date,
 ): TotalAoCliente | null {
   // A reserva do valor único só no acordado de uma negociação fechada (d39).
-  return totalAoCliente(valor, taxasDaNegociacao(linha), regimeDaNegociacao(linha), reservaParaOValor(linha, valor));
+  return totalAoCliente(valor, taxasDaNegociacao(linha, agora), regimeDaNegociacao(linha), reservaParaOValor(linha, valor));
 }
 
 /**
@@ -106,14 +121,19 @@ export function chaveDoValor(v: number): string {
   return v.toFixed(2);
 }
 
-export function totaisDoNovoModelo(linha: LinhaParaOTotal, valores: ReadonlyArray<unknown>): TotaisDoNovoModelo {
+export function totaisDoNovoModelo(
+  linha: LinhaParaOTotal,
+  valores: ReadonlyArray<unknown>,
+  /** d163: o dia de hoje, para uma negociação ainda por contratar. */
+  agora?: Date,
+): TotaisDoNovoModelo {
   const totais: TotaisDoNovoModelo = {};
   for (const v of valores) {
     const n = typeof v === "number" ? v : v == null || v === "" ? NaN : Number(v);
     if (!Number.isFinite(n) || n <= 0) continue;
     const chave = chaveDoValor(n);
     if (totais[chave]) continue;
-    const t = totalAoClienteDaNegociacao(linha, n);
+    const t = totalAoClienteDaNegociacao(linha, n, agora);
     if (t) totais[chave] = t;
   }
   return totais;
@@ -130,9 +150,11 @@ export function totalDoValor(totais: TotaisDoNovoModelo | null | undefined, valo
  * de sempre («X com IVA», «Y + Z de IVA») mostrarem o número do modelo novo.
  */
 export function precoDoNovoModelo(t: TotalAoCliente): PrecoDoCliente {
+  // A parte da plataforma, sem IVA: a fatura da taxa sem o IVA dela (na fatura única não tem IVA).
+  const taxa = Math.round((t.faturaDaTaxa - t.ivaDaTaxa) * 100) / 100;
   return {
-    servico: t.faturaDoParceiro - t.ivaDoParceiro,
-    taxa: t.faturaDaTaxa - t.ivaDaTaxa,
+    servico: Math.round((t.semIva - taxa) * 100) / 100,
+    taxa,
     acrescimo: 0,
     iva: t.iva,
     ivaDaTaxa: t.ivaDaTaxa,
@@ -192,8 +214,8 @@ export function valorDoTotalAoCliente(
 }
 
 /** A conta inversa de uma negociação, com as taxas gravadas nela e o regime dela. */
-export function valorDoTotalDaNegociacao(linha: LinhaParaOTotal, total: number | null | undefined): number | null {
-  return valorDoTotalAoCliente(total, taxasDaNegociacao(linha), regimeDaNegociacao(linha));
+export function valorDoTotalDaNegociacao(linha: LinhaParaOTotal, total: number | null | undefined, agora?: Date): number | null {
+  return valorDoTotalAoCliente(total, taxasDaNegociacao(linha, agora), regimeDaNegociacao(linha));
 }
 
 /**
@@ -207,10 +229,12 @@ export function valorDoPrecoEscrito(
   preco: number,
   modelo: ModeloDoPreco,
   noNovoModelo: boolean,
+  /** d163: o dia de hoje — o preço escrito é de uma proposta ainda por contratar. */
+  agora?: Date,
 ): { valor: number; ficou: number } | null {
   if (noNovoModelo) {
-    const valor = valorDoTotalDaNegociacao(linha, preco);
-    const t = valor == null ? null : totalAoClienteDaNegociacao(linha, valor);
+    const valor = valorDoTotalDaNegociacao(linha, preco, agora);
+    const t = valor == null ? null : totalAoClienteDaNegociacao(linha, valor, agora);
     return valor == null || !t ? null : { valor, ficou: t.total };
   }
   const taxas = taxasDaNegociacao(linha);

@@ -62,7 +62,7 @@ export type ResultadoDoDesfazer =
 
 async function lerOTrabalho(conn: Conexao, negociacaoId: number) {
   const [linhas] = (await conn.execute(
-    `SELECT n.id, n.pedidoId, n.providerId, n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional,
+    `SELECT n.id, n.pedidoId, n.providerId, n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm,
             n.formaDePagamento, n.pagoEm, n.ofertaClyon, n.semFactura, n.motivoSemFactura, n.taxasComFacturaJson,
             n.regimeDoProfissional, n.createdAt AS negociacaoCriadaEm,
             n.clientePagaAClyonEm, n.clientePagaAClyonPor, n.clientePagaAClyonMotivo, n.clientePagaAClyonHistoricoJson,

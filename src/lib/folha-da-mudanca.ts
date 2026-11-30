@@ -423,7 +423,9 @@ export function lerFolha(
       materiais,
       horaCent,
       conta,
-      ...(ctx.modelo?.novoModelo ? { modelo: { novoModelo: true, regime: ctx.modelo.regime } } : {}),
+      ...(ctx.modelo?.novoModelo
+        ? { modelo: { novoModelo: true, regime: ctx.modelo.regime, ...(ctx.modelo.faturaUnica ? { faturaUnica: true } : {}) } }
+        : {}),
     },
   };
 }
@@ -482,7 +484,7 @@ export function contaDaFolhaNoNovoModelo(
   modelo?: ModeloDaFolha | null,
 ): ContaDoPagamentoDirecto | null {
   const m = modeloDe(f, modelo);
-  return m ? contaDaMudancaNoNovoModelo(f.conta, m.regime) : null;
+  return m ? contaDaMudancaNoNovoModelo(f.conta, m.regime, m.faturaUnica === true) : null;
 }
 
 /* ── O QUE SE DIZ ─────────────────────────────────────────────────────────── */
@@ -908,6 +910,8 @@ export function contextoDaFolha(d: {
    */
   novoModelo?: unknown;
   regime?: unknown;
+  /** d163: a fatura única (contratada a partir de 15-12-2026). */
+  faturaUnica?: unknown;
 }): ContextoDaFolha | null {
   const tarifa = tarifaCongeladaDeJson(d.tarifaCongeladaJson ?? null);
   if (!tarifa) return null;
@@ -920,7 +924,7 @@ export function contextoDaFolha(d: {
     kmDoPercurso: km != null && Number.isFinite(km) && km >= 0 ? kmIdaEVolta(km) : null,
     valorPorHoraAcordado: hora != null && Number.isFinite(hora) && hora > 0 ? hora : null,
     diaPorOmissao: d.diaPorOmissao,
-    modelo: lerModeloDaMudanca(d.novoModelo, d.regime),
+    modelo: lerModeloDaMudanca(d.novoModelo, d.regime, d.faturaUnica),
   };
 }
 

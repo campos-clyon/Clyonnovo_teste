@@ -79,7 +79,7 @@ export async function profissionaisBloqueadosEmDinheiro(agora: Date = new Date()
     const pool = await getPool();
     if (!pool) return new Set();
     const [linhas] = (await pool.execute(
-      `SELECT id, providerId, estado, valorAcordado, taxaCliente, taxaProfissional,
+      `SELECT id, providerId, estado, valorAcordado, taxaCliente, taxaProfissional, contratadaEm, atribuidaEm,
               formaDePagamento, execucaoEnviadaEm, provaJson, confirmadoEm, pagoEm, createdAt
          FROM negociacoes
         WHERE estado = 'acordada' AND formaDePagamento = 'dinheiro'`,

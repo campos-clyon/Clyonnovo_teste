@@ -78,8 +78,10 @@ export function contextoDaLinha(
 }
 
 /** O modelo como viaja no `contexto` da folha (para o painel, a Mesa e a app Pro refazerem a conta). */
-export function contextoDoModelo(modelo: ModeloDaFolha | null): { novoModelo: boolean; regime: RegimeDoProfissional | null } {
-  return modelo?.novoModelo ? { novoModelo: true, regime: modelo.regime } : { novoModelo: false, regime: null };
+export function contextoDoModelo(modelo: ModeloDaFolha | null): { novoModelo: boolean; regime: RegimeDoProfissional | null; faturaUnica?: boolean } {
+  return modelo?.novoModelo
+    ? { novoModelo: true, regime: modelo.regime, ...(modelo.faturaUnica ? { faturaUnica: true } : {}) }
+    : { novoModelo: false, regime: null };
 }
 
 /**
@@ -94,7 +96,9 @@ export async function modeloDaFolhaNoServidor(linha: Parameters<typeof segueONov
     if (!(await segueONovoModelo(linha))) return null;
     const id = Number(linha.id);
     const regime = (await regimesDasNegociacoes([id])).get(id) ?? "normal";
-    return { novoModelo: true, regime };
+    // d163: a fatura única, pela data do contrato desta negociação (`taxasDaNegociacao`).
+    const faturaUnica = taxasDaNegociacao(linha as Parameters<typeof taxasDaNegociacao>[0]).faturaUnica === true;
+    return { novoModelo: true, regime, ...(faturaUnica ? { faturaUnica: true } : {}) };
   } catch (e) {
     console.error("[folha da mudança] modelo:", linha.id, e instanceof Error ? e.message : e);
     return null;

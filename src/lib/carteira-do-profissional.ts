@@ -204,6 +204,9 @@ export async function trabalhosDaCarteira(
     ofertaClyon?: unknown;
     /** O valor fixo do pedido (Trabalho CLYON), quando a leitura o traz — d89. */
     valorFixoClyon?: unknown;
+    /** d163: quando foi contratada (ou atribuída, num Trabalho CLYON) — decide a fatura única. */
+    contratadaEm?: unknown;
+    atribuidaEm?: unknown;
   }>,
 ): Promise<TrabalhoNaCarteira[]> {
   /*
@@ -298,6 +301,10 @@ export async function trabalhosDaCarteira(
     // backoffice, e a carteira não pode mudar com ela.
     taxaCliente: l.taxaCliente as number | string | null | undefined,
     taxaProfissional: l.taxaProfissional as number | string | null | undefined,
+    // d163: a data do contrato decide a fatura única (`taxasDaNegociacao`).
+    contratadaEm: l.contratadaEm ?? null,
+    atribuidaEm: l.atribuidaEm ?? null,
+    createdAt: l.createdAt ?? null,
     // Em dinheiro, o valor vai para outro cesto e nunca para «disponível».
     formaDePagamento: typeof l.formaDePagamento === "string" ? l.formaDePagamento : null,
     execucaoEnviadaEm: l.execucaoEnviadaEm,

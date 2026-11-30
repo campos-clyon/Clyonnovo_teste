@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const [linhas] = (await pool.execute(
-      `SELECT n.pedidoId, n.providerId, n.valorAcordado, n.taxaCliente, n.taxaProfissional,
+      `SELECT n.pedidoId, n.providerId, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm,
               n.estado, n.pagamentoParaQue, n.formaDePagamento, n.createdAt, n.semFactura,
               n.ofertaClyon, n.execucaoEnviadaEm, n.provaJson, n.confirmadoEm, n.pagoEm,
               pr.name AS profissional

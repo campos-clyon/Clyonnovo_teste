@@ -32,7 +32,7 @@ export type ContextoDaFolhaFinal = {
   kmDoPercurso: number | null;
   antes: { valorAcordado: number | null; taxaProfissional: number | null; profissional: number | null };
   taxa: Parameters<typeof fazerAFolhaFinal>[0]["taxa"];
-  modelo: { novoModelo: boolean; regime: RegimeDoProfissional };
+  modelo: { novoModelo: boolean; regime: RegimeDoProfissional; faturaUnica?: boolean };
   /** d70: marcado «Sem fatura» no trabalho (fora do modelo de 15-11) — o total ao cliente é o sem IVA. */
   semFactura: boolean;
   jaPago: boolean;
@@ -83,7 +83,12 @@ export async function contextoDaFolhaFinal(pedidoId: number, linha: Linha): Prom
       taxaCliente: numero(linha.taxaCliente),
       taxaProfissional,
     },
-    modelo: { novoModelo: Boolean(acesso && acesso.ok && acesso.trabalho.novoModelo), regime },
+    modelo: {
+      novoModelo: Boolean(acesso && acesso.ok && acesso.trabalho.novoModelo),
+      regime,
+      // d163: a fatura única, pela data do contrato (as taxas da negociação).
+      ...(acesso && acesso.ok && acesso.trabalho.taxas.faturaUnica ? { faturaUnica: true } : {}),
+    },
     semFactura: eSemFactura({ semFactura: linha.semFactura }) && !(acesso && acesso.ok && acesso.trabalho.novoModelo),
     jaPago: linha.pagoEm != null,
     emDinheiro: lerForma(linha.formaDePagamento) === "dinheiro",

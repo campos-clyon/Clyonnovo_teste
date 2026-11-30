@@ -35,7 +35,7 @@ export async function corrigirPagamentoRegistado(
     };
 
     const [linhas] = (await conn.execute(
-      `SELECT pedidoId, providerId, estado, valorAcordado, taxaCliente, taxaProfissional,
+      `SELECT pedidoId, providerId, estado, valorAcordado, taxaCliente, taxaProfissional, contratadaEm, atribuidaEm,
               formaDePagamento, pagoEm, ofertaClyon, semFactura, motivoSemFactura,
               pagamentoParaQue, createdAt AS negociacaoCriadaEm
          FROM negociacoes

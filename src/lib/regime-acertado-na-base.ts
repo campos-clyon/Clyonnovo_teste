@@ -39,7 +39,7 @@ export async function acertarRegimeDasContratadas(
     if (!perfil) return feitos;
     const regimeDoPerfil = perfilFiscalDoParceiro(perfil).regimeParaAConta;
     const [linhas] = (await pool.execute(
-      `SELECT n.id, n.pedidoId, n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.regimeDoProfissional
+      `SELECT n.id, n.pedidoId, n.estado, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.regimeDoProfissional
          FROM negociacoes n
         WHERE ${ONDE_O_REGIME_SE_PODE_ACERTAR}
           AND n.regimeDoProfissional <> ?

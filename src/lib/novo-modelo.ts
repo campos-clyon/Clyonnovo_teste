@@ -41,16 +41,69 @@ export const NOVO_MODELO_DESDE_POR_EXTENSO = "15 de novembro de 2026";
  * Termos for publicado, muda-se aqui, com a data real da publicação, e todos
  * os parceiros voltam a aceitar; `NOVO_MODELO_DESDE` não se toca.
  */
-export const VERSAO_DOS_TERMOS_ATUAL = "2026-11-15";
+export const VERSAO_DOS_TERMOS_ATUAL = "2026-11-30";
 
 /** O nome de sempre: é a versão em vigor (d6, 23-11-2026: já não nasce de `NOVO_MODELO_DESDE`). */
 export const VERSAO_DOS_TERMOS = VERSAO_DOS_TERMOS_ATUAL;
 
-/** Como a página e a caixa a dizem. */
-export const VERSAO_DOS_TERMOS_POR_EXTENSO = NOVO_MODELO_DESDE_POR_EXTENSO;
+/**
+ * Como a página e a caixa a dizem — d163 (CEO e dono, 30-11-2026): a versão
+ * publicada a 30-11, com as regras da fatura única que valem a partir de
+ * `FATURA_UNICA_DESDE` (15-12). Um teste confere que bate com a de cima.
+ */
+export const VERSAO_DOS_TERMOS_POR_EXTENSO = "30 de novembro de 2026";
+
+/**
+ * A VERSÃO DOS TERMOS DO MODELO DE 15-11 — a primeira que trouxe o regime de IVA
+ * obrigatório. d163 (30-11-2026): a versão nova (30-11) não mexe no prazo do
+ * regime (d6) — quem aceitou a de 15-11 OU uma posterior conta como «aceitou os
+ * Termos» para `regimeDeIvaImpedeDesde`. As versões são datas ISO: comparam-se
+ * como texto.
+ */
+export const VERSAO_DOS_TERMOS_DO_MODELO_DE_15_11 = "2026-11-15";
+
+/** Aceitou a versão de 15-11 ou uma posterior? É o que conta para o prazo do regime de IVA (d6). */
+export function aceitouTermosDoModeloDe15_11(versao: unknown): boolean {
+  return typeof versao === "string" && /^\d{4}-\d{2}-\d{2}$/.test(versao) && versao >= VERSAO_DOS_TERMOS_DO_MODELO_DE_15_11;
+}
+
+/*
+ * ── A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026) ──────────────────────────
+ *
+ * Nos trabalhos CONTRATADOS a partir de 00:00 de 15-12-2026 em Lisboa:
+ *
+ *   1. o parceiro passa ao cliente UMA só fatura, pelo valor total da proposta
+ *      (o trabalho e a taxa da plataforma), com IVA ou isenta, conforme o regime
+ *      dele;
+ *   2. a CLYON passa ao parceiro a fatura da taxa da plataforma, SEM IVA
+ *      (isenta, art. 53.º do CIVA);
+ *   3. o parceiro passa à CLYON só a taxa, sem IVA (a referência do euPago deixa
+ *      de levar o IVA da taxa).
+ *
+ * O preço ao cliente: com IVA, (trabalho + taxa) × 1,23 — o de antes, a menos de
+ * um cêntimo de arredondamento (o IVA passa a ser de uma fatura só); isento,
+ * trabalho + taxa, sem IVA sobre a taxa. O que fica ao parceiro não muda.
+ *
+ * Os contratados antes ficam como estão, até ao fim. A data decide-se num sítio só
+ * (`faturaUnicaDaNegociacao`, em `taxas-plataforma.ts`); a conta está em
+ * `pagamento-directo.ts`, e as taxas de uma negociação levam a resposta
+ * (`taxasDaNegociacao`).
+ */
+
+/*
+ * A data e a pergunta vivem em `taxas-plataforma.ts` (que não importa nada — a
+ * app e as frases do pagamento lêem-no) e saem daqui também, com o resto do modelo.
+ */
+export { FATURA_UNICA_DESDE, faturaUnicaEmVigor, faturaUnicaDaNegociacao, type NegociacaoParaAFatura } from "./taxas-plataforma";
+
+/** Como os Termos e os avisos a dizem. Um teste confere que bate com a data. */
+export const FATURA_UNICA_DESDE_POR_EXTENSO = "15 de dezembro de 2026";
 
 /** O nome que os textos do Jurídico usam (exec-d10-juridico, §0). */
 export const PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO = NOVO_MODELO_DESDE_POR_EXTENSO;
+
+/** A versão dos Termos de 15-11 por extenso — a das regras anteriores (d163). */
+export const VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO = NOVO_MODELO_DESDE_POR_EXTENSO;
 
 /**
  * OS DIAS PARA PAGAR O VALOR EM ATRASO — decisão do dono (12-11-2026): 4 dias

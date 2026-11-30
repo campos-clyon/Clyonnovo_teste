@@ -267,7 +267,7 @@ async function dinheiroDaPlataforma(): Promise<{
         WHERE pg.estado = 'pago' AND pg.pagoEm IS NOT NULL`,
     ),
     lerSeHouver(
-      `SELECT n.id, n.pedidoId, n.pagoEm, n.valorAcordado, n.taxaCliente, n.taxaProfissional,
+      `SELECT n.id, n.pedidoId, n.pagoEm, n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm,
               n.formaDePagamento, pr.name AS profissional, COALESCE(pr.contaDeTeste, 0) AS contaDeTeste,
               -- Como o cliente pagou (04-11-2026, d9): pago em mão não é despesa da CLYON.
               pg.metodo AS comoEntrou
@@ -542,7 +542,7 @@ async function lerOuNada(sql: string, onde: string): Promise<Array<Record<string
 export async function entradasDaPlataforma(): Promise<EntradaDaPlataforma[] | null> {
   const linhas = await lerOuNada(
     `SELECT pg.id, pg.pedidoId, pg.metodo, pg.valor, pg.valorPago, pg.comissaoEupago, pg.pagoEm, pg.trid, pg.parte,
-            n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.formaDePagamento, n.semFactura, n.ofertaClyon,
+            n.valorAcordado, n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento, n.semFactura, n.ofertaClyon,
             n.pagamentoParaQue, n.createdAt AS negociacaoCriadaEm,
             pg.negociacaoId, n.estado AS negociacaoEstado, n.execucaoEnviadaEm, n.provaJson, n.confirmadoEm,
             n.pagoEm AS negociacaoPagaEm, n.acordoFinalCliente, n.acordoFinalMotivo,

@@ -17,6 +17,20 @@ import { TAXA_IVA, taxasDaNegociacao, type Taxas } from "./taxas-plataforma";
  * A taxa NUNCA é uma constante daqui: vem da negociação (`taxasDaNegociacao`, que
  * nasce das Configs) ou, nas mudanças pela lista, das regras congeladas.
  *
+ * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026), nos trabalhos contratados a
+ * partir de 15-12-2026 (`faturaUnicaDaNegociacao` em `novo-modelo.ts`; chega
+ * aqui em `taxas.faturaUnica`, ou em `faturaUnica`):
+ *
+ *   · o parceiro fatura ao cliente UMA fatura, pelo total: a base dele e a parte
+ *     da CLYON (B + T), com o IVA dele por cima se estiver no regime normal —
+ *     calculado nessa fatura, uma vez só;
+ *   · a CLYON fatura ao parceiro a taxa, SEM IVA (art. 53.º do CIVA): é isso que
+ *     o parceiro lhe passa (a referência do euPago);
+ *   · o que fica ao parceiro, sem IVA, é o mesmo B de antes, nos dois regimes.
+ *
+ * Com IVA, o total ao cliente é o de antes a menos de 1 cêntimo (um IVA em vez
+ * de dois arredondamentos); isento, desce o IVA da taxa.
+ *
  * Pura e sem base: o simulador, o painel e o backoffice importam isto.
  */
 
@@ -42,6 +56,11 @@ export type EntradaDoPagamentoDirecto = {
    * paga-lhe a diferença por crédito na carteira. 0 por omissão.
    */
   reservaCent?: number;
+  /**
+   * d163: a fatura única (contratado a partir de 15-12-2026). Sem ela, vale a de
+   * `taxas.faturaUnica`; sem as duas, as duas faturas de antes.
+   */
+  faturaUnica?: boolean;
 };
 
 export type ContaDoPagamentoDirecto = {
@@ -55,27 +74,38 @@ export type ContaDoPagamentoDirecto = {
   baseDaFaturaDaClyonCent: number;
   /** −(T + R), quando T + R é negativo: o que a CLYON paga ao parceiro por crédito na carteira. */
   creditoAoProfissionalCent: number;
-  /** IT — o IVA da taxa. */
+  /** IT — o IVA da taxa. Na fatura única, 0: a CLYON fatura a taxa sem IVA (d163). */
   ivaDaTaxaCent: number;
-  /** FC = T + IT — a fatura da taxa, emitida pela empresa parceira da CLYON. */
+  /**
+   * FC = T + IT — a fatura da taxa: ao CLIENTE, emitida pela empresa que faturava
+   * por conta da CLYON (antes de 15-12); ao PARCEIRO, emitida pela CLYON, sem IVA,
+   * na fatura única (d163).
+   */
   faturaDaClyonCent: number;
-  /** B — a base do parceiro, sem IVA. */
+  /** B — a base do parceiro, sem IVA (o que lhe fica, sem a taxa). */
   baseDoProfissionalCent: number;
-  /** IP — o IVA do parceiro (0 se isento). */
+  /**
+   * A base da fatura do parceiro ao cliente, sem IVA: B nas duas faturas; B + a
+   * parte da CLYON na fatura única (d163), que leva o total.
+   */
+  baseDaFaturaDoProfissionalCent: number;
+  /** IP — o IVA da fatura do parceiro (0 se isento). */
   ivaDoProfissionalCent: number;
-  /** FP = B + IP — a fatura do parceiro. */
+  /** FP = base da fatura do parceiro + IP — a fatura do parceiro ao cliente. */
   faturaDoProfissionalCent: number;
-  /** FP + FC — o que o cliente paga ao parceiro, com IVA. */
+  /** O que o cliente paga ao parceiro, com IVA: FP + FC nas duas faturas; FP na fatura única. */
   totalAoClienteCent: number;
   /** = FC — o que o parceiro passa à CLYON (o valor em atraso, quando o trabalho fecha). */
   aPassarAClyonCent: number;
-  /** = FP — o que fica ao parceiro (o IVA dele, se tiver, é do Estado). */
+  /** O total ao cliente menos o que passa à CLYON — o que fica ao parceiro (o IVA dele, se tiver, é do Estado). */
   ficaAoProfissionalCent: number;
   /** = B — o líquido do parceiro, sem IVA. */
   liquidoDoProfissionalCent: number;
   /** = T + R — o que fica à CLYON, sem IVA (o IVA da fatura dela vai para o Estado); negativo, é o crédito ao parceiro. */
   ficaAClyonCent: number;
   regime: RegimeDoProfissional;
+  /** d163: a conta da fatura única (contratado a partir de 15-12-2026)? */
+  faturaUnica: boolean;
 };
 
 /** Valores acima disto (em cêntimos) recusam-se: 100 000 € é um erro de escrita. */
@@ -125,13 +155,22 @@ export function contaDoPagamentoDirecto(
   const parteDaClyon = taxa + reserva;
   const baseDaFaturaDaClyon = Math.max(0, parteDaClyon);
   const credito = Math.max(0, -parteDaClyon);
-  const ivaDaTaxa = partePorPontos(baseDaFaturaDaClyon, pbIva);
-  const faturaDaClyon = baseDaFaturaDaClyon + ivaDaTaxa;
   const liquido = servico - doProfissional + material;
   const base = liquido - credito;
   if (base < 0) return { ok: false, erro: "A reserva é maior do que o trabalho." };
-  const ivaDoProfissional = e.regime === "normal" ? partePorPontos(base, pbIva) : 0;
-  const faturaDoProfissional = base + ivaDoProfissional;
+  /*
+   * d163 — A FATURA ÚNICA. O parceiro fatura ao cliente a base dele E a parte da
+   * CLYON, com o IVA dele por cima (uma fatura, um IVA); a CLYON fatura-lhe a
+   * parte dela sem IVA (art. 53.º). Nas duas faturas de antes, o IVA da taxa ia
+   * na fatura da taxa, ao cliente.
+   */
+  const faturaUnica = e.faturaUnica ?? e.taxas.faturaUnica === true;
+  const ivaDaTaxa = faturaUnica ? 0 : partePorPontos(baseDaFaturaDaClyon, pbIva);
+  const faturaDaClyon = baseDaFaturaDaClyon + ivaDaTaxa;
+  const baseDaFaturaDoProfissional = faturaUnica ? base + baseDaFaturaDaClyon : base;
+  const ivaDoProfissional = e.regime === "normal" ? partePorPontos(baseDaFaturaDoProfissional, pbIva) : 0;
+  const faturaDoProfissional = baseDaFaturaDoProfissional + ivaDoProfissional;
+  const totalAoCliente = faturaUnica ? faturaDoProfissional : faturaDoProfissional + faturaDaClyon;
 
   return {
     ok: true,
@@ -145,14 +184,16 @@ export function contaDoPagamentoDirecto(
       ivaDaTaxaCent: ivaDaTaxa,
       faturaDaClyonCent: faturaDaClyon,
       baseDoProfissionalCent: base,
+      baseDaFaturaDoProfissionalCent: baseDaFaturaDoProfissional,
       ivaDoProfissionalCent: ivaDoProfissional,
       faturaDoProfissionalCent: faturaDoProfissional,
-      totalAoClienteCent: faturaDoProfissional + faturaDaClyon,
+      totalAoClienteCent: totalAoCliente,
       aPassarAClyonCent: faturaDaClyon,
-      ficaAoProfissionalCent: faturaDoProfissional,
+      ficaAoProfissionalCent: totalAoCliente - faturaDaClyon,
       liquidoDoProfissionalCent: liquido,
       ficaAClyonCent: parteDaClyon,
       regime: e.regime,
+      faturaUnica,
     },
   };
 }
@@ -164,8 +205,8 @@ export function emCentimos(euros: number): number {
 
 /** A conta em euros, para ecrãs e mensagens. */
 export type ContaDoPagamentoDirectoEmEuros = {
-  [K in keyof Omit<ContaDoPagamentoDirecto, "regime"> as K extends `${infer N}Cent` ? N : never]: number;
-} & { regime: RegimeDoProfissional };
+  [K in keyof Omit<ContaDoPagamentoDirecto, "regime" | "faturaUnica"> as K extends `${infer N}Cent` ? N : never]: number;
+} & { regime: RegimeDoProfissional; faturaUnica: boolean };
 
 export function emEurosDaConta(c: ContaDoPagamentoDirecto): ContaDoPagamentoDirectoEmEuros {
   const e = (v: number) => v / 100;
@@ -179,6 +220,7 @@ export function emEurosDaConta(c: ContaDoPagamentoDirecto): ContaDoPagamentoDire
     ivaDaTaxa: e(c.ivaDaTaxaCent),
     faturaDaClyon: e(c.faturaDaClyonCent),
     baseDoProfissional: e(c.baseDoProfissionalCent),
+    baseDaFaturaDoProfissional: e(c.baseDaFaturaDoProfissionalCent),
     ivaDoProfissional: e(c.ivaDoProfissionalCent),
     faturaDoProfissional: e(c.faturaDoProfissionalCent),
     totalAoCliente: e(c.totalAoClienteCent),
@@ -187,6 +229,7 @@ export function emEurosDaConta(c: ContaDoPagamentoDirecto): ContaDoPagamentoDire
     liquidoDoProfissional: e(c.liquidoDoProfissionalCent),
     ficaAClyon: e(c.ficaAClyonCent),
     regime: c.regime,
+    faturaUnica: c.faturaUnica,
   };
 }
 

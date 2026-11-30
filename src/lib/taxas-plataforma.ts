@@ -57,12 +57,97 @@ export type Taxas = {
   cliente: number;
   /** Descontada ao valor acordado, no que o profissional recebe. */
   profissional: number;
+  /**
+   * d163 (CEO e dono, 30-11-2026): a negociação é da FATURA ÚNICA — contratada a
+   * partir de 15-12-2026 (`faturaUnicaDaNegociacao` em `novo-modelo.ts`). O
+   * parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA
+   * (`pagamento-directo.ts`). Viaja com as taxas porque é com elas que cada conta
+   * se faz; ausente = as duas faturas de antes.
+   */
+  faturaUnica?: boolean;
 };
 
 export const TAXAS_DE_ORIGEM: Taxas = {
   cliente: TAXA_CLIENTE,
   profissional: TAXA_PROFISSIONAL,
 };
+
+/*
+ * ── A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026) ──────────────────────────
+ *
+ * Nos trabalhos CONTRATADOS a partir de 00:00 de 15-12-2026 em Lisboa, o
+ * parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA
+ * (`pagamento-directo.ts`; o resto em `novo-modelo.ts`, que reexporta isto).
+ * Vive aqui porque `taxasDaNegociacao` responde por ela e este ficheiro não
+ * importa nada (a app e as frases do pagamento lêem-no).
+ *
+ * SEM RELÓGIO ESCONDIDO (o guarda do relógio, d29): decide-se pelas datas da
+ * negociação. Só uma negociação ainda por contratar precisa de saber o dia de
+ * hoje — quem mostra uma proposta passa `agora` (`agoraDoModelo()` no servidor);
+ * sem ele, conta a criação dela.
+ */
+
+/** 00:00 de 15-12-2026 em Lisboa (= UTC em Dezembro, hora de Inverno). */
+export const FATURA_UNICA_DESDE = new Date("2026-12-15T00:00:00Z");
+
+/** O que se contrata AGORA já é da fatura única? */
+export function faturaUnicaEmVigor(agora: Date): boolean {
+  return agora.getTime() >= FATURA_UNICA_DESDE.getTime();
+}
+
+/** O que é preciso saber de uma negociação para dizer se é da fatura única. */
+export type NegociacaoParaAFatura = {
+  /** Quando o cliente contratou (`negociacoes.contratadaEm`, gravada ao contratar desde 15-11). */
+  contratadaEm?: unknown;
+  /** O estado: «aberta» ou «aguarda_contratacao» ainda não foi contratada. */
+  estado?: unknown;
+  /** Trabalho CLYON: quando foi atribuído (não leva `contratadaEm`). */
+  atribuidaEm?: unknown;
+  /** Quando a negociação nasceu (`createdAt`; nalgumas leituras, `criadaEm`). */
+  createdAt?: unknown;
+  criadaEm?: unknown;
+};
+
+/** Uma data da base: um `Date`, ou o texto sem fuso que o MySQL devolve (em UTC). */
+function dataDaBase(v: unknown): Date | null {
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
+  if (typeof v !== "string" || v.trim() === "") return null;
+  const t = v.trim();
+  const semFuso = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t);
+  const d = new Date(semFuso ? `${t.replace(" ", "T")}Z` : t);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function desdeOCorte(d: Date | null): boolean {
+  return d != null && d.getTime() >= FATURA_UNICA_DESDE.getTime();
+}
+
+/**
+ * ESTA NEGOCIAÇÃO É DA FATURA ÚNICA? — d163. A pergunta única.
+ *
+ *   · contratada (`contratadaEm`) → pela data do contrato: a partir de 15-12,
+ *     sim; antes, não — fica como foi contratada, até ao fim;
+ *   · ainda por contratar (aberta, à espera de contratar), ou sem negociação
+ *     (`null`: um pedido novo, o simulador) → contrata-se agora: pelo `agora`
+ *     dado; sem ele, pela criação da negociação (sem negociação, não);
+ *   · contratada sem a data (um Trabalho CLYON, que não grava `contratadaEm`;
+ *     ou uma leitura que não a traz) → pela atribuição ou, sem ela, pela criação
+ *     da negociação: uma negociação nascida a partir de 15-12 só pode ter sido
+ *     contratada depois. Sem data nenhuma, não — nunca se muda a conta de um
+ *     trabalho por não se saber quando foi contratado.
+ *
+ * Antes de 15-12 nenhuma data da base passa do corte: nada muda até lá.
+ */
+export function faturaUnicaDaNegociacao(n: NegociacaoParaAFatura | null | undefined, agora?: Date): boolean {
+  if (agora && !faturaUnicaEmVigor(agora)) return false;
+  if (n == null) return agora != null;
+  const contratada = dataDaBase(n.contratadaEm);
+  if (contratada) return desdeOCorte(contratada);
+  if (n.estado === "aberta" || n.estado === "aguarda_contratacao") {
+    return agora != null ? true : desdeOCorte(dataDaBase(n.createdAt) ?? dataDaBase(n.criadaEm));
+  }
+  return desdeOCorte(dataDaBase(n.atribuidaEm) ?? dataDaBase(n.createdAt) ?? dataDaBase(n.criadaEm));
+}
 
 /** Nenhuma taxa passa daqui. Uma gralha de 0,06 para 6 não pode chegar à conta. */
 export const TAXA_MAXIMA = 0.5;
@@ -103,12 +188,33 @@ function taxaValida(v: unknown): number | null {
  * nunca pode ser feita com um número que não se percebe.
  */
 export function taxasDaNegociacao(
-  linha: { taxaCliente?: unknown; taxaProfissional?: unknown } | null | undefined,
+  linha: ({ taxaCliente?: unknown; taxaProfissional?: unknown } & NegociacaoParaAFatura) | null | undefined,
+  /**
+   * d163: o dia de hoje, só para uma negociação ainda por contratar (uma proposta
+   * à vista: `agoraDoModelo()` no servidor). Sem ele, decidem as datas dela.
+   */
+  agora?: Date,
 ): Taxas {
-  return {
+  const taxas: Taxas = {
     cliente: taxaValida(linha?.taxaCliente) ?? TAXA_CLIENTE,
     profissional: taxaValida(linha?.taxaProfissional) ?? TAXA_PROFISSIONAL,
   };
+  /*
+   * d163: a fatura única, pela data do contrato (ou, por contratar, pelo `agora`).
+   * Só se põe quando é verdade: antes de 15-12 as taxas saem iguais às de sempre.
+   */
+  if (linha && faturaUnicaDaNegociacao(linha, agora)) taxas.faturaUnica = true;
+  return taxas;
+}
+
+/**
+ * AS TAXAS DE UMA CONTA QUE AINDA NÃO TEM NEGOCIAÇÃO — d163. Um exemplo, o
+ * simulador, uma estimativa, uma regra congelada: o que se contratar a partir
+ * daqui contrata-se agora, e a fatura única vale se já estiver em vigor.
+ */
+export function comAFaturaDeAgora(taxas: Taxas, agora: Date): Taxas {
+  if (!faturaUnicaEmVigor(agora)) return taxas;
+  return { ...taxas, faturaUnica: true };
 }
 
 function aosCentimos(n: number): number {

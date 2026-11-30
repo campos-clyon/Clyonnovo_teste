@@ -263,7 +263,7 @@ export async function novoModeloParaOCliente(
       const pool = await getPool();
       if (!pool) return new Map<number, Record<string, unknown>>();
       const [rows] = (await pool.execute(
-        `SELECT x.id, x.taxaCliente, x.taxaProfissional, x.regimeDoProfissional,
+        `SELECT x.id, x.taxaCliente, x.taxaProfissional, x.contratadaEm, x.atribuidaEm, x.createdAt, x.regimeDoProfissional,
                 p.regimeIva, p.regimeIvaConfirmadoEm
            FROM negociacoes x
            JOIN providers p ON p.id = x.providerId
@@ -285,7 +285,7 @@ export async function novoModeloParaOCliente(
     if (!r) continue;
     const daLinha = l as unknown as { estado?: unknown; valorAcordado?: unknown };
     const comReserva = { ...r, estado: daLinha.estado, valorAcordado: daLinha.valorAcordado, reservaCent: reservas.get(id) ?? null };
-    mapa.set(id, { segue: segue.has(id), totais: totaisDoNovoModelo(comReserva, valoresDaLinha(l)) });
+    mapa.set(id, { segue: segue.has(id), totais: totaisDoNovoModelo(comReserva, valoresDaLinha(l), agora) });
   }
   return mapa;
 }
