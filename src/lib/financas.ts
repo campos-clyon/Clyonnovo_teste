@@ -157,6 +157,8 @@ export type OrigemNaGestora = {
   detalhe: string | null;
   comprovativos: ComprovativoVisto[];
   semComprovativo: boolean;
+  /** d187: gravado sem ficheiro pelo administrador — quem e quando. */
+  semComprovativoNota?: string | null;
 };
 
 /**

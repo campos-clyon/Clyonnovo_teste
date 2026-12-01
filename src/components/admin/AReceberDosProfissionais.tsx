@@ -14,6 +14,7 @@ import {
 import {
   FILTRO_DA_ORIGEM_VAZIO,
   contarSemComprovativo,
+  contarSemComprovativoDoAdministrador,
   passaNoFiltroDaOrigem,
   type FiltroDaOrigem,
   type RegistoDoDinheiro,
@@ -208,6 +209,10 @@ export default function AReceberDosProfissionais({
   // Vazio neste filtro com a procura, mas não noutro: diz-se onde.
   const noutrosFiltros = termo && visiveis.length === 0 ? FILTROS.filter((f) => f.id !== filtro && daProcura(f.id).length > 0) : [];
   const semComprovativo = contarSemComprovativo(dados.profissionais.flatMap((p) => p.trabalhos.map((t) => t.registos)));
+  // d187: desses, os que o administrador marcou sem ficheiro de propósito.
+  const semComprovativoDoAdministrador = contarSemComprovativoDoAdministrador(
+    dados.profissionais.flatMap((p) => p.trabalhos.map((t) => t.registos)),
+  );
 
   return (
     <div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/40 p-4">
@@ -236,7 +241,9 @@ export default function AReceberDosProfissionais({
         ))}
       </div>
       <div className="mt-2">
-        <FiltroDaOrigemCampos valor={filtroDaOrigem} onMudar={setFiltroDaOrigem} quantosSemComprovativo={semComprovativo} />
+        <FiltroDaOrigemCampos valor={filtroDaOrigem} onMudar={setFiltroDaOrigem} quantosSemComprovativo={semComprovativo}
+          quantosDoAdministrador={semComprovativoDoAdministrador}
+        />
       </div>
 
       {visiveis.length === 0 ? (
@@ -598,11 +605,11 @@ function LinhaDoTrabalho({
             onConta={setConta}
             ficheiro={ficheiro}
             onFicheiro={setFicheiro}
-            obrigatorio
+            obrigatorio={!eAdministrador}
           />
           <div className="mt-2 flex gap-2">
             <button
-              disabled={ocupado || !provaCompleta(metodo, conta, ficheiro, true)}
+              disabled={ocupado || !provaCompleta(metodo, conta, ficheiro, !eAdministrador)}
               onClick={() => void enviar({ accao: "marcar", partes: aMarcar, metodo, dia, nota })}
               className="flex items-center gap-1.5 rounded-lg bg-acao px-3 py-1.5 text-xs font-semibold text-white hover:bg-acao-hover disabled:opacity-50"
             >

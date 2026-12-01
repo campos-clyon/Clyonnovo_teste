@@ -134,6 +134,9 @@ export default function ListaDeTransacoes({
         valor={filtroDaOrigem}
         onMudar={setFiltroDaOrigem}
         quantosSemComprovativo={movimentos.filter((m) => mesDoDia(m.dia) === mes && m.origem?.semComprovativo).length}
+        quantosDoAdministrador={
+          movimentos.filter((m) => mesDoDia(m.dia) === mes && m.origem?.semComprovativo && m.origem.semComprovativoNota).length
+        }
       />
 
       <p className="text-xs text-slate-400">
@@ -275,7 +278,7 @@ function Linha({
             {m.origem.comprovativos.map((c) => (
               <BotaoDoFicheiro key={c.id} c={c} />
             ))}
-            {m.origem.semComprovativo && <EtiquetaSemComprovativo />}
+            {m.origem.semComprovativo && <EtiquetaSemComprovativo nota={m.origem.semComprovativoNota} />}
           </p>
         )}
         {/*

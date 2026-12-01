@@ -131,9 +131,21 @@ export function useContasDeDestino(): ContaDeDestino[] {
 }
 
 /**
+ * O RÓTULO DO CAMPO DO FICHEIRO — d187 (01-12-2026). Por transferência ou
+ * numerário: «obrigatório» a quem não é administrador, «opcional» ao
+ * administrador (o servidor confere o mesmo, `comprovativoObrigatorioPara`).
+ */
+export function rotuloDoComprovativo(metodo: string, obrigatorio: boolean): string {
+  if (!exigeComprovativoAoRegistar(metodo)) return "Comprovativo, se houver: fotografia ou PDF, até 10 MB";
+  return obrigatorio
+    ? "Comprovativo (obrigatório): fotografia ou PDF, até 10 MB"
+    : "Comprovativo (opcional): fotografia ou PDF, até 10 MB";
+}
+
+/**
  * O QUE FALTA PARA REGISTAR À MÃO — a conta (numa transferência) e o
- * comprovativo. `obrigatorio`: o «Já recebemos» (transferência e numerário);
- * nas partes da cobrança junta-se se houver.
+ * comprovativo. `obrigatorio`: por transferência ou numerário, a quem não é
+ * administrador (d187: ao administrador é opcional).
  */
 export function CamposDaProva({
   metodo,
@@ -153,7 +165,6 @@ export function CamposDaProva({
   obrigatorio: boolean;
 }) {
   const precisaConta = exigeContaDeDestino(metodo);
-  const precisaFicheiro = obrigatorio && exigeComprovativoAoRegistar(metodo);
   return (
     <div className="mt-2 space-y-2">
       {(precisaConta || metodo === "pro_mbway" || metodo === "pro_numerario" || metodo === "numerario") && contas.length > 0 && (
@@ -177,7 +188,7 @@ export function CamposDaProva({
         <p className="text-[11px] text-amber-300">Ainda não há contas de destino nas Configs.</p>
       )}
       <label className="block text-[11px] text-slate-300">
-        {precisaFicheiro ? "Comprovativo (obrigatório): fotografia ou PDF, até 10 MB" : "Comprovativo, se houver: fotografia ou PDF, até 10 MB"}
+        {rotuloDoComprovativo(metodo, obrigatorio)}
         <input
           type="file"
           accept={ACEITA_O_COMPROVATIVO}

@@ -103,7 +103,8 @@ describe("a transferência exige a conta e o comprovativo", () => {
     const regista = rota.indexOf("registarRecebimentoAMao(");
     expect(confere).toBeGreaterThan(0);
     expect(confere).toBeLessThan(regista);
-    expect(rota).toContain("comprovativoObrigatorio: true");
+    // d187 (01-12-2026): obrigatório a quem não é administrador.
+    expect(rota).toContain("comprovativoObrigatorio: comprovativoObrigatorioPara(colab?.papel)");
     // O ficheiro sobe antes do registo: sem prova guardada, não há registo.
     expect(rota.indexOf("subirComprovativo(")).toBeLessThan(regista);
   });

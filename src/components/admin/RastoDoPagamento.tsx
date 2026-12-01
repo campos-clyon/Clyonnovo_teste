@@ -74,8 +74,20 @@ export function BotaoDoFicheiro({ c }: { c: ComprovativoVisto }) {
   );
 }
 
-/** A etiqueta dos registos à mão que ainda não têm a prova. */
-export function EtiquetaSemComprovativo() {
+/**
+ * A etiqueta dos registos à mão que ainda não têm a prova. d187 (01-12-2026):
+ * se o administrador o gravou assim, diz quem e quando («sem comprovativo —
+ * registado por X em …»), em cinzento — não é uma prova em falta por engano.
+ */
+export function EtiquetaSemComprovativo({ nota }: { nota?: string | null } = {}) {
+  if (nota) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-slate-600 bg-slate-800/60 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+        <FileWarning className="h-3 w-3" aria-hidden="true" />
+        {nota}
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-amber-600/50 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
       <FileWarning className="h-3 w-3" aria-hidden="true" />
@@ -178,7 +190,7 @@ export function ListaDosRegistos({
           {r.comprovativos.map((c) => (
             <BotaoDoFicheiro key={c.id} c={c} />
           ))}
-          {r.semComprovativo && <EtiquetaSemComprovativo />}
+          {r.semComprovativo && <EtiquetaSemComprovativo nota={r.semComprovativoNota} />}
           <EtiquetaDoExtrato r={r} />
           {/* O euPago prova-se sozinho; os registos à mão juntam o ficheiro (também depois). */}
           {juntar && !r.origem.automatica && juntar(r)}
@@ -194,11 +206,14 @@ export function FiltroDaOrigemCampos({
   valor,
   onMudar,
   quantosSemComprovativo,
+  quantosDoAdministrador,
   quantosPorConferir,
 }: {
   valor: FiltroDaOrigem;
   onMudar: (f: FiltroDaOrigem) => void;
   quantosSemComprovativo: number;
+  /** d187: dos sem comprovativo, os que o administrador gravou assim. */
+  quantosDoAdministrador?: number;
   /** Sem ele, o campo «por conferir» não aparece. */
   quantosPorConferir?: number;
 }) {
@@ -223,7 +238,8 @@ export function FiltroDaOrigemCampos({
           checked={valor.soSemComprovativo}
           onChange={(e) => onMudar({ ...valor, soSemComprovativo: e.target.checked })}
         />
-        Só sem comprovativo ({quantosSemComprovativo})
+        Só sem comprovativo ({quantosSemComprovativo}
+        {quantosDoAdministrador ? `, ${quantosDoAdministrador} do administrador` : ""})
       </label>
       {quantosPorConferir != null && (
         <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">

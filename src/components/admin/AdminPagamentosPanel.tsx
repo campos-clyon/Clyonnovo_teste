@@ -105,6 +105,7 @@ import {
   FILTRO_DA_ORIGEM_VAZIO,
   contarPorConferir,
   contarSemComprovativo,
+  contarSemComprovativoDoAdministrador,
   exigeComprovativoAoRegistar,
   exigeContaDeDestino,
   passaNoFiltroDaOrigem,
@@ -1071,6 +1072,8 @@ function GestorDoDinheiro({
   const aFiltrarAOrigem = filtroDaOrigem.origem !== "todas" || filtroDaOrigem.soSemComprovativo || filtroDaOrigem.soPorConferir === true;
   const aFiltrar = Boolean(q || profissional || intervalo || aFiltrarAOrigem);
   const quantosSemComprovativo = contarSemComprovativo(trabalhos.map((t) => t.registos));
+  // d187: desses, os que o administrador gravou sem ficheiro de propósito.
+  const quantosSemComprovativoDoAdministrador = contarSemComprovativoDoAdministrador(trabalhos.map((t) => t.registos));
   // As transferências por conferir no extrato do banco (d1, 19-11-2026).
   const quantosPorConferir = contarPorConferir(trabalhos.map((t) => t.registos));
 
@@ -1451,6 +1454,7 @@ function GestorDoDinheiro({
             setQuantos(POR_PAGINA);
           }}
           quantosSemComprovativo={quantosSemComprovativo}
+          quantosDoAdministrador={quantosSemComprovativoDoAdministrador}
           quantosPorConferir={quantosPorConferir}
         />
       </div>
@@ -2977,6 +2981,7 @@ function Linha({
                 metodo={aProvar}
                 rotulo={`${aProvar === "transferencia" ? "Transferência" : "Numerário"}: a prova, antes de gravar.`}
                 ocupado={ocupado}
+                obrigatorio={!mexeNoDinheiro}
                 onGravar={(prova) => {
                   const m = aProvar;
                   setAProvar(null);
@@ -3862,9 +3867,12 @@ export default function AdminPagamentosPanel({ novosRecebidos = 0 }: { novosRece
                         : ""}
                     {DIA(p.pagoEm ?? p.criadoEm) ? ` · ${DIA(p.pagoEm ?? p.criadoEm)}` : ""}
                     {p.agrupadoId ? ` · do pagamento na carteira n.º ${p.agrupadoId}` : ""}
-                    {t && (t.registos ?? []).some((r) => r.alvo === "pagamento" && r.alvoId === p.id && r.semComprovativo) && (
-                      <span className="ml-1.5"><EtiquetaSemComprovativo /></span>
-                    )}
+                    {(() => {
+                      const r = t ? (t.registos ?? []).find((x) => x.alvo === "pagamento" && x.alvoId === p.id && x.semComprovativo) : undefined;
+                      return r ? (
+                        <span className="ml-1.5"><EtiquetaSemComprovativo nota={r.semComprovativoNota} /></span>
+                      ) : null;
+                    })()}
                     {t && faltaPagarAoProfissional(t) && (
                       <span className="ml-1.5 whitespace-nowrap font-semibold text-cyan-200">· falta pagar ao profissional</span>
                     )}

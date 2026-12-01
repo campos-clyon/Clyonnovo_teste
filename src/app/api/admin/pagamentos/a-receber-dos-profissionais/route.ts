@@ -9,10 +9,15 @@ import { diaEmLisboa, inicioDoDiaEmLisboa } from "@/lib/hora-de-lisboa";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { estadoDoValorEmAtraso } from "@/lib/estado-do-valor-em-atraso";
 import { pagamentosDaNegociacao } from "@/lib/pagamentos-na-base";
-import { conferirRegistoAMao } from "@/lib/origem-do-pagamento";
+import {
+  comprovativoObrigatorioPara,
+  conferirRegistoAMao,
+  notaSemComprovativo,
+  precisaDeComprovativo,
+} from "@/lib/origem-do-pagamento";
 import { contasDeDestino } from "@/lib/contas-de-destino-na-base";
 import { ficheiroDoComprovativo, juntarComprovativo } from "@/lib/comprovativo-no-servidor";
-import { registosDasNegociacoes } from "@/lib/rasto-do-pagamento-na-base";
+import { anotarSemComprovativo, registosDasNegociacoes } from "@/lib/rasto-do-pagamento-na-base";
 import { eValorAPassarAClyon } from "@/lib/carteira";
 import { gerarReferenciaDaDivida } from "@/lib/cobrar-divida-do-profissional";
 import { mensagemDaDividaAoProfissional, referenciaVivaDaDivida } from "@/lib/referencia-da-divida-no-backoffice";
@@ -266,13 +271,15 @@ export async function POST(req: NextRequest) {
      * A conta onde entrou (obrigatória numa transferência) — d66 — e, desde a d1
      * (CEO e dono, 19-11-2026), o comprovativo por transferência ou numerário,
      * como no «Já recebemos»: nenhuma passagem nova fica marcada sem a prova.
+     * D187 (01-12-2026): o ficheiro passa a opcional para o administrador — sem
+     * ele, marca e fica no rasto «sem comprovativo — registado por X em …».
      */
     const conferido = conferirRegistoAMao({
       metodo: corpo.metodo,
       contaId: corpo.contaDeDestino,
       contas: await contasDeDestino(),
       temComprovativo: Boolean(comprovativo?.ok),
-      comprovativoObrigatorio: true,
+      comprovativoObrigatorio: comprovativoObrigatorioPara(colab?.papel),
     });
     if (!conferido.ok) return NextResponse.json({ error: conferido.erro }, { status: 400 });
 
@@ -305,6 +312,15 @@ export async function POST(req: NextRequest) {
         comprovativoGuardado = true;
       } catch (e) {
         console.error("[a-receber-dos-profissionais] comprovativo:", e instanceof Error ? e.message : e);
+      }
+    } else if (precisaDeComprovativo(corpo.metodo)) {
+      // d187: o administrador marcou sem ficheiro — fica no rasto quem e quando. Falhar aqui não desfaz a marca.
+      const nota = notaSemComprovativo(quem, agora);
+      try {
+        if (r.marcas?.length) await anotarSemComprovativo("cobrancasAoProfissional", r.marcas, nota);
+        if (r.pagamentoId) await anotarSemComprovativo("pagamentos", [r.pagamentoId], nota);
+      } catch (e) {
+        console.error("[a-receber-dos-profissionais] nota sem comprovativo:", e instanceof Error ? e.message : e);
       }
     }
     return NextResponse.json({

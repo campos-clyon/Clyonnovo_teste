@@ -1,4 +1,5 @@
 import { rotuloEscolhido, type ContaDeDestino } from "./contas-de-destino";
+import { dataEHoraEmLisboa } from "./hora-de-lisboa";
 
 /**
  * DE ONDE VEIO CADA PAGAMENTO, E A PROVA — d66 (CEO e dono, 18-11-2026).
@@ -105,6 +106,24 @@ export function exigeComprovativoAoRegistar(metodo: string | null | undefined): 
   return c === "transferencia" || c === "numerario";
 }
 
+/**
+ * O COMPROVATIVO É OPCIONAL PARA O ADMINISTRADOR — d187 (CEO e dono,
+ * 01-12-2026). *«Sou administrador e não é preciso ficheiro, porque ele já
+ * pagou, e isso vai acabar a pesar no site.»* O administrador grava sem o
+ * ficheiro (fica no rasto quem o registou sem ele, e quando); a qualquer outro
+ * papel continua obrigatório. Hoje as rotas que registam dinheiro à mão só
+ * deixam passar o administrador — isto guarda a regra se um dia abrirem.
+ */
+export function comprovativoObrigatorioPara(papel: string | null | undefined): boolean {
+  return papel !== "admin";
+}
+
+/** O que fica no rasto de um registo do administrador sem ficheiro — d187. */
+export function notaSemComprovativo(quem: string | null | undefined, agora: Date): string {
+  const nome = String(quem ?? "").trim() || "o administrador";
+  return `sem comprovativo — registado por ${nome} em ${dataEHoraEmLisboa(agora).replace(" · ", ", ")}`.slice(0, 200);
+}
+
 /** Uma transferência diz sempre a conta onde entrou. */
 export function exigeContaDeDestino(metodo: string | null | undefined): boolean {
   return chaveDaOrigem(metodo) === "transferencia";
@@ -183,6 +202,8 @@ export type RegistoDoDinheiro = {
   comprovativos: ComprovativoVisto[];
   /** Feito à mão, de dinheiro que mexeu, e ainda sem ficheiro. */
   semComprovativo: boolean;
+  /** d187: o administrador gravou-o sem ficheiro — «sem comprovativo — registado por X em …». */
+  semComprovativoNota?: string | null;
   /** d1 (19-11-2026): quem e quando viu esta transferência no extrato do banco. */
   conferidoNoExtrato?: { em: string | null; por: string | null } | null;
   /** d1: uma transferência que entrou na CLYON e ainda não se viu no extrato. */
@@ -278,6 +299,13 @@ export function conferirRegistoAMao(d: {
     return { ok: false, erro: "Junte o comprovativo (fotografia ou PDF): sem ele, o pagamento não se regista." };
   }
   return { ok: true, contaDeDestino };
+}
+
+/** Dos sem comprovativo, quantos o administrador gravou assim de propósito (d187). */
+export function contarSemComprovativoDoAdministrador(listas: ReadonlyArray<ReadonlyArray<RegistoDoDinheiro> | undefined>): number {
+  let n = 0;
+  for (const l of listas) for (const r of l ?? []) if (r.semComprovativo && r.semComprovativoNota) n++;
+  return n;
 }
 
 /** Quantos registos à mão estão sem comprovativo — o número ao lado do filtro. */

@@ -65,6 +65,9 @@ export async function garantirTabelaDosComprovativos(): Promise<void> {
     "ALTER TABLE pagamentos ADD COLUMN conferidoNoExtratoPor VARCHAR(120) NULL DEFAULT NULL",
     "ALTER TABLE cobrancasAoProfissional ADD COLUMN conferidoNoExtratoEm DATETIME NULL DEFAULT NULL",
     "ALTER TABLE cobrancasAoProfissional ADD COLUMN conferidoNoExtratoPor VARCHAR(120) NULL DEFAULT NULL",
+    // d187 (01-12-2026): o administrador gravou sem ficheiro — quem e quando. Só a acrescentar.
+    "ALTER TABLE pagamentos ADD COLUMN semComprovativoNota VARCHAR(200) NULL DEFAULT NULL",
+    "ALTER TABLE cobrancasAoProfissional ADD COLUMN semComprovativoNota VARCHAR(200) NULL DEFAULT NULL",
   ]) {
     try {
       await pool.execute(sql);
@@ -306,12 +309,13 @@ export async function registosDasNegociacoes(negociacaoIds: ReadonlyArray<number
   const [pags, cobs, negs] = await Promise.all([
     lerSemFalhar(
       `SELECT id, negociacaoId, metodo, parte, valor, valorPago, pagoEm, referencia, entidade, trid, transacaoId, contaDeDestino,
-              conferidoNoExtratoEm, conferidoNoExtratoPor
+              conferidoNoExtratoEm, conferidoNoExtratoPor, semComprovativoNota
          FROM pagamentos WHERE estado = 'pago' AND negociacaoId IN (?) ORDER BY id`,
       [ids],
     ),
     lerSemFalhar(
-      `SELECT id, negociacaoId, parte, valor, pagoEm, metodo, contaDeDestino, conferidoNoExtratoEm, conferidoNoExtratoPor
+      `SELECT id, negociacaoId, parte, valor, pagoEm, metodo, contaDeDestino, conferidoNoExtratoEm, conferidoNoExtratoPor,
+              semComprovativoNota
          FROM cobrancasAoProfissional WHERE activa = 1 AND pagamentoId IS NULL AND negociacaoId IN (?) ORDER BY id`,
       [ids],
     ),
@@ -352,6 +356,7 @@ export async function registosDasNegociacoes(negociacaoIds: ReadonlyArray<number
         contaDeDestino: (p.contaDeDestino as string) ?? null,
       }),
       comprovativos: provas.get(`pagamento:${p.id}`) ?? [],
+      semComprovativoNota: (p.semComprovativoNota as string | null) ?? null,
       conferidoNoExtrato: conferido(p),
     });
   }
@@ -364,6 +369,7 @@ export async function registosDasNegociacoes(negociacaoIds: ReadonlyArray<number
       em: iso(c.pagoEm),
       origem: origemDoPagamento({ metodo: String(c.metodo ?? ""), contaDeDestino: (c.contaDeDestino as string) ?? null }),
       comprovativos: provas.get(`cobranca:${c.id}`) ?? [],
+      semComprovativoNota: (c.semComprovativoNota as string | null) ?? null,
       conferidoNoExtrato: conferido(c),
     });
   }
@@ -395,12 +401,12 @@ export async function origensParaAGestora(): Promise<Map<string, OrigemNaGestora
   await garantirTabelaDosComprovativos().catch(() => {});
   const [pags, cobs, negs] = await Promise.all([
     lerSemFalhar(
-      `SELECT id, metodo, referencia, entidade, trid, transacaoId, contaDeDestino
+      `SELECT id, metodo, referencia, entidade, trid, transacaoId, contaDeDestino, semComprovativoNota
          FROM pagamentos WHERE estado = 'pago' AND pagoEm IS NOT NULL`,
       [],
     ),
     lerSemFalhar(
-      `SELECT id, metodo, contaDeDestino FROM cobrancasAoProfissional WHERE activa = 1 AND pagamentoId IS NULL`,
+      `SELECT id, metodo, contaDeDestino, semComprovativoNota FROM cobrancasAoProfissional WHERE activa = 1 AND pagamentoId IS NULL`,
       [],
     ),
     lerSemFalhar(`SELECT id FROM negociacoes WHERE pagoEm IS NOT NULL`, []),
@@ -410,9 +416,16 @@ export async function origensParaAGestora(): Promise<Map<string, OrigemNaGestora
     ...cobs.map((c) => ({ alvo: "cobranca" as const, alvoId: Number(c.id) })),
     ...negs.map((n) => ({ alvo: "pago_ao_profissional" as const, alvoId: Number(n.id) })),
   ]);
-  const por = (k: string, o: ReturnType<typeof origemDoPagamento>) => {
+  const por = (k: string, o: ReturnType<typeof origemDoPagamento>, nota?: unknown) => {
     const comprovativos = provas.get(k) ?? [];
-    mapa.set(k, { chave: o.chave, rotulo: o.rotulo, detalhe: o.detalhe, comprovativos, semComprovativo: semComprovativo({ origem: o, comprovativos }) });
+    mapa.set(k, {
+      chave: o.chave,
+      rotulo: o.rotulo,
+      detalhe: o.detalhe,
+      comprovativos,
+      semComprovativo: semComprovativo({ origem: o, comprovativos }),
+      semComprovativoNota: typeof nota === "string" && nota ? nota : null,
+    });
   };
   for (const p of pags) {
     por(
@@ -425,10 +438,15 @@ export async function origensParaAGestora(): Promise<Map<string, OrigemNaGestora
         transacaoId: (p.transacaoId as string) ?? null,
         contaDeDestino: (p.contaDeDestino as string) ?? null,
       }),
+      p.semComprovativoNota,
     );
   }
   for (const c of cobs) {
-    por(`cobranca:${c.id}`, origemDoPagamento({ metodo: String(c.metodo ?? ""), contaDeDestino: (c.contaDeDestino as string) ?? null }));
+    por(
+      `cobranca:${c.id}`,
+      origemDoPagamento({ metodo: String(c.metodo ?? ""), contaDeDestino: (c.contaDeDestino as string) ?? null }),
+      c.semComprovativoNota,
+    );
   }
   for (const n of negs) {
     const o = origemDoPagamento({ metodo: "transferencia" });
@@ -449,6 +467,26 @@ export async function contasDosPagamentos(ids: ReadonlyArray<number>): Promise<M
   );
   for (const x of l) mapa.set(Number(x.id), String(x.contaDeDestino));
   return mapa;
+}
+
+/**
+ * d187 (01-12-2026): o administrador gravou sem ficheiro — fica na linha quem e
+ * quando («sem comprovativo — registado por X em …»). Se o ficheiro se juntar
+ * depois, a etiqueta sai sozinha (conta-se pelos comprovativos).
+ */
+export async function anotarSemComprovativo(
+  tabela: "pagamentos" | "cobrancasAoProfissional",
+  ids: ReadonlyArray<number>,
+  nota: string,
+): Promise<void> {
+  const limpos = ids.filter((n) => Number.isInteger(n) && n > 0);
+  if (!nota || limpos.length === 0) return;
+  await garantirTabelaDosComprovativos();
+  const pool = await getPool();
+  if (!pool) return;
+  for (const id of limpos) {
+    await pool.execute(`UPDATE ${tabela} SET semComprovativoNota = ? WHERE id = ?`, [nota.slice(0, 200), id]);
+  }
 }
 
 /** Usado ao registar: o rótulo da conta, direito na linha (dentro da transacção de quem chama, se houver). */

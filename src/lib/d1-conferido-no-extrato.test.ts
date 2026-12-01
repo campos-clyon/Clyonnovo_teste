@@ -94,12 +94,12 @@ describe("marcar o IVA ou a taxa do parceiro pede o comprovativo", () => {
     }
   });
 
-  it("a rota de «A receber dos profissionais» exige-o, e o ecrã também", () => {
+  it("a rota de «A receber dos profissionais» exige-o a quem não é administrador, e o ecrã também (d187)", () => {
     const rota = semComentarios(ler("src/app/api/admin/pagamentos/a-receber-dos-profissionais/route.ts"));
-    expect(rota).toContain("comprovativoObrigatorio: true");
+    expect(rota).toContain("comprovativoObrigatorio: comprovativoObrigatorioPara(colab?.papel)");
     expect(rota).not.toContain("comprovativoObrigatorio: false");
     const ecra = ler("src/components/admin/AReceberDosProfissionais.tsx");
-    expect(ecra).toContain("provaCompleta(metodo, conta, ficheiro, true)");
+    expect(ecra).toContain("provaCompleta(metodo, conta, ficheiro, !eAdministrador)");
     expect(ecra).not.toContain("obrigatorio={false}");
   });
 });

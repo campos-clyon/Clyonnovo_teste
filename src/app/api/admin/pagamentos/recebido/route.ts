@@ -21,10 +21,20 @@ import { fraseDoPagoEmDinheiro } from "@/lib/pagamento-da-divida";
 import { acompanharOValorNaReferencia } from "@/lib/cobrar-divida-do-profissional";
 import { segueONovoModelo } from "@/lib/novo-modelo-no-servidor";
 import { taxaAPassarAClyon } from "@/lib/taxa-a-passar-a-clyon";
-import { conferirRegistoAMao } from "@/lib/origem-do-pagamento";
+import {
+  comprovativoObrigatorioPara,
+  conferirRegistoAMao,
+  notaSemComprovativo,
+  precisaDeComprovativo,
+} from "@/lib/origem-do-pagamento";
 import { contasDeDestino } from "@/lib/contas-de-destino-na-base";
 import { ficheiroDoComprovativo } from "@/lib/comprovativo-no-servidor";
-import { anotarContaDeDestino, guardarComprovativo, subirComprovativo } from "@/lib/rasto-do-pagamento-na-base";
+import {
+  anotarContaDeDestino,
+  anotarSemComprovativo,
+  guardarComprovativo,
+  subirComprovativo,
+} from "@/lib/rasto-do-pagamento-na-base";
 import { MENSAGENS_DO_COMPROVATIVO } from "@/lib/comprovativo-do-pagamento";
 
 export const runtime = "nodejs";
@@ -66,6 +76,8 @@ export async function POST(req: NextRequest) {
    * numa transferência, a conta onde entrou (`contaDeDestino`, da lista das
    * Configs). Sem eles, nada se grava. O «pago ao profissional» continua a
    * poder vir em JSON (o comprovativo junta-se depois, se houver).
+   * D187 (01-12-2026): para o administrador o ficheiro é opcional — sem ele,
+   * grava e a linha fica com «sem comprovativo — registado por X em …».
    */
   let corpo: { negociacaoId?: unknown; metodo?: unknown; contaDeDestino?: unknown };
   let comprovativo: Awaited<ReturnType<typeof ficheiroDoComprovativo>> = null;
@@ -107,7 +119,8 @@ export async function POST(req: NextRequest) {
     contaId: corpo.contaDeDestino,
     contas: await contasDeDestino(),
     temComprovativo: Boolean(comprovativo?.ok),
-    comprovativoObrigatorio: true,
+    // d187 (01-12-2026): opcional para o administrador; obrigatório para qualquer outro papel.
+    comprovativoObrigatorio: comprovativoObrigatorioPara(colab?.papel),
   });
   if (!conferido.ok) return NextResponse.json({ error: conferido.erro }, { status: 400 });
 
@@ -240,6 +253,11 @@ export async function POST(req: NextRequest) {
           tamanho: comprovativo.ficheiro.size,
           por: porQuem,
         });
+      } else if (precisaDeComprovativo(metodo)) {
+        // d187: o administrador gravou sem ficheiro — fica no rasto quem e quando.
+        await anotarSemComprovativo("pagamentos", [r.pagamentoId], notaSemComprovativo(porQuem, new Date())).catch((e) =>
+          console.error("[admin/pagamentos/recebido] nota sem comprovativo:", e instanceof Error ? e.message : e),
+        );
       }
     }
     const comoSeChama = nomeDoRecebimento(metodo);
