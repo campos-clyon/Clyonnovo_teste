@@ -118,8 +118,9 @@ export default function SiteChrome({
   const semFaixa = pathname === "/admin" || pathname.startsWith("/admin/") || doProfissional;
 
   const semDecoracao = SEM_DECORACAO.some((route) => pathname === route || pathname.startsWith(`${route}/`));
-  // Por baixo do menu só nas páginas públicas; nos painéis e sem menu, um fio fino no topo.
-  const grinalda = isBare || isDashboard ? "fio-no-topo" : "sob-o-menu";
+  // Por baixo do menu só nas páginas públicas; no painel do parceiro, o fio fino
+  // e um ramo cheio em cada canto (d173b); nos outros painéis e sem menu, só o fio.
+  const grinalda = doProfissional ? "cantos" : isBare || isDashboard ? "fio-no-topo" : "sob-o-menu";
   const decoracao =
     epoca && !semDecoracao ? <DecoracaoFestiva epoca={epoca} caminho={pathname} grinalda={grinalda} /> : null;
 

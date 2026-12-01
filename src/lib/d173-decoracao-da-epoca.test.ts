@@ -33,7 +33,7 @@ describe("o site", () => {
       expect(regra?.[0], classe).toContain("pointer-events:none");
     }
     expect(SITE).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.festa-queda\{animation:none/);
-    expect(SITE).toMatch(/@media print\{\.festa-camada,\.festa-grinalda,\.festa-arvore\{display:none!important\}\}/);
+    expect(SITE).toMatch(/@media print\{\.festa-camada,\.festa-grinalda,\.festa-arvore,\.festa-canto,\.festa-heroi\{display:none!important\}\}/);
     expect(SITE.match(/aria-hidden/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -43,13 +43,15 @@ describe("o site", () => {
 
   it("a árvore só se põe num sítio vazio (nunca por cima de texto, de um botão ou de um cartão)", () => {
     expect(SITE).toMatch(/function retanguloLivre\(/);
-    expect(SITE).toMatch(/if \(retanguloLivre\(esq, topo, w, h\)\) return noDocumento/);
+    // d173b: a árvore procura-se numa grelha medida no ecrã; a estrela vê-se sempre.
+    expect(SITE).toMatch(/const proibidoInteira = integral\(\(i, j\) => perto\(i, j, \(e\) => e === 1 \|\| e === 3\)\)/);
+    expect(SITE).toMatch(/if \(b === 0 && e > 0\) ok = false;/);
     expect(SITE).toMatch(/a,button,input,select,textarea,label,img,svg,video,canvas,iframe,picture,\[role=button\]/);
   });
 
   it("a grinalda por baixo do menu passa a fio no topo se a faixa não estiver vazia", () => {
-    expect(SITE).toMatch(/if \(onde === "fio-no-topo" \|\| !faixaLivre\)/);
-    expect(CHROME).toMatch(/const grinalda = isBare \|\| isDashboard \? "fio-no-topo" : "sob-o-menu";/);
+    expect(SITE).toMatch(/if \(onde === "cantos" \|\| !medida\.faixaLivre\)/);
+    expect(CHROME).toMatch(/const grinalda = doProfissional \? "cantos" : isBare \|\| isDashboard \? "fio-no-topo" : "sob-o-menu";/);
   });
 });
 
