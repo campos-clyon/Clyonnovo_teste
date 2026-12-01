@@ -40,6 +40,7 @@ export const ROTINAS: readonly Rotina[] = [
   { nome: "assistente-d140", titulo: "Assistente: avisos de resposta no pedido (Suporte)", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
   { nome: "assistente-d69", titulo: "Assistente: a rua depois do aceite", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
   { nome: "assistente-d97", titulo: "Assistente: pergunta ao parceiro sem resposta", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d180", titulo: "Assistente: o dia dos contratados (limite de 45 s)", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
   { nome: "assistente-d138", titulo: "Assistente: trabalhos sem dia", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
   { nome: "assistente-d149", titulo: "Assistente: avisos do dia do trabalho", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
   { nome: "assistente-d159", titulo: "Assistente: trabalhos sobrepostos", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },

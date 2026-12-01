@@ -93,6 +93,7 @@ describe("d34 (a) — cada passo tem o seu carimbo", () => {
         "assistente-d149",
         "assistente-d159",
         "assistente-d159-cliente",
+        "assistente-d180",
       ]),
     );
     for (const nome of passos) expect(rota).toContain(`"${nome}"`);

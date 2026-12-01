@@ -224,7 +224,12 @@ export async function GET(req: NextRequest) {
      * `dia-dos-contratados-da-vitoria.ts`. Uma falha aqui não estraga a passagem.
      */
     const { correrODiaDosContratados, resumoDasLinhas } = await import("@/lib/dia-dos-contratados-da-vitoria-na-base");
-    const doDiaDosContratados = await correrODiaDosContratados().catch(() => ({ linhas: [] }));
+    const doDiaDosContratados = await passo(
+      "assistente-d180",
+      () => correrODiaDosContratados(),
+      { linhas: [] as Awaited<ReturnType<typeof correrODiaDosContratados>>["linhas"] },
+      LIMITE_DA_VOLTA_MS, // d34: lê a conversa com o modelo — o mesmo limite de 45 s
+    );
     const passosDoDia = resumoDasLinhas(doDiaDosContratados.linhas).filter((l) => !/ espera: | não escreve: /.test(l));
     if (passosDoDia.length > 0) {
       await registarSemFalhar({
