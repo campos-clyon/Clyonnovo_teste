@@ -31,6 +31,7 @@ import { PROPRIO_DIA, VOCE_SEM_ACENTO } from "./frases-proibidas";
 import { TAXA_IVA, faturaUnicaEmVigor, FATURA_UNICA_DESDE } from "./taxas-plataforma";
 
 import type { EstadoDaLicao, OrigemDaLicao } from "./licoes-da-vitoria-rotulos";
+import { FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
 
 export {
   ESTADO_POR_EXTENSO,
@@ -201,7 +202,7 @@ export function deixouDeValer(
   if (!faturaUnicaEmVigor(agora)) return null;
   if (!estaEmUso(l)) return null;
   const f = licaoDaFaturaAntiga(l.respostaProposta);
-  return f ? `Fala das faturas como antes de 15-12 («${f}») — desde essa data é uma só, do parceiro.` : null;
+  return f ? `Fala das faturas como antes de ${FATURA_UNICA_DESDE_CURTA} («${f}») — desde essa data é uma só, do parceiro.` : null;
 }
 
 /** O CÁLCULO EM SECO — as lições em uso que sairiam no dia da fatura única. Não muda nada. */

@@ -56,6 +56,15 @@ function emEuros(v: number): string {
   return `${v.toFixed(2).replace(".", ",")} €`;
 }
 
+/**
+ * «AINDA NÃO FOI FEITO» — d185 (CEO e dono, 01-12-2026). Quando a CLYON desfaz um
+ * concluído (d176), o trabalho volta aos Contratados; o parceiro tinha recebido o
+ * «Trabalho confirmado» e não sabia de mais nada. O sino e o push dizem o mesmo.
+ */
+export function textoDoVoltouAosContratados(pedidoId: number): string {
+  return `O trabalho #${pedidoId} voltou aos Contratados — ainda não foi feito.`;
+}
+
 /** O sino guarda os últimos 30: o que passa disso já não é notícia, é histórico. */
 export const LIMITE_DOS_AVISOS = 30;
 
@@ -103,6 +112,11 @@ export function oQueMudou(
     }
     if (faseAntiga === pd.fase) continue;
     const base = { negociacaoId: pd.negociacaoId, em, lido: false };
+    // d185: de confirmado (ou fechado) de volta para trás — a CLYON desfez o concluído (d176).
+    if ((faseAntiga === "confirmado" || faseAntiga === "pago") && pd.fase !== "confirmado" && pd.fase !== "pago") {
+      avisos.push({ ...base, id: `voltou-${pd.negociacaoId}-${em}`, texto: textoDoVoltouAosContratados(pd.pedidoId) });
+      continue;
+    }
     if (pd.fase === "a_executar") {
       avisos.push({
         ...base,

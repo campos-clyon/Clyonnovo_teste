@@ -7,18 +7,18 @@ import { backofficeAConfirmarNoNovoModelo } from "@/components/admin/frase-do-no
 
 /**
  * d32 (CEO e dono, 01-12-2026) — OS TEXTOS POR TRABALHO AO PARCEIRO. Contratados
- * a partir de 15-12: só a taxa, sem IVA, na carteira, em «Pagar». Até 14-12:
+ * a partir de 16-12: só a taxa, sem IVA, na carteira, em «Pagar». Até 15-12:
  * taxa e IVA, mas a carteira em vez de «recebe a referência».
  */
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8").replace(/\r\n/g, "\n");
 const PROIBIDAS = /e o IVA dela|recebe a referência|receber a referência/;
-const DIA_14 = { contratadaEm: "2026-12-14T23:00:00Z", estado: "acordada" };
-const DIA_15 = { contratadaEm: "2026-12-15T00:00:00Z", estado: "acordada" };
+const DIA_14 = { contratadaEm: "2026-12-15T23:00:00Z", estado: "acordada" };
+const DIA_15 = { contratadaEm: "2026-12-16T00:00:00Z", estado: "acordada" };
 const textos = (p: typeof NO_NOVO_MODELO) =>
   [p.emailProAoContratar, p.emailProParaQueServeAProva, p.proAoFechar, p.proLegendaDoValor, p.backofficeAConfirmar].join("\n");
 
 describe("d32 — fatura única nos textos por trabalho", () => {
-  it("contratado a 14/12 fica no modelo de 15/11: taxa e IVA, pela carteira", () => {
+  it("contratado a 15/12 fica no modelo de 15/11: taxa e IVA, pela carteira", () => {
     const p = promessaDaForma("dinheiro", "iva_incluido", true, faturaUnicaDaNegociacao(DIA_14 as never));
     expect(p).toBe(NO_NOVO_MODELO);
     expect(p.emailProAoContratar).toContain("e o IVA dela");
@@ -27,7 +27,7 @@ describe("d32 — fatura única nos textos por trabalho", () => {
     expect(textos(p)).not.toMatch(/recebe a referência/);
   });
 
-  it("contratado a 15/12 é a fatura única: só a taxa, sem IVA, em «Pagar»", () => {
+  it("contratado a 16/12 é a fatura única: só a taxa, sem IVA, em «Pagar»", () => {
     const p = promessaDaForma("dinheiro", "iva_incluido", true, faturaUnicaDaNegociacao(DIA_15 as never));
     expect(p).toBe(NO_NOVO_MODELO_NA_FATURA_UNICA);
     expect(p.emailProAoContratar).toContain("A taxa da plataforma, sem IVA, passa-a à CLYON na sua carteira, em «Pagar» (Multibanco ou MB WAY)");

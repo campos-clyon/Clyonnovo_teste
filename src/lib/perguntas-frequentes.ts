@@ -15,6 +15,8 @@ import { PRECOS, etiquetaDoEsvaziamento } from "./precos-publicos";
 import { A_DESLOCACAO_NO_PRECO, DESDE_UMA_PECA, MOVEIS_POR_PECA_COM_OS_ANDARES } from "./preco-de-referencia";
 import { IDENTIFICACAO } from "./identificacao-legal";
 import { NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "./promessas-publicas";
+import { KM_DA_ZONA_POR_OMISSAO } from "./fora-da-zona";
+import { A_PROPOSTA_VALE, O_ARQUIVADO_E_APAGADO } from "./validade-do-orcamento";
 
 /**
  * AS PERGUNTAS FREQUENTES — 29-10-2026 (S12). Estavam escritas dentro de
@@ -153,6 +155,11 @@ export const PERGUNTAS_FREQUENTES = [
         a: "Sim. Pedir propostas é gratuito e não o compromete: só há trabalho se aceitar uma.",
       },
       {
+        // d185: a mesma regra que a Vitória diz (d62/d179) e que os Termos escrevem.
+        q: "Quanto tempo vale uma proposta?",
+        a: `${A_PROPOSTA_VALE} ${O_ARQUIVADO_E_APAGADO}`,
+      },
+      {
         q: "O preço pode mudar depois de aceitar o orçamento?",
         /*
          * Coerente com a garantia da página inicial. O valor é dado à
@@ -190,7 +197,7 @@ export const PERGUNTAS_FREQUENTES = [
          * cartão da proposta (PropostasRecebidas.tsx) — é isso que se diz
          * agora, e o código APA sai da constante (30-09-2026).
          */
-        a: `A CLYON está registada como operador de resíduos na Agência Portuguesa do Ambiente, com o código ${IDENTIFICACAO.codigoAPA}. Quem transporta o entulho é o parceiro escolhido, e as regras da plataforma obrigam-no a ter as autorizações que a lei exige. Quando o trabalho precisa de guia de acompanhamento de resíduos, o cartão de cada proposta mostra se a CLYON já verificou o número de transportador desse parceiro.`,
+        a: `A CLYON está ${IDENTIFICACAO.inscricaoNaApa}, com o n.º ${IDENTIFICACAO.codigoAPA}. Quem transporta o entulho é o parceiro escolhido, e as regras da plataforma obrigam-no a ter as autorizações que a lei exige. Quando o trabalho precisa de guia de acompanhamento de resíduos, o cartão de cada proposta mostra se a CLYON já verificou o número de transportador desse parceiro.`,
       },
       {
         q: "Fazem fatura ou recibo?",
@@ -216,7 +223,7 @@ export const PERGUNTAS_FREQUENTES = [
       },
       {
         q: "Fazem recolha em Setúbal, Palmela e Sesimbra?",
-        a: "Sim: Setúbal, Palmela, Sesimbra, Quinta do Conde, Azeitão e concelhos próximos. Fora de Lisboa, da Margem Sul e de Setúbal, depende de haver parceiro disponível.",
+        a: `Sim: Setúbal, Palmela, Sesimbra, Quinta do Conde, Azeitão e concelhos próximos. Fora de Lisboa, da Margem Sul e de Setúbal, depende de haver parceiro disponível, até ${KM_DA_ZONA_POR_OMISSAO} km de Lisboa.`,
       },
       {
         q: "Fazem recolha em Sintra, Cascais e Oeiras?",
@@ -254,7 +261,7 @@ export const PERGUNTAS_FREQUENTES = [
       },
       {
         q: "Fazem mudanças para outras cidades como Porto ou Coimbra?",
-        a: "As mudanças fazem-se a partir de Lisboa, da Margem Sul e de Setúbal. Para destinos mais longe, como o Porto ou o Algarve, depende de haver parceiro disponível — faça o pedido com as duas moradas.",
+        a: `As mudanças fazem-se a partir de Lisboa, da Margem Sul e de Setúbal (a morada de onde sai tem de estar a menos de ${KM_DA_ZONA_POR_OMISSAO} km de Lisboa). Para destinos mais longe, como o Porto ou o Algarve, depende de haver parceiro disponível — faça o pedido com as duas moradas.`,
       },
       {
         q: "Incluem embalagem de caixas na mudança?",

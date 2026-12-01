@@ -111,8 +111,9 @@ describe("a página do perfil", () => {
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
 
   it("mostra os serviços ligados e a terra da base ligada (as zonas saíram a 29-10-2026)", () => {
-    expect(PAGINA).toContain("servicosDoPerfil(p.categorias, p.cidade)");
-    expect(PAGINA).toContain("zonasDoPerfil([p.cidade], p.categorias)");
+    // d185: só os serviços dentro do plano (sem jardinagem e quintais).
+    expect(PAGINA).toContain("servicosDoPerfil(noPlano(p.categorias), p.cidade)");
+    expect(PAGINA).toContain("zonasDoPerfil([p.cidade], noPlano(p.categorias))");
     expect(PAGINA).not.toContain("p.zonas");
     expect(PAGINA).toMatch(/servicosLigados\.map\(/);
     expect(PAGINA).not.toContain('p.zonas.join(", ")');

@@ -175,8 +175,8 @@ describe("app Pro — d16: os textos escolhem pelo servidor, nunca pelo relógio
     }
     expect(ROTULOS_DA_CARTEIRA.aEsperaDaConfirmacao.nota).toContain("o cliente já pagou à CLYON");
     expect(novo.aEsperaDaConfirmacao.nota).toContain("antes de 15 de novembro");
-    // d163: a taxa da plataforma, com o IVA dela só nos contratados até 14/12.
-    expect(novo.aPagarAClyon.nota).toContain("a taxa da plataforma (com o IVA dela nos trabalhos contratados até 14/12)");
+    // d163: a taxa da plataforma, com o IVA dela só nos contratados até 15/12.
+    expect(novo.aPagarAClyon.nota).toContain("a taxa da plataforma (com o IVA dela nos trabalhos contratados até 15/12)");
     // O mapa de sempre não muda (o painel e os textos antigos continuam a lê-lo).
     expect(ROTULOS_DA_CARTEIRA.aPagarAClyon.nota).toBe("IVA e taxa da plataforma de trabalhos pagos em dinheiro");
   });

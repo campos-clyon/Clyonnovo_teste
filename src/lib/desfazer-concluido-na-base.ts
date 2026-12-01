@@ -20,6 +20,7 @@ import {
   type OQueJaAconteceu,
   type TrabalhoConfirmado,
 } from "@/lib/desfazer-concluido";
+import { avisarProfissionalDoDesfeitoPorPush } from "@/lib/avisar-por-push";
 
 /**
  * «AINDA NÃO FOI FEITO», NA BASE — d176 (01-12-2026). As regras e o porquê em
@@ -127,6 +128,7 @@ export async function desfazerConcluido(pedidoId: number, porQuem: string, agora
   if (!pool) throw new Error("DB not available");
   const conn = await pool.getConnection();
   let resultado: ResultadoDoDesfeito;
+  let emailDoParceiro: string | null = null;
   try {
     await conn.beginTransaction();
     const [ps] = (await conn.execute("SELECT id, status, assignedToId FROM simulatorOrders WHERE id = ? LIMIT 1 FOR UPDATE", [
@@ -141,7 +143,7 @@ export async function desfazerConcluido(pedidoId: number, porQuem: string, agora
       `SELECT n.id, n.estado, n.confirmadoEm, n.confirmadoPor, n.execucaoEnviadaEm, n.provaJson, n.pagoEm, n.avaliadoEm,
               n.clienteDisseQuePagouEm, n.parceiroConfirmouEm, n.clientePagaAClyonEm, n.valorAcordado,
               n.pagamentoParaQue, n.pagamentoComo, n.pagamentoDeclaradoEm, n.pagamentoDeclaradoPor, n.motivoSemFactura, n.feitoEm,
-              p.name AS parceiro
+              p.name AS parceiro, p.email AS emailDoParceiro
          FROM negociacoes n LEFT JOIN providers p ON p.id = n.providerId
         WHERE n.pedidoId = ? AND n.estado = 'acordada' FOR UPDATE`,
       [pedidoId],
@@ -222,6 +224,7 @@ export async function desfazerConcluido(pedidoId: number, porQuem: string, agora
         provaDoParceiro: ficaEntregue,
       },
     });
+    emailDoParceiro = typeof ns[0]?.emailDoParceiro === "string" ? (ns[0].emailDoParceiro as string) : null;
     const jaSaiu = await oQueJaSaiu(conn, trabalho.id, trabalho.confirmadoEm);
     await conn.commit();
     resultado = { ok: true, negociacaoId: trabalho.id, parceiro, valor, statusDeVolta, ficaEntregue, jaSaiu, historico };
@@ -234,6 +237,11 @@ export async function desfazerConcluido(pedidoId: number, porQuem: string, agora
     throw e;
   } finally {
     conn.release();
+  }
+
+  // d185: depois do commit, o parceiro é avisado por push (o sino da app e do painel vê a fase voltar atrás).
+  if (resultado.ok) {
+    await avisarProfissionalDoDesfeitoPorPush({ email: emailDoParceiro, pedidoId, negociacaoId: resultado.negociacaoId });
   }
 
   // Depois do commit: a linha do histórico que a ficha do pedido mostra.

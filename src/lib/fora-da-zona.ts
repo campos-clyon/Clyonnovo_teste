@@ -31,6 +31,14 @@ export const CHAVE_DO_LIMITE_DA_ZONA = "zona_km_maximo";
 /** O limite por omissão, em km da base (o das Configs manda). */
 export const KM_DA_ZONA_POR_OMISSAO = 200;
 
+/**
+ * O LIMITE DITO AO CLIENTE — d185 (CEO e dono, 01-12-2026). As páginas diziam só
+ * «Fora destas zonas, depende de haver parceiro disponível», sem o limite da d128.
+ * O número é o de omissão; se as Configs o mudarem, muda-se aqui também.
+ */
+export const ATE_ONDE_SE_TRABALHA =
+  `Fora destas zonas, depende de haver parceiro disponível, até ${KM_DA_ZONA_POR_OMISSAO} km de Lisboa (numa mudança, conta a morada de onde sai).`;
+
 /** A base CLYON (Fernão Ferro, Seixal) — a mesma do simulador e do motor de custos. */
 export const BASE_DA_ZONA: Ponto = { lat: 38.5578, lng: -9.1238 };
 

@@ -22,6 +22,7 @@ import { comIvaDaEtiqueta, etiquetaDoCartao } from "@/lib/preco-de-referencia";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import { PROMESSA, promessaGeral } from "@/lib/pagamento-na-plataforma";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
 
 /**
  * A página de contactos, refeita para ser encontrada.
@@ -283,16 +284,22 @@ export default async function ContactosPage() {
               deles e escolhe, se alguma lhe servir.
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-500">
-              {AVALIACOES.notaGoogle} em {AVALIACOES.google} avaliações no{" "}
-              <a
-                href={AVALIACOES.googleUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-slate-300 underline-offset-2 hover:text-acao"
-              >
-                Google
-              </a>{" "}
-              ({MES_DAS_CONTAGENS}). Pode abrir o perfil e confirmar.
+              {PERFIL_DO_GOOGLE_VERIFICADO ? (
+                <>
+                  {AVALIACOES.notaGoogle} em {AVALIACOES.google} avaliações no{" "}
+                  <a
+                    href={AVALIACOES.googleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-slate-300 underline-offset-2 hover:text-acao"
+                  >
+                    Google
+                  </a>{" "}
+                  ({MES_DAS_CONTAGENS}). Pode abrir o perfil e confirmar.
+                </>
+              ) : (
+                <>{AVALIACOES.notaGoogle} de nota no Google, dada pelos clientes.</>
+              )}
             </p>
           </header>
 

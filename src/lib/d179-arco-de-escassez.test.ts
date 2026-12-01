@@ -119,7 +119,7 @@ describe("d179 — os três textos, como saem", () => {
         "O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
         `Sem resposta até amanhã às ${HORA_DO_FECHO}h, o pedido é arquivado e, para avançar, terá de o abrir de novo. ` +
         "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
-        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ` +
+        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ` +
         AS_TRES_OPCOES,
     );
     expect(textoDoUltimoAviso(CASOS["sem nome"]).startsWith("Olá! Este é o nosso último lembrete sobre o pedido #9179")).toBe(true);
@@ -129,7 +129,7 @@ describe("d179 — os três textos, como saem", () => {
   it("D+4 às 18h, o fecho: arquivado, responda e abrimo-lo de novo, apagado ao fim de N dias", () => {
     expect(textoDoFechoAoCliente(9179)).toBe(
       "Como não tivemos resposta, o pedido #9179 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
-        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
   });
 
@@ -151,9 +151,10 @@ describe("d179 — os três textos, como saem", () => {
 
 describe("d179 — escassez só verdadeira", () => {
   it("a frase da retenção vem da constante da purga (nunca o número à mão)", () => {
-    expect(O_ARQUIVADO_E_APAGADO).toBe(`Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`);
+    expect(O_ARQUIVADO_E_APAGADO).toBe(`Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`);
     const fonte = ler("src/lib/validade-do-orcamento.ts");
-    expect(fonte).toContain("ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.");
+    // d185: a frase do Jurídico — o relógio é o da última mexida, e fica um registo sem o contacto.
+    expect(fonte).toContain("apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.");
     expect(fonte).not.toMatch(/apagad[oa]s? ao fim de \d/);
     expect(ler("src/lib/seguimento-do-cliente.ts")).not.toMatch(/apagad[oa]s? ao fim de \d/);
   });
@@ -282,7 +283,7 @@ describe("d179 — as regras de sempre", () => {
       expect(faltam, l).toEqual([]);
     }
     expect(traducaoFixa(textoDoLembrete({ ...BASE, porque: "avaliacao" }), "en")).toContain("best balance between price and rating");
-    expect(traducaoFixa(textoDoUltimoAviso(BASE), "en")).toContain(`An archived request is deleted after ${DIAS_DE_RETENCAO_DOS_PEDIDOS} days.`);
+    expect(traducaoFixa(textoDoUltimoAviso(BASE), "en")).toContain(`If nobody touches it, an archived request is deleted ${DIAS_DE_RETENCAO_DOS_PEDIDOS} days later; only a record without your contact details is kept.`);
     expect(traducaoFixa(textoDaMensagem3({ pedidoId: 9179, nome: null, servico: "recolha de monos", resposta: "vai_pensar", hora: "11:30" }), "fr")).toContain(
       "Sans réponse d'ici demain 11h30",
     );

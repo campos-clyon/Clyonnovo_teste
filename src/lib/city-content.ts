@@ -398,7 +398,7 @@ export const CITY_SERVICE_CONTENT: Record<string, CityServiceContent> = {
     faqs: [
       {
         q: "Quanto custa um contentor de entulho em Almada?",
-        a: `${NAO_HA_CONTENTORES} A recolha, essa, conta-se ${ENTULHO_EM_FRASE}, com transporte e destino licenciado incluídos.`,
+        a: `${NAO_HA_CONTENTORES} A recolha, essa, conta-se ${ENTULHO_EM_FRASE}, com a carga e o transporte incluídos.`,
       },
       {
         q: "A CLYON deixa contentor de entulho na Costa da Caparica?",

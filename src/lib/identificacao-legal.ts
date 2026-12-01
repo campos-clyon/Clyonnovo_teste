@@ -119,6 +119,13 @@ export const IDENTIFICACAO = {
    */
   codigoAPA: "APA13458563",
 
+  /**
+   * d185 (Jurídico, 01-12-2026): o que o número APA é — a INSCRIÇÃO no SILiAmb,
+   * que se dá a qualquer entidade registada. Não se diz «operador de resíduos
+   * registado/licenciado» enquanto não se confirmar o que o registo cobre.
+   */
+  inscricaoNaApa: "inscrita no SILiAmb da Agência Portuguesa do Ambiente",
+
   /** Actividade principal e secundária, tal como registadas nas Finanças. */
   caePrincipal: "38111 — Recolha de resíduos inertes",
   caeSecundaria: "43110 — Demolição",

@@ -86,7 +86,7 @@ const COOKIE_TABLE = [
     type: "Analítica",
     provider: "Google Analytics",
     purpose:
-      "Análise agregada de tráfego, páginas mais visitadas e origem dos visitantes. Só é guardado se aceitar a analítica; sem isso, o Google Analytics funciona sem cookies e recebe apenas sinais anónimos.",
+      "Análise agregada de tráfego, páginas mais visitadas e origem dos visitantes. Só é guardado se aceitar a analítica; sem isso, o Google Analytics funciona sem cookies e recebe apenas sinais sem cookies e sem identificadores de anúncios (como qualquer pedido na internet, levam o endereço IP e o tipo de navegador).",
     duration: "24 meses",
   },
   {
@@ -102,7 +102,7 @@ const COOKIE_TABLE = [
     type: "Marketing",
     provider: "Google Ads",
     purpose:
-      "Medição de campanhas publicitárias. Só é guardado se aceitar os cookies de marketing; sem isso, o Google Ads funciona sem cookies e recebe apenas sinais anónimos, para medir as campanhas de forma agregada.",
+      "Medição das campanhas e remarketing (anúncios da CLYON a quem já visitou o site, em Portugal e nos países onde vivem portugueses). Só é guardado se aceitar os cookies de marketing, e só então há remarketing; sem isso, o Google Ads funciona sem cookies e recebe apenas sinais sem cookies e sem identificadores de anúncios (como qualquer pedido na internet, levam o endereço IP e o tipo de navegador), para medir as campanhas de forma agregada.",
     duration: "90 dias",
   },
 ];
@@ -123,7 +123,7 @@ export default function CookiesPage() {
             estiver lá, não pomos.
           </p>
           <p className="mt-3 text-sm text-slate-500">
-            Última atualização: 29 de outubro de 2026.
+            Última atualização: 1 de dezembro de 2026.
           </p>
         </div>
       </section>
@@ -192,11 +192,13 @@ export default function CookiesPage() {
             title="3. Cookies de marketing"
             body={
               <>
-                Podem ser usados para mostrar publicidade relevante em plataformas externas
-                (Facebook, Instagram, Google Ads), medir a eficácia de campanhas e evitar mostrar o
-                mesmo anúncio repetidamente. Atualmente o sistema está preparado para esta
-                categoria mas nem todas as integrações estão ativas. Só são ativados com
-                consentimento explícito.
+                {/* d185 (Jurídico, 01-12-2026): o que corre de facto — só o Google Ads; não há pixel
+                    do Facebook nem do Instagram. O remarketing é da d30 (30-11-2026). */}
+                Servem para medir as campanhas do Google Ads e para o remarketing: mostrar anúncios
+                da CLYON, no Google, a quem já visitou o site, em Portugal e nos países onde vivem
+                portugueses. Só são ativados com o seu consentimento explícito; sem ele, não há
+                remarketing nem anúncios personalizados. Não usamos cookies do Facebook nem do
+                Instagram.
               </>
             }
           />

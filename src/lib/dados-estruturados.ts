@@ -31,6 +31,7 @@ export const PRESTADOR = { "@id": ID_DO_NEGOCIO } as const;
  * Lumiar, Alvalade, Olivais): estão dentro de «Lisboa», e declará-las como
  * cidades seria dizer ao Google uma geografia que não existe.
  */
+/* d185: a landing do Ads lê esta mesma lista (era outra, escrita à mão). */
 export const LOCALIDADES_SERVIDAS: string[] = CITIES.filter(
   (city) => city.slug === "lisboa" || city.regionLabel !== "Lisboa",
 ).map((city) => city.name);

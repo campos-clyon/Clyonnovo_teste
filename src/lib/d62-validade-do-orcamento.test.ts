@@ -202,7 +202,7 @@ describe("os textos", () => {
     // d113: dito por ela, com a porta aberta.
     // d179: arquivado, a porta aberta, e quando sai da base (da constante da purga).
     expect(textoDoFechoAoCliente(701)).toBe(
-      `Como não tivemos resposta, o pedido #701 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+      `Como não tivemos resposta, o pedido #701 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
     expect(textoDoFechoAoParceiro(701)).toBe("Pedido #701 fechado: o cliente não respondeu ao orçamento. Saiu da sua lista de pedidos.");
     expect(avisoSemOTrabalho({ pedidoId: 701, porque: "fechado_sem_resposta" }).body).toBe(textoDoFechoAoParceiro(701));

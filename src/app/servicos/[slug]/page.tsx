@@ -112,7 +112,8 @@ const PERGUNTAS: Record<string, Pergunta[]> = {
     },
     {
       q: "Quando e como pago?",
-      a: `No fim, com o trabalho feito. ${PAGA_DIRETAMENTE_AO_PARCEIRO}`,
+      // d185: o momento do pagamento não se diz (correcção do CEO na d91).
+      a: PAGA_DIRETAMENTE_AO_PARCEIRO,
     },
   ],
   /*

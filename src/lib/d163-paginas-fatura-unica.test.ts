@@ -19,12 +19,12 @@ import { valorDoCartaoEmTexto } from "./lista-de-parceiros-da-mudanca";
 
 /**
  * d163 (CEO e dono, 30-11-2026) — AS PÁGINAS PÚBLICAS E A FATURA ÚNICA. Até
- * 14-12-2026 os textos ficam letra a letra como hoje (duas faturas); a partir
- * de 15-12-2026, uma só fatura, do parceiro, pelo total.
+ * 15-12-2026 os textos ficam letra a letra como hoje (duas faturas); a partir
+ * de 16-12-2026, uma só fatura, do parceiro, pelo total.
  */
 
-const ANTES = new Date("2026-12-14T23:59:59Z");
-const DEPOIS = new Date("2026-12-15T00:00:00Z");
+const ANTES = new Date("2026-12-15T23:59:59Z");
+const DEPOIS = new Date("2026-12-16T00:00:00Z");
 /** Os euros saem com espaços inquebráveis: compara-se com espaços normais. */
 const esp = (t: string) => t.replace(/[\u00a0\u202f]/g, " ");
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8").replace(/\r\n/g, "\n");
@@ -75,7 +75,7 @@ describe("d163 — as frases públicas pela data", () => {
     expect(JSON.stringify(depois)).not.toMatch(/duas faturas|taxa da plataforma/i);
   });
 
-  it("o isento: «IVA incluído» até 14-12 (o IVA da taxa); «isento de IVA» na fatura única", () => {
+  it("o isento: «IVA incluído» até 15-12 (o IVA da taxa); «isento de IVA» na fatura única", () => {
     expect(ivaDoIsento({})).toBe(IVA_INCLUIDO_NO_DESDE);
     expect(ivaDoIsento({ faturaUnica: true })).toBe(ISENTO_NO_DESDE);
     const isentoAntes = { novoModelo: true, regime: "isento" as const };

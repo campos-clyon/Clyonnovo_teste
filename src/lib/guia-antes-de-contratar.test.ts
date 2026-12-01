@@ -70,8 +70,9 @@ describe("a regra", () => {
     expect(
       avisosDoTrabalho({ serviceType: "recolha_entulho", precisaGuiaTransporte: false }, { emiteGuiaTransporte: true, guiaVerificadaEm: new Date("2026-10-01") }),
     ).toEqual([]);
-    // E o aviso diz-lhe a verdade nova: pode propor, mas só é contratado depois da verificação.
-    expect(FICHA_DO_AVISO.trabalho_exige_guia.corpo).toContain("só pode ser contratado depois de a CLYON");
+    // d185: o aviso diz o que a d118 faz — pode propor; sem guia verificada, o cliente contrata com o aviso aceite.
+    expect(FICHA_DO_AVISO.trabalho_exige_guia.corpo).toContain("o cliente só o contrata depois de ler e aceitar o aviso");
+    expect(FICHA_DO_AVISO.trabalho_exige_guia.corpo).not.toContain("só pode ser contratado depois de a CLYON");
   });
 });
 

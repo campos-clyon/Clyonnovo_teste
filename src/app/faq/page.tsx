@@ -17,6 +17,7 @@ import {
 import { PRECOS, etiquetaDoEsvaziamento } from "@/lib/precos-publicos";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
 import { NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
 
 export const metadata: Metadata = {
   title: "FAQ — Recolha de Móveis e Esvaziamento de Casa",
@@ -100,7 +101,7 @@ export default async function FAQPage() {
                 confere é onde as avaliações estão (30-09-2026). */}
             {[
               { value: PRAZO_DE_RESPOSTA.curto, label: "Para receber propostas" },
-              { value: String(AVALIACOES.google), label: `Avaliações no Google (${MES_DAS_CONTAGENS})` },
+              ...(PERFIL_DO_GOOGLE_VERIFICADO ? [{ value: String(AVALIACOES.google), label: `Avaliações no Google (${MES_DAS_CONTAGENS})` }] : []),
               { value: `${AVALIACOES.notaGoogle} ★`, label: "Nota no Google" },
               { value: "Lisboa+", label: "Margem Sul e Setúbal" },
             ].map((s) => (

@@ -14,21 +14,21 @@ import { promessaGeral, PROMESSA_DA_FATURA_UNICA, PROMESSA_DO_NOVO_MODELO, comoS
 
 /**
  * d163 (CEO e dono, 30-11-2026) — O QUE O CLIENTE VÊ DE UM TRABALHO, antes e
- * depois do corte de 15-12-2026. Decide a data do CONTRATO (as taxas da
- * negociação), nunca o dia de hoje: um contratado a 14-12 lido em Janeiro
+ * depois do corte de 16-12-2026. Decide a data do CONTRATO (as taxas da
+ * negociação), nunca o dia de hoje: um contratado a 15-12 lido em Janeiro
  * continua com as duas faturas.
  */
 
 const DEPOIS = new Date("2027-01-10T12:00:00Z");
 const ANTES = new Date("2026-12-01T12:00:00Z");
 const linha = (contratadaEm: string) => ({ taxaCliente: 0, taxaProfissional: 0.1, estado: "acordada", contratadaEm });
-const A_14 = taxasDaNegociacao(linha("2026-12-14 18:00:00"), DEPOIS);
-const A_15 = taxasDaNegociacao(linha("2026-12-15 09:00:00"), DEPOIS);
+const A_14 = taxasDaNegociacao(linha("2026-12-15 18:00:00"), DEPOIS);
+const A_15 = taxasDaNegociacao(linha("2026-12-16 09:00:00"), DEPOIS);
 
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8").replace(/\r\n/g, "\n");
 
 describe("d163 — o bloco «Pagar a …» de 100 € a 10 %", () => {
-  it("contratado a 15-12, com IVA: uma só fatura do parceiro, 123,00 €; sem a fatura da taxa", () => {
+  it("contratado a 16-12, com IVA: uma só fatura do parceiro, 123,00 €; sem a fatura da taxa", () => {
     const c = totalAoCliente(100, A_15, "normal")!;
     expect(c.faturaUnica).toBe(true);
     const t = totalAoParceiroEmTexto({ ...c, faturaUnica: c.faturaUnica }, "normal")!;
@@ -36,14 +36,14 @@ describe("d163 — o bloco «Pagar a …» de 100 € a 10 %", () => {
     expect(t).not.toMatch(/taxa da plataforma/);
   });
 
-  it("contratado a 15-12, isento: 100,00 €, uma só fatura, sem IVA nenhum", () => {
+  it("contratado a 16-12, isento: 100,00 €, uma só fatura, sem IVA nenhum", () => {
     const c = totalAoCliente(100, A_15, "isento")!;
     expect(c.total).toBe(100);
     const t = totalAoParceiroEmTexto({ ...c, faturaUnica: c.faturaUnica }, "isento")!;
     expect(t).toBe(`Total: 100,00 € — ${UMA_FATURA_PELO_TOTAL} (o parceiro é isento de IVA).`);
   });
 
-  it("contratado a 14-12 e lido depois do corte: as duas faturas de hoje, iguais ao cêntimo", () => {
+  it("contratado a 15-12 e lido depois do corte: as duas faturas de hoje, iguais ao cêntimo", () => {
     const n = totalAoCliente(100, A_14, "normal")!;
     expect(n.faturaUnica).toBeUndefined();
     expect(totalAoParceiroEmTexto(n, "normal")).toBe(
@@ -132,7 +132,7 @@ describe("d163 — o email ao parceiro quando o cliente confirma", () => {
 });
 
 describe("d163 — os textos gerais mudam pela data de hoje", () => {
-  it("antes de 15-12 os de 15-11; depois, os da fatura única", () => {
+  it("antes de 16-12 os de 15-11; depois, os da fatura única", () => {
     expect(quemFaturaEmPalavras(ANTES)).toBe(QUEM_FATURA_NO_NOVO_MODELO);
     expect(quemFaturaEmPalavras(DEPOIS)).toBe(QUEM_FATURA_NA_FATURA_UNICA);
     expect(promessaGeral(ANTES)).toBe(PROMESSA_DO_NOVO_MODELO);

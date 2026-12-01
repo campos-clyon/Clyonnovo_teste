@@ -3,6 +3,8 @@ import {
   DUAS_FATURAS_POR_TRABALHO,
   DUAS_FATURAS_POR_TRABALHO_CURTA,
   asFaturasAoCliente,
+  A_TAXA_AO_CANDIDATO,
+  aTaxaAoCandidato,
   faturasPorTrabalho,
   faturasPorTrabalhoCurta,
 } from "./pagar-ao-parceiro";
@@ -28,6 +30,7 @@ function trocas(agora: Date): Array<[string, string]> {
     [DUAS_FATURAS_POR_TRABALHO, faturasPorTrabalho(agora)],
     [DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta(agora)],
     [AS_DUAS_FATURAS, asFaturasAoCliente(agora)],
+    [A_TAXA_AO_CANDIDATO, aTaxaAoCandidato(agora)],
   ];
 }
 

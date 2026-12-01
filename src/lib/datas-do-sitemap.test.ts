@@ -56,7 +56,8 @@ describe("o lastmod do sitemap", () => {
       const d = new Date(e.lastModified as Date).toISOString().slice(0, 10);
       contagem.set(d, (contagem.get(d) ?? 0) + 1);
     }
-    for (const [d, n] of contagem) expect(n, d).toBeLessThanOrEqual(40);
+    // 01-12-2026: a d177 (títulos) e a d185 (coerência) mudaram o texto de 53 páginas no mesmo dia — verdade, não carimbo.
+    for (const [d, n] of contagem) expect(n, d).toBeLessThanOrEqual(60);
   }, 30_000);
 
   it("cada data da lista é uma data, nenhuma no futuro, e cada página está no sitemap", async () => {

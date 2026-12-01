@@ -19,6 +19,7 @@
 import { motivoParaBloquear } from "../licoes-da-vitoria";
 import { DIZ_QUE_NAO_BATE_CERTO } from "../trabalho-clyon-na-conversa";
 import { eurosNoTexto } from "../o-que-o-site-sabe";
+import { FATURA_UNICA_DESDE_CURTA } from "../taxas-plataforma";
 
 /** As chaves numéricas que trazem euros nos resultados das ferramentas. */
 const CHAVE_DE_EUROS = /(valor|preco|preço|total|iva|euro|minimo|mínimo|maximo|máximo|desde|pagar|custo)/i;
@@ -95,7 +96,7 @@ export function motivoParaBloquearOAgente(texto: string | null | undefined, euro
   if (DIZ_QUE_NAO_BATE_CERTO.test(t)) {
     return "Diz ao cliente que um valor não bate certo: compara o com IVA com o com IVA e o sem IVA com o sem IVA (100 € + IVA = 123 € é o mesmo valor) e, se baterem, confirma-o («Sim, 100 € + IVA = 123 €, o total»); se diferirem mesmo, passa à equipa sem o dizer.";
   }
-  if (PROMESSA_DO_PAGAMENTO.test(t)) return "Promete como se paga o que o modelo de pagamento não garante: paga ao parceiro que contratou, nada adiantado, com a fatura do parceiro (d163: uma só, pelo total, nos contratados a partir de 15-12-2026).";
+  if (PROMESSA_DO_PAGAMENTO.test(t)) return `Promete como se paga o que o modelo de pagamento não garante: paga ao parceiro que contratou, nada adiantado, com a fatura do parceiro (d163: uma só, pelo total, nos contratados a partir de ${FATURA_UNICA_DESDE_CURTA}).`;
   const brasil = PALAVRAS_DO_BRASIL.exec(t);
   if (brasil) return `«${brasil[0]}» não é português de Portugal.`;
   return motivoParaBloquear(semOsEuros(t));

@@ -84,17 +84,32 @@ export const AVALIACOES = {
   escreverNoGoogleUrl: ESCREVER_NO_GOOGLE_URL,
 } as const;
 
+/**
+ * O PERFIL DO GOOGLE AINDA NÃO ESTÁ VERIFICADO — d185 (CEO e dono, 01-12-2026).
+ * As duas fichas da CLYON no Google estão por verificar: não se sabe se as
+ * avaliações estão à vista de quem abre o perfil. Até lá, a NOTA fica, mas o
+ * número fixo («46 avaliações (outubro de 2026)») e o «pode confirmar no perfil
+ * público» saem de todo o site. Quando o perfil estiver verificado (e a contagem
+ * revista em `AVALIACOES_NO_GOOGLE`), passa a `true` e tudo volta sozinho.
+ */
+export const PERFIL_DO_GOOGLE_VERIFICADO: boolean = false;
+
 /** «4,9 no Google» — só a nota, para selos e linhas curtas. */
 export const NOTAS_EM_LINHA = `${AVALIACOES.notaGoogle} no Google`;
 
 /** «46 avaliações no Google» */
-export const NO_GOOGLE = `${AVALIACOES_NO_GOOGLE.numero} avaliações no Google`;
+export const NO_GOOGLE = PERFIL_DO_GOOGLE_VERIFICADO ? `${AVALIACOES_NO_GOOGLE.numero} avaliações no Google` : "avaliações no Google";
 
 /** «46 avaliações no Google (outubro de 2026)» — a contagem, com a fonte e o mês. */
-export const CONTAGENS_EM_LINHA = `${NO_GOOGLE} (${MES_DAS_CONTAGENS})`;
+export const CONTAGENS_EM_LINHA = PERFIL_DO_GOOGLE_VERIFICADO ? `${NO_GOOGLE} (${MES_DAS_CONTAGENS})` : "nota dos clientes no Google";
 
 /** «4,9 em 46 avaliações no Google (outubro de 2026)» — para frases. */
-export const NOTAS_EM_FRASE = `${AVALIACOES_NO_GOOGLE.nota} em ${NO_GOOGLE} (${MES_DAS_CONTAGENS})`;
+export const NOTAS_EM_FRASE = PERFIL_DO_GOOGLE_VERIFICADO
+  ? `${AVALIACOES_NO_GOOGLE.nota} em ${NO_GOOGLE} (${MES_DAS_CONTAGENS})`
+  : `${AVALIACOES_NO_GOOGLE.nota} de nota no Google`;
+
+/** O subtítulo da nota nos cartões: o perfil público só quando está verificado. */
+export const ONDE_ESTA_A_NOTA = PERFIL_DO_GOOGLE_VERIFICADO ? "No perfil público da CLYON" : "Dada pelos clientes no Google";
 
 /**
  * As avaliações da própria plataforma (as de cada profissional, na base) têm

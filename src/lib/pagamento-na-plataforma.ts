@@ -9,6 +9,7 @@ import { ROTULOS_DA_CARTEIRA } from "./rotulos-da-carteira";
 import {
   DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO,
   FATURA_UNICA_DESDE_POR_EXTENSO,
+  CONTRATADOS_ATE_POR_EXTENSO,
   NOVO_MODELO_DESDE_POR_EXTENSO,
   faturaUnicaEmVigor,
   novoModeloEmVigor,
@@ -308,11 +309,13 @@ export const PROMESSA_DO_NOVO_MODELO: Promessa = {
   proComoRecebe:
     "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
     "local — o preço total, com IVA se o cobrar. Fica com a sua parte; a taxa da plataforma e o IVA dela passa-os depois à " +
-    "CLYON, por referência Multibanco ou MB WAY, uma por trabalho.",
+    "CLYON, na sua carteira, em «Pagar» (Multibanco ou MB WAY), pelo total ou só de alguns trabalhos. " +
+    `Nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO}, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA.`,
   recrutamentoCorpo:
     "O preço fica acordado antes de sair de casa, escrito na plataforma, e nem o cliente " +
     "nem ninguém o muda sozinho — se o trabalho mudar à porta, corrige-se aqui, com " +
-    "registo. O cliente paga-lhe diretamente, e passa depois à CLYON só a taxa da plataforma e o IVA dela.",
+    "registo. O cliente paga-lhe diretamente, e passa depois à CLYON só a taxa da plataforma e o IVA dela " +
+    `(nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO}, só a taxa, sem IVA).`,
 };
 
 /**
@@ -337,7 +340,8 @@ export const PROMESSA_DA_FATURA_UNICA: Promessa = {
   proComoRecebe:
     "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
     "local — o preço total, com IVA se o cobrar, e passa-lhe uma só fatura, pelo total. Fica com a sua parte; " +
-    "passa à CLYON só a taxa da plataforma, sem IVA, por referência Multibanco ou MB WAY, uma por trabalho.",
+    "passa à CLYON só a taxa da plataforma, sem IVA, na sua carteira, em «Pagar» (Multibanco ou MB WAY), pelo total ou só de alguns trabalhos. " +
+    `Nos trabalhos contratados até ${CONTRATADOS_ATE_POR_EXTENSO}, a taxa e o IVA dela.`,
   recrutamentoCorpo:
     "O preço fica acordado antes de sair de casa, escrito na plataforma, e nem o cliente " +
     "nem ninguém o muda sozinho — se o trabalho mudar à porta, corrige-se aqui, com " +

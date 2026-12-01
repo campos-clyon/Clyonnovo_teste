@@ -16,20 +16,20 @@ import { contaDoNovoModelo } from "./conta-do-pagamento";
 
 /**
  * d163 (CEO e dono, 30-11-2026) — A FATURA ÚNICA, nos trabalhos contratados a
- * partir de 00:00 de 15-12-2026 em Lisboa. As contas antes e depois do corte,
+ * partir de 00:00 de 16-12-2026 em Lisboa. As contas antes e depois do corte,
  * nos dois regimes, ao cêntimo: o cliente, o parceiro e a CLYON.
  */
 
-const ANTES = new Date("2026-12-14T23:59:59Z");
-const DEPOIS = new Date("2026-12-15T00:00:00Z");
+const ANTES = new Date("2026-12-15T23:59:59Z");
+const DEPOIS = new Date("2026-12-16T00:00:00Z");
 const HOJE = new Date("2026-11-30T12:00:00Z");
 const TAXAS: Taxas = { cliente: 0, profissional: 0.1 };
 const UNICA: Taxas = { ...TAXAS, faturaUnica: true };
 
 describe("d163 — a data do corte", () => {
-  it("é 00:00 de 15-12-2026 em Lisboa (UTC em Dezembro) e os textos dizem-na", () => {
-    expect(FATURA_UNICA_DESDE.toISOString()).toBe("2026-12-15T00:00:00.000Z");
-    expect(FATURA_UNICA_DESDE_POR_EXTENSO).toBe("15 de dezembro de 2026");
+  it("é 00:00 de 16-12-2026 em Lisboa (UTC em Dezembro) e os textos dizem-na", () => {
+    expect(FATURA_UNICA_DESDE.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+    expect(FATURA_UNICA_DESDE_POR_EXTENSO).toBe("16 de dezembro de 2026");
     expect(faturaUnicaEmVigor(ANTES)).toBe(false);
     expect(faturaUnicaEmVigor(DEPOIS)).toBe(true);
   });
@@ -42,8 +42,8 @@ describe("d163 — a data do corte", () => {
 
   it("depois do corte decide a data do contrato: os contratados antes ficam como estão", () => {
     // contratadaEm vem da base em UTC, sem fuso.
-    expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: "2026-12-14 23:59:59" }, DEPOIS)).toBe(false);
-    expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: "2026-12-15 00:00:00" }, DEPOIS)).toBe(true);
+    expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: "2026-12-15 23:59:59" }, DEPOIS)).toBe(false);
+    expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: "2026-12-16 00:00:00" }, DEPOIS)).toBe(true);
     expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: new Date("2026-12-01T10:00:00Z") }, new Date("2027-03-01T00:00:00Z"))).toBe(false);
   });
 
@@ -54,25 +54,25 @@ describe("d163 — a data do corte", () => {
   });
 
   it("sem o dia de hoje não há relógio escondido: decidem as datas da negociação", () => {
-    expect(faturaUnicaDaNegociacao({ estado: "aberta", createdAt: "2026-12-16 10:00:00" })).toBe(true);
+    expect(faturaUnicaDaNegociacao({ estado: "aberta", createdAt: "2026-12-17 10:00:00" })).toBe(true);
     expect(faturaUnicaDaNegociacao({ estado: "aberta", createdAt: "2026-12-10 10:00:00" })).toBe(false);
-    expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: "2026-12-15 00:00:01" })).toBe(true);
+    expect(faturaUnicaDaNegociacao({ estado: "acordada", contratadaEm: "2026-12-16 00:00:01" })).toBe(true);
     expect(faturaUnicaDaNegociacao(null)).toBe(false);
     expect(taxasDaNegociacao({ taxaProfissional: 0.1, estado: "aberta", createdAt: "2026-12-10 10:00:00" })).toEqual({ cliente: 0.05, profissional: 0.1 });
   });
 
   it("contratada sem data (Trabalho CLYON): pela atribuição ou pela criação; sem nada, fica como estava", () => {
-    expect(faturaUnicaDaNegociacao({ estado: "acordada", atribuidaEm: "2026-12-16 09:00:00" }, DEPOIS)).toBe(true);
+    expect(faturaUnicaDaNegociacao({ estado: "acordada", atribuidaEm: "2026-12-17 09:00:00" }, DEPOIS)).toBe(true);
     expect(faturaUnicaDaNegociacao({ estado: "acordada", atribuidaEm: "2026-12-10 09:00:00", createdAt: "2026-12-20 09:00:00" }, DEPOIS)).toBe(false);
-    expect(faturaUnicaDaNegociacao({ estado: "acordada", createdAt: "2026-12-16 09:00:00" }, DEPOIS)).toBe(true);
+    expect(faturaUnicaDaNegociacao({ estado: "acordada", createdAt: "2026-12-17 09:00:00" }, DEPOIS)).toBe(true);
     expect(faturaUnicaDaNegociacao({ estado: "acordada" }, DEPOIS)).toBe(false);
   });
 
   it("as taxas da negociação levam a resposta — e só quando é verdade (a forma de sempre antes do corte)", () => {
-    const linha = { taxaCliente: 0, taxaProfissional: 0.1, estado: "acordada", contratadaEm: "2026-12-15 08:00:00" };
+    const linha = { taxaCliente: 0, taxaProfissional: 0.1, estado: "acordada", contratadaEm: "2026-12-16 08:00:00" };
     expect(taxasDaNegociacao(linha, HOJE)).toEqual({ cliente: 0, profissional: 0.1 });
     expect(taxasDaNegociacao(linha, DEPOIS)).toEqual({ cliente: 0, profissional: 0.1, faturaUnica: true });
-    expect(taxasDaNegociacao({ ...linha, contratadaEm: "2026-12-14 08:00:00" }, DEPOIS)).toEqual({ cliente: 0, profissional: 0.1 });
+    expect(taxasDaNegociacao({ ...linha, contratadaEm: "2026-12-15 08:00:00" }, DEPOIS)).toEqual({ cliente: 0, profissional: 0.1 });
     expect(comAFaturaDeAgora(TAXAS, HOJE)).toEqual(TAXAS);
     expect(comAFaturaDeAgora(TAXAS, DEPOIS)).toEqual(UNICA);
   });

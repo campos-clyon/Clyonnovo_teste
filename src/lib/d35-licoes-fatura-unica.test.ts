@@ -17,13 +17,13 @@ import { AS_DUAS_FATURAS, A_FATURA_UNICA, DUAS_FATURAS_POR_TRABALHO, FATURA_UNIC
 
 /**
  * d35 (CEO e dono, 01-12-2026) — A GUARDA DAS LIÇÕES CONHECE A FATURA ÚNICA.
- * Desde 15-12-2026 (a mesma data da d163), uma lição aprovada que fale de
+ * Desde 16-12-2026 (a mesma data da d163), uma lição aprovada que fale de
  * «duas faturas» ou de uma fatura da CLYON sai do modelo e fica «por rever»,
  * com «Deixou de valer: …». Antes, nada muda. Nada se grava na base.
  */
 
-const ANTES = new Date("2026-12-14T23:59:00Z");
-const DEPOIS = new Date("2026-12-15T00:00:00Z");
+const ANTES = new Date("2026-12-15T23:59:00Z");
+const DEPOIS = new Date("2026-12-16T00:00:00Z");
 
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 
@@ -70,17 +70,17 @@ describe("d35 — o que conta como falar das faturas como antes", () => {
   });
 });
 
-describe("d35 — antes e depois de 15-12-2026", () => {
+describe("d35 — antes e depois de 16-12-2026", () => {
   const velha = lic(1, AS_DUAS_FATURAS_DO_TRABALHO);
   const nova = lic(2, A_FATURA_UNICA_DO_TRABALHO);
 
-  it("antes de 15-12 nada deixa de valer", () => {
+  it("antes de 16-12 nada deixa de valer", () => {
     expect(deixouDeValer(velha, ANTES)).toBeNull();
     expect(comAFaturaDeHoje(velha, ANTES)).toEqual(velha);
     expect(licoesQueValem([velha, nova], ANTES).map((l) => l.id)).toEqual([1, 2]);
   });
 
-  it("a 15-12, às 00:00, a das duas faturas sai do modelo e fica por rever", () => {
+  it("a 16-12, às 00:00, a das duas faturas sai do modelo e fica por rever", () => {
     expect(deixouDeValer(velha, DEPOIS)).toMatch(/duas faturas/);
     expect(deixouDeValer(nova, DEPOIS)).toBeNull();
     const l = comAFaturaDeHoje(velha, DEPOIS);
@@ -90,7 +90,7 @@ describe("d35 — antes e depois de 15-12-2026", () => {
     expect(licoesQueValem([velha, nova], DEPOIS).map((x) => x.id)).toEqual([2]);
   });
 
-  it("a Vitória não responde nem ensina ao modelo a lição velha, depois de 15-12", () => {
+  it("a Vitória não responde nem ensina ao modelo a lição velha, depois de 16-12", () => {
     const l = { id: 1, pergunta: velha.pergunta, respostaProposta: velha.respostaProposta };
     expect(respostaPelasLicoes(velha.pergunta, [l], ANTES)?.id).toBe(1);
     expect(respostaPelasLicoes(velha.pergunta, [l], DEPOIS)).toBeNull();
@@ -104,7 +104,7 @@ describe("d35 — antes e depois de 15-12-2026", () => {
   });
 });
 
-describe("d35 — o cálculo em seco, antes de 15-12", () => {
+describe("d35 — o cálculo em seco, antes de 16-12", () => {
   it("diz quais saíam no dia, sem mudar nenhuma", () => {
     const todas = [lic(1, AS_DUAS_FATURAS_DO_TRABALHO), lic(2, A_FATURA_UNICA_DO_TRABALHO), lic(3, "Recebe 2 faturas.", "corrigida")];
     const copia = JSON.stringify(todas);
@@ -119,7 +119,7 @@ describe("d35 — a ligação ao painel, à rota e ao selo", () => {
   it("usa a data da d163, sem outra", () => {
     const f = ler("src/lib/licoes-da-vitoria.ts");
     expect(f).toContain("faturaUnicaEmVigor");
-    expect(f).not.toMatch(/2026-12-15/);
+    expect(f).not.toMatch(/2026-12-16/);
   });
 
   it("o painel mostra «Deixou de valer» e a rota e o selo contam-nas", () => {

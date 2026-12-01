@@ -8,6 +8,7 @@ import { caminhoDoServicoNaCidade } from "@/lib/caminho-da-cidade";
 import { LOCALIDADES_SERVIDAS, PRESTADOR, caminhoDaPagina } from "@/lib/dados-estruturados";
 import { jsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
+import { ATE_ONDE_SE_TRABALHA } from "@/lib/fora-da-zona";
 
 /*
  * /regioes FICOU COM O QUE ERA DE /areas-de-atuacao — 15-10-2026.
@@ -72,8 +73,7 @@ export default function RegioesPage() {
                   por serviço e cidade» — uma nota de SEO publicada. */}
               A CLYON liga-o a parceiros independentes em{" "}
               <strong>{CIDADES_COM_PAGINA.length} localidades</strong> de Lisboa, da Margem Sul e de Setúbal
-              — recolha de móveis, monos e entulho, esvaziamentos e mudanças. Fora destas zonas,
-              depende de haver parceiro disponível.
+              — recolha de móveis, monos e entulho, esvaziamentos e mudanças. {ATE_ONDE_SE_TRABALHA}
             </p>
           </div>
         </div>

@@ -161,7 +161,8 @@ describe("o que a página NÃO diz", () => {
      * pesquisa. Escrever «0,0 ★» ao lado do nome de um profissional novo
      * também é pior do que não escrever nada — parece nota má, não ausência.
      */
-    expect(PAGINA_NUA).toContain("p.quantasAvaliacoes > 0 && p.notaMedia != null");
+    // d185: a nota grande é só a dos clientes, como o JSON-LD.
+    expect(PAGINA_NUA).toContain("p.avaliacoesDosClientes > 0 && p.notaDosClientes != null");
     expect(PAGINA_NUA).toContain("Ainda sem avaliações na CLYON");
   });
 });

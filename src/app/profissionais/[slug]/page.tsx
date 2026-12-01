@@ -18,6 +18,13 @@ import { jsonLd } from "@/lib/json-ld";
 import { caminhoDaPagina } from "@/lib/dados-estruturados";
 import { og } from "@/lib/open-graph";
 import { REGISTADA_PELA_CLYON } from "@/lib/origem-da-avaliacao";
+import { FORA_DO_PLANO } from "@/lib/service-categories";
+
+/** d185: os serviços fora do plano (jardinagem e quintais) não aparecem no perfil público. */
+const noPlano = (cs: string[]) => cs.filter((c) => !FORA_DO_PLANO.has(c));
+
+/** d185: as registadas pela CLYON a pedido do cliente, à parte das dos clientes (as do JSON-LD). */
+const registadasPelaClyon = (n: number) => `${n} ${n === 1 ? "registada" : "registadas"} pela CLYON a pedido do cliente`;
 
 /**
  * A PÁGINA DE UM PROFISSIONAL — a única do site que se escreve sozinha.
@@ -60,7 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // saía «… | CLYON | CLYON» no separador e no Google.
   if (!p) return { title: "Parceiro não encontrado", robots: { index: false } };
 
-  const servicos = p.categorias.map((c) => tService(c) || c).filter(Boolean);
+  const servicos = noPlano(p.categorias).map((c) => tService(c) || c).filter(Boolean);
   /*
    * Só a terra que a CIDADE pública já apurou — que tenta as zonas quando a
    * base não nomeia nenhuma. Ir buscar a primeira zona à mão trazia de volta
@@ -79,8 +86,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const pedacos = [
     servicos.length > 0 ? servicos.slice(0, 3).join(", ") : "Serviços",
     onde ? emTerra(onde) : null,
-    p.quantasAvaliacoes > 0
-      ? `${estrelasPorExtenso(p.notaMedia)}★ de ${avaliacoesNaClyon(p.quantasAvaliacoes)}`
+    // d185: a contagem que se vê é a do JSON-LD — só as dos clientes.
+    p.avaliacoesDosClientes > 0 && p.notaDosClientes != null
+      ? `${estrelasPorExtenso(p.notaDosClientes)}★ de ${avaliacoesNaClyon(p.avaliacoesDosClientes)}`
       : null,
     p.trabalhosConcluidos > 0
       ? `${p.trabalhosConcluidos} ${p.trabalhosConcluidos === 1 ? "trabalho" : "trabalhos"} na CLYON`
@@ -191,8 +199,8 @@ function dadosEstruturados(p: PerfilPublico, slug: string) {
     name: p.nome,
     url: `${SITE_URL}/profissionais/${slug}`,
     ...(p.cidade ? { address: { "@type": "PostalAddress", addressLocality: p.cidade, addressCountry: "PT" } } : {}),
-    ...(p.categorias.length > 0
-      ? { knowsAbout: p.categorias.map((c) => tService(c) || c).filter(Boolean) }
+    ...(noPlano(p.categorias).length > 0
+      ? { knowsAbout: noPlano(p.categorias).map((c) => tService(c) || c).filter(Boolean) }
       : {}),
     // Onde trabalha: a terra da base (as zonas escritas à mão saíram a 29-10-2026).
     ...(p.cidade ? { areaServed: { "@type": "Place", name: p.cidade } } : {}),
@@ -228,22 +236,22 @@ export default async function PaginaDoProfissional({ params }: Props) {
   const p = await perfilPublicoPorSlug(slug);
   if (!p) notFound();
 
-  const servicos = p.categorias.map((c) => tService(c) || c).filter(Boolean);
+  const servicos = noPlano(p.categorias).map((c) => tService(c) || c).filter(Boolean);
   /*
    * OS SERVIÇOS E AS ZONAS, LIGADOS — 15-10-2026 («Perfis e simulador»). Cada
    * serviço leva à página dele na terra de onde o profissional parte, cada
    * zona à do serviço principal dele lá, e «Pedir orçamento» abre o simulador
    * já nesse serviço. Ver servicos-do-perfil.ts.
    */
-  const servicosLigados = servicosDoPerfil(p.categorias, p.cidade);
+  const servicosLigados = servicosDoPerfil(noPlano(p.categorias), p.cidade);
   /*
    * ONDE TRABALHA — a base e o raio (29-10-2026). Era a lista de zonas que
    * ele escrevia à mão; o envio dos pedidos só olha para a base e o raio, e
    * a página passou a dizer o mesmo. A terra da base leva à página do serviço
    * principal dele lá, como as zonas levavam.
    */
-  const terraDaBase = p.cidade ? zonasDoPerfil([p.cidade], p.categorias)[0] : null;
-  const servicoDoPedido = p.categorias.find((c) => c !== "outro") ?? null;
+  const terraDaBase = p.cidade ? zonasDoPerfil([p.cidade], noPlano(p.categorias))[0] : null;
+  const servicoDoPedido = noPlano(p.categorias).find((c) => c !== "outro") ?? null;
   const desde = p.naClyonDesde
     ? new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", month: "long", year: "numeric" }).format(
         new Date(p.naClyonDesde),
@@ -292,19 +300,26 @@ export default async function PaginaDoProfissional({ params }: Props) {
             vez de uma ausência. Diz-se que é novo, que é o que é.
           */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-            {p.quantasAvaliacoes > 0 && p.notaMedia != null ? (
+            {/* d185: a nota e a contagem grandes são só as dos clientes (as mesmas do JSON-LD);
+                as registadas pela CLYON a pedido do cliente contam-se à parte. */}
+            {p.avaliacoesDosClientes > 0 && p.notaDosClientes != null ? (
               <span className="flex items-center gap-2">
-                <Estrelas nota={p.notaMedia} tamanho={18} />
+                <Estrelas nota={p.notaDosClientes} tamanho={18} />
                 <span className="text-lg font-bold text-tinta">
-                  {estrelasPorExtenso(p.notaMedia)}
+                  {estrelasPorExtenso(p.notaDosClientes)}
                 </span>
                 <span className="text-sm text-slate-500">
-                  ({avaliacoesNaClyon(p.quantasAvaliacoes)})
+                  ({avaliacoesNaClyon(p.avaliacoesDosClientes)})
                 </span>
               </span>
             ) : (
               <span className="rounded-full bg-cyan-50 px-3 py-1 text-sm font-medium text-cyan-800">
-                Ainda sem avaliações na CLYON
+                {p.quantasAvaliacoes > 0 ? "Ainda sem avaliações dos clientes na CLYON" : "Ainda sem avaliações na CLYON"}
+              </span>
+            )}
+            {p.quantasAvaliacoes - p.avaliacoesDosClientes > 0 && (
+              <span className="text-sm text-slate-500">
+                {registadasPelaClyon(p.quantasAvaliacoes - p.avaliacoesDosClientes)}
               </span>
             )}
 

@@ -123,7 +123,8 @@ const fatoresDePreco = [
   "As horas de trabalho — o volume e a tipologia",
   "Andares sem elevador (mais tempo a carregar)",
   "Os km do percurso, pela tarifa do parceiro",
-  "Desmontagem e montagem de móveis (mais horas)",
+  // d185: a montagem conta-se pela tabela da montagem, peça a peça — não soma horas (d132b).
+  "Desmontagem e montagem de móveis (pela tabela da montagem, peça a peça)",
   "Material de embalamento, ao preço do parceiro",
 ];
 

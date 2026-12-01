@@ -8,7 +8,7 @@ import { agoraDoModelo } from "./relogio-do-modelo";
 import { perguntasFrequentes } from "./perguntas-frequentes";
 import { precoPublicoConhecido } from "./preco-publico-das-mudancas";
 import { REGIONS, getRegionCities } from "./seo-data";
-import { AVALIACOES_NO_GOOGLE, MES_DAS_CONTAGENS, NOTAS_EM_FRASE } from "./avaliacoes-publicas";
+import { AVALIACOES_NO_GOOGLE, MES_DAS_CONTAGENS, NOTAS_EM_FRASE, PERFIL_DO_GOOGLE_VERIFICADO } from "./avaliacoes-publicas";
 import { confiancaDoInicio, desdeCurto, gruposDoInicio, passosDoInicio } from "./grupos-da-app";
 import { reviews } from "./reviews-data";
 import { DESMONTAGEM_A_PEDIDO, PEDIDO_URGENTE, PROMESSA_DO_PRAZO } from "./promessas-publicas";
@@ -89,9 +89,11 @@ export function catalogoDaApp() {
       resumo: NOTAS_EM_FRASE,
       // As partes do resumo, para o Início as desenhar (d148): a mesma fonte, o mesmo mês.
       nota: AVALIACOES_NO_GOOGLE.nota,
-      numero: AVALIACOES_NO_GOOGLE.numero,
-      mes: MES_DAS_CONTAGENS,
-      url: AVALIACOES_NO_GOOGLE.url,
+      // d185: sem o perfil do Google verificado, nem o número fixo nem a ligação «Ver no Google»
+      // (a app de cliente, sem número, não desenha o bloco da contagem; o resumo fica com a nota).
+      numero: PERFIL_DO_GOOGLE_VERIFICADO ? AVALIACOES_NO_GOOGLE.numero : null,
+      mes: PERFIL_DO_GOOGLE_VERIFICADO ? MES_DAS_CONTAGENS : null,
+      url: PERFIL_DO_GOOGLE_VERIFICADO ? AVALIACOES_NO_GOOGLE.url : null,
       testemunhos: reviews.map((r) => ({ nome: r.name.trim().split(/\s+/)[0], mes: r.date, texto: r.text })),
     },
     // Pelo preço público das mudanças (d7, 11-11-2026): a rota lê-o antes de montar o catálogo.

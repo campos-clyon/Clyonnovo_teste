@@ -36,7 +36,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "recolha-moveis",
     label: "Recolha de móveis",
     emoji: "🛋️",
-    description: "Sofás, camas, armários, eletrodomésticos e recheios com desmontagem e carga.",
+    description: "Sofás, camas, armários, eletrodomésticos e recheios, com carga e, se a pedir, desmontagem.",
     href: "/recolha-de-moveis",
   },
   {
@@ -52,7 +52,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "recolha-entulho",
     label: "Recolha de entulho",
     emoji: "🏗️",
-    description: "Restos de obra, sacos e materiais mistos, com transportador licenciado.",
+    description: "Restos de obra, sacos e materiais mistos, carregados e levados pelo parceiro.",
     href: "/recolha-de-entulho",
   },
   {
@@ -60,7 +60,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "esvaziamento-casa",
     label: "Esvaziamento de casa",
     emoji: "🏠",
-    description: "Esvaziamento completo de casas com recolha  e destino licenciado.",
+    description: "Esvaziamento completo de casas, com a carga e o transporte do que sai.",
     href: "/esvaziamento-de-casas",
   },
   {
@@ -81,7 +81,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "esvaziamento-garagem",
     label: "Esvaziamento de garagem",
     emoji: "🚗",
-    description: "Um parceiro esvazia a garagem e leva tudo para destino licenciado.",
+    description: "Um parceiro esvazia a garagem e leva o que sai.",
     href: "/esvaziamento-de-casas#garagem-sotao-cave",
   },
   {
@@ -89,7 +89,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "esvaziamento-sotao",
     label: "Esvaziamento de sótão",
     emoji: "🪜",
-    description: "Um parceiro desce o que está no sótão e leva-o para destino licenciado.",
+    description: "Um parceiro desce o que está no sótão e leva-o.",
     href: "/esvaziamento-de-casas#garagem-sotao-cave",
   },
   {
@@ -97,7 +97,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "esvaziamento-cave",
     label: "Esvaziamento de cave",
     emoji: "📦",
-    description: "Um parceiro sobe o que está na cave e leva-o para destino licenciado.",
+    description: "Um parceiro sobe o que está na cave e leva-o.",
     href: "/esvaziamento-de-casas#garagem-sotao-cave",
   },
   /*
@@ -111,7 +111,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
     slug: "esvaziamento-empresa",
     label: "Esvaziamento de armazém, escritório ou loja",
     emoji: "🏬",
-    description: "Um parceiro esvazia o espaço da empresa e leva tudo para destino licenciado, com fatura com NIF.",
+    description: "Um parceiro esvazia o espaço da empresa e leva o que sai, com fatura com NIF.",
     href: "/esvaziamento-de-armazens-e-escritorios",
   },
   {

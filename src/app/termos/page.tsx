@@ -77,6 +77,7 @@ import {
 } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAnteriores, RegrasAte14De12 } from "@/components/RegrasAnteriores";
+import { A_PROPOSTA_VALE, O_ARQUIVADO_E_APAGADO } from "@/lib/validade-do-orcamento";
 
 /** As taxas mudam no backoffice: a página relê-as de hora a hora. */
 export const revalidate = 3600;
@@ -190,7 +191,7 @@ export default async function TermosPage() {
           ) : null}
           {/* d39 (15-11-2026): o valor único no ponto 2 — a data acompanha a mudança. */}
           {novo ? (
-            <p className="mt-2 text-sm text-slate-500">Última atualização: 30 de novembro de 2026.</p>
+            <p className="mt-2 text-sm text-slate-500">Última atualização: 1 de dezembro de 2026.</p>
           ) : (
           <p className="mt-3 text-sm text-slate-500">
             Última atualização: 12 de novembro de 2026.
@@ -230,8 +231,8 @@ export default async function TermosPage() {
           <p>
             Actividade registada nas Finanças sob o CAE{" "}
             {IDENTIFICACAO.caePrincipal}, e{" "}
-            {IDENTIFICACAO.caeSecundaria} como secundária. Operador de resíduos
-            registado na Agência Portuguesa do Ambiente com o código{" "}
+            {IDENTIFICACAO.caeSecundaria} como secundária. A CLYON está{" "}
+            {IDENTIFICACAO.inscricaoNaApa}, com o n.º{" "}
             <strong>{IDENTIFICACAO.codigoAPA}</strong>.
           </p>
           <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
@@ -280,7 +281,7 @@ export default async function TermosPage() {
           <p>
             <strong>
               {novo
-                ? "O contrato de prestação de serviço é celebrado entre si e o parceiro, que é escolhido por si ou, quando o orçamento é enviado em valor único, pela CLYON, entre os parceiros verificados que propuseram. A CLYON não é parte nesse contrato."
+                ? "O contrato de prestação de serviço é celebrado entre si e o parceiro, que é escolhido por si ou, quando o orçamento é enviado em valor único, pela CLYON, entre os parceiros aprovados que propuseram. A CLYON não é parte nesse contrato."
                 : "O contrato de prestação de serviço é celebrado entre si e o parceiro que escolher. A CLYON não é parte nesse contrato."}
             </strong>{" "}
             Quem vai a sua casa, quem carrega, quem transporta e quem trata dos
@@ -366,7 +367,7 @@ export default async function TermosPage() {
             <p>
               Quando o orçamento é enviado em valor único, recebe um só valor,
               sem a lista das propostas nem os nomes de quem as fez. Se o
-              aceitar, a CLYON escolhe o parceiro entre os parceiros verificados
+              aceitar, a CLYON escolhe o parceiro entre os parceiros aprovados
               que propuseram e diz-lhe, antes do trabalho, quem é, o dia e como
               pagar.
             </p>
@@ -439,8 +440,8 @@ export default async function TermosPage() {
             <li>
               Os parceiros respondem com propostas. Pode aceitar,
               contrapropor ou não responder. Cada lado tem{" "}
-              {MAX_PROPOSTAS_POR_EXTENSO} propostas, e uma proposta fica de pé
-              até alguém lhe responder.
+              {MAX_PROPOSTAS_POR_EXTENSO} propostas. {A_PROPOSTA_VALE}{" "}
+              {O_ARQUIVADO_E_APAGADO}
             </li>
             <li>
               Quando aceita uma proposta, o trabalho fica fechado com esse

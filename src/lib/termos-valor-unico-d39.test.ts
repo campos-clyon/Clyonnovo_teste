@@ -35,13 +35,13 @@ describe("d39 — quem escolhe o parceiro, nos Termos", () => {
     agora = new Date("2026-11-15T12:00:00Z");
     const t = await termos();
     expect(t).toContain(
-      "o parceiro, que é escolhido por si ou, quando o orçamento é enviado em valor único, pela CLYON, entre os parceiros verificados que propuseram. A CLYON não é parte nesse contrato.",
+      "o parceiro, que é escolhido por si ou, quando o orçamento é enviado em valor único, pela CLYON, entre os parceiros aprovados que propuseram. A CLYON não é parte nesse contrato.",
     );
     expect(t).toContain("sem a lista das propostas nem os nomes de quem as fez");
     expect(t).toContain("salvo quando o cliente nos pede que o façamos ou quando o orçamento é enviado em valor único");
     expect(t).not.toContain("o parceiro que escolher. A CLYON não é parte");
     // d163 (30-11-2026): a versão da fatura única passa a data a 30-11.
-    expect(t).toContain("Última atualização: 30 de novembro de 2026.");
+    expect(t).toContain("Última atualização: 1 de dezembro de 2026."); // d185
   });
 
   it("a 14-11 o texto de 12-11 fica tal e qual", { timeout: 120_000 }, async () => {

@@ -70,7 +70,7 @@ export function aceitouTermosDoModeloDe15_11(versao: unknown): boolean {
 /*
  * ── A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026) ──────────────────────────
  *
- * Nos trabalhos CONTRATADOS a partir de 00:00 de 15-12-2026 em Lisboa:
+ * Nos trabalhos CONTRATADOS a partir de 00:00 de 16-12-2026 em Lisboa:
  *
  *   1. o parceiro passa ao cliente UMA só fatura, pelo valor total da proposta
  *      (o trabalho e a taxa da plataforma), com IVA ou isenta, conforme o regime
@@ -94,10 +94,17 @@ export function aceitouTermosDoModeloDe15_11(versao: unknown): boolean {
  * A data e a pergunta vivem em `taxas-plataforma.ts` (que não importa nada — a
  * app e as frases do pagamento lêem-no) e saem daqui também, com o resto do modelo.
  */
-export { FATURA_UNICA_DESDE, faturaUnicaEmVigor, faturaUnicaDaNegociacao, type NegociacaoParaAFatura } from "./taxas-plataforma";
-
-/** Como os Termos e os avisos a dizem. Um teste confere que bate com a data. */
-export const FATURA_UNICA_DESDE_POR_EXTENSO = "15 de dezembro de 2026";
+export {
+  FATURA_UNICA_DESDE,
+  faturaUnicaEmVigor,
+  faturaUnicaDaNegociacao,
+  type NegociacaoParaAFatura,
+  /** Como os Termos e os avisos a dizem — lidas da data (d185), nunca escritas à mão. */
+  FATURA_UNICA_DESDE_POR_EXTENSO,
+  FATURA_UNICA_DESDE_CURTA,
+  CONTRATADOS_ATE_POR_EXTENSO,
+  CONTRATADOS_ATE_CURTA,
+} from "./taxas-plataforma";
 
 /** O nome que os textos do Jurídico usam (exec-d10-juridico, §0). */
 export const PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO = NOVO_MODELO_DESDE_POR_EXTENSO;

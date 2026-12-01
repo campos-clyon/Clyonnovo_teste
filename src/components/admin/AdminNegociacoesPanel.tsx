@@ -209,6 +209,7 @@ import { O_CLIENTE_RESPONDEU } from "@/lib/prazo-do-cliente-clyon";
 import { blocoDoClyonNaMesa, mostraOClienteRespondeu, type TrabalhoClyonParaAMesa } from "@/lib/trabalho-clyon-na-mesa";
 import { pedidosSemBloco, SEM_BLOCO_DICA, SEM_BLOCO_TITULO } from "@/lib/mesa-sem-bloco";
 import { pedirMotivoAoApagar } from "./motivo-ao-apagar";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 
 /*
  * d163 (30-11-2026): as propostas ainda por contratar seguem a fatura que valer
@@ -4913,7 +4914,7 @@ export default function AdminNegociacoesPanel({
         `Confirmar que estão feitos ${plano.aConfirmar.length} trabalho${plano.aConfirmar.length === 1 ? "" : "s"} (${quais})?\n\n` +
           "Fecha o trabalho; não tem volta. Nos trabalhos pagos à CLYON, liberta o dinheiro de cada profissional; " +
           "nos do modelo de 15/11, a taxa da plataforma e o IVA dela aparecem na carteira do profissional, em «A pagar à CLYON», para pagar em «Pagar» " +
-          "(nos contratados a partir de 15/12, só a taxa, sem IVA). " +
+          `(nos contratados a partir de ${FATURA_UNICA_DESDE_CURTA}, só a taxa, sem IVA). ` +
           "O pagamento fica declarado como escolheu, e confirma-se depois nos Pagamentos." +
           (clyonFeitosMarcados.length > 0
             ? `\n\nE ${clyonFeitosMarcados.length} de valor fixo (${clyonFeitosMarcados.map((t) => `#${t.pedidoId}`).join(", ")}), sem pagamento a declarar.`

@@ -1,4 +1,5 @@
 import { IPHONE_USA_O_PAINEL, PARAR_E_VOLTAR_A_RECEBER_AVISOS, QUANDO_RESPONDEM, textoSemPedidos } from "./textos-aos-parceiros";
+import { A_SUA_PROPOSTA_VALE } from "./validade-da-proposta";
 
 /**
  * As perguntas que um profissional faz antes de escrever para o apoio.
@@ -15,7 +16,7 @@ import { MAX_PROPOSTAS_POR_LADO } from "./negociacao";
 import { DIAS_ATE_LIBERTAR_SOZINHO } from "./trabalho";
 import { MINIMO_PARA_LEVANTAR } from "./carteira";
 import { DIAS_PARA_PAGAR_A_DIVIDA } from "./divida-do-profissional";
-import { PROMESSA, PROMESSA_DO_NOVO_MODELO } from "./pagamento-na-plataforma";
+import { PROMESSA, PROMESSA_DA_FATURA_UNICA, PROMESSA_DO_NOVO_MODELO } from "./pagamento-na-plataforma";
 import {
   DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO,
   NOVO_MODELO_DESDE_POR_EXTENSO,
@@ -128,8 +129,8 @@ function perguntasDoProfissionalNoModeloAntigo(taxas: Taxas | null): PerguntaFre
        * mantém é o acordo escrito.
        */
       resposta:
-        `Cada lado tem ${MAX_PROPOSTAS_POR_LADO} propostas, e uma proposta fica de pé até ` +
-        "alguém lhe responder. Só valores, sem mensagens — é isso que impede combinações " +
+        `Cada lado tem ${MAX_PROPOSTAS_POR_LADO} propostas. ${A_SUA_PROPOSTA_VALE} ` +
+        "Só valores, sem mensagens — é isso que impede combinações " +
         "por fora e o que mantém o acordo por escrito. Aceitar não fecha o trabalho: o " +
         "cliente ainda tem de o contratar.",
     },
@@ -217,8 +218,9 @@ function respostasDoNovoModelo(taxas: Taxas | null, faturaUnica = false): Record
     },
     "Quando é que recebo o dinheiro?": {
       pergunta: "Quando é que recebo o dinheiro?",
+      // d185: a resposta da fatura única a partir de 16-12, pela data; «Pagar» na carteira (d167).
       resposta:
-        PROMESSA_DO_NOVO_MODELO.proComoRecebe +
+        (faturaUnica ? PROMESSA_DA_FATURA_UNICA : PROMESSA_DO_NOVO_MODELO).proComoRecebe +
         ` Nos trabalhos que o cliente já tinha pago antes de ${NOVO_MODELO_DESDE_POR_EXTENSO}, recebe da CLYON como ` +
         "antes, depois de o trabalho fechar: pede a transferência na sua carteira.",
     },

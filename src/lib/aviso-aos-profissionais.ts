@@ -19,6 +19,7 @@
  *  - nada sai sem o administrador escrever ENVIAR, e «Parar» pára.
  */
 
+import { FATURA_UNICA_DESDE_CURTA, FATURA_UNICA_DESDE_DIA_E_MES, FATURA_UNICA_DESDE_POR_EXTENSO } from "./taxas-plataforma";
 import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
 import { e } from "./escapar-html";
 
@@ -30,7 +31,7 @@ import { e } from "./escapar-html";
  * uma campanha nova: não volta a enviar a quem já recebeu. Os registos das
  * campanhas anteriores ficam na base como estão e só contam para a sua chave.
  */
-export const CAMPANHA_EM_VIGOR = { chave: "faturacao-15-12", nome: "A faturação muda a 15/12" } as const;
+export const CAMPANHA_EM_VIGOR = { chave: "faturacao-15-12", nome: `A faturação muda a ${FATURA_UNICA_DESDE_CURTA}` } as const;
 export const CAMPANHAS_ANTERIORES = [{ chave: "novo-modelo-15-11", nome: "O novo modelo de 15/11" }] as const;
 
 /** A chave da campanha em vigor — o que todas as consultas da base usam. */
@@ -322,7 +323,7 @@ export function htmlDoEmailDoAviso(p: {
 
 /* ── O texto aprovado da campanha em vigor (d165, 30-11-2026: o dono aprovou, letra a letra) ─ */
 
-export const ASSUNTO_DO_AVISO = "CLYON — a faturação muda a 15 de dezembro";
+export const ASSUNTO_DO_AVISO = `CLYON — a faturação muda a ${FATURA_UNICA_DESDE_DIA_E_MES}`;
 
 /*
  * O texto que o dono aprovou para a campanha «faturacao-15-12». A única
@@ -334,28 +335,28 @@ export function rascunhoDoAviso(_urlDoSite?: string): ConteudoDoAviso {
     titulo: ASSUNTO_DO_AVISO,
     textoEmail: [
       "Olá,",
-      "A partir de 15 de dezembro de 2026, nos trabalhos contratados a partir desse dia, a faturação fica mais simples para o cliente:",
+      `A partir de ${FATURA_UNICA_DESDE_POR_EXTENSO}, nos trabalhos contratados a partir desse dia, a faturação fica mais simples para o cliente:`,
       [
         "- O cliente recebe uma só fatura, a sua, pelo valor total da proposta — com IVA ou isenta, conforme o seu regime.",
         "- A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (a CLYON está isenta ao abrigo do art. 53.º do CIVA).",
         "- Passa à CLYON só a taxa da plataforma, sem IVA, pela referência Multibanco que já recebe.",
       ].join("\n"),
-      "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 15/12 seguem as regras de hoje até ao fim.",
+      `O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de ${FATURA_UNICA_DESDE_CURTA} seguem as regras de hoje até ao fim.`,
       "Uma atenção: como passa a faturar o valor total do trabalho, o volume que fatura por ano sobe. Se está isento de IVA (art. 53.º), confirme com o seu contabilista o limite de 15 000 € por ano.",
-      "Os Termos e Condições novos vão estar no painel e na app CLYON Pro antes de 15/12. Ao continuar a aceitar trabalhos a partir de 15/12, aceita-os. Se tiver dúvidas ou não concordar, responda a este email antes dessa data.",
+      `Os Termos e Condições novos vão estar no painel e na app CLYON Pro antes de ${FATURA_UNICA_DESDE_CURTA}. Ao continuar a aceitar trabalhos a partir de ${FATURA_UNICA_DESDE_CURTA}, aceita-os. Se tiver dúvidas ou não concordar, responda a este email antes dessa data.`,
       "Obrigado,\nEquipa CLYON",
     ].join("\n\n"),
     textoWhatsApp: [
-      "CLYON · Muda a faturação a partir de 15/12",
-      "Nos trabalhos contratados a partir de 15 de dezembro de 2026:",
+      `CLYON · Muda a faturação a partir de ${FATURA_UNICA_DESDE_CURTA}`,
+      `Nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO}:`,
       [
         "1. Passa ao cliente uma só fatura, pelo valor total da proposta, com IVA ou isenta, conforme o seu regime.",
         "2. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (a CLYON está isenta, art. 53.º do CIVA).",
         "3. Passa à CLYON só a taxa da plataforma, sem IVA, pela referência de sempre.",
       ].join("\n"),
-      "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 15/12 seguem como estão.",
+      `O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de ${FATURA_UNICA_DESDE_CURTA} seguem como estão.`,
       "Atenção: como passa a faturar o valor total, o que fatura por ano sobe. Se está isento de IVA, confirme com o seu contabilista o limite de 15 000 € por ano.",
-      "Os Termos e Condições novos vão estar no painel e na app antes de 15/12. Dúvidas? Responda a esta mensagem.",
+      `Os Termos e Condições novos vão estar no painel e na app antes de ${FATURA_UNICA_DESDE_CURTA}. Dúvidas? Responda a esta mensagem.`,
     ].join("\n\n"),
   };
 }

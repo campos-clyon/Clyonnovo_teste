@@ -10,6 +10,7 @@ import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO, novoModeloEmVigor } from "./novo-mod
 import { contaDoValorAcordado } from "./pagamento-directo";
 import { O_MEIO_DE_RECEBER_EM_PALAVRAS } from "./dados-para-receber";
 import type { SeccaoComFalta } from "./perfil-por-completar";
+import { A_SUA_PROPOSTA_VALE } from "./validade-da-proposta";
 
 /**
  * COMO É QUE ISTO FUNCIONA, DO LADO DE QUEM FAZ O TRABALHO.
@@ -73,8 +74,8 @@ const PASSOS_DO_PROFISSIONAL_NO_MODELO_ANTIGO: PassoDoProfissional[] = [
     chave: "propostas",
     titulo: "Propõe o seu valor, e o cliente responde",
     texto:
-      `Cada lado tem ${MAX_PROPOSTAS_POR_LADO} propostas, e a sua fica de pé até o cliente ` +
-      "lhe responder. Só valores, sem mensagens — é isso que impede combinações por fora e " +
+      `Cada lado tem ${MAX_PROPOSTAS_POR_LADO} propostas. ${A_SUA_PROPOSTA_VALE} ` +
+      "Só valores, sem mensagens — é isso que impede combinações por fora e " +
       "o que mantém tudo escrito. E aceitar não fecha o trabalho: o cliente ainda tem de o " +
       "contratar.",
   },

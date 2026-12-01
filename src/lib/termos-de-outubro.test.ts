@@ -85,7 +85,7 @@ describe("o que saiu, e o que entrou", () => {
     expect(CODIGO).toContain("Última atualização: 12 de novembro de 2026.");
     // A 15-11-2026 (d39) o valor único no ponto 2: a data dos Termos em vigor; a de 12-11 fica na versão anterior.
     // d163 (30-11-2026): a versão da fatura única.
-    expect(CODIGO).toContain("Última atualização: 30 de novembro de 2026.");
+    expect(CODIGO).toContain("Última atualização: 1 de dezembro de 2026.");
     expect(CODIGO.match(/Última atualização:/g)).toHaveLength(2);
     // 30-10-2026: sem fotografias; o prazo conta a partir do «Está feito».
     expect(CODIGO).toMatch(/depois de o parceiro o marcar\s+como feito/);

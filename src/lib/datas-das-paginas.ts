@@ -20,6 +20,9 @@
  * AQUI (AAAA-MM-DD, hora de Lisboa).
  */
 export const ACTUALIZADO_EM: Record<string, string> = {
+  // 01-12-2026 (d185): Termos (§10 do entulho, validade da proposta, SILiAmb, «aprovados», 16/12), Privacidade e
+  // Cookies (formulários, origens, prazos, remarketing), avaliações sem o número fixo, 200 km, FAQ da validade,
+  // /empresas, /sobre-nos, /contactos, /trabalhos, /regioes, montagem sem «No fim», /mudancas (pela tabela da montagem).
   // 01-12-2026 (d177): os títulos dos móveis com um só padrão («desde 73,80 € c/ IVA»), «Lisboa» no título de
   // /recolha-de-moveis, a Câmara grátis no de /recolha-monos-lisboa, os títulos das mudanças com o com IVA, a descrição
   // e o H1 de /pequenas-mudancas.
@@ -47,22 +50,22 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 03-11-2026 (d6 v2): a recolha de móveis por peça — pequena 15 €, média 30 €, grande 50 € + IVA —
   // em vez de «40 – 120 €», nas páginas que a mostram (os cartões, as frases, as tabelas).
   // As três páginas legais dizem a data no próprio texto («Última atualização»).
-  "/termos": "2026-11-30",
-  "/privacidade": "2026-11-30",
-  "/cookies": "2026-10-29",
+  "/termos": "2026-12-01",
+  "/privacidade": "2026-12-01",
+  "/cookies": "2026-12-01",
 
   // 29-10-2026: «parceiro» em vez de «profissional» em tudo o que o cliente lê
   // (dono). Antes, 28-10-2026 (d1): as avaliações por fonte, a promessa do prazo e os
   // botões do orçamento mudaram o texto destas páginas.
   // 29-11-2026 (d17): o formulário da inicial diz o «desde» da mudança da lista de parceiros.
   // 30-11-2026 (d169): o comentário de uma cliente, abaixo do desfile de avaliações.
-  "/": "2026-11-30",
+  "/": "2026-12-01",
   // 10-11-2026 (d29): os dados estruturados de /avaliacoes, /trabalhos, /precos e /blog
   // (o que a página diz ao Google sobre si: o caminho, as perguntas, a lista dos artigos).
-  "/avaliacoes": "2026-11-16",
-  "/faq": "2026-11-26",
-  "/sobre-nos": "2026-11-30",
-  "/trabalhos": "2026-11-10",
+  "/avaliacoes": "2026-12-01",
+  "/faq": "2026-12-01",
+  "/sobre-nos": "2026-12-01",
+  "/trabalhos": "2026-12-01",
   // 18-11-2026 (d8): o guia novo para quem tem carrinha entra na lista dos artigos.
   "/blog": "2026-11-18",
   "/servicos": "2026-11-26",
@@ -80,18 +83,18 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/como-funciona": "2026-11-27",
   // 31-10-2026 (d1): «Pedidos no mesmo dia custam mais?» passou a responder com NO_MESMO_DIA.
   "/precos": "2026-11-17",
-  "/empresas": "2026-11-26",
+  "/empresas": "2026-12-01",
   // d43: a página nova dos armazéns, escritórios e lojas.
   "/esvaziamento-de-armazens-e-escritorios": "2026-11-15",
   // 31-10-2026: o sem IVA nunca sozinho — cada preço com o com IVA ao lado (antes,
   // 29-10-2026: «parceiro»; e a garagem, o sótão e a cave na tabela do esvaziamento).
   "/precos/esvaziamento-de-casas": "2026-11-17",
   "/precos/mudancas": "2026-11-29",
-  "/contactos": "2026-11-27",
+  "/contactos": "2026-12-01",
   "/servicos/esvaziamento-apartamento": "2026-11-26",
   "/servicos/manutencao-casa": "2026-11-26",
   // 26-11-2026 (d132): a montagem de móveis volta, com a tabela por peça.
-  "/servicos/montagem-moveis": "2026-11-26",
+  "/servicos/montagem-moveis": "2026-12-01",
   // 30-11-2026 (d169): o comentário de uma cliente, por baixo do primeiro ecrã.
   "/recolha-de-monos": "2026-11-30",
   // 03-11-2026 (d1 v2): os andares sem elevador por m³ na calculadora e nos factores do preço.
@@ -116,7 +119,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // a Linha de Sintra com as ligações por zona, e a linha das mudanças escolhidas (3 horas).
   // 30-11-2026 (d167): o «como recebe» diz que a parte da CLYON se paga na carteira, em «Pagar».
   // 30-11-2026 (d168): o testemunho de um parceiro, por cima do formulário.
-  "/quero-ser-parceiro": "2026-11-30",
+  "/quero-ser-parceiro": "2026-12-01",
   // 17-11-2026 (d68): a Amora no título, na descrição e no H1 (a página para onde /recolha-moveis-amora vai).
   "/recolha-moveis-seixal": "2026-12-01",
   // 23-11-2026 (d5): o título de Lisboa (móveis) e o do Seixal (monos).

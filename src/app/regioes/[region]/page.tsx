@@ -364,10 +364,10 @@ export default async function RegionPage({ params }: Props) {
           <ShieldCheck className="h-8 w-8 shrink-0 text-acao" aria-hidden="true" />
           <p className="text-sm leading-7 text-slate-700">
             <strong className="font-semibold text-slate-950">
-              Operador de resíduos registado na Agência Portuguesa do Ambiente
+              A CLYON está {IDENTIFICACAO.inscricaoNaApa}
             </strong>{" "}
-            — {IDENTIFICACAO.codigoAPA}. O que sai da sua casa vai para destino
-            licenciado, e há registo disso.
+            — n.º {IDENTIFICACAO.codigoAPA}. Quem transporta é o parceiro, e as regras da plataforma
+            obrigam-no a entregar o que sai da sua casa num destino autorizado.
           </p>
         </div>
 

@@ -15,6 +15,7 @@ import { dividasDe, type TrabalhoNaCarteira } from "./carteira";
 import { faseDoTrabalho } from "./trabalho";
 import { estadoParaOProfissional } from "./pedido-arrumado";
 import { separadorDe, trabalhoFechado } from "../../app-pro/src/lib/trabalhos";
+import { oQueMudou, textoDoVoltouAosContratados } from "./avisos-do-profissional";
 
 /*
  * d176 (CEO e dono, 01-12-2026) — «Ainda não foi feito»: desfazer um concluído
@@ -345,12 +346,24 @@ describe("d176 — o botão", () => {
     expect(semNotas(ler("src/components/admin/TrabalhoClyon.tsx"))).toMatch(/\{a\?\.confirmadoEm && \(\s*<AindaNaoFoiFeito/);
   });
 
-  it("a rota só chama a porta única, com o colaborador da sessão, e não envia nada", () => {
+  it("a rota só chama a porta única, com o colaborador da sessão, e só avisa o parceiro (d185)", () => {
     const rota = semNotas(ler("src/app/api/admin/negociacoes/desfazer-concluido/route.ts"));
     expect(rota).toContain("requireAdmin(req)");
     expect(rota).toContain("desfazerConcluido(pedidoId, `CLYON (${colab?.nome ?? \"a equipa\"})`)");
     expect(rota).not.toMatch(/avisar|sendPush|enviar|WhatsApp/i);
     const base = semNotas(ler("src/lib/desfazer-concluido-na-base.ts"));
-    expect(base).not.toMatch(/avisar|sendPush|enviarTexto|enviarAviso/);
+    // d185: um só aviso, ao parceiro, por push (e o sino vê a fase voltar), depois do commit; ao cliente, nada.
+    const avisos = base.match(/avisar\w*\(|sendPush|enviarTexto|enviarAviso/g) ?? [];
+    expect([...new Set(avisos)]).toEqual(["avisarProfissionalDoDesfeitoPorPush("]);
+    expect(base.indexOf("await avisarProfissionalDoDesfeitoPorPush(")).toBeGreaterThan(base.indexOf("await conn.commit()"));
+    expect(textoDoVoltouAosContratados(697)).toBe("O trabalho #697 voltou aos Contratados — ainda não foi feito.");
+  });
+});
+
+describe("d185 — o parceiro sabe que o trabalho voltou aos Contratados", () => {
+  it("o sino (painel e app) diz «voltou aos Contratados — ainda não foi feito», e não «Foi contratado»", () => {
+    const { avisos } = oQueMudou(new Map([[1, "confirmado"]]), [{ negociacaoId: 1, pedidoId: 697, fase: "a_executar" }], new Date("2026-12-01T12:00:00Z"));
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].texto).toBe("O trabalho #697 voltou aos Contratados — ainda não foi feito.");
   });
 });

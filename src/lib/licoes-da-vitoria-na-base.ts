@@ -33,6 +33,7 @@ import {
   type MensagemDoFio,
   type OrigemDaLicao,
 } from "./licoes-da-vitoria";
+import { FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
 
 let tabelasProntas = false;
 
@@ -189,7 +190,7 @@ export async function guardarLicao(l: {
   const bloqueio =
     motivoParaBloquear(l.respostaProposta) ??
     (faturaUnicaEmVigor(agoraDoModelo()) && licaoDaFaturaAntiga(l.respostaProposta)
-      ? "Fala das faturas como antes de 15-12 — desde essa data é uma só, do parceiro."
+      ? `Fala das faturas como antes de ${FATURA_UNICA_DESDE_CURTA} — desde essa data é uma só, do parceiro.`
       : null);
   const [r] = (await pool.execute(
     `INSERT IGNORE INTO licoesDaVitoria (origem, mensagemId, pergunta, respostaDaEquipa, respostaProposta, bloqueadaPor)
@@ -210,7 +211,7 @@ export async function guardarLicao(l: {
 function deFaturaAntigaHoje(texto: string): string | null {
   if (!faturaUnicaEmVigor(agoraDoModelo())) return null;
   const f = licaoDaFaturaAntiga(texto);
-  return f ? `Fala das faturas como antes de 15-12 («${f}») — desde essa data é uma só, do parceiro.` : null;
+  return f ? `Fala das faturas como antes de ${FATURA_UNICA_DESDE_CURTA} («${f}») — desde essa data é uma só, do parceiro.` : null;
 }
 
 export type DecisaoSobreALicao =

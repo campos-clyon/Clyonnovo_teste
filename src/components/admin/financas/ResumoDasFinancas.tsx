@@ -15,6 +15,7 @@ import {
 import { diaEmNumeros, proximosDebitos, totalMensalDosRecorrentes, type Gasto } from "@/lib/financas-gastos";
 import { trabalhosPagosPorCanal } from "@/lib/canal-do-pedido";
 import { emEuros, mesCurto, mesDoDia, nomeDoMes, somarMeses } from "@/lib/financas";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 
 /**
  * O RESUMO DO MÊS DAS FINANÇAS — 07-11-2026 (d21, dono).
@@ -83,7 +84,7 @@ export default function ResumoDasFinancas({
 
   const cartoes: Array<{ id: Detalhe; rotulo: string; valor: number | null; nota: string; cor?: string }> = [
     { id: "bruto", rotulo: "Bruto", valor: c.bruto, nota: "o que entrou na CLYON, com IVA" },
-    { id: "iva", rotulo: "IVA", valor: c.iva, nota: "vai para a empresa parceira que fatura; na fatura única (desde 15/12) não há" },
+    { id: "iva", rotulo: "IVA", valor: c.iva, nota: `vai para a empresa parceira que fatura; na fatura única (desde ${FATURA_UNICA_DESDE_CURTA}) não há` },
     { id: "profissionais", rotulo: "Pago aos profissionais", valor: c.pagoAosProfissionais, nota: "o que saiu para eles neste mês" },
     { id: "receita", rotulo: "Receita da CLYON", valor: c.receita.total, nota: "taxas da plataforma, sem IVA" },
     { id: "gastos", rotulo: "Gastos", valor: c.gastos.total, nota: "fixos, ocasionais e os lançados à mão" },
@@ -253,7 +254,7 @@ function DetalheDoCartao({
         {qual === "iva" && (
           <p className="mb-2 text-xs text-slate-400">
             O IVA que os clientes pagaram não fica na CLYON: vai para a empresa parceira que emite a fatura. Nos trabalhos
-            contratados a partir de 15/12 (fatura única) não há IVA aqui: a CLYON fatura a taxa ao parceiro, isenta (art. 53.º do
+            contratados a partir de {FATURA_UNICA_DESDE_CURTA} (fatura única) não há IVA aqui: a CLYON fatura a taxa ao parceiro, isenta (art. 53.º do
             CIVA), e o IVA do trabalho é do parceiro.
           </p>
         )}

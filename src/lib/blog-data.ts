@@ -1,4 +1,4 @@
-import { DUAS_FATURAS_POR_TRABALHO_CURTA } from "./pagar-ao-parceiro";
+import { A_TAXA_AO_CANDIDATO, DUAS_FATURAS_POR_TRABALHO_CURTA } from "./pagar-ao-parceiro";
 import { DESMONTAGEM_A_PEDIDO, NO_MESMO_DIA, O_DIA_DO_TRABALHO, PROMESSA_DO_PRAZO, PROPOSTAS_EM_ATE } from "./promessas-publicas";
 import { PECAS_DE_REFERENCIA, PRECOS, SEM_IVA_NA_FRASE, maisIva, precoDaPeca } from "./precos-publicos";
 import {
@@ -9,7 +9,7 @@ import {
   desdeSemEComIva,
   valorSemEComIva,
 } from "./preco-de-referencia";
-import { PRECO_DO_SACO_EM_TEXTO } from "./quanto-custa";
+import { ANO_DAS_TABELAS, PRECO_DO_SACO_EM_TEXTO } from "./quanto-custa";
 import { RECOLHA_DA_CAMARA, primeiraFrase } from "./recolha-da-camara";
 import {
   COMO_SE_RECOLHE_ENTULHO,
@@ -700,8 +700,9 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
   },
   {
     slug: "quanto-custa-uma-mudanca-em-lisboa",
-    title: "Quanto custa uma mudança em Lisboa em 2026? Guia completo de preços",
-    metaTitle: "Quanto Custa uma Mudança em Lisboa em 2026?",
+    // d185: o ano é o das tabelas (`ANO_DAS_TABELAS`, como as páginas de /precos) — não caduca a 1/1 à mão.
+    title: `Quanto custa uma mudança em Lisboa em ${ANO_DAS_TABELAS}? Guia completo de preços`,
+    metaTitle: `Quanto Custa uma Mudança em Lisboa em ${ANO_DAS_TABELAS}?`,
     description:
       // Pela lista, ou pela referência dita como referência (d7) — ver `mudanca-no-blog.ts`.
       M.descricaoDoQuantoCusta,
@@ -1382,6 +1383,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
     ],
     readingTime: "5 min",
     publishDate: "2026-11-18",
+    updatedDate: "2026-12-01", // d185: a taxa na carteira, em «Pagar», e a fatura única pela data.
     heroLabel: "Para quem tem carrinha",
     intro:
       "Quem tem uma carrinha e faz recolhas de móveis ou mudanças na zona de Lisboa sabe que o difícil raramente é o trabalho: é ter pedidos certos, na zona certa, sem gastar o dia ao telefone nem pagar por contactos que não dão em nada. Este guia explica de onde vêm esses pedidos, o que faz um orçamento aguentar-se à porta e como funciona receber pedidos pela CLYON, uma plataforma que liga quem precisa de uma recolha ou de uma mudança aos parceiros da zona. Se já sabe o que quer, pode [candidatar-se aqui](/quero-ser-parceiro#candidatura).",
@@ -1418,7 +1420,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
         title: "Quanto custa responder, e como recebe",
         paragraphs: [
           "Responder a pedidos não custa nada: não há mensalidade, nem créditos, nem contactos à venda. Um orçamento que não dá em nada não lhe custa um cêntimo.",
-          "Quando fecha um trabalho, o cliente paga-lhe diretamente: por transferência, por MB WAY ou em dinheiro no local. Emite ao cliente a fatura do trabalho e passa à CLYON a taxa da plataforma e o IVA dela, por referência, um pagamento por trabalho. A taxa da plataforma só existe quando há trabalho fechado. Os valores em vigor estão na [página de candidatura](/quero-ser-parceiro#como-funciona), antes de se candidatar.",
+          `Quando fecha um trabalho, o cliente paga-lhe diretamente: por transferência, por MB WAY ou em dinheiro no local. ${A_TAXA_AO_CANDIDATO} A taxa da plataforma só existe quando há trabalho fechado. Os valores em vigor estão na [página de candidatura](/quero-ser-parceiro#como-funciona), antes de se candidatar.`,
         ],
       },
       {

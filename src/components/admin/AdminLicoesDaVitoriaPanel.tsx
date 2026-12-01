@@ -11,6 +11,7 @@ import {
   type EstadoDaLicao,
   type OrigemDaLicao,
 } from "@/lib/licoes-da-vitoria-rotulos";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 
 /**
  * AS LIÇÕES DA VITÓRIA — 27-10-2026 (decisão d11).
@@ -308,7 +309,7 @@ export default function AdminLicoesDaVitoriaPanel({ onPorRever }: { onPorRever?:
               )}
               {!l.deixouDeValer && dados?.deixariamDeValer?.some((d) => d.id === l.id) && (
                 <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs text-amber-300">
-                  Vai deixar de valer a 15-12: {dados.deixariamDeValer.find((d) => d.id === l.id)?.motivo} Corrija-a antes.
+                  Vai deixar de valer a {FATURA_UNICA_DESDE_CURTA}: {dados.deixariamDeValer.find((d) => d.id === l.id)?.motivo} Corrija-a antes.
                 </p>
               )}
               {l.bloqueadaPor && (

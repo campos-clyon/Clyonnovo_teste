@@ -56,9 +56,10 @@ export const FICHA_DO_AVISO: Record<AvisoAntesDeCotar, FichaDoAviso> = {
       "Transportar resíduos exige estar registado como transportador e emitir a " +
       "guia de acompanhamento. No seu perfil isso não está declarado, ou ainda " +
       "não foi verificado pela CLYON. " +
-      // d10 v2: os aprovados antes de 04-11 têm transição (até 18-11; prolongada a 10-11).
-      "Pode enviar a proposta, mas só pode ser contratado depois de a CLYON " +
-      "verificar a guia (quem foi aprovado antes de 04/11 tem até 18/11). " +
+      // d185 (01-12-2026): o que a d118 faz — contrata-se com o aviso aceite pelo cliente.
+      "Pode enviar a proposta. Sem a guia verificada, o cliente só o contrata " +
+      "depois de ler e aceitar o aviso de que não emite guia de resíduos (e-GAR); " +
+      "se ele precisar de guia, o pedido passa a uma pessoa da equipa da CLYON. " +
       "A responsabilidade do transporte é de quem o faz: sem registo válido, a " +
       "coima é sua e o cliente fica igualmente exposto. Se continuar, fica " +
       "registado no pedido que foi avisado.",

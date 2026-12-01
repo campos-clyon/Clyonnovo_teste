@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "./avaliacoes-publicas";
 
 /**
  * d148 (27-11-2026, o CEO e o dono): o Início da app de cliente pergunta «Do que
@@ -109,7 +110,12 @@ describe("d148 — o catálogo da app (R7)", () => {
     for (const s of j.servicos) expect(s.desdeCurto ?? null).toEqual(desdeCurto(s.id));
     expect(j.textos.confianca).toEqual(confiancaDoInicio(DEPOIS_DO_MODELO));
     expect(j.textos.passosDoInicio).toEqual(passosDoInicio(DEPOIS_DO_MODELO));
-    expect(j.avaliacoes).toMatchObject({ nota: AVALIACOES_NO_GOOGLE.nota, numero: AVALIACOES_NO_GOOGLE.numero, mes: MES_DAS_CONTAGENS });
+    // d185: sem o perfil do Google verificado, vai só a nota (sem o número fixo, o mês e a ligação).
+    expect(j.avaliacoes).toMatchObject(
+      PERFIL_DO_GOOGLE_VERIFICADO
+        ? { nota: AVALIACOES_NO_GOOGLE.nota, numero: AVALIACOES_NO_GOOGLE.numero, mes: MES_DAS_CONTAGENS }
+        : { nota: AVALIACOES_NO_GOOGLE.nota, numero: null, mes: null, url: null },
+    );
   });
 });
 
@@ -126,7 +132,7 @@ describe("d148 — a app de cliente lê o catálogo com tolerância", () => {
     expect(c!.servicos.find((s) => s.id === "esvaziamento_empresa")?.desdeCurto).toBeNull();
     expect(c!.textos.confianca.map((l) => l.titulo)).toContain(PAGA_AO_PARCEIRO_NO_FIM);
     expect(c!.textos.passosDoInicio).toHaveLength(3);
-    expect(c!.info.avaliacoes).toMatchObject({ nota: AVALIACOES_NO_GOOGLE.nota, numero: AVALIACOES_NO_GOOGLE.numero });
+    expect(c!.info.avaliacoes).toMatchObject({ nota: AVALIACOES_NO_GOOGLE.nota, numero: PERFIL_DO_GOOGLE_VERIFICADO ? AVALIACOES_NO_GOOGLE.numero : null });
   });
 
   it("numa R7 antiga, sem grupos nem «desde», a app fica com listas vazias (o Início mostra a grelha de antes)", async () => {

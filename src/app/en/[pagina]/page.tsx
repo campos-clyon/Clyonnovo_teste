@@ -9,11 +9,17 @@ import { og } from "@/lib/open-graph";
 import {
   PAGINAS_EM_INGLES,
   PRECOS_EM_INGLES,
+  VAT_IN_ENGLISH,
   equivalenteEmPortugues,
+  invoicesInEnglish,
   paginaEmIngles,
 } from "@/lib/paginas-em-ingles";
 import { BUSINESS_PHONE, SITE_URL } from "@/lib/seo-data";
 import { telefoneLegivel } from "@/lib/telefone-legivel";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+
+/** d185: as faturas dizem-se pela data — a página refaz-se de hora a hora (passa sozinha a 16/12). */
+export const revalidate = 3600;
 
 /*
  * UMA PÁGINA EM INGLÊS POR TERRA — 14-10-2026 (auditoria de SEO, 90 dias).
@@ -62,8 +68,9 @@ const O_QUE_SAI = [
 
 const PASSOS = [
   "Describe what needs to go: photos, the address, the floor and whether there is a lift.",
-  "Receive quotes from local professionals in under 6 hours, with the price fixed before work starts.",
-  "Choose one — or none. The professional you choose does the job; CLYON is who you turn to if something goes wrong.",
+  "Receive quotes from local partners in under 6 hours, with the price fixed before work starts.",
+  // d185: «partners», e sem prometer que a CLYON responde pelo trabalho — é do parceiro; a CLYON guarda o acordo e acompanha.
+  "Choose one — or none. The partner you choose does the job; CLYON keeps the agreement in writing and follows the request with you.",
 ];
 
 export default async function PaginaEmInglesPage({ params }: Props) {
@@ -83,7 +90,7 @@ export default async function PaginaEmInglesPage({ params }: Props) {
     },
     {
       q: `How much does it cost to remove a sofa in ${p.cidade}?`,
-      a: `A single piece such as a sofa, a bed or a wardrobe is usually within ${PRECOS_EM_INGLES[0].preco}, depending on size, floor, lift and dismantling. The exact price comes in the quotes, fixed before work starts.`,
+      a: `Furniture is priced ${PRECOS_EM_INGLES[0].preco}, depending on size, floor, lift and dismantling. ${VAT_IN_ENGLISH} The exact price comes in the quotes, fixed before work starts.`,
     },
     {
       q: "Do you take construction rubble?",
@@ -96,7 +103,8 @@ export default async function PaginaEmInglesPage({ params }: Props) {
     {
       q: "Do I get an invoice?",
       // d162 (30-11-2026, CEO e dono): a fatura do trabalho é do parceiro que o faz, conforme o regime dele.
-      a: "Yes. The invoice for the job is issued by the partner who does it — with VAT, or VAT-exempt, depending on their tax regime. Each quote shows the total you pay.",
+      // d185: duas faturas até 15/12 e uma só a partir de 16/12, pela data de hoje.
+      a: invoicesInEnglish(agoraDoModelo()),
     },
   ];
 
@@ -180,8 +188,8 @@ export default async function PaginaEmInglesPage({ params }: Props) {
               ))}
             </ul>
             <p className="mt-3 text-xs leading-6 text-slate-500">
-              Reference prices, excluding VAT (23%). Every quote you receive already includes VAT
-              and the platform fee, and every job comes with an invoice.
+              Reference prices. {VAT_IN_ENGLISH} The platform fee is included, and every job comes
+              with the partner&apos;s invoice.
             </p>
           </div>
         </div>

@@ -113,7 +113,7 @@ describe("os Termos e a Privacidade nos dois lados de 15-11-2026", () => {
     const depois = texto(await privacidade());
     // d163 (30-11-2026): a versão de 30-11 está em vigor a partir de 15-12; o pagamento ao parceiro, desde 15-11.
     expect(depois).toContain(`em vigor desde ${NOVO_MODELO_DESDE_POR_EXTENSO}`);
-    expect(depois).toContain("Em vigor a partir de 15 de dezembro de 2026");
+    expect(depois).toContain("Em vigor a partir de 16 de dezembro de 2026"); // d185: 16/12
     expect(depois).toContain(`Versão de ${VERSAO_DOS_TERMOS_POR_EXTENSO}.`);
     expect(depois).toContain("Aceitação dos Termos:");
     expect(antes).not.toContain("Aceitação dos Termos");

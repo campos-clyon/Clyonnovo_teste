@@ -22,16 +22,16 @@ import { respostaAoProfissional } from "./vitoria-aos-profissionais";
 
 /*
  * d163 (CEO e dono, 30-11-2026) — O QUE O PARCEIRO LÊ, antes e depois de
- * 15-12-2026: nos trabalhos contratados a partir desse dia passa ao cliente uma
+ * 16-12-2026: nos trabalhos contratados a partir desse dia passa ao cliente uma
  * só fatura, pelo total, e à CLYON só a taxa, sem IVA. Os textos gerais pela
  * data (passada sempre); um trabalho pela flag dele.
  */
 // relógio: datas explícitas
-const ANTES = new Date("2026-12-14T12:00:00Z");
-const DEPOIS = new Date("2026-12-15T10:00:00Z");
+const ANTES = new Date("2026-12-15T12:00:00Z");
+const DEPOIS = new Date("2026-12-16T10:00:00Z");
 const T10 = { cliente: 0, profissional: 0.1 };
 
-describe("d163 — «Como funciona» e o exemplo, antes e depois de 15-12", () => {
+describe("d163 — «Como funciona» e o exemplo, antes e depois de 16-12", () => {
   it("o exemplo de 350 €: antes, a taxa e o IVA dela; depois, só a taxa (35 €), sem IVA, e uma só fatura", () => {
     const antes = comissaoEmPalavras(T10, "iva_incluido", ANTES).frase;
     const depois = comissaoEmPalavras(T10, "iva_incluido", DEPOIS).frase;
@@ -58,7 +58,7 @@ describe("d163 — «Como funciona» e o exemplo, antes e depois de 15-12", () =
 describe("d163 — a Ajuda do parceiro (painel e app)", () => {
   const resposta = (l: ReturnType<typeof perguntasDoProfissional>, p: string) => l.find((q) => q.pergunta === p)!.resposta;
 
-  it("antes de 15-12, duas faturas e a taxa com o IVA dela; depois, uma só fatura e só a taxa", () => {
+  it("antes de 16-12, duas faturas e a taxa com o IVA dela; depois, uma só fatura e só a taxa", () => {
     const antes = perguntasDoProfissional(null, ANTES);
     const depois = perguntasDoProfissional(null, DEPOIS);
     expect(resposta(antes, "Que IVA devo cobrar?")).toContain("Cada trabalho tem duas faturas");
@@ -97,7 +97,7 @@ describe("d163 — um trabalho concreto, pela flag dele", () => {
     expect(A_FATURA_UNICA_AO_PARCEIRO_NO_TRABALHO).not.toMatch(/empresa parceira/i);
   });
 
-  it("a carteira de um trabalho contratado a 15-12 mostra a passar só a taxa; um contratado a 14-12, a taxa e o IVA dela", () => {
+  it("a carteira de um trabalho contratado a 16-12 mostra a passar só a taxa; um contratado a 15-12, a taxa e o IVA dela", () => {
     const agora = new Date("2026-12-20T12:00:00Z");
     const feito = (contratadaEm: string): TrabalhoNaCarteira => ({
       negociacaoId: 91,
@@ -110,8 +110,8 @@ describe("d163 — um trabalho concreto, pela flag dele", () => {
       confirmadoEm: new Date("2026-12-19T10:00:00Z"),
       noNovoModelo: true,
     });
-    const [depois] = dividasDe([feito("2026-12-15 09:00:00")], agora);
-    const [antes] = dividasDe([feito("2026-12-14 09:00:00")], agora);
+    const [depois] = dividasDe([feito("2026-12-16 09:00:00")], agora);
+    const [antes] = dividasDe([feito("2026-12-15 09:00:00")], agora);
     expect(depois).toMatchObject({ total: 10, iva: 0, comissao: 10 });
     expect(antes).toMatchObject({ total: 12.3, iva: 2.3, comissao: 10 });
   });
@@ -139,6 +139,6 @@ describe("d163 — um trabalho concreto, pela flag dele", () => {
     const r = respostaAoProfissional("pagar_a_taxa", { porPagar: [{ pedidoId: 700, taxa: 10, ivaDaTaxa: 0, total: 10 }] } as never);
     expect(r).toContain("no trabalho #700, 10,00 € (só a taxa da plataforma, sem IVA)");
     const quem = respostaAoProfissional("quem_me_paga");
-    expect(quem).toContain("Nos contratados a partir de 15/12, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA.");
+    expect(quem).toContain("Nos contratados a partir de 16/12, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA.");
   });
 });

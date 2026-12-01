@@ -139,7 +139,7 @@ export const CIDADES_LOCAIS: CidadeLocal[] = [
     slug: "amadora",
     zonas: ["Amadora", "Damaia", "Reboleira", "Falagueira", "Alfragide"],
     acesso:
-      "Densidade alta e prédios dos anos 70 e 80. Elevadores pequenos e escadas estreitas são a regra, não a excepção — o desmonte no local é quase sempre necessário.",
+      "Densidade alta e prédios dos anos 70 e 80. Elevadores pequenos e escadas estreitas são a regra, não a exceção — o desmonte no local é quase sempre necessário.",
     estacionamento:
       "Das zonas mais difíceis da Grande Lisboa: ruas apertadas e ocupação total de dia. Marcar cedo faz diferença.",
     destinoResiduos: { nome: "Ecocentro da Amadora", entidade: "Valorsul / CM Amadora" },
@@ -167,7 +167,7 @@ export const CIDADES_LOCAIS: CidadeLocal[] = [
     zonas: ["Carnaxide", "Queijas", "Outurela", "Portela de Carnaxide"],
     acesso:
       "Mistura de bairro antigo e urbanizações recentes. Nas urbanizações há garagem e elevador; no núcleo antigo há ruas de sentido único onde a carrinha bloqueia o trânsito enquanto carrega.",
-    estacionamento: "Razoável, com excepção das ruas junto aos centros comerciais ao fim do dia.",
+    estacionamento: "Razoável, com exceção das ruas junto aos centros comerciais ao fim do dia.",
     destinoResiduos: { nome: "Ecocentro de Oeiras", entidade: "CM Oeiras" },
   },
   {
@@ -268,7 +268,7 @@ export const CIDADES_LOCAIS: CidadeLocal[] = [
     zonas: ["Montijo", "Afonsoeiro", "Atalaia", "Sarilhos Grandes"],
     acesso:
       "Centro com ruas de comércio estreitas e prédios de três a quatro pisos, muitos sem elevador. As zonas novas do Afonsoeiro têm garagem.",
-    estacionamento: "Bom, excepto nas ruas do comércio em dia de mercado.",
+    estacionamento: "Bom, exceto nas ruas do comércio em dia de mercado.",
     destinoResiduos: { nome: "Ecocentro do Montijo", entidade: "Amarsul / CM Montijo" },
   },
   {

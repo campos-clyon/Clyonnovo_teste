@@ -1,3 +1,4 @@
+import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
 /**
  * NO MODELO DE 15-11 NÃO HÁ REFERÊNCIA AO CLIENTE — d54 (CEO e dono, 17-11-2026).
  *
@@ -15,7 +16,7 @@
 export const ORIGENS_DO_CLIENTE = ["adjudicacao", "valores", "cliente"] as const;
 
 export const REFERENCIA_AO_CLIENTE_NO_NOVO_MODELO =
-  "No modelo de 15-11 o cliente paga ao parceiro: não se gera referência ao cliente. A única referência deste trabalho é a da taxa da plataforma (com o IVA dela nos contratados até 14/12, e sem ele a partir de 15/12), que o parceiro passa à CLYON.";
+  `No modelo de 15-11 o cliente paga ao parceiro: não se gera referência ao cliente. A única referência deste trabalho é a da taxa da plataforma (com o IVA dela nos contratados até ${CONTRATADOS_ATE_CURTA}, e sem ele a partir de ${FATURA_UNICA_DESDE_CURTA}), que o parceiro passa à CLYON.`;
 
 export const VALORES_PARA_PAGAMENTO_NO_NOVO_MODELO =
   "No modelo de 15-11 o cliente paga ao parceiro: use «Enviar adjudicação», que leva o total e a ligação do pedido com os dados do parceiro.";

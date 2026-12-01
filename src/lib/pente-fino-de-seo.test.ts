@@ -248,7 +248,8 @@ describe("/areas-de-atuacao juntou-se a /regioes — 15-10-2026", () => {
     const REGIOES = lerNu("src/app/regioes/page.tsx");
     expect(REGIOES).toContain("{CIDADES_COM_PAGINA.length} localidades");
     expect(REGIOES).toContain("Sede da CLYON");
-    expect(REGIOES).toContain("Fora destas zonas");
+    // d185: a frase vem da constante, com o limite de 200 km.
+    expect(REGIOES).toContain("{ATE_ONDE_SE_TRABALHA}");
     expect(REGIOES).toContain("jsonLd(servicoSchema)");
     expect(REGIOES).toContain("<TerrasComServicos cidades={getRegionCities(region.slug)} />");
     // Com o openGraph dela, e não o do layout (que tem o endereço da inicial).

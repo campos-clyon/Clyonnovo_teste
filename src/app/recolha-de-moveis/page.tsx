@@ -46,6 +46,7 @@ import {
 import { WHATSAPP_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { pedirNoSimulador } from "@/lib/servico-na-ligacao";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
 
 /*
  * O preço desta página vem de src/lib/precos-publicos.ts.
@@ -332,10 +333,17 @@ export default function RecolhaDeMoveisPage() {
 
             {/* Stats */}
             <div className="mt-8 flex flex-wrap gap-6 border-t border-slate-200 pt-6">
-              <div>
-                <div className="text-xl font-bold text-slate-900">{AVALIACOES.google}</div>
-                <div className="text-xs text-slate-500">Avaliações no Google</div>
-              </div>
+              {PERFIL_DO_GOOGLE_VERIFICADO ? (
+                <div>
+                  <div className="text-xl font-bold text-slate-900">{AVALIACOES.google}</div>
+                  <div className="text-xs text-slate-500">Avaliações no Google</div>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-xl font-bold text-slate-900">{AVALIACOES.notaGoogle} ★</div>
+                  <div className="text-xs text-slate-500">Nota no Google</div>
+                </div>
+              )}
               <div>
                 <div className="text-xl font-bold text-slate-900">6h</div>
                 <div className="text-xs text-slate-500">Resposta</div>

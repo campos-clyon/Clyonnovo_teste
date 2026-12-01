@@ -1,4 +1,4 @@
-import { faturaUnicaEmVigor, TAXA_IVA } from "./taxas-plataforma";
+import { CONTRATADOS_ATE_POR_EXTENSO, FATURA_UNICA_DESDE_POR_EXTENSO, faturaUnicaEmVigor, TAXA_IVA } from "./taxas-plataforma";
 import { MAXIMO_EM_NUMERARIO } from "./forma-de-pagamento";
 
 /**
@@ -144,6 +144,27 @@ export const FATURA_UNICA_POR_TRABALHO =
 /** A curta, onde não cabe a longa (no lugar de `DUAS_FATURAS_POR_TRABALHO_CURTA`). */
 export const FATURA_UNICA_POR_TRABALHO_CURTA =
   "Cada trabalho tem uma só fatura, do parceiro, pelo valor total (com IVA ou isenta, conforme o regime dele).";
+
+/*
+ * O DINHEIRO DITO AO CANDIDATO A PARCEIRO — d185 (CEO e dono, 01-12-2026). O blog
+ * de recrutamento dizia «passa à CLYON a taxa da plataforma e o IVA dela, por
+ * referência, um pagamento por trabalho», texto fixo. Desde a d167 a taxa paga-se
+ * na carteira, em «Pagar», pelo total; desde a d163 (a partir de 16-12-2026) vai
+ * sem IVA. A frase de antes troca-se pela de depois na data (`comAsFaturasDeHoje`).
+ */
+export const A_TAXA_AO_CANDIDATO =
+  "Emite ao cliente a fatura do trabalho. A taxa da plataforma, com o IVA dela, paga-a depois no painel ou na app, " +
+  `em «Pagar» (Multibanco ou MB WAY), pelo total ou só de alguns trabalhos. Nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO}, ` +
+  "passa ao cliente uma só fatura, pelo total, e a taxa vai sem IVA.";
+export const A_TAXA_AO_CANDIDATO_NA_FATURA_UNICA =
+  "Passa ao cliente uma só fatura, pelo total. A taxa da plataforma, sem IVA (a CLYON fatura-lha), paga-a depois " +
+  "no painel ou na app, em «Pagar» (Multibanco ou MB WAY), pelo total ou só de alguns trabalhos. " +
+  `Nos trabalhos contratados até ${CONTRATADOS_ATE_POR_EXTENSO}, segue com o IVA dela.`;
+
+/** A frase do candidato, pela data de hoje. */
+export function aTaxaAoCandidato(agora: Date): string {
+  return unicaAgora(agora) ? A_TAXA_AO_CANDIDATO_NA_FATURA_UNICA : A_TAXA_AO_CANDIDATO;
+}
 
 /** O que se contrata AGORA leva uma fatura ou duas? (a data de hoje, pelo relógio do modelo) */
 function unicaAgora(agora: Date): boolean {

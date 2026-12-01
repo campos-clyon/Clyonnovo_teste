@@ -20,14 +20,18 @@ describe("o «Ver todos» da inicial", () => {
 });
 
 /**
- * «Acrescente entidade e referência, que temos via euPago» — o dono,
- * 17-10-2026. O «Multibanco» do rodapé já era a referência do euPago, mas
- * lia-se como cartão; diz-se o que é, numa linha só.
+ * d185 (CEO e dono, 01-12-2026): desde 15-11 o cliente paga diretamente ao
+ * parceiro — transferência, MB WAY ou dinheiro no local. O Multibanco (entidade
+ * e referência) é só do parceiro, para a taxa: sai do rodapé, que aparece em
+ * todas as páginas. (Antes, 17-10: «Multibanco: entidade e referência».)
  */
 describe("os pagamentos do rodapé", () => {
-  it("dizem que o Multibanco é por entidade e referência", () => {
+  it("são as formas de pagar ao parceiro, lidas da mesma lista do pedido", () => {
     const rodape = ler("src/components/Footer.tsx");
-    expect(rodape).toContain('nome: "Multibanco: entidade e referência"');
-    expect(rodape).not.toContain('nome: "Multibanco" }');
+    expect(rodape).toMatch(/COMO_PAGAR_AO_PARCEIRO\.map/);
+    expect(rodape).toContain("COMO_PAGAR_EM_PALAVRAS[c].curta");
+    const codigo = rodape.replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "");
+    expect(codigo).not.toMatch(/Multibanco/);
+    expect(codigo).toContain("Paga ao parceiro");
   });
 });

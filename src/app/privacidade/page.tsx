@@ -42,6 +42,8 @@ import { agoraDoModelo } from "@/lib/relogio-do-modelo";
  * na caixa dos contratados até 14-12 (`RegrasAte14De12`).
  */
 import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAte14De12 } from "@/components/RegrasAnteriores";
+import { DIAS_ATE_ANONIMIZAR_OS_TRABALHOS } from "@/lib/regras-novas-da-retencao";
+import { DIAS_DAS_CONVERSAS_DE_SUPORTE, MESES_DAS_CONVERSAS_DE_PEDIDO } from "@/lib/retencao";
 
 /** O modelo de 15-11 muda o texto pela data: a página relê-se de hora a hora. */
 export const revalidate = 3600;
@@ -86,7 +88,7 @@ export default function PrivacidadePage() {
               dia; até lá, e para os contratados até {CONTRATADOS_ATE_POR_EXTENSO}, vale a
               versão de {VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}, que se mantém nas caixas
               «Trabalhos contratados até {CONTRATADOS_ATE_POR_EXTENSO}». O pagamento ao
-              parceiro está em vigor desde {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}. Última atualização: 30 de novembro de 2026.
+              parceiro está em vigor desde {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}. Última atualização: 1 de dezembro de 2026.
             </p>
           ) : (
           <p className="mt-3 text-sm text-slate-500">
@@ -218,6 +220,16 @@ export default function PrivacidadePage() {
                         CONTRATADOS_ATE_POR_EXTENSO +
                         ", também na da taxa da plataforma)."
                       : " quando o cliente solicita recibo ou fatura."}
+                  </li>
+                  {/* d185 (Jurídico, 01-12-2026): os formulários e a origem, que não estavam escritos. */}
+                  <li>
+                    <strong>Formulários de contacto:</strong> o nome, o telefone, o email e a mensagem
+                    que escreve num formulário do site (por exemplo, na página dos anúncios).
+                  </li>
+                  <li>
+                    <strong>De onde chegou:</strong> a página ou o anúncio por onde chegou, ligado ao
+                    seu telefone por um código cifrado (que não deixa ler o número), para sabermos
+                    que canais trazem pedidos.
                   </li>
                   {/* 12-11-2026 (d6) — a transferência e a folha da mudança (Jurídico; CEO e dono). */}
                   <li>
@@ -559,9 +571,11 @@ export default function PrivacidadePage() {
                     Analytics. <strong>Os cookies só se guardam se aceitar</strong> a analítica ou o
                     marketing. O Google Analytics e o Google Ads carregam nas páginas públicas
                     no modo de consentimento do Google: se recusar, ou enquanto não responder ao
-                    aviso de cookies, funcionam sem cookies e sem identificadores, e o Google
-                    recebe apenas sinais anónimos (por exemplo, que houve uma visita ou um
-                    pedido), usados para medir as campanhas de forma agregada. O Vercel Analytics
+                    aviso de cookies, funcionam sem cookies e sem identificadores de anúncios, e o
+                    Google recebe apenas esses sinais (por exemplo, que houve uma visita ou um
+                    pedido; como qualquer pedido na internet, levam o endereço IP e o tipo de
+                    navegador), usados para medir as campanhas de forma agregada. O remarketing
+                    (anúncios da CLYON a quem visitou o site) só acontece se aceitar o marketing. O Vercel Analytics
                     conta as visitas sem cookies e sem identificar ninguém, aceite-se ou não.
                   </li>
                   <li>
@@ -629,9 +643,11 @@ export default function PrivacidadePage() {
                     poder ajudar a terminá-lo. Se enviar o pedido, saem logo.
                   </li>
                   <li>
-                    <strong>Pedidos com trabalho combinado, feito ou pago:</strong> não são apagados
-                    automaticamente, porque guardam o registo do dinheiro — valores, taxa e
-                    pagamentos —, que a lei fiscal obriga a conservar durante 10 anos.
+                    <strong>Pedidos com trabalho combinado, feito ou pago:</strong> não são apagados,
+                    porque guardam o registo do dinheiro — valores, taxa e pagamentos —, que a lei
+                    fiscal obriga a conservar durante 10 anos. {DIAS_ATE_ANONIMIZAR_OS_TRABALHOS} dias
+                    depois da última alteração, com o dinheiro acertado, ficam sem o nome completo,
+                    os contactos, a morada, a descrição e as fotografias.
                   </li>
                   {/*
                     01-10-2026 — «Anonimizar ao fim de 12 meses», e também
@@ -650,8 +666,25 @@ export default function PrivacidadePage() {
                   </li>
                   <li>
                     <strong>Registo do que aconteceu em cada pedido</strong> (datas, valores,
-                    serviço, zona e nomes): conservado como prova e para as obrigações fiscais.
-                    Quando apaga a sua conta, o seu nome e o seu contacto são retirados dele.
+                    serviço, zona e nomes): conservado como prova e para as obrigações fiscais,
+                    por agora sem prazo de apagamento. Quando apaga a sua conta, o seu nome e o seu
+                    contacto são retirados dele.
+                  </li>
+                  <li>
+                    <strong>Formulários de contacto:</strong> por agora sem prazo de apagamento
+                    automático; apagamo-los quando o pedir.
+                  </li>
+                  <li>
+                    <strong>De onde chegou</strong> (o código cifrado do telefone): por agora sem
+                    prazo de apagamento.
+                  </li>
+                  <li>
+                    <strong>Lista de quem pediu para não ser contactado</strong> (o telefone guardado
+                    como código cifrado): enquanto não nos pedir o contrário.
+                  </li>
+                  <li>
+                    <strong>Conversas na app CLYON:</strong> {MESES_DAS_CONVERSAS_DE_PEDIDO} meses as
+                    de um pedido; {DIAS_DAS_CONVERSAS_DE_SUPORTE} dias as do suporte.
                   </li>
                   <li>
                     <strong>Mensagens de WhatsApp:</strong> {DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. As
@@ -849,8 +882,8 @@ export default function PrivacidadePage() {
                 e{" "}
                 <Link href="/mudancas" className="text-acao hover:underline">
                   mudanças
-                </Link>{" "}
-                em Lisboa, Margem Sul e Setúbal.
+                </Link>
+                , montagem de móveis e manutenção da casa, em Lisboa, Margem Sul e Setúbal.
               </>
             }
           />

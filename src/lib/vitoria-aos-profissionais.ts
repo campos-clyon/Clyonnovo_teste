@@ -15,6 +15,7 @@ import {
   QUANDO_RESPONDEM,
   textoSemPedidos,
 } from "./textos-aos-parceiros";
+import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
 
 /**
  * A VITÓRIA RESPONDE AOS PROFISSIONAIS — d21 (CEO e dono, 13-11-2026). Puro.
@@ -279,7 +280,7 @@ export function qualTemaDoParceiro(texto: string): TemaDoParceiro | null {
 function valoresDaReferencia(v: ValoresDaCarteira): string {
   if (v.porPagar.length === 0) {
     // d163: nos contratados a partir de 15-12-2026, só a taxa, sem IVA.
-    return "com o valor exato: a taxa da plataforma, com o IVA dela nos trabalhos contratados até 14/12. Neste momento não tem nenhum valor por pagar.";
+    return `com o valor exato: a taxa da plataforma, com o IVA dela nos trabalhos contratados até ${CONTRATADOS_ATE_CURTA}. Neste momento não tem nenhum valor por pagar.`;
   }
   const cada = v.porPagar
     .map((p) => {
@@ -307,8 +308,8 @@ export function respostaAoProfissional(
       return (
         "O cliente paga-lhe directamente, por transferência, MB WAY ou em dinheiro. " +
         // d163: a partir de 15-12-2026, nos contratados desde então, uma só fatura ao cliente e só a taxa, sem IVA.
-        "Depois passa à CLYON a taxa da plataforma e o IVA dessa taxa, nos trabalhos contratados até 14/12. " +
-        "Nos contratados a partir de 15/12, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA. " +
+        `Depois passa à CLYON a taxa da plataforma e o IVA dessa taxa, nos trabalhos contratados até ${CONTRATADOS_ATE_CURTA}. ` +
+        `Nos contratados a partir de ${FATURA_UNICA_DESDE_CURTA}, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA. ` +
         "Os trabalhos antigos, já pagos à CLYON, seguem como estavam."
       );
     case "pagar_a_taxa":

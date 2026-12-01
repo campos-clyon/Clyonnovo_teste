@@ -312,7 +312,7 @@ describe("os textos ao cliente", () => {
     );
     expect(textoDaMensagem3(d)).toBe(
       "Olá, Ana! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). Sem resposta até amanhã, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
-        `Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ` +
+        `Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ` +
         "Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
     expect(textoDaMensagem3({ ...d, hora: "10:30" })).toContain("Sem resposta até amanhã às 10h30, o pedido é arquivado");

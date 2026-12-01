@@ -115,26 +115,26 @@ describe("os textos", () => {
     expect(comONome("Olá {nome}!", "Ana Maria Silva")).toBe("Olá Ana!");
     expect(comONome("Olá {nome}!", null)).toBe("Olá!");
   });
-  it("d165 (30-11-2026): o texto por omissão é o aprovado da faturação de 15/12, e o validarConteudo aceita-o", () => {
+  it("d165 (30-11-2026): o texto por omissão é o aprovado da faturação de 16/12, e o validarConteudo aceita-o", () => {
     const r = rascunhoDoAviso();
     const v = validarConteudo(r);
     expect(typeof v).toBe("object");
     expect(v).toEqual(r);
-    expect(r.titulo).toBe("CLYON — a faturação muda a 15 de dezembro");
-    // O WhatsApp aprovado, à letra (só os Termos «vão estar … antes de 15/12»).
+    expect(r.titulo).toBe("CLYON — a faturação muda a 16 de dezembro");
+    // O WhatsApp aprovado, à letra (só os Termos «vão estar … antes de 16/12»).
     expect(r.textoWhatsApp).toBe(
       [
-        "CLYON · Muda a faturação a partir de 15/12",
-        "Nos trabalhos contratados a partir de 15 de dezembro de 2026:",
+        "CLYON · Muda a faturação a partir de 16/12",
+        "Nos trabalhos contratados a partir de 16 de dezembro de 2026:",
         "1. Passa ao cliente uma só fatura, pelo valor total da proposta, com IVA ou isenta, conforme o seu regime.\n2. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (a CLYON está isenta, art. 53.º do CIVA).\n3. Passa à CLYON só a taxa da plataforma, sem IVA, pela referência de sempre.",
-        "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 15/12 seguem como estão.",
+        "O que fica para si em cada trabalho não muda. Os trabalhos contratados antes de 16/12 seguem como estão.",
         "Atenção: como passa a faturar o valor total, o que fatura por ano sobe. Se está isento de IVA, confirme com o seu contabilista o limite de 15 000 € por ano.",
-        "Os Termos e Condições novos vão estar no painel e na app antes de 15/12. Dúvidas? Responda a esta mensagem.",
+        "Os Termos e Condições novos vão estar no painel e na app antes de 16/12. Dúvidas? Responda a esta mensagem.",
       ].join("\n\n"),
     );
-    expect(r.textoEmail.startsWith("Olá,\n\nA partir de 15 de dezembro de 2026, nos trabalhos contratados a partir desse dia,")).toBe(true);
+    expect(r.textoEmail.startsWith("Olá,\n\nA partir de 16 de dezembro de 2026, nos trabalhos contratados a partir desse dia,")).toBe(true);
     expect(r.textoEmail).toContain("- Passa à CLYON só a taxa da plataforma, sem IVA, pela referência Multibanco que já recebe.");
-    expect(r.textoEmail).toContain("Os Termos e Condições novos vão estar no painel e na app CLYON Pro antes de 15/12.");
+    expect(r.textoEmail).toContain("Os Termos e Condições novos vão estar no painel e na app CLYON Pro antes de 16/12.");
     expect(r.textoEmail.endsWith("Obrigado,\nEquipa CLYON")).toBe(true);
     // No email, os três pontos são uma lista.
     expect(blocosDoTexto(r.textoEmail).filter((b) => b.tipo === "lista")).toHaveLength(1);
@@ -149,7 +149,7 @@ describe("os textos", () => {
 });
 
 describe("d165 (30-11-2026): uma chave por campanha", () => {
-  it("a campanha em vigor é a faturação de 15/12; a de 15/11 fica como anterior", () => {
+  it("a campanha em vigor é a faturação de 16/12; a de 15/11 fica como anterior", () => {
     expect(CAMPANHA_EM_VIGOR.chave).toBe("faturacao-15-12");
     expect(CHAVE_DO_AVISO).toBe("faturacao-15-12");
     expect(CAMPANHAS_ANTERIORES.map((c) => c.chave)).toEqual(["novo-modelo-15-11"]);
@@ -157,7 +157,7 @@ describe("d165 (30-11-2026): uma chave por campanha", () => {
     expect(CHAVE_DO_AVISO.length).toBeLessThanOrEqual(40);
   });
 
-  it("quem recebeu o aviso de 15/11 recebe o de 15/12; e ninguém recebe duas vezes o de 15/12", async () => {
+  it("quem recebeu o aviso de 15/11 recebe o de 16/12; e ninguém recebe duas vezes o de 16/12", async () => {
     const b = baseEmMemoria([1, 2, 3]);
     // As linhas de 15-11, já enviadas, para os profissionais 1 e 2.
     b.comecar("novo-modelo-15-11");
@@ -172,7 +172,7 @@ describe("d165 (30-11-2026): uma chave por campanha", () => {
       await avancarOAviso(b.repo, b.portas, DE_DIA, { maxEmails: 10 });
       b.avancarRelogio(60);
     }
-    // Os três recebem o de 15/12 nos dois canais, uma só vez — o 1 e o 2 também.
+    // Os três recebem o de 16/12 nos dois canais, uma só vez — o 1 e o 2 também.
     expect(b.saidas).toHaveLength(6);
     expect(new Set(b.saidas.map((s) => `${s.canal}:${s.para}`)).size).toBe(6);
     expect(b.saidas.some((s) => s.para === "p1@exemplo.pt")).toBe(true);

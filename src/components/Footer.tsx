@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { emTerra } from "@/lib/preposicao-da-terra";
 import Image from "next/image";
-import { MessageCircle, ArrowRight, CreditCard, Smartphone, Banknote, ShieldCheck, Wrench } from "lucide-react";
+import { MessageCircle, ArrowRight, Landmark, Smartphone, Banknote, ShieldCheck, Wrench } from "lucide-react";
 
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { BUSINESS_PHONE } from "@/lib/seo-data";
 import { TIPOS_DE_MUDANCA } from "@/lib/tipos-de-mudanca";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
+import { COMO_PAGAR_AO_PARCEIRO, COMO_PAGAR_EM_PALAVRAS, type ComoPagarAoParceiro } from "@/lib/pagar-ao-parceiro";
 
 /**
  * O rodapé.
@@ -104,22 +105,19 @@ const COBERTURA = [
 ];
 
 /*
- * AS FORMAS DE PAGAR QUE O SITE TEM — 01-10-2026, decisão do dono: «Só MB WAY
- * e Multibanco». Dizia «Revolut, MB WAY, Novo Banco», que eram contas onde
- * se recebia por transferência antes de haver pagamentos na plataforma. Hoje
- * o cliente paga por referência MB WAY ou Multibanco (euPago), ou em dinheiro
- * ao profissional no fim do trabalho — ver `forma-de-pagamento.ts`.
- *
- * «Acrescente entidade e referência, que temos via euPago» — o dono,
- * 17-10-2026. É o mesmo «Multibanco» que já cá estava (a referência do
- * euPago), mas só «Multibanco» lia-se como pagar com cartão. Diz-se o que é,
- * numa linha só, para não parecerem duas formas de pagar.
+ * COMO SE PAGA — d185 (CEO e dono, 01-12-2026). Desde 15-11-2026 o cliente
+ * paga diretamente ao parceiro que contratou: transferência, MB WAY ou dinheiro
+ * no local (`COMO_PAGAR_EM_PALAVRAS`, a mesma lista do pedido). O Multibanco
+ * (entidade e referência) é só do parceiro, para passar a taxa à CLYON — não
+ * aparece aqui. Antes era «MB WAY · Multibanco: entidade e referência · Dinheiro
+ * no local», o modelo de antes de 15-11.
  */
-const PAGAMENTOS = [
-  { icone: Smartphone, nome: "MB WAY" },
-  { icone: CreditCard, nome: "Multibanco: entidade e referência" },
-  { icone: Banknote, nome: "Dinheiro no local" },
-];
+const ICONES_DO_PAGAMENTO: Record<ComoPagarAoParceiro, typeof Smartphone> = {
+  transferencia: Landmark,
+  mbway: Smartphone,
+  dinheiro: Banknote,
+};
+const PAGAMENTOS = COMO_PAGAR_AO_PARCEIRO.map((c) => ({ icone: ICONES_DO_PAGAMENTO[c], nome: COMO_PAGAR_EM_PALAVRAS[c].curta }));
 
 const tituloCls =
   "mb-4 text-xs font-bold uppercase tracking-[0.1em] text-white/70";
@@ -199,7 +197,7 @@ export default function Footer({ ano }: { ano: number }) {
 
             <div className="mt-6 border-t border-slate-700 pt-5">
               {/* h3 como os outros títulos do rodapé: um h4 aqui saltava um nível (Lighthouse, 28-10-2026). */}
-              <h3 className={tituloCls}>Pagamentos</h3>
+              <h3 className={tituloCls}>Paga ao parceiro</h3>
               <div className="flex flex-wrap gap-x-5 gap-y-2.5">
                 {PAGAMENTOS.map(({ icone: Icone, nome }) => (
                   <span key={nome} className="flex items-center gap-2 text-sm text-white">
@@ -300,7 +298,7 @@ export default function Footer({ ano }: { ano: number }) {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-7 gap-y-2.5 px-6 py-4 text-[13px] text-white/55">
           <span className="inline-flex items-center gap-2">
             <ShieldCheck size={15} className="shrink-0 text-marca" aria-hidden="true" />
-            Operador de resíduos registado na APA ·{" "}
+            Inscrita no SILiAmb (APA) ·{" "}
             <strong className="font-semibold text-white/80">{IDENTIFICACAO.codigoAPA}</strong>
           </span>
           <span>

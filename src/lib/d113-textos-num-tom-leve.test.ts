@@ -68,14 +68,14 @@ describe("os oito textos, como ficaram", () => {
       "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
         "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
         "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
-        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ${AS_TRES_OPCOES}`,
+        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ${AS_TRES_OPCOES}`,
     );
   });
 
   it("3. o fecho (d179): arquivado; responda e abrimo-lo de novo; apagado ao fim de N dias", () => {
     expect(textoDoFechoAoCliente(612)).toBe(
       "Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
-        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
   });
 
@@ -108,7 +108,7 @@ describe("os oito textos, como ficaram", () => {
       "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). " +
         "Sem resposta até amanhã às 10h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
         "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
-        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ${AS_OPCOES_DO_SEGUIMENTO}`,
+        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ${AS_OPCOES_DO_SEGUIMENTO}`,
     );
   });
 
@@ -179,7 +179,7 @@ describe("as traduções fixas — sem elas, o cliente estrangeiro não recebe a
     expect(traducaoFixa(textoDoUltimoAviso(LEMBRETE), "fr")).toContain("C'est notre dernier rappel concernant la demande n° 612");
     expect(traducaoFixa(textoDoFechoAoCliente(612), "es")).toBe(
       "Como no hemos tenido respuesta, el pedido n.º 612 ha sido archivado. Si todavía lo necesita, responda a este mensaje y lo volvemos a abrir. " +
-        `Un pedido archivado se elimina al cabo de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} días.`,
+        `Si nadie lo toca, un pedido archivado se elimina ${DIAS_DE_RETENCAO_DOS_PEDIDOS} días después; solo queda un registro sin su contacto.`,
     );
   });
 });

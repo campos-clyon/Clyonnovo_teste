@@ -115,6 +115,15 @@ export const NOTA_DA_LISTA_DO_ADMINISTRADOR =
 
 /* ── TEXTO D — a frase dos Termos, §10 ──────────────────────────────────── */
 
+/*
+ * d185 (CEO e dono, 01-12-2026): os Termos dizem o que a d118 (25-11-2026) faz.
+ * Dizia «só pode ser contratado depois de a CLYON verificar o seu registo»; desde
+ * a d118 o entulho fecha com um parceiro sem a guia verificada, se o cliente
+ * leu e aceitou antes o aviso (`AVISO_DA_GUIA_NO_ENTULHO`), e quem precisa de
+ * guia passa a uma pessoa da equipa. Para revisão do advogado (Jurídico, F1).
+ */
 export const GUIA_NOS_TERMOS =
-  "Nos trabalhos com entulho, e sempre que o cliente peça guia, só pode ser contratado depois de a CLYON verificar o seu registo de transportador de resíduos no SILiAmb (código APA). " +
-  "Em cada transporte de resíduos, a guia eletrónica (e-GAR) exigida pela Portaria n.º 145/2017 e a entrega num operador licenciado são da sua responsabilidade.";
+  "Nos trabalhos com entulho, compromete-se a entregar os resíduos num centro de resíduos autorizado. " +
+  "Pode ser contratado antes de a CLYON verificar o seu registo de transportador de resíduos no SILiAmb (código APA): nesse caso, o cliente lê e aceita, antes de o contratar, o aviso de que não emite guia de resíduos (e-GAR). " +
+  "Se o cliente precisar de guia, o pedido passa a uma pessoa da equipa da CLYON e a guia pede-se depois. " +
+  "Em cada transporte de resíduos, a guia eletrónica (e-GAR), quando a Portaria n.º 145/2017 a exige, e a entrega num operador licenciado são da sua responsabilidade.";

@@ -45,6 +45,8 @@ import TestemunhoDeUmaCliente from "@/components/TestemunhoDeUmaCliente";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { WHATSAPP_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { DIAS_ATE_LIBERTAR_SOZINHO } from "@/lib/trabalho";
+import { ONDE_ESTA_A_NOTA, PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
+import { ATE_ONDE_SE_TRABALHA } from "@/lib/fora-da-zona";
 
 export const metadata: Metadata = {
   /*
@@ -130,11 +132,12 @@ const PLATFORM_STATS = [
     // "Baseado em opiniões reais" não diz nada que se possa abrir e conferir.
     // Dizer ONDE é que elas estão é o que transforma a frase numa prova. Só o
     // Google desde 28-10-2026 (dono): a nota da Fixando saiu de todo o site.
-    sub: "No perfil público da CLYON",
+    sub: ONDE_ESTA_A_NOTA,
     // amber-500 dava 2,1:1 sobre branco; o 600 passa os 3:1 de letra grande.
     accent: "text-amber-600",
   },
-  {
+  // d185: o número de avaliações só volta com o perfil do Google verificado.
+  ...(PERFIL_DO_GOOGLE_VERIFICADO ? [{
     // Era `value: "188"`, escrito à mão. Não vinha de constante, não vinha da
     // base, não era contado em lado nenhum — não tinha origem. Um número de
     // prova social que ninguém consegue confirmar é pior do que não ter número.
@@ -146,7 +149,7 @@ const PLATFORM_STATS = [
     label: "Avaliações no Google",
     sub: `Contadas em ${MES_DAS_CONTAGENS}`,
     accent: "text-acao",
-  },
+  }] : []),
   /*
    * Saiu daqui "9 — Categorias de serviço — Casa, jardim e mais".
    *
@@ -220,7 +223,7 @@ const GUARANTEES = [
     // conquista, e não há forma nenhuma de a pessoa a confirmar. A nota e o
     // número de avaliações, esses, abrem-se e contam-se.
     stat: `${AVALIACOES.notaGoogle} ★`,
-    statLabel: `no Google, em ${AVALIACOES.google} avaliações (${MES_DAS_CONTAGENS})`,
+    statLabel: PERFIL_DO_GOOGLE_VERIFICADO ? `no Google, em ${AVALIACOES.google} avaliações (${MES_DAS_CONTAGENS})` : "de nota no Google, dada pelos clientes",
     description:
       // Dizia "Todos os profissionais passam por verificação de identidade e
       // avaliação de qualidade contínua. Nenhum profissional sem historial
@@ -599,8 +602,9 @@ export default async function HomePage() {
               O que pode pedir
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-tinta-fraca sm:text-base">
-              Nove serviços, com valores de referência à vista. O preço a sério é a
-              proposta que recebe.
+              {/* d185: o número sai da grelha de baixo (dizia «Nove serviços» com 12 cartões). */}
+              {SERVICOS_PUBLICOS.filter((c) => c.id !== "outro").length} serviços, com valores de referência à vista. O
+              preço a sério é a proposta que recebe.
             </p>
           </div>
 
@@ -745,8 +749,8 @@ export default async function HomePage() {
                 se recusa: depende de haver profissional.
               */}
               <p className="mt-3 max-w-md text-sm text-slate-600 sm:mt-4 sm:text-base lg:text-lg">
-                Lisboa, Margem Sul e Setúbal — {CIDADES_COM_PAGINA.length} localidades com página própria.
-                Fora destas zonas, depende de haver parceiro disponível.
+                Lisboa, Margem Sul e Setúbal — {CIDADES_COM_PAGINA.length} localidades com página própria.{" "}
+                {ATE_ONDE_SE_TRABALHA}
               </p>
               <div className="mt-8 flex flex-wrap gap-2">
                 {/* Ligações, e não etiquetas (14-10-2026, auditoria de SEO): as 26

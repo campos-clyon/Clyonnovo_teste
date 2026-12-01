@@ -83,7 +83,8 @@ describe("2. o «Gerar referência de pagamento» do cliente não aparece no mod
   it("a confirmação em lote não diz a todos que «liberta o dinheiro»", () => {
     expect(mesa).not.toContain("\"Fecha o trabalho e liberta o dinheiro de cada profissional; não tem volta. \"");
     expect(mesa).toContain("nos do modelo de 15/11, a taxa da plataforma e o IVA dela aparecem na carteira do profissional, em «A pagar à CLYON», para pagar em «Pagar» ");
-    // d163: nos contratados a partir de 15/12, só a taxa, sem IVA.
-    expect(mesa).toContain("(nos contratados a partir de 15/12, só a taxa, sem IVA). ");
+    // d163: nos contratados a partir de 16/12, só a taxa, sem IVA.
+    // d185: a data lê-se da constante (16/12).
+    expect(mesa).toContain("`(nos contratados a partir de ${FATURA_UNICA_DESDE_CURTA}, só a taxa, sem IVA). `");
   });
 });

@@ -1,5 +1,6 @@
 import { caminhoDoServicoNaCidade } from "./caminho-da-cidade";
 import { PRECOS, PRECO_DA_PRIMEIRA_GRANDE, PRECO_POR_ITEM, RECOLHA_MINIMA_DOS_MOVEIS, type PrecoPublico } from "./precos-publicos";
+import { FATURA_UNICA_DESDE, TAXA_IVA, faturaUnicaEmVigor } from "./taxas-plataforma";
 
 /*
  * AS PÁGINAS EM INGLÊS — 14-10-2026 (auditoria de SEO, 90 dias).
@@ -39,9 +40,9 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     slugPt: "lisboa",
     titulo: "Junk & Furniture Removal in Lisbon",
     descricao:
-      "Furniture, junk and rubble removal and house clearances in Lisbon by local professionals. Quotes in under 6 hours, price fixed before work.",
+      "Furniture, junk and rubble removal and house clearances in Lisbon by local partners. Quotes in under 6 hours, price fixed before work.",
     intro:
-      "Old sofas, beds, wardrobes, appliances, a whole flat to clear, or rubble from a small renovation: CLYON connects you with professionals who work in Lisbon. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
+      "Old sofas, beds, wardrobes, appliances, a whole flat to clear, or rubble from a small renovation: CLYON connects you with partner companies that work in Lisbon. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
     zonas: ["Alfama", "Graça", "Chiado", "Baixa", "Bairro Alto", "Areeiro", "Parque das Nações", "Benfica", "Lumiar", "Alvalade", "Olivais"],
     acesso:
       "Lisbon is not one city. Alfama, Graça and Bairro Alto have streets where a large van does not fit, and 19th-century buildings without a lift, where everything comes down the stairs. Parque das Nações and Alvalade are the opposite: wide access and loading spaces at the door.",
@@ -56,9 +57,9 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     slugPt: "cascais",
     titulo: "Junk & Furniture Removal in Cascais",
     descricao:
-      "Furniture, junk and rubble removal and house clearances in Cascais, Estoril and Carcavelos by local professionals. Quotes in under 6 hours.",
+      "Furniture, junk and rubble removal and house clearances in Cascais, Estoril and Carcavelos by local partners. Quotes in under 6 hours.",
     intro:
-      "Clearing a villa before a sale, emptying a holiday let between tenants, or getting rid of an old sofa and a broken washing machine: CLYON connects you with professionals who work in Cascais. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
+      "Clearing a villa before a sale, emptying a holiday let between tenants, or getting rid of an old sofa and a broken washing machine: CLYON connects you with partner companies that work in Cascais. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
     zonas: ["Cascais", "Estoril", "Parede", "Carcavelos", "Alcabideche", "Oeiras", "Sintra"],
     acesso:
       "Villas with a garden and a gate rather than apartment blocks — which changes everything: the van can usually pull up close, but there are often outdoor steps and stairs up to the door.",
@@ -73,9 +74,9 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     slugPt: "oeiras",
     titulo: "Junk & Furniture Removal in Oeiras",
     descricao:
-      "Furniture, junk and rubble removal and house clearances in Oeiras, Paço de Arcos and Algés by local professionals. Quotes in under 6 hours.",
+      "Furniture, junk and rubble removal and house clearances in Oeiras, Paço de Arcos and Algés by local partners. Quotes in under 6 hours.",
     intro:
-      "Moving out, renovating, or finally clearing the storage room: CLYON connects you with professionals who work in Oeiras. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
+      "Moving out, renovating, or finally clearing the storage room: CLYON connects you with partner companies that work in Oeiras. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
     zonas: ["Oeiras", "Paço de Arcos", "Algés", "Carnaxide", "Linda-a-Velha", "Cascais", "Amadora"],
     acesso:
       "Algés and Linda-a-Velha have older buildings on steep streets, where the van ends up on a different level from the door. Oeiras and Paço de Arcos are more recent, with garages and lifts.",
@@ -109,6 +110,32 @@ export function precoEmIngles(p: PrecoPublico): string {
   if (p.minimo != null && p.maximo != null && !/^desde\b/.test(p.etiqueta)) return `€${p.minimo}–${p.maximo}${unidade} + VAT`;
   if (p.minimo != null) return `from €${p.minimo}${unidade} + VAT`;
   return "quote on request";
+}
+
+/*
+ * O IVA E AS FATURAS EM INGLÊS — d185 (CEO e dono, 01-12-2026). Dizia-se «Every quote
+ * already includes VAT» (há parceiros isentos) e uma fatura só, quando até 15-12
+ * são duas. Agora diz-se o IVA verdadeiro e as faturas pela data de hoje (quem
+ * chama passa `agora`), com as datas lidas de `FATURA_UNICA_DESDE`.
+ */
+const MESES_EM_INGLES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** December in Lisbon = UTC (winter time). */
+const diaEmIngles = (d: Date) => `${d.getUTCDate()} ${MESES_EM_INGLES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+export const SINGLE_INVOICE_FROM = diaEmIngles(FATURA_UNICA_DESDE);
+export const TWO_INVOICES_UNTIL = diaEmIngles(new Date(FATURA_UNICA_DESDE.getTime() - 1));
+
+/** «23% VAT on top, or none if the partner is VAT-exempt» — the PT `SEM_IVA_NA_FRASE`, in English. */
+export const VAT_IN_ENGLISH = `Prices are before VAT: each quote you receive is already the total you pay, with ${Math.round(TAXA_IVA * 100)}% VAT included, or with no VAT if the partner is VAT-exempt.`;
+
+/** The invoice answer, by today's date. */
+export function invoicesInEnglish(agora: Date): string {
+  if (faturaUnicaEmVigor(agora)) {
+    return "Yes. Each job has a single invoice, from the partner, for the full price of the quote — with VAT, or VAT-exempt, depending on their tax regime. The price already includes the platform fee, paid by the partner.";
+  }
+  return (
+    `Yes. Jobs booked until ${TWO_INVOICES_UNTIL} have two invoices, attached to the request: one for the job, issued by the partner (with VAT, or VAT-exempt, depending on their tax regime), and one for the platform fee. ` +
+    `For jobs booked from ${SINGLE_INVOICE_FROM}, there is a single invoice, from the partner, for the full price. Each quote shows the total you pay.`
+  );
 }
 
 export const PRECOS_EM_INGLES = [

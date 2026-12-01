@@ -75,7 +75,7 @@ export const TAXAS_DE_ORIGEM: Taxas = {
 /*
  * ── A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026) ──────────────────────────
  *
- * Nos trabalhos CONTRATADOS a partir de 00:00 de 15-12-2026 em Lisboa, o
+ * Nos trabalhos CONTRATADOS a partir de 00:00 de 16-12-2026 em Lisboa, o
  * parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA
  * (`pagamento-directo.ts`; o resto em `novo-modelo.ts`, que reexporta isto).
  * Vive aqui porque `taxasDaNegociacao` responde por ela e este ficheiro não
@@ -87,8 +87,32 @@ export const TAXAS_DE_ORIGEM: Taxas = {
  * sem ele, conta a criação dela.
  */
 
-/** 00:00 de 15-12-2026 em Lisboa (= UTC em Dezembro, hora de Inverno). */
-export const FATURA_UNICA_DESDE = new Date("2026-12-15T00:00:00Z");
+/**
+ * 00:00 de 16-12-2026 em Lisboa (= UTC em Dezembro, hora de Inverno).
+ * d185 (CEO e dono, 01-12-2026): passou de 15-12 para 16-12 — o aviso P2B saiu a
+ * 30-11 e 15-12 00:00 ficava a 14 d 13 h dele; os 15 dias contam por inteiro a 16-12.
+ */
+export const FATURA_UNICA_DESDE = new Date("2026-12-16T00:00:00Z");
+
+const MESES_POR_EXTENSO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** Dezembro em Lisboa = UTC (hora de Inverno): o dia lê-se direito da data UTC. */
+function diaDeLisboa(d: Date) {
+  return { dia: d.getUTCDate(), mes: d.getUTCMonth(), ano: d.getUTCFullYear() };
+}
+const _desde = diaDeLisboa(FATURA_UNICA_DESDE);
+const _ate = diaDeLisboa(new Date(FATURA_UNICA_DESDE.getTime() - 1));
+const _dd = (n: number) => String(n).padStart(2, "0");
+
+/** d185: as datas da fatura única nos textos saem TODAS daqui — nunca «16/12» escrito à mão. */
+export const FATURA_UNICA_DESDE_POR_EXTENSO = `${_desde.dia} de ${MESES_POR_EXTENSO[_desde.mes]} de ${_desde.ano}`;
+/** «16 de dezembro» */
+export const FATURA_UNICA_DESDE_DIA_E_MES = `${_desde.dia} de ${MESES_POR_EXTENSO[_desde.mes]}`;
+/** «16/12» */
+export const FATURA_UNICA_DESDE_CURTA = `${_dd(_desde.dia)}/${_dd(_desde.mes + 1)}`;
+/** O último dia das regras de 15-11 (a véspera): «15 de dezembro de 2026». */
+export const CONTRATADOS_ATE_POR_EXTENSO = `${_ate.dia} de ${MESES_POR_EXTENSO[_ate.mes]} de ${_ate.ano}`;
+/** «15/12» */
+export const CONTRATADOS_ATE_CURTA = `${_dd(_ate.dia)}/${_dd(_ate.mes + 1)}`;
 
 /** O que se contrata AGORA já é da fatura única? */
 export function faturaUnicaEmVigor(agora: Date): boolean {

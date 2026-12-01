@@ -8,6 +8,7 @@ import {
   avisoSemOTrabalho,
   type PorqueTerminou,
 } from "./textos-dos-avisos-ao-profissional";
+import { textoDoVoltouAosContratados } from "./avisos-do-profissional";
 
 /**
  * OS AVISOS QUE APARECEM NO TELEMÓVEL — e os momentos em que valem a pena.
@@ -266,6 +267,29 @@ export async function avisarProfissionalPagoPorPush(dados: {
     }, "pro");
   } catch (e) {
     console.error("[avisar-por-push] pago:", e);
+  }
+}
+
+/**
+ * AO PROFISSIONAL: a CLYON desfez o concluído — d185 (d176). O trabalho volta aos
+ * Contratados; a mesma frase do sino (`textoDoVoltouAosContratados`).
+ */
+export async function avisarProfissionalDoDesfeitoPorPush(dados: {
+  email: string | null | undefined;
+  pedidoId: number;
+  negociacaoId: number;
+}): Promise<void> {
+  if (!dados.email) return;
+  try {
+    await sendPushToUser(dados.email, {
+      title: `Trabalho #${dados.pedidoId}`,
+      body: textoDoVoltouAosContratados(dados.pedidoId),
+      url: ligacao("/profissionais/painel"),
+      tag: `desfeito-${dados.negociacaoId}`,
+      negociacaoId: dados.negociacaoId,
+    }, "pro");
+  } catch (e) {
+    console.error("[avisar-por-push] desfeito:", e);
   }
 }
 

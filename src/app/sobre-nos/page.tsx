@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { og } from "@/lib/open-graph";
 import Link from "next/link";
 import {
@@ -51,6 +51,8 @@ import { jsonLd } from "@/lib/json-ld";
 import { PRESTADOR, caminhoDaPagina } from "@/lib/dados-estruturados";
 import { faturaUnicaEmVigor, novoModeloEmVigor } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
+import { KM_DA_ZONA_POR_OMISSAO } from "@/lib/fora-da-zona";
 
 /*
  * A PÁGINA QUE DIZ O QUE A CLYON É.
@@ -116,7 +118,7 @@ export const metadata: Metadata = {
 const NUMEROS = [
   // Só o Google desde 28-10-2026 (dono): a nota, a contagem e as contratações
   // da Fixando saíram de todo o site.
-  { valor: `${AVALIACOES.notaGoogle} ★`, rotulo: `em ${AVALIACOES.google} avaliações no Google (${MES_DAS_CONTAGENS})` },
+  { valor: `${AVALIACOES.notaGoogle} ★`, rotulo: PERFIL_DO_GOOGLE_VERIFICADO ? `em ${AVALIACOES.google} avaliações no Google (${MES_DAS_CONTAGENS})` : "de nota no Google, dada pelos clientes" },
   { valor: `< ${PRAZO_DE_RESPOSTA.porExtenso.replace(" horas", " h")}`, rotulo: "para receber as propostas" },
 ];
 
@@ -161,7 +163,7 @@ const CAPITULOS = [
     texto:
       "Assim nasceu a CLYON na internet. Pouco tempo depois, a maior parte dos pedidos já chegava pelo site, e " +
       "a CLYON deixou de precisar de intermediários para encontrar clientes. Quem chega hoje encontra os preços à " +
-      `vista, e ${AVALIACOES.notaGoogle} em ${AVALIACOES.google} avaliações no Google (${MES_DAS_CONTAGENS}).`,
+      `vista, e ${PERFIL_DO_GOOGLE_VERIFICADO ? `${AVALIACOES.notaGoogle} em ${AVALIACOES.google} avaliações no Google (${MES_DAS_CONTAGENS})` : `${AVALIACOES.notaGoogle} de nota no Google`}.`,
   },
   {
     quando: "A viragem",
@@ -309,7 +311,8 @@ const PASSOS = [
 ];
 
 /* Quatro testemunhos, tal e qual estão em `reviews-data.ts`. */
-const TESTEMUNHOS = ["Stefanie R.", "José P.", "Paula", "Ana A."]
+// d185: sem a do «José P.» («os dois funcionários que enviaram»): a CLYON não manda pessoas.
+const TESTEMUNHOS = ["Stefanie R.", "Rui E.", "Paula", "Ana A."]
   .map((nome) => reviews.find((r) => r.name === nome))
   .filter((r): r is (typeof reviews)[number] => Boolean(r));
 
@@ -339,7 +342,7 @@ const faqs = [
   },
   {
     question: "Em que zonas trabalha a CLYON?",
-    answer: `${REGIOES.map((r) => `${r.name}: ${r.terras.join(", ")}`).join(". ")}. Fora destas terras, depende de haver um parceiro disponível.`,
+    answer: `${REGIOES.map((r) => `${r.name}: ${r.terras.join(", ")}`).join(". ")}. Fora destas terras, depende de haver um parceiro disponível, até ${KM_DA_ZONA_POR_OMISSAO} km de Lisboa.`,
   },
   {
     question: "Como são escolhidos os parceiros?",
@@ -669,7 +672,7 @@ export default async function SobreNosPage() {
           </h2>
           <p className="mt-4 text-base leading-8 text-slate-600">
             Com morada em Amora, no concelho do Seixal, e parceiros dos dois lados do Tejo. Fora destas
-            terras, depende de haver um parceiro disponível — pergunte na mesma.
+            terras, depende de haver um parceiro disponível, até {KM_DA_ZONA_POR_OMISSAO} km de Lisboa — pergunte na mesma.
           </p>
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
@@ -704,8 +707,8 @@ export default async function SobreNosPage() {
             <p className="mt-3 max-w-4xl text-base leading-8 text-slate-300">
               Nem tudo o que sai de um imóvel deve seguir o mesmo caminho. O que ainda serve pode ir para
               reaproveitamento ou doação; o resto vai para um operador licenciado. Quem transporta é o parceiro, e as
-              regras da plataforma obrigam-no a ter as autorizações que a lei exige. A CLYON está registada como operador
-              de resíduos na Agência Portuguesa do Ambiente, com o número {IDENTIFICACAO.codigoAPA}.
+              regras da plataforma obrigam-no a ter as autorizações que a lei exige. A CLYON está
+              {" "}{IDENTIFICACAO.inscricaoNaApa}, com o n.º {IDENTIFICACAO.codigoAPA}.
             </p>
             <Link
               href="/recolha-gratuita-de-moveis-usados"
@@ -788,7 +791,7 @@ export default async function SobreNosPage() {
                 <dd className="mt-0.5 text-slate-600">CAE {IDENTIFICACAO.caePrincipal}</dd>
               </div>
               <div className="rounded-2xl bg-fundo-alt px-4 py-3">
-                <dt className="font-semibold text-tinta">Operador de resíduos (APA)</dt>
+                <dt className="font-semibold text-tinta">Inscrição no SILiAmb (APA)</dt>
                 <dd className="mt-0.5 text-slate-600">{IDENTIFICACAO.codigoAPA}</dd>
               </div>
             </dl>

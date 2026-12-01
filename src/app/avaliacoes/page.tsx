@@ -18,6 +18,8 @@ import {
   NOTAS_EM_FRASE,
 } from "@/lib/seo-data";
 import { PRESTADOR, caminhoDaPagina } from "@/lib/dados-estruturados";
+import { ONDE_ESTA_A_NOTA, PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
+import { ATE_ONDE_SE_TRABALHA } from "@/lib/fora-da-zona";
 
 /*
  * Os números da descrição estavam escritos à mão ("37", "118", "155") e
@@ -90,14 +92,13 @@ const paginaSchema = {
 const STATS = [
   // Desde 28-10-2026 só o Google (dono): a nota e a contagem da Fixando, e as
   // contratações de lá, saíram daqui e de todo o site.
-  { value: `${AVALIACOES.notaGoogle} ★`, label: "Nota no Google", sub: "No perfil público da CLYON" },
+  { value: `${AVALIACOES.notaGoogle} ★`, label: "Nota no Google", sub: ONDE_ESTA_A_NOTA },
   // Era o total, 165, com «Avaliações no Google e na Fixando» por baixo: uma
   // soma de duas fontes que nenhum perfil mostra.
-  {
-    value: String(AVALIACOES.google),
-    label: "Avaliações no Google",
-    sub: `Contadas em ${MES_DAS_CONTAGENS}`,
-  },
+  // d185: o número só volta com o perfil do Google verificado.
+  ...(PERFIL_DO_GOOGLE_VERIFICADO
+    ? [{ value: String(AVALIACOES.google), label: "Avaliações no Google", sub: `Contadas em ${MES_DAS_CONTAGENS}` }]
+    : []),
   // O cartão "188+ trabalhos realizados" saiu: o número não tinha origem, e o
   // "+" é uma afirmação de "pelo menos" sem nada por trás. O que se mostra
   // aqui passa a ser só o que se pode abrir e contar.
@@ -278,8 +279,7 @@ export default function AvaliacoesPage() {
             </p>
             <p>
               São {CIDADES_COM_PAGINA.length} localidades com página própria — incluindo Lisboa, Almada, Setúbal,
-              Seixal, Barreiro, Amadora, Sintra e Cascais. Fora destas zonas, depende de haver
-              parceiro disponível.
+              Seixal, Barreiro, Amadora, Sintra e Cascais. {ATE_ONDE_SE_TRABALHA}
             </p>
           </div>
         </div>

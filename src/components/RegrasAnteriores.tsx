@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  CONTRATADOS_ATE_POR_EXTENSO,
   NOVO_MODELO_DESDE_POR_EXTENSO,
   TRABALHOS_CLYON_NO_MODELO_ANTIGO_ATE_POR_EXTENSO,
   VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO,
@@ -24,14 +25,15 @@ export const TITULO_DAS_REGRAS_ANTIGAS =
   `data já estavam concluídos e para os trabalhos de valor fixo combinados com a CLYON registados até ${TRABALHOS_CLYON_NO_MODELO_ANTIGO_ATE_POR_EXTENSO}.`;
 
 /**
- * AS REGRAS DE 15-11-2026, PARA OS CONTRATADOS ATÉ 14-12-2026 — d163 (CEO e dono,
+ * AS REGRAS DE 15-11-2026, PARA OS CONTRATADOS ATÉ 15-12-2026 (d185; era 14-12) — d163 (CEO e dono,
  * 30-11-2026). A versão de 30-11 dos Termos e da Privacidade (a fatura única)
- * vale para os trabalhos contratados a partir de 15-12-2026
+ * vale para os trabalhos contratados a partir de 16-12-2026
  * (`FATURA_UNICA_DESDE`); os contratados antes continuam com as regras de 15-11,
  * até ao fim. Esse texto não se apaga: vai nesta caixa, ao lado do novo, já
  * desde a publicação (não depende da data).
  */
-export const CONTRATADOS_ATE_POR_EXTENSO = "14 de dezembro de 2026";
+/** d185: a véspera da fatura única (16-12-2026), lida da data. */
+export { CONTRATADOS_ATE_POR_EXTENSO };
 
 export const TITULO_DAS_REGRAS_ATE_14_12 =
   `Trabalhos contratados até ${CONTRATADOS_ATE_POR_EXTENSO}: continuam com as regras da versão de ` +

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -45,6 +45,7 @@ import {
 import { TELEFONE_DA_CLYON, TELEFONE_DA_CLYON_LEGIVEL, WHATSAPP_DA_CLYON } from "@/lib/telefone-da-clyon";
 import { ESVAZIAMENTO_NA_LANDING, ESVAZIAMENTO_NO_CORPO, type VarianteDaLanding } from "@/lib/landing-do-esvaziamento";
 import { comAsFaturasDeHojeEmTudo } from "@/lib/faturas-nos-textos";
+import { LOCALIDADES_SERVIDAS } from "@/lib/dados-estruturados";
 
 const PHONE_DISPLAY = TELEFONE_DA_CLYON_LEGIVEL;
 const PHONE_TEL = TELEFONE_DA_CLYON;
@@ -149,27 +150,8 @@ function getStoredUtms(): Record<string, string> {
   }
 }
 
-const AREAS = [
-  "Lisboa",
-  "Amadora",
-  "Odivelas",
-  "Loures",
-  "Oeiras",
-  "Cascais",
-  "Sintra",
-  "Almada",
-  "Seixal",
-  "Barreiro",
-  "Montijo",
-  "Moita",
-  "Setúbal",
-  "Sesimbra",
-  "Palmela",
-  "Quinta do Conde",
-  "Fernão Ferro",
-  "Amora",
-  "Corroios",
-];
+/* d185: a mesma lista do JSON-LD (LOCALIDADES_SERVIDAS), que sai das páginas de cidade. */
+const AREAS = LOCALIDADES_SERVIDAS;
 
 const FAQ_ITEMS = [
   {
@@ -1043,7 +1025,8 @@ function WhyChooseSection() {
  * dia». Passam a ser citações palavra por palavra de lá, com o nome e a data
  * que lá estão — sem dizer a plataforma, que reviews-data não regista.
  */
-const CITADAS = ["Ricardo C.", "Paula", "José P."];
+// d185: sai a do «José P.» («os dois funcionários que enviaram» põe a CLYON a mandar pessoas).
+const CITADAS = ["Ricardo C.", "Paula", "Ana A."];
 
 function ReviewsSection() {
   const reviews = CITADAS.map((nome) => AVALIACOES_REAIS.find((r) => r.name === nome))
@@ -1196,7 +1179,7 @@ function FinalCTA({ variante }: { variante: VarianteDaLanding }) {
     <section className="bg-slate-900 py-16 sm:py-20">
       <div className="mx-auto max-w-3xl px-4 text-center">
         <h2 className="text-balance text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          {doEsvaziamento ? ESVAZIAMENTO_NO_CORPO.fim.titulo : "Precisa libertar espaço?"}
+          {doEsvaziamento ? ESVAZIAMENTO_NO_CORPO.fim.titulo : "Precisa de libertar espaço?"}
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-relaxed text-slate-300">
           {doEsvaziamento

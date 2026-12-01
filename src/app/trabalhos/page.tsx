@@ -11,6 +11,7 @@ import { SITE_URL, AVALIACOES, MES_DAS_CONTAGENS, PRAZO_DE_RESPOSTA, NOTAS_EM_LI
 import { reviews } from "@/lib/reviews-data";
 import TrabalhosGallery from "./TrabalhosGallery";
 import ProfissionaisComPagina from "@/components/ProfissionaisComPagina";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
 
 export const revalidate = 300;
 
@@ -77,7 +78,7 @@ const stats = [
   // Era "163", escrito à mão — o total antigo que o prova-social.test.ts
   // procura, e que aqui escapava por estar em dois campos separados.
   // Era o total das duas fontes (165): cada fonte com o seu número (d1, 28-10-2026).
-  { value: String(AVALIACOES.google), label: `avaliações no Google (${MES_DAS_CONTAGENS})` },
+  ...(PERFIL_DO_GOOGLE_VERIFICADO ? [{ value: String(AVALIACOES.google), label: `avaliações no Google (${MES_DAS_CONTAGENS})` }] : []),
   { value: PRAZO_DE_RESPOSTA.curto, label: "para receber propostas" },
   // "Mesmo dia em muitos pedidos" era uma estatística que ninguém tira.
   { value: `${AVALIACOES.notaGoogle} ★`, label: "nota no Google" },
@@ -249,16 +250,21 @@ export default async function TrabalhosPage() {
               <Link href="/avaliacoes" className="font-semibold text-acao hover:underline">
                 página de avaliações
               </Link>
-              . As do{" "}
-              <a
-                href={AVALIACOES.googleUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline decoration-slate-300 underline-offset-2 hover:text-acao"
-              >
-                Google
-              </a>{" "}
-              confirmam-se no perfil.
+              .
+              {PERFIL_DO_GOOGLE_VERIFICADO && (
+                <>
+                  {" "}As do{" "}
+                  <a
+                    href={AVALIACOES.googleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-slate-300 underline-offset-2 hover:text-acao"
+                  >
+                    Google
+                  </a>{" "}
+                  confirmam-se no perfil.
+                </>
+              )}
             </p>
           </div>
 

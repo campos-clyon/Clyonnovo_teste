@@ -163,11 +163,11 @@ export default async function EmpresasPage() {
             <dd>{pagamentoDasEmpresas(agoraDoModelo())}</dd>
           </div>
           <div>
-            <dt className="font-semibold text-slate-900">Resíduos e destino licenciado</dt>
+            <dt className="font-semibold text-slate-900">Resíduos e destino</dt>
             <dd>
-              A CLYON está registada como operador de resíduos na Agência Portuguesa do Ambiente,
-              com o número {IDENTIFICACAO.codigoAPA}. O que sai vai para destino licenciado, e o
-              que ainda serve pode seguir para reaproveitamento.
+              A CLYON está {IDENTIFICACAO.inscricaoNaApa}, com o n.º {IDENTIFICACAO.codigoAPA}.
+              Quem transporta é o parceiro, e as regras da plataforma obrigam-no a entregar num destino
+              autorizado; o que ainda serve pode seguir para reaproveitamento.
             </dd>
           </div>
           <div>

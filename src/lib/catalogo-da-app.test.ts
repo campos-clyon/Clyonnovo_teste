@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "./avaliacoes-publicas";
 
 /**
  * R7 — O CATÁLOGO DA APP DE CLIENTE (d8 fase 2, S4, 28-10-2026).
@@ -131,7 +132,8 @@ describe("S4 — GET /api/cliente/catalogo", () => {
     expect(pagina("src/app/simulador/SimulatorThreePhaseForm.tsx")).toContain("...passosDepoisDeEnviar[0]");
     expect(pagina("src/app/simulador/SimulatorThreePhaseForm.tsx")).toContain("tresPassosDepoisDeEnviar(momentoDoModelo)");
     // Avaliações só do Google, com o mês da contagem.
-    expect(j.avaliacoes.resumo).toMatch(/avaliações no Google \(\w+ de \d{4}\)$/);
+    // d185: com o perfil do Google por verificar, o resumo é só a nota.
+    expect(j.avaliacoes.resumo).toMatch(PERFIL_DO_GOOGLE_VERIFICADO ? /avaliações no Google \(\w+ de \d{4}\)$/ : /^\d,\d de nota no Google$/);
   });
 
   it("em cache curta, público, com o WhatsApp da CLYON", async () => {

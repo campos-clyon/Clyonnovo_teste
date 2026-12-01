@@ -12,6 +12,7 @@ import {
   avaliacoesNaClyon,
   mesDaContagem,
 } from "./avaliacoes-publicas";
+import { PERFIL_DO_GOOGLE_VERIFICADO } from "./avaliacoes-publicas";
 
 /*
  * UM SÓ NÚMERO POR FONTE, SEMPRE COM A FONTE — 28-10-2026 (d1).
@@ -62,8 +63,15 @@ describe("a fonte das avaliações", () => {
 
   it("as frases dizem a fonte e o mês da contagem", () => {
     expect(mesDaContagem({ vistaEm: "2026-10-25" })).toBe("outubro de 2026");
-    expect(NOTAS_EM_FRASE).toBe("4,9 em 46 avaliações no Google (outubro de 2026)");
-    expect(CONTAGENS_EM_LINHA).toBe("46 avaliações no Google (outubro de 2026)");
+    // d185: sem o perfil do Google verificado, a nota fica e o número fixo sai.
+    if (PERFIL_DO_GOOGLE_VERIFICADO) {
+      expect(NOTAS_EM_FRASE).toBe("4,9 em 46 avaliações no Google (outubro de 2026)");
+      expect(CONTAGENS_EM_LINHA).toBe("46 avaliações no Google (outubro de 2026)");
+    } else {
+      expect(NOTAS_EM_FRASE).toBe("4,9 de nota no Google");
+      expect(CONTAGENS_EM_LINHA).toBe("nota dos clientes no Google");
+      expect(`${NOTAS_EM_FRASE} ${CONTAGENS_EM_LINHA}`).not.toMatch(/46|outubro|perfil público/);
+    }
     expect(NOTAS_EM_LINHA).toBe("4,9 no Google");
     expect(avaliacoesNaClyon(1)).toBe("1 avaliação na CLYON");
     expect(avaliacoesNaClyon(12)).toBe("12 avaliações na CLYON");
@@ -122,7 +130,8 @@ describe("as páginas", () => {
 
   it("as avaliações da plataforma dizem que são da CLYON", () => {
     const perfil = semComentarios(readFileSync(join(RAIZ, "src/app/profissionais/[slug]/page.tsx"), "utf8"));
-    expect(perfil).toContain("avaliacoesNaClyon(p.quantasAvaliacoes)");
+    // d185: a contagem à vista é a dos clientes (a mesma do JSON-LD).
+    expect(perfil).toContain("avaliacoesNaClyon(p.avaliacoesDosClientes)");
     expect(perfil).not.toMatch(/\{p\.quantasAvaliacoes\} \{p\.quantasAvaliacoes === 1/);
   });
 });

@@ -37,14 +37,13 @@ import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 /** O nome do interruptor, como aparece nas Configs. */
 export const NOME_DO_INTERRUPTOR_DA_VALIDADE = "Validade dos orçamentos";
 
-/** Quantos dias vale a proposta, contados do dia do envio (Lisboa). */
-export const DIAS_DE_VALIDADE = 3;
+/** Quantos dias vale a proposta, e a hora do fecho — em `validade-da-proposta.ts` desde a d185. */
+export { DIAS_DE_VALIDADE, HORA_DO_FECHO } from "./validade-da-proposta";
+import { DIAS_DE_VALIDADE, HORA_DO_FECHO } from "./validade-da-proposta";
 /** O lembrete sai no dia a seguir ao envio. */
 export const DIAS_ATE_AO_LEMBRETE = 1;
 /** O último aviso, no dia em que a validade acaba (e sempre num dia depois do lembrete). */
 export const DIAS_ATE_AO_ULTIMO_AVISO = 3;
-/** A hora do fecho, em Lisboa, no dia a seguir ao último aviso. */
-export const HORA_DO_FECHO = 18;
 /** A janela das mensagens automáticas: a de contacto (das 9h00 às 19h59, em Lisboa). */
 export const JANELA_DA_VALIDADE = { das: JANELA_DE_CONTACTO.abre, as: JANELA_DE_CONTACTO.fecha } as const;
 /** «Até 10 % mais cara, com melhor avaliação» — a escolha da proposta do lembrete. */
@@ -365,7 +364,10 @@ function garantidoAte(d: DadosDoLembrete): string {
  * da d32 (as duas contam o mesmo prazo para os arquivados). O número vem da
  * constante — se a purga mudar, a frase muda com ela.
  */
-export const O_ARQUIVADO_E_APAGADO = `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`;
+export const O_ARQUIVADO_E_APAGADO = `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`;
+
+/** d185: as frases da validade vivem em `validade-da-proposta.ts` (puro: a app lê a ajuda). */
+export { A_PROPOSTA_VALE, A_SUA_PROPOSTA_VALE } from "./validade-da-proposta";
 
 /**
  * D+1 — A 2.ª MENSAGEM: a segunda oportunidade (d179). A proposta (o parceiro

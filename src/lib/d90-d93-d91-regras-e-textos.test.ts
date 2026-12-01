@@ -372,7 +372,7 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     expect(textoDoUltimoAviso(LEMBRETE)).toContain("Este é o nosso último lembrete sobre o pedido #612 (recolha de monos).");
     expect(textoDoUltimoAviso(LEMBRETE)).toContain("Sem resposta até amanhã às 18h, o pedido é arquivado");
     expect(textoDoFechoAoCliente(612)).toBe(
-      `Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+      `Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
     expect(textoDoAvancarNumTrabalhoClyon(612, "Recolhas Exemplo", "Rosalinda")).toBe(
       "Obrigada, Rosalinda! O pedido #612 fica reservado com o parceiro Recolhas Exemplo. Uma pessoa da equipa fala consigo por aqui para combinar o dia.",

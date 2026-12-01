@@ -20,12 +20,12 @@ import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
 
 /**
  * d163 (CEO e dono, 30-11-2026) — A VITÓRIA E A FATURA ÚNICA. Nos trabalhos
- * contratados a partir de 15-12-2026 há uma só fatura, do parceiro, pelo total;
+ * contratados a partir de 16-12-2026 há uma só fatura, do parceiro, pelo total;
  * a de um parceiro isento não leva IVA nenhum. Antes do corte, tudo como hoje.
  */
 
-const ANTES = new Date("2026-12-14T12:00:00Z");
-const DEPOIS = new Date("2026-12-15T09:00:00Z");
+const ANTES = new Date("2026-12-15T12:00:00Z");
+const DEPOIS = new Date("2026-12-16T09:00:00Z");
 
 const PROPOSTA = JSON.stringify([{ por: "profissional", estado: "pendente", valor: 100, criadaEm: "2026-12-10T10:00:00Z" }]);
 const ISENTO_ABERTA = {
@@ -41,7 +41,7 @@ const ISENTO_ABERTA = {
 };
 
 describe("d163 — «passam fatura?»", () => {
-  it("antes de 15-12 diz as duas faturas; depois, uma só, do parceiro, pelo total", () => {
+  it("antes de 16-12 diz as duas faturas; depois, uma só, do parceiro, pelo total", () => {
     expect(respostaFrequente("Passam fatura?", ANTES)).toContain(AS_DUAS_FATURAS_DO_TRABALHO);
     const depois = respostaFrequente("Passam fatura?", DEPOIS) ?? "";
     expect(depois).toContain(A_FATURA_UNICA_DO_TRABALHO);
@@ -75,8 +75,8 @@ describe("d163 — a proposta de 100 € (taxa de 10 %) de um parceiro isento", 
 
   it("contratada: decide a data do contrato, e não o dia em que se lê", () => {
     const acordada = { ...ISENTO_ABERTA, estado: "acordada" };
-    expect(trabalhoFechado([{ ...acordada, contratadaEm: "2026-12-16 10:00:00" }])?.total).toBe(100);
-    expect(trabalhoFechado([{ ...acordada, contratadaEm: "2026-12-14 10:00:00" }], DEPOIS)?.total).toBe(102.3);
+    expect(trabalhoFechado([{ ...acordada, contratadaEm: "2026-12-17 10:00:00" }])?.total).toBe(100);
+    expect(trabalhoFechado([{ ...acordada, contratadaEm: "2026-12-15 10:00:00" }], DEPOIS)?.total).toBe(102.3);
   });
 
   it("a frase do total da Vitória não diz «IVA incluído» a um isento da fatura única", () => {
@@ -112,14 +112,14 @@ describe("d163 — a proposta de 100 € (taxa de 10 %) de um parceiro isento", 
 });
 
 describe("d163 — o que o modelo lê", () => {
-  it("as regras do pagamento: as de hoje até 14-12; a partir de 15-12, a da fatura única", () => {
+  it("as regras do pagamento: as de hoje até 15-12; a partir de 16-12, a da fatura única", () => {
     expect(regrasDoPagamentoParaOModelo(ANTES)).toBe(REGRAS_DO_PAGAMENTO_PARA_O_MODELO);
     const depois = regrasDoPagamentoParaOModelo(DEPOIS);
     expect(depois).toContain(REGRA_DA_FATURA_UNICA_PARA_O_MODELO);
     expect(depois.join(" ")).not.toMatch(/^Há duas faturas por trabalho/m);
   });
 
-  it("o aviso fixo não leva datas; a regra do dia vai na mensagem do turno, só a partir de 15-12", () => {
+  it("o aviso fixo não leva datas; a regra do dia vai na mensagem do turno, só a partir de 16-12", () => {
     expect(AVISO_AO_MODELO).not.toMatch(/\b20\d\d\b|dezembro/);
     expect(AVISO_AO_MODELO).toMatch(/Regra das faturas de hoje/);
     expect(mensagemDoTurno(ANTES, [{ direccao: "in", texto: "Olá" }], [1])).not.toMatch(/Regra das faturas/);

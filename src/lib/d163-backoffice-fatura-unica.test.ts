@@ -24,7 +24,7 @@ import type { Taxas } from "./taxas-plataforma";
 
 /**
  * d163 (CEO e dono, 30-11-2026) — O BACKOFFICE NA FATURA ÚNICA. Nos trabalhos
- * contratados a partir de 15-12-2026 a fatura «clyon» é a da CLYON AO PARCEIRO
+ * contratados a partir de 16-12-2026 a fatura «clyon» é a da CLYON AO PARCEIRO
  * (a taxa, sem IVA); a «parceiro» é a dele ao cliente, pelo total. O cliente
  * nunca vê a da CLYON; a fila «Faturas por emitir» diz a quem e quanto; a dívida
  * do parceiro é só a taxa. Os de antes ficam como estão.
@@ -98,9 +98,9 @@ describe("d163 — o quadro das faturas no cartão do trabalho", () => {
 
 describe("d163 — a fila «Faturas por emitir»", () => {
   it("entra a taxa paga por um parceiro num trabalho da fatura única, pela data do contrato", () => {
-    expect(FATURA_UNICA_DESDE_NA_BASE).toBe("2026-12-15 00:00:00");
+    expect(FATURA_UNICA_DESDE_NA_BASE).toBe("2026-12-16 00:00:00");
     expect(SQL_DAS_FATURAS_POR_EMITIR).toMatch(/pg\.parte = 'divida'/);
-    expect(SQL_DAS_FATURAS_POR_EMITIR).toMatch(/n\.contratadaEm >= '2026-12-15 00:00:00'/);
+    expect(SQL_DAS_FATURAS_POR_EMITIR).toMatch(/n\.contratadaEm >= '2026-12-16 00:00:00'/);
     // As de sempre continuam: pagas com fatura, do euPago.
     expect(SQL_DAS_FATURAS_POR_EMITIR).toMatch(/pg\.comFactura = 1 AND pg\.metodo IN \('mbway', 'multibanco'\)/);
     expect(SQL_AO_PARCEIRO_NA_FILA).toMatch(/AS aoParceiro$/);
