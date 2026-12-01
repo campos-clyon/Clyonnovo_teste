@@ -174,7 +174,7 @@ export function avisoAoCliente(
     case "arquivado":
       return {
         title: "Pedido arquivado",
-        body: `O pedido #${id} foi arquivado. Se ainda precisar, fale connosco e abrimo-lo de novo. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+        body: `O pedido #${id} foi arquivado. Se ainda precisar, fale connosco e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
       };
     case "escolhido":
       return { title: "Quem faz o trabalho", body: `${d.nome?.trim() || "Um parceiro"} vai fazer o trabalho do pedido #${id}.` };

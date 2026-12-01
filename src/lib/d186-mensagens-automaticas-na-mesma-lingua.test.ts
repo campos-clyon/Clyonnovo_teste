@@ -243,12 +243,12 @@ describe("d186 — um só arco de escassez, e o arquivo às 18h", () => {
     );
     const p = { id: 812, serviceType: "recolha_monos", city: "Lisboa" };
     expect(textoDoLembrete3(p, ["fotografias"] as never, em(3, 14))).toContain("até amanhã às 18h");
-    expect(ler("lib/validade-do-orcamento.ts")).toMatch(/export const HORA_DO_FECHO = 18;/);
+    expect(ler("lib/validade-da-proposta.ts")).toMatch(/export const HORA_DO_FECHO = 18;/); // d185 mudou-a para cá
   });
 
   it("o arquivo do «Pedir o que falta» diz os 60 dias, e o email não manda responder", () => {
     const p = { id: 812, serviceType: "recolha_monos", city: "Lisboa" };
-    expect(textoDoArquivo(p, em(4, 18))).toContain("apagado ao fim de 60 dias");
+    expect(textoDoArquivo(p, em(4, 18))).toContain("um pedido arquivado é apagado 60 dias depois");
     for (const t of [textoDoLembrete2(p, ["fotografias"] as never, em(2, 10)), textoDoLembrete3(p, ["fotografias"] as never, em(3, 10)), textoDoArquivo(p, em(4, 18))]) {
       for (const link of ["https://clyon.pt/pedido/abc", null]) {
         const e = paraEmailDoQueFalta(t, link);
