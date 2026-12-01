@@ -28,7 +28,9 @@ describe("as secções com selo", () => {
     for (const s of ["negociacoes_clyon", "trabalhos_clyon", "pagamentos", "contas", "equipa"]) {
       expect(eSeccaoComAviso(s), s).toBe(true);
     }
-    expect(SECCOES_COM_AVISO).toHaveLength(11);
+    // E «Leads» desde 01-12-2026 (d175): os formulários do site desde que se abriu a secção.
+    expect(eSeccaoComAviso("leads")).toBe(true);
+    expect(SECCOES_COM_AVISO).toHaveLength(12);
   });
 
   it("cada uma tem a sua conta em `contarNovidades`", () => {

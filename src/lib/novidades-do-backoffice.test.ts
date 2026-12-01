@@ -61,6 +61,8 @@ describe("que secções avisam", () => {
       "contas",
       // As marcações novas nas agendas das assistentes — ver presenca-do-backoffice.test.ts.
       "equipa",
+      // Os formulários do site, na secção Leads (d175, 01-12-2026).
+      "leads",
     ]);
   });
 
@@ -137,6 +139,7 @@ describe("a partir de quando é que uma coisa é nova", () => {
       pagamentos: 0,
       contas: 0,
       equipa: 0,
+      leads: 0,
     });
   });
 });

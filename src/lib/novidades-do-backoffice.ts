@@ -44,6 +44,12 @@ export const SECCOES_COM_AVISO = [
    * das novidades põe-na a zero aos outros).
    */
   "equipa",
+  /*
+   * «Leads» — d175 (01-12-2026): os formulários do site que entraram desde que
+   * se abriu a secção — a lista «Últimos leads» que ela abre. O bloco «De onde
+   * vêm os clientes» nasceu nesta secção, e a secção ganhou o seu selo.
+   */
+  "leads",
 ] as const;
 
 export type SeccaoComAviso = (typeof SECCOES_COM_AVISO)[number];

@@ -6701,6 +6701,9 @@ export async function contarNovidades(
     [desde.whatsapp],
   );
 
+  // Os formulários do site desde que se abriu a secção Leads (d175) — as linhas de «Últimos leads».
+  await um("leads", "SELECT COUNT(*) AS n FROM leads WHERE createdAt > ?", [desde.leads]);
+
   /*
    * ⚠️ O SELO DAS CARTEIRAS SÓ CONTA O QUE AINDA ESTÁ POR TRANSFERIR.
    *
@@ -14168,6 +14171,15 @@ export async function registarMensagemWhatsApp(
     if (nova) {
       await porLinguaDoNumero(digitos, nova).catch(() => {});
     }
+    /*
+     * DE ONDE VEIO — d175 (01-12-2026). O «(A1)» desta mensagem apagava-se
+     * com ela aos 60 dias, e com ele a origem da pessoa. Fica guardada à parte,
+     * sem o número (`origens-dos-clientes-na-base.ts`). Falhar aqui não trava
+     * o registo da mensagem.
+     */
+    await import("./origens-dos-clientes-na-base")
+      .then((m) => m.registarOrigemDaMensagem(digitos, texto))
+      .catch((e) => console.error("[whatsapp] origem do contacto:", e instanceof Error ? e.message : e));
   }
 
   // A limpeza anda à boleia da escrita: sem cron próprio, sem tabela a

@@ -42,6 +42,7 @@ import AdminLevantamentosPanel from "@/components/admin/AdminLevantamentosPanel"
 import EmTodoOBackoffice, { ProcuraGlobalContext, type ProcuraGlobal } from "@/components/admin/NoutrosSitios";
 import GestoraDeContas from "@/components/admin/financas/GestoraDeContas";
 import AdminRetencaoPanel from "@/components/admin/AdminRetencaoPanel";
+import OrigensDosClientes from "@/components/admin/OrigensDosClientes";
 import InterruptorDoEmailDoFecho from "@/components/admin/InterruptorDoEmailDoFecho";
 import InterruptorDaVitoriaAosProfissionais from "@/components/admin/InterruptorDaVitoriaAosProfissionais";
 import InterruptorDaValidadeDosOrcamentos from "@/components/admin/InterruptorDaValidadeDosOrcamentos";
@@ -2925,6 +2926,10 @@ export default function ColaboradorAdminClient({
                   );
                 })}
               </div>
+
+              {/* De onde vêm os clientes — d175 (01-12-2026): os códigos do
+                  WhatsApp, as UTM dos pedidos e os formulários, por canal. */}
+              <OrigensDosClientes token={token} />
 
               {/* Páginas mais vistas — responde "de onde vem o tráfego",
                   que os cartões sozinhos não dizem */}
