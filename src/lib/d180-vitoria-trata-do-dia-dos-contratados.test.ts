@@ -24,7 +24,13 @@ import {
   type ContratadoParaAVitoria,
   type MensagemDaConversa,
   type QuemNoTexto,
+  aoParceiro,
+  comOParceiro,
+  doParceiro,
+  oParceiro,
 } from "./dia-dos-contratados-da-vitoria";
+import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
+import { textoDoLembrete, textoDoUltimoAviso, type DadosDoLembrete } from "./validade-do-orcamento";
 import { correrODia, type ContratadoNaBase, type DependenciasDoDia } from "./dia-dos-contratados-da-vitoria-na-base";
 import { correrOSemDia, type DependenciasDoSemDia, type TrabalhoParaOSemDia } from "./trabalho-sem-dia";
 import { CAPACIDADES, interruptoresPorOmissao } from "./assistente-interruptores";
@@ -286,12 +292,12 @@ describe("os textos: parceiro, nunca «cancelar», horas de Lisboa, reconhecidos
 
   it("os textos do CEO, ajustados à voz dela", () => {
     expect(textoDoPedidoDoDia(1, Q)).toBe(
-      "Olá, Ana! Aqui é a Vitória, a assistente automática da CLYON. O seu pedido #710 (recolha de monos) está reservado com o parceiro Recolhas Exemplo. Só falta escolher o dia. Que dia e hora lhe dão mais jeito? Pode ser esta semana ou mais à frente: diga-me e eu marco com o parceiro.",
+      "Olá, Ana! Aqui é a Vitória, a assistente automática da CLYON. O seu pedido #710 (recolha de monos) está reservado com o parceiro Recolhas Exemplo. Só falta escolher o dia. Que dia e hora lhe dão mais jeito? Pode ser esta semana ou mais à frente: diga-me e eu confirmo com o parceiro.",
     );
     expect(textoDoPedidoDoDia(3, Q)).toContain("pode também ligar-nos: 931 632 622");
     expect(textoDoDiaPassado(Q, marcado)).toContain("estava marcado para quinta-feira, 3/12, às 10:00. Correu tudo bem?");
     expect(textoDaConfirmacao(Q, sab)).toBe(
-      "Está tudo certo, Ana: o pedido #710 ficou marcado para sábado, 5/12, às 10:00, com o parceiro Recolhas Exemplo. Perto da data, envio-lhe um lembrete.",
+      "Obrigada, Ana! O pedido #710 ficou marcado para sábado, 5/12, às 10:00, e o parceiro Recolhas Exemplo já foi avisado. Se o parceiro não puder nesse dia, falamos consigo. Perto da data, envio-lhe um lembrete.",
     );
   });
 
@@ -564,5 +570,139 @@ describe("o interruptor e o código", () => {
   it("a passagem do assistente corre-a, e a d138 pergunta-lhe quem ela trata", () => {
     expect(readFileSync("src/app/api/cron/assistente/route.ts", "utf8")).toContain("correrODiaDosContratados()");
     expect(readFileSync("src/lib/trabalho-sem-dia-na-base.ts", "utf8")).toContain("contratadosQueAVitoriaTrata");
+  });
+});
+
+/* ── d180 v2 (01-12-2026): a gramática, sem escassez, «confirmo», as traduções ── */
+
+describe("d180 v2 — os textos corrigidos (a auditoria dos textos da Vitória)", () => {
+  const sab = z("2026-12-05T10:00:00");
+  const quinta = z("2026-12-03T10:00:00");
+  const sexta = z("2026-12-04T00:00:00");
+  /** Com e sem o nome do parceiro, com ponto no nome, com e sem serviço, com e sem o nome do cliente. */
+  const QUEM: Record<string, QuemNoTexto> = {
+    "com nome": Q,
+    "sem nome do parceiro": { ...Q, parceiro: null },
+    "parceiro com «Lda.»": { ...Q, parceiro: "Recolhas Exemplo Lda." },
+    "parceiro com ponto a meio": { ...Q, parceiro: "J. Exemplo Recolhas" },
+    "sem serviço nem cliente": { ...Q, servico: null, cliente: null },
+  };
+  const pecas = (q: QuemNoTexto): string[] => [
+    textoDoPedidoDoDia(1, q),
+    textoDoPedidoDoDia(2, q),
+    textoDoPedidoDoDia(3, q),
+    textoDoPedidoDoDia(1, q, "hora", sexta),
+    textoDoPedidoDoDia(2, q, "hora", sexta),
+    textoDoPedidoDoDia(3, q, "hora", sexta),
+    textoDoDiaPassado(q, quinta),
+    textoDoDiaPassado(q, sexta),
+    textoDaConfirmacao(q, sab),
+    textoDaConfirmacaoDaConversa(q, sab),
+    textoDaHora(q, "2026-12-05"),
+    textoDoEsclarecimento(q),
+    textoDoDiaQueJaPassou(q),
+    textoSemProblema(q),
+    textoDoCorreuBem(q),
+  ];
+
+  it("as contracções certas: nunca «a o», «de o», «em o», «por o», nem «Lda..»", () => {
+    for (const [caso, q] of Object.entries(QUEM)) {
+      for (const t of pecas(q)) {
+        expect(t, `${caso}: ${t}`).not.toMatch(/(?<![\p{L}])(?:a|de|em|por) o (?:parceiro|pedido)/iu);
+        expect(t, `${caso}: ${t}`).not.toMatch(/\.\./);
+      }
+    }
+    expect(textoDoCorreuBem(Q)).toContain("Vou pedir ao parceiro Recolhas Exemplo que dê o trabalho por concluído");
+    expect(textoDoCorreuBem({ ...Q, parceiro: null })).toContain("Vou pedir ao parceiro que dê o trabalho");
+    expect(textoDoPedidoDoDia(2, Q)).toContain("do seu pedido #710 com o parceiro Recolhas Exemplo.");
+    expect(textoDoPedidoDoDia(1, { ...Q, parceiro: "Recolhas Exemplo Lda." })).toContain("reservado com o parceiro Recolhas Exemplo Lda. Só falta");
+  });
+
+  it("as funções do parceiro na frase", () => {
+    expect(oParceiro(Q)).toBe("o parceiro Recolhas Exemplo");
+    expect(aoParceiro(Q)).toBe("ao parceiro Recolhas Exemplo");
+    expect(doParceiro(Q)).toBe("do parceiro Recolhas Exemplo");
+    expect(comOParceiro(Q)).toBe("com o parceiro Recolhas Exemplo");
+    const sem = { ...Q, parceiro: "  " };
+    expect([oParceiro(sem), aoParceiro(sem), doParceiro(sem), comOParceiro(sem)]).toEqual(["o parceiro", "ao parceiro", "do parceiro", "com o parceiro"]);
+  });
+
+  it("sem escassez a fingir, e ela confirma com o parceiro (nunca «eu marco»)", () => {
+    for (const q of Object.values(QUEM)) {
+      for (const t of pecas(q)) {
+        expect(t).not.toMatch(/guardar o seu lugar|lugar na agenda|eu marco|fica marcado com|trato de reagendar|Está tudo certo/i);
+      }
+    }
+    expect(textoDoPedidoDoDia(2, Q)).toBe(
+      "Olá, Ana! Ainda não tenho o dia do seu pedido #710 com o parceiro Recolhas Exemplo. Diga-me só o dia e a hora que prefere. Basta algo como «sábado às 10h».",
+    );
+    expect(textoDoPedidoDoDia(2, Q, "hora", sexta)).toBe(
+      "Olá, Ana! Ainda não tenho a hora do seu pedido #710 com o parceiro Recolhas Exemplo, para sexta-feira, 4/12. Diga-me só a hora que prefere. Basta algo como «às 10h».",
+    );
+    for (const t of [textoDoPedidoDoDia(1, Q), textoDoPedidoDoDia(1, Q, "hora", sexta), textoSemProblema(Q), textoDoDiaPassado(Q, quinta)]) {
+      expect(t).toContain("eu confirmo com o parceiro");
+    }
+    expect(textoDoPedidoDoDia(3, Q)).toContain("Assim que me disser o dia e a hora, confirmo com o parceiro Recolhas Exemplo.");
+    // Grava e avisa — mas o parceiro pode não poder.
+    expect(textoDaConfirmacaoDaConversa(Q, sab)).toContain("e o parceiro Recolhas Exemplo já foi avisado. Se o parceiro não puder nesse dia, falamos consigo.");
+  });
+
+  it("os reconhecedores lêem os textos novos e os que já saíram (v1)", () => {
+    for (const q of Object.values(QUEM)) {
+      const esperam = [...pecas(q).slice(0, 8), textoDaHora(q, "2026-12-05"), textoDoEsclarecimento(q), textoDoDiaQueJaPassou(q), textoSemProblema(q)];
+      for (const t of esperam) {
+        const comPedido = t.includes("#710") ? t : `${t} (pedido #710)`;
+        expect(pedidoDaMensagemDoDia(paraTeclado(comPedido)), t).toBe(710);
+      }
+      expect(pedidoDaMensagemDoDia(paraTeclado(textoDaConfirmacao(q, sab)))).toBeNull();
+      expect(pedidoDaMensagemDoDia(paraTeclado(textoDoCorreuBem(q)))).toBeNull();
+    }
+    const jaSairam = [
+      "Olá, Ana! Para guardar o seu lugar na agenda de o parceiro Recolhas Exemplo, diga-me só o dia e a hora que prefere para o pedido #710. Basta algo como «sábado às 10h».",
+      "Olá, Ana! Para guardar o seu lugar na agenda de o parceiro Recolhas Exemplo, diga-me só a hora que prefere para sexta-feira, 4/12, no pedido #710. Basta algo como «às 10h».",
+      "Olá, Ana! Aqui é a Vitória, a assistente automática da CLYON. O seu pedido #710 (recolha de monos) está reservado com o parceiro Recolhas Exemplo. Só falta escolher o dia. Que dia e hora lhe dão mais jeito? Pode ser esta semana ou mais à frente: diga-me e eu marco com o parceiro.",
+      "Olá, Ana! Continuo com o pedido #710 (recolha de monos) reservado para si. Assim que me disser o dia e a hora, fica marcado com o parceiro Recolhas Exemplo. Se for mais fácil, pode também ligar-nos: 931 632 622.",
+      "Obrigada, Ana! Para marcar sem enganos com o parceiro, diga-me o dia e a hora certos, por exemplo «terça, 8/12, às 10h». (pedido #710)",
+    ];
+    for (const t of jaSairam) expect(pedidoDaMensagemDoDia(paraTeclado(t)), t).toBe(710);
+    expect(pedeAHora(paraTeclado(textoDaHora(Q, "2026-12-05")))).toBe(true);
+  });
+
+  it("todas as peças têm tradução fixa em inglês, francês e espanhol — com e sem nomes, com «Lda.»", () => {
+    for (const l of ["en", "fr", "es"] as const) {
+      for (const [caso, q] of Object.entries(QUEM)) {
+        for (const t of pecas(q)) {
+          const saiu = traducaoFixa(paraTeclado(t), l);
+          const semTraducao = paraTeclado(t)
+            .split(/(?<=[.!?])\s+(?=\S)/)
+            .filter((f) => traducaoFixa(f, l) == null);
+          expect(saiu, `${l} · ${caso} · ${t} · sem tradução: ${semTraducao.join(" | ")}`).not.toBeNull();
+          // Nada em português ficou para trás.
+          expect(saiu, `${l} · ${t}`).not.toMatch(/parceiro|pedido #|Obrigada|Olá|às \d/);
+        }
+      }
+    }
+    expect(traducaoFixa(paraTeclado(textoDoPedidoDoDia(2, Q)), "en")).toBe(
+      'Hello, Ana! I don\'t have the day for your request #710 with the partner Recolhas Exemplo yet. Just tell me the day and time you prefer. Something like "Saturday at 10am" is enough.',
+    );
+    expect(traducaoFixa(paraTeclado(textoDaConfirmacao(Q, sab)), "fr")).toBe(
+      "Merci, Ana ! La demande n° 710 est prévue pour samedi 5/12 à 10:00, et le partenaire Recolhas Exemplo a déjà été prévenu. Si le partenaire ne peut pas ce jour-là, nous reviendrons vers vous. À l'approche de la date, je vous enverrai un rappel.",
+    );
+    expect(traducaoFixa(paraTeclado(textoDaHora(Q, "2026-12-05")), "es")).toBe('¡Gracias, Ana! Sábado, 5/12 queda anotado. ¿A qué hora le viene mejor? Por ejemplo, "a las 10:00".');
+    expect(traducaoFixa(paraTeclado(textoDoCorreuBem({ ...Q, parceiro: "J. Exemplo Recolhas" })), "en")).toBe(
+      "That's great, Ana! Thank you for letting us know. I'll ask the partner J. Exemplo Recolhas to mark the job as completed on the platform.",
+    );
+  });
+
+  it("os moldes da d179 já não partem com um parceiro «… Lda.» (o D+1 e o D+3 saem a um estrangeiro)", () => {
+    const d: DadosDoLembrete = { pedidoId: 9179, nome: "teodora", servico: "recolha de monos", semIva: 100, total: 123, parceiro: "Recolhas Exemplo Lda.", validaAte: "2026-12-04" };
+    for (const l of ["en", "fr", "es"] as const) {
+      for (const p of [d, { ...d, unidade: "carga" as const }, { ...d, unidade: "hora" as const }, { ...d, parceiro: "J. Exemplo" }]) {
+        for (const t of [textoDoLembrete(p), textoDoLembrete({ ...p, porque: "avaliacao" }), textoDoUltimoAviso(p)]) {
+          expect(traducaoFixa(t, l), `${l} · ${t}`).not.toBeNull();
+        }
+      }
+    }
+    expect(traducaoFixa(textoDoLembrete(d), "en")).toContain("Recolhas Exemplo Lda.");
   });
 });

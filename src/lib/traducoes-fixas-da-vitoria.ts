@@ -95,6 +95,22 @@ function valorCurtoNaLingua(texto: string, lingua: Alvo): string | null {
   return iva ? `${total}${unidade} (${semIva} + ${iva} de IVA)` : `${total}${unidade} (${semIva} + IVA)`;
 }
 
+/**
+ * O DIA CURTO DA VITÓRIA (d180), na língua: «sábado, 5/12» e «sábado, 5/12, às
+ * 10:00» (`diaPorExtenso`/`quandoPorExtenso`). Os números ficam; o nome do dia
+ * e o «às» mudam. Ou null.
+ */
+function diaCurtoNaLingua(texto: string, lingua: Alvo): string | null {
+  const m = /^(\S+), (\d{1,2}\/\d{1,2})(?:, às (\d{2}:\d{2}))?$/.exec(texto.trim());
+  if (!m) return null;
+  const d = DIAS.find((l) => l[0] === m[1].toLowerCase());
+  if (!d) return null;
+  const nome = d[POSICAO[lingua]];
+  if (lingua === "fr") return m[3] ? `${nome} ${m[2]} à ${m[3]}` : `${nome} ${m[2]}`;
+  if (!m[3]) return `${nome}, ${m[2]}`;
+  return lingua === "en" ? `${nome}, ${m[2]}, at ${m[3]}` : `${nome}, ${m[2]}, a las ${m[3]}`;
+}
+
 function porMolde(texto: string, moldes: typeof MOLDES, lingua: Alvo): string | null {
   for (const { re, linha } of moldes) {
     const m = re.exec(texto);
@@ -113,6 +129,12 @@ function porMolde(texto: string, moldes: typeof MOLDES, lingua: Alvo): string | 
         const v = valorCurtoNaLingua(m[Number(i)] ?? "", lingua);
         if (v == null) falhou = true;
         return v ?? "";
+      })
+      // d180 v2: o dia como a Vitória o escreve («sábado, 5/12», «sábado, 5/12, às 10:00»); {D…} com maiúscula.
+      .replace(/\{([dD])(\d)\}/g, (_, d: string, i: string) => {
+        const t = diaCurtoNaLingua(m[Number(i)] ?? "", lingua);
+        if (t == null) falhou = true;
+        return t == null ? "" : d === "D" ? t.charAt(0).toUpperCase() + t.slice(1) : t;
       })
       .replace(/\$(\d)/g, (_, i: string) => m[Number(i)] ?? "");
     if (!falhou) return saida;
@@ -245,13 +267,33 @@ function linha(texto: string, lingua: Alvo): string | null {
   }
   const partes = n.split(/(?<=[.!?])\s+(?=\S)/);
   if (partes.length < 2) return null;
-  const out: string[] = [];
-  for (const p of partes) {
-    const t = frase(p, lingua);
-    if (t == null) return null;
-    out.push(t);
-  }
-  return out.join(" ");
+  return frasesJuntas(partes, lingua);
+}
+
+/**
+ * FRASE A FRASE — e um ponto que não acaba a frase não a parte (d180 v2,
+ * 01-12-2026): o nome de um parceiro «Recolhas Exemplo Lda.» ou «J. Silva»
+ * cortava «O parceiro Recolhas Exemplo Lda. faz por 100 €.» em dois bocados
+ * sem tradução, e o D+1/D+3 não saía a um estrangeiro. Primeiro tenta-se cada
+ * bocado sozinho (como sempre); se o resto não fecha, junta-se ao seguinte.
+ */
+function frasesJuntas(partes: string[], lingua: Alvo): string | null {
+  const memo = new Map<number, string[] | null>();
+  const desde = (i: number): string[] | null => {
+    if (i === partes.length) return [];
+    if (memo.has(i)) return memo.get(i) ?? null;
+    let saida: string[] | null = null;
+    for (let j = i + 1; j <= partes.length && saida == null; j++) {
+      const t = frase(partes.slice(i, j).join(" "), lingua);
+      if (t == null) continue;
+      const resto = desde(j);
+      if (resto != null) saida = [t, ...resto];
+    }
+    memo.set(i, saida);
+    return saida;
+  };
+  const r = desde(0);
+  return r == null ? null : r.join(" ");
 }
 
 /**

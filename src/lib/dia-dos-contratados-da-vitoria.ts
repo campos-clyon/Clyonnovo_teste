@@ -493,44 +493,78 @@ const comNome = (q: QuemNoTexto, depois: string) => {
   return n ? `${depois}, ${n}` : depois;
 };
 const servico = (q: QuemNoTexto) => (q.servico && q.servico !== "outro" ? ` (${servicoEmPalavras(q.servico)})` : "");
-const parceiro = (q: QuemNoTexto) => {
-  const p = String(q.parceiro ?? "").replace(/\s+/g, " ").trim();
+/*
+ * O PARCEIRO NA FRASE, com a contracção certa (d180 v2, 01-12-2026): a
+ * primeira versão escrevia `a ${«o parceiro X»}` e `de ${…}` — saiu «pedir a o
+ * parceiro» e «agenda de o parceiro». Cada preposição tem a sua função.
+ * O nome perde o ponto final («… Lda.»): a frase põe o seu, sem «Lda..».
+ */
+const nomeDoParceiro = (q: QuemNoTexto) =>
+  String(q.parceiro ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s*\.+$/, "");
+/** «o parceiro X» (ou só «o parceiro»). */
+export const oParceiro = (q: QuemNoTexto) => {
+  const p = nomeDoParceiro(q);
   return p ? `o parceiro ${p}` : "o parceiro";
 };
+/** «ao parceiro X». */
+export const aoParceiro = (q: QuemNoTexto) => {
+  const p = nomeDoParceiro(q);
+  return p ? `ao parceiro ${p}` : "ao parceiro";
+};
+/** «do parceiro X». */
+export const doParceiro = (q: QuemNoTexto) => {
+  const p = nomeDoParceiro(q);
+  return p ? `do parceiro ${p}` : "do parceiro";
+};
+/** «com o parceiro X». */
+export const comOParceiro = (q: QuemNoTexto) => `com ${oParceiro(q)}`;
 
 /** A apresentação, na primeira mensagem que ela começa (d85: nunca se faz passar por uma pessoa). */
 export const APRESENTACAO = "Aqui é a Vitória, a assistente automática da CLYON.";
+
+/*
+ * d180 v2: ela grava o dia e avisa o parceiro, mas não o pode prometer por ele
+ * — «eu confirmo com o parceiro», nunca «eu marco». E sem escassez a fingir
+ * («guardar o seu lugar na agenda»): o trabalho já é dele; a 2.ª só diz o que
+ * falta, com gentileza.
+ */
 
 /** As três mensagens que pedem o dia. */
 export function textoDoPedidoDoDia(tentativa: 1 | 2 | 3, q: QuemNoTexto, falta: "dia" | "hora" = "dia", diaDoTrabalho: Date | null = null): string {
   const id = q.pedidoId;
   if (falta === "hora" && diaDoTrabalho) {
     const dia = diaPorExtenso(diaDoTrabalho);
-    if (tentativa === 1) return `${ola(q)} ${APRESENTACAO} O seu pedido #${id}${servico(q)} está marcado com ${parceiro(q)} para ${dia}. Só falta a hora. A que horas lhe dá mais jeito? Diga-me e eu marco com o parceiro.`;
-    if (tentativa === 2) return `${ola(q)} Para guardar o seu lugar na agenda de ${parceiro(q)}, diga-me só a hora que prefere para ${dia}, no pedido #${id}. Basta algo como «às 10h».`;
-    return `${ola(q)} Continuo com o pedido #${id}${servico(q)} reservado para si, para ${dia}. Assim que me disser a hora, fica marcado com ${parceiro(q)}. Se for mais fácil, pode também ligar-nos: ${TELEFONE_DA_CLYON_NACIONAL}.`;
+    if (tentativa === 1) return `${ola(q)} ${APRESENTACAO} O seu pedido #${id}${servico(q)} está marcado ${comOParceiro(q)} para ${dia}. Só falta a hora. A que horas lhe dá mais jeito? Diga-me e eu confirmo com o parceiro.`;
+    if (tentativa === 2) return `${ola(q)} Ainda não tenho a hora do seu pedido #${id} ${comOParceiro(q)}, para ${dia}. Diga-me só a hora que prefere. Basta algo como «às 10h».`;
+    return `${ola(q)} Continuo com o pedido #${id}${servico(q)} reservado para si, para ${dia}. Assim que me disser a hora, confirmo ${comOParceiro(q)}. Se for mais fácil, pode também ligar-nos: ${TELEFONE_DA_CLYON_NACIONAL}.`;
   }
-  if (tentativa === 1) return `${ola(q)} ${APRESENTACAO} O seu pedido #${id}${servico(q)} está reservado com ${parceiro(q)}. Só falta escolher o dia. Que dia e hora lhe dão mais jeito? Pode ser esta semana ou mais à frente: diga-me e eu marco com o parceiro.`;
-  if (tentativa === 2) return `${ola(q)} Para guardar o seu lugar na agenda de ${parceiro(q)}, diga-me só o dia e a hora que prefere para o pedido #${id}. Basta algo como «sábado às 10h».`;
-  return `${ola(q)} Continuo com o pedido #${id}${servico(q)} reservado para si. Assim que me disser o dia e a hora, fica marcado com ${parceiro(q)}. Se for mais fácil, pode também ligar-nos: ${TELEFONE_DA_CLYON_NACIONAL}.`;
+  if (tentativa === 1) return `${ola(q)} ${APRESENTACAO} O seu pedido #${id}${servico(q)} está reservado ${comOParceiro(q)}. Só falta escolher o dia. Que dia e hora lhe dão mais jeito? Pode ser esta semana ou mais à frente: diga-me e eu confirmo com o parceiro.`;
+  if (tentativa === 2) return `${ola(q)} Ainda não tenho o dia do seu pedido #${id} ${comOParceiro(q)}. Diga-me só o dia e a hora que prefere. Basta algo como «sábado às 10h».`;
+  return `${ola(q)} Continuo com o pedido #${id}${servico(q)} reservado para si. Assim que me disser o dia e a hora, confirmo ${comOParceiro(q)}. Se for mais fácil, pode também ligar-nos: ${TELEFONE_DA_CLYON_NACIONAL}.`;
 }
 
 /** A pergunta do dia passado. */
 export function textoDoDiaPassado(q: QuemNoTexto, marcado: Date): string {
-  return `${ola(q)} ${APRESENTACAO} O pedido #${q.pedidoId}${servico(q)} estava marcado para ${quandoPorExtenso(marcado)}. Correu tudo bem? Se o dia não deu jeito, diga-me o novo dia e hora e eu trato de reagendar com o parceiro.`;
+  return `${ola(q)} ${APRESENTACAO} O pedido #${q.pedidoId}${servico(q)} estava marcado para ${quandoPorExtenso(marcado)}. Correu tudo bem? Se o dia não deu jeito, diga-me o novo dia e hora e eu confirmo com o parceiro.`;
 }
 
 /** A frase do lembrete que já existe (d159: 2 h antes, ou na véspera às 20h). */
 export const FRASE_DO_LEMBRETE = "Perto da data, envio-lhe um lembrete.";
 
+/** O dia fica gravado e o parceiro avisado — mas pode não poder (d180 v2). */
+export const SE_O_PARCEIRO_NAO_PUDER = "Se o parceiro não puder nesse dia, falamos consigo.";
+
 /** A confirmação, depois de gravar o dia que ele disse agora. */
 export function textoDaConfirmacao(q: QuemNoTexto, em: Date): string {
-  return `${comNome(q, "Está tudo certo")}: o pedido #${q.pedidoId} ficou marcado para ${quandoPorExtenso(em)}, com ${parceiro(q)}. ${FRASE_DO_LEMBRETE}`;
+  return `${comNome(q, "Obrigada")}! O pedido #${q.pedidoId} ficou marcado para ${quandoPorExtenso(em)}, e ${oParceiro(q)} já foi avisado. ${SE_O_PARCEIRO_NAO_PUDER} ${FRASE_DO_LEMBRETE}`;
 }
 
 /** A confirmação de um dia que ele já tinha dito e ninguém gravou (a Vitória escreve primeiro). */
 export function textoDaConfirmacaoDaConversa(q: QuemNoTexto, em: Date): string {
-  return `${ola(q)} ${APRESENTACAO} Está tudo certo: o pedido #${q.pedidoId}${servico(q)} ficou marcado para ${quandoPorExtenso(em)}, com ${parceiro(q)}, como ficou combinado. ${FRASE_DO_LEMBRETE}`;
+  return `${ola(q)} ${APRESENTACAO} O pedido #${q.pedidoId}${servico(q)} ficou marcado para ${quandoPorExtenso(em)}, como ficou combinado, e ${oParceiro(q)} já foi avisado. ${SE_O_PARCEIRO_NAO_PUDER} ${FRASE_DO_LEMBRETE}`;
 }
 
 /** Só o dia: pergunta a hora. */
@@ -541,7 +575,7 @@ export function textoDaHora(q: QuemNoTexto, dia: string): string {
 
 /** Ambíguo: pede o dia certo, uma vez. */
 export function textoDoEsclarecimento(q: QuemNoTexto): string {
-  return `${comNome(q, "Obrigada")}! Para marcar sem enganos com o parceiro, diga-me o dia e a hora certos, por exemplo «terça, 8/12, às 10h».`;
+  return `${comNome(q, "Obrigada")}! Para confirmar sem enganos com o parceiro, diga-me o dia e a hora certos, por exemplo «terça, 8/12, às 10h».`;
 }
 
 /** O dia que ele disse já passou. */
@@ -551,12 +585,12 @@ export function textoDoDiaQueJaPassou(q: QuemNoTexto): string {
 
 /** «Ainda não sei» — sem pressa (o ciclo continua). */
 export function textoSemProblema(q: QuemNoTexto): string {
-  return `${comNome(q, "Sem problema")}! Quando souber o dia, é só dizer-me por aqui e eu marco com o parceiro.`;
+  return `${comNome(q, "Sem problema")}! Quando souber o dia, é só dizer-me por aqui e eu confirmo com o parceiro.`;
 }
 
 /** «Correu bem» — e o parceiro é que dá o trabalho por concluído. */
 export function textoDoCorreuBem(q: QuemNoTexto): string {
-  return `${comNome(q, "Que bom")}! Obrigada por nos dizer. Vou pedir a ${parceiro(q)} que dê o trabalho por concluído na plataforma.`;
+  return `${comNome(q, "Que bom")}! Obrigada por nos dizer. Vou pedir ${aoParceiro(q)} que dê o trabalho por concluído na plataforma.`;
 }
 
 /** Ao parceiro, quando o cliente diz que correu bem. */
@@ -573,10 +607,14 @@ export function textoAoParceiroDoCorreuBem(pedidoId: number): string {
 const MARCAS_DAS_MENSAGENS = [
   "Só falta escolher o dia",
   "Só falta a hora",
+  // d180 v2: a 2.ª tentativa, sem a escassez («Para guardar o seu lugar na agenda», a de antes, fica para as que já saíram).
+  "Ainda não tenho o dia do seu pedido",
+  "Ainda não tenho a hora do seu pedido",
   "Para guardar o seu lugar na agenda",
   "reservado para si",
   "Correu tudo bem? Se o dia não deu jeito",
   "fica anotado. A que horas lhe dá mais jeito",
+  "Para confirmar sem enganos com o parceiro",
   "Para marcar sem enganos com o parceiro",
   "mas esse dia já passou",
   "Quando souber o dia, é só dizer-me",
