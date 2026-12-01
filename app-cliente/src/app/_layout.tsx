@@ -220,7 +220,7 @@ function Navegacao() {
       <ActualizacaoAutomatica />
       {/* «Guardado» no fundo, depois de gravar (d155). */}
       <FaixaDoGuardado />
-      {/* d173: a grinalda da época (Natal, passagem de ano), fina, no topo de todos os ecrãs; sozinha depois de 3/1. */}
+      {/* d173/d173b: as grinaldas da época nos dois cantos de cima de todos os ecrãs; saem sozinhas depois de 3/1. */}
       <GrinaldaNoTopo />
       {/* O aviso em pop-up no topo quando um pedido muda (02-11-2026). */}
       {ligado ? <AvisoNoTopo /> : null}

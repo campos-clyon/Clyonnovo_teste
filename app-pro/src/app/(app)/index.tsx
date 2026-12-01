@@ -11,7 +11,7 @@ import { OQueHaDeNovo } from "../../componentes/Novidades";
 import { AvisosDoNovoModelo } from "../../componentes/AvisosDoNovoModelo";
 import { PerguntaDoCliente } from "../../componentes/PerguntaDoCliente";
 import { AceitarOsTermos } from "../../componentes/AceitarOsTermos";
-import { ArvoreDaEpoca, NeveNoInicio } from "../../componentes/Festa";
+import { ArvoreDaEpoca, CenarioDoInicio, EspacoDaNeve, NeveNoInicio, SinalDaEpoca, useEpocaFestiva } from "../../componentes/Festa";
 import { dataEHora } from "../../../../src/lib/historico-negociacao";
 import { ETIQUETA_DO_FECHO_SEM_RESPOSTA } from "../../../../src/lib/textos-dos-avisos-ao-profissional";
 import { useSessao } from "../../estado/Sessao";
@@ -52,7 +52,7 @@ import {
   SEM_AVISOS,
   TITULO_DOS_AVISOS,
 } from "../../../../src/lib/avisos-do-profissional";
-import { ESPACO, LETRA, RAIO, useCores, type Cores } from "../../tema";
+import { ESPACO, LETRA, RAIO, useCores, useEscuro, type Cores } from "../../tema";
 
 /**
  * OS TRABALHOS, nos mesmos separadores do painel: Feed, Em negociação,
@@ -68,7 +68,12 @@ const ALTURA_DO_CARTAO = 104;
 
 export default function Trabalhos() {
   const c = useCores();
+  const escuro = useEscuro();
   const margens = useSafeAreaInsets();
+  // d173b: onde acaba o título (a árvore fica atrás do fim dele) e onde acaba a neve do topo.
+  const epoca = useEpocaFestiva();
+  const [larguraDoTitulo, setLarguraDoTitulo] = useState(0);
+  const [fimDaNeve, setFimDaNeve] = useState(0);
   const { nome } = useSessao();
   const { trabalhos, carregando, erro, lidaEm, recarregar, porLer, pedidosNovos, verPedidosNovos } = useTrabalhos();
   const { carteira } = useConta();
@@ -103,11 +108,22 @@ export default function Trabalhos() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.fundo, paddingTop: margens.top }}>
-      <View style={estilos.cabeca}>
-        {/* d173: a árvore da época ao lado do título (no Natal; «Feliz 2027» na passagem de ano). */}
+      {/* d173b: o topo em azul de inverno, com a neve acumulada por baixo do título. */}
+      <CenarioDoInicio altura={fimDaNeve} escuro={escuro} />
+      {/* d173/d173b: a neve a cair, por trás dos cartões e dos textos (nunca os tapa) — não apanha toques. */}
+      <NeveNoInicio escuro={escuro} />
+      <View style={[estilos.cabeca, epoca ? estilos.cabecaDaEpoca : null]}>
+        {/* d173b: a árvore grande atrás do fim do título, até à neve (no Natal; fogo de artifício na passagem de ano). */}
+        {epoca && larguraDoTitulo > 0 && fimDaNeve > margens.top + 40 ? (
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: ESPACO.l + larguraDoTitulo + (epoca === "natal" ? -34 : 4) }}>
+            <ArvoreDaEpoca altura={fimDaNeve - margens.top - 2} escuro={escuro} />
+          </View>
+        ) : null}
         <View style={estilos.tituloComArvore}>
-          <Text style={[estilos.titulo, { color: c.tinta }]}>Trabalhos</Text>
-          <ArvoreDaEpoca altura={36} />
+          <Text style={[estilos.titulo, { color: c.tinta }]} onLayout={(e) => setLarguraDoTitulo(e.nativeEvent.layout.width)}>
+            Trabalhos
+          </Text>
+          <SinalDaEpoca altura={36} escuro={escuro} />
         </View>
         <View style={estilos.direita}>
           <Text style={[estilos.ola, { color: c.suave }]} numberOfLines={1}>
@@ -130,6 +146,8 @@ export default function Trabalhos() {
           </Pressable>
         </View>
       </View>
+      {/* d173b: a neve acumulada na base do topo, onde assentam a árvore e os presentes (só na época). */}
+      <EspacoDaNeve aoMedir={setFimDaNeve} />
       <Sino aberto={sinoAberto} onFechar={() => setSinoAberto(false)} />
 
       {/* Separadores: altura fixa e o número num círculo, para nunca cortarem. */}
@@ -239,8 +257,6 @@ export default function Trabalhos() {
           )
         }
       />
-      {/* d173: a neve da época, leve, por cima da lista — não apanha toques. */}
-      <NeveNoInicio />
     </View>
   );
 }
@@ -486,6 +502,8 @@ const estilos = StyleSheet.create({
     justifyContent: "space-between",
     gap: ESPACO.m,
   },
+  /** d173b: na época, mais espaço por cima, para as grinaldas dos cantos nunca tocarem no título nem no sino. */
+  cabecaDaEpoca: { paddingTop: ESPACO.m + 6 },
   titulo: { fontSize: LETRA.titulo + 2, fontWeight: "800" },
   tituloComArvore: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, flexShrink: 0 },
   ola: { fontSize: LETRA.pequena + 1, fontWeight: "600", flexShrink: 1 },

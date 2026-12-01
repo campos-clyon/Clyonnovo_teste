@@ -9,7 +9,7 @@ import { Aviso, Botao, Carregando, PrecoDeReferencia, Seccao } from "../../compo
 import { VersaoNova } from "../../componentes/VersaoNova";
 import { OQueHaDeNovo } from "../../componentes/Novidades";
 import { PrimeiroUso } from "../../componentes/PrimeiroUso";
-import { ArvoreDaEpoca, NeveNoInicio } from "../../componentes/Festa";
+import { ArvoreDaEpoca, CenarioDoInicio, EspacoDaNeve, NeveNoInicio, SinalDaEpoca, useEpocaFestiva } from "../../componentes/Festa";
 import { PedidosEmCurso } from "../../componentes/inicio/PedidoEmCurso";
 import { Intencoes } from "../../componentes/inicio/Intencoes";
 import { AjudaDiscreta, PorquePodeConfiar, TresPassos, VozesDoGoogle } from "../../componentes/inicio/Confianca";
@@ -69,9 +69,11 @@ function Topo() {
   );
   // Só as novidades que ainda não viu (02-11-2026): abrir as Notificações ou o pedido apaga o número.
   const novidades = ligado ? porVer : 0;
+  // d173b: na época, mais espaço por cima, para as grinaldas dos cantos nunca tocarem nos botões.
+  const epoca = useEpocaFestiva();
 
   return (
-    <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, gap: 12 }}>
+    <View style={{ paddingHorizontal: 20, paddingTop: epoca ? 16 : 8, paddingBottom: 10, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Pressable
           onPress={() => router.push("/morada" as Href)}
@@ -165,6 +167,10 @@ export default function Inicio() {
   const { catalogo, aLer, erro, recarregar } = useCatalogo();
   const { ligado } = useSessao();
   const { recarregar: recarregarOsPedidos } = usePedidos();
+  // d173b: onde acaba a neve do topo (o céu de inverno vai até lá) e a altura do bloco do título (a árvore acompanha-o).
+  const epoca = useEpocaFestiva();
+  const [fimDaNeve, setFimDaNeve] = useState(0);
+  const [alturaDoTitulo, setAlturaDoTitulo] = useState(0);
 
   if (!catalogo && aLer) return <Carregando />;
   const c = catalogo;
@@ -172,7 +178,12 @@ export default function Inicio() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: CORES.fundo }} edges={["top", "left", "right", "bottom"]}>
+      {/* d173b: o topo em azul-claro de inverno, com a neve acumulada por baixo da pesquisa. */}
+      <CenarioDoInicio altura={fimDaNeve} />
+      {/* d173/d173b: a neve a cair, por trás dos cartões e dos textos (nunca os tapa) — não apanha toques. */}
+      <NeveNoInicio />
       <Topo />
+      <EspacoDaNeve aoMedir={setFimDaNeve} />
       <RolagemComTeclado
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 32, gap: 30 }}
         refreshControl={
@@ -205,14 +216,20 @@ export default function Inicio() {
         {/* 2. «Do que precisa?»: os grupos (ou, numa R7 antiga, a grelha de antes). */}
         {c ? (
           <View style={{ gap: 18 }}>
-            <View style={{ gap: 8 }}>
-              {/* d173: a árvore da época ao lado do título (no Natal; «Feliz 2027» na passagem de ano). */}
+            <View style={{ gap: 8, paddingRight: epoca === "natal" ? 64 : 0 }} onLayout={(e) => setAlturaDoTitulo(e.nativeEvent.layout.height)}>
+              {/* d173b: no Natal, a árvore grande do lado direito, um pouco por trás do fim do texto (que se lê sempre por cima). */}
+              {epoca && alturaDoTitulo > 0 ? (
+                <View pointerEvents="none" style={{ position: "absolute", right: -10, top: -6 }}>
+                  <ArvoreDaEpoca altura={Math.min(124, Math.max(96, alturaDoTitulo + 12))} />
+                </View>
+              ) : null}
+              {/* d173: «Feliz 2027» ao lado do título na passagem de ano. */}
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <Text titulo accessibilityRole="header" style={{ flexShrink: 1, color: CORES.tinta, fontSize: 27, fontWeight: "700", lineHeight: 32 }}>
                   {TITULO_DO_INICIO}
                 </Text>
                 <View style={{ marginVertical: -4 }}>
-                  <ArvoreDaEpoca altura={40} />
+                  <SinalDaEpoca altura={40} />
                 </View>
               </View>
               {subtitulo ? <Text style={{ color: CORES.suave, fontSize: 14.5, lineHeight: 21 }}>{subtitulo}</Text> : null}
@@ -236,8 +253,6 @@ export default function Inicio() {
         <AjudaDiscreta aoCarregar={() => whatsappDaClyon()} />
         {c?.textos.fraseUnica ? <Text style={{ color: CORES.suave, fontSize: 12, lineHeight: 17, marginTop: -18 }}>{c.textos.fraseUnica}</Text> : null}
       </RolagemComTeclado>
-      {/* d173: a neve da época, leve, por cima do Início — não apanha toques. */}
-      <NeveNoInicio />
     </SafeAreaView>
   );
 }
