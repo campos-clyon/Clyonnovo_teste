@@ -6,6 +6,7 @@ import { useAdminAuth, useEAdministrador } from "@/hooks/useAdminAuth";
 import EnviarValorFinalAoCliente from "@/components/admin/EnviarValorFinalAoCliente";
 import { ROTULO_DO_BOTAO, emEuros } from "@/lib/cliente-paga-a-clyon";
 import { isMudancaType } from "@/lib/calendar-helpers";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 
 /**
  * «O CLIENTE PAGA À CLYON» — d82 (CEO e dono, 21-11-2026). Nos Pagamentos e no
@@ -199,7 +200,7 @@ export default function ClientePagaAClyon({
             <p className="mt-1 text-xs text-slate-400">
               {aberto === "passar"
                 ? "A CLYON recebe do cliente e paga ao profissional (o valor menos a taxa). As referências por pagar da taxa do parceiro ficam canceladas. Não se envia nada a ninguém."
-                : "O cliente volta a pagar ao parceiro, e o parceiro passa à CLYON a taxa e o IVA dela (nos contratados a partir de 15/12, só a taxa, sem IVA). A fatura e o valor voltam ao que eram. As referências por pagar do cliente ficam canceladas."}
+                : `O cliente volta a pagar ao parceiro, e o parceiro passa à CLYON a taxa e o IVA dela (nos contratados a partir de ${FATURA_UNICA_DESDE_CURTA}, só a taxa, sem IVA). A fatura e o valor voltam ao que eram. As referências por pagar do cliente ficam canceladas.`}
             </p>
 
             <label className="mt-3 block text-xs font-semibold text-slate-300">

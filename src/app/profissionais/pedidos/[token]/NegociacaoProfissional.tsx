@@ -45,6 +45,7 @@ import type { MateriaisDaProposta } from "@/lib/materiais-da-proposta";
 import CamposDosMateriais, { estadoInicialDosMateriais, materiaisParaEnviar } from "./CamposDosMateriais";
 import { textosDoValorFinal, valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "@/lib/valor-final-para-o-parceiro";
 import { ValorFinalDoTrabalho } from "@/app/profissionais/painel/ValorFinalDoTrabalho";
+import { A_SUA_PROPOSTA_VALE } from "@/lib/validade-da-proposta";
 
 /**
  * A negociação, do lado do profissional.
@@ -87,7 +88,10 @@ export default function NegociacaoProfissional({
   materiaisIniciais = null,
   regimeParaAConta = null,
   reservaCent = null,
+  ivaDaTaxaAssumido = false,
 }: {
+  /** d188: a CLYON assumiu o IVA da taxa (do servidor) — só no acordado. */
+  ivaDaTaxaAssumido?: boolean;
   /**
    * d182 (CEO e dono, 01-12-2026): o regime de IVA com que se faz a conta do
    * valor final (do servidor). Com ele e `novoModelo`, cada valor diz o que o
@@ -172,7 +176,7 @@ export default function NegociacaoProfissional({
    * paga e o que fica para si, pela conta do backoffice. Nulo fora dele.
    */
   const valorFinal = (v: number | null | undefined, doAcordado = false) =>
-    taxas ? valorFinalDoTrabalho({ noNovoModelo: novoModelo, regimeParaAConta, taxas, reservaCent }, v, doAcordado) : null;
+    taxas ? valorFinalDoTrabalho({ noNovoModelo: novoModelo, regimeParaAConta, taxas, reservaCent, ivaDaTaxaAssumido }, v, doAcordado) : null;
   /** «≈ 184,50 € em 3 h» das duas linhas do valor final, num pedido por hora. */
   const estimadoDoFinal = (f: ValorFinalParaOParceiro) =>
     base === "hora" ? { clientePaga: estimado(f.clientePaga), ficaParaSi: estimado(f.ficaParaSi) } : null;
@@ -830,7 +834,7 @@ export default function NegociacaoProfissional({
       <Nota titulo="Porque é que não há mensagens" className="mt-4">
         A negociação é só de valores. Sem conversa não há combinação por fora — e
         é isso que mantém o acordo por escrito, dos dois lados. Tem cinco
-        propostas, e a sua fica de pé até o cliente lhe responder.
+        propostas. {A_SUA_PROPOSTA_VALE}
       </Nota>
     </section>
   );

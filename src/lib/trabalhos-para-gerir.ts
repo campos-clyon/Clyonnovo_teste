@@ -484,7 +484,7 @@ export function noNovoModelo<T extends TrabalhoParaGerir>(
     podeMudarFactura: false,
     porqueNaoMudaFactura:
       "No modelo de 15/11 o cliente paga ao profissional, e a fatura do trabalho é dele — aqui não se muda.",
-    conta: contaDoNovoModelo(acordado, linha.taxas, regime, linha.clientePagouEm != null, reserva),
+    conta: contaDoNovoModelo(acordado, linha.taxas, regime, linha.clientePagouEm != null, reserva, ivaDaTaxaAssumidoDaLinha(l)),
     taxaEmMao: taxaDoPagoEmMao({
       formaDePagamento: linha.formaDePagamento,
       comoEntrou: linha.comoEntrou,

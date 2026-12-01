@@ -83,6 +83,12 @@ export type ContaDoPagamento = {
    * quando é isento ou não leva IVA. Sai da mesma conta (`contaDoValorAcordado`).
    */
   parceiro?: { semIva: number; comIva: number | null };
+  /**
+   * d188 (CEO e dono, 01-12-2026): o IVA da taxa que a CLYON assumiu — está em
+   * `iva` (vai ao Estado), mas o parceiro não o passa: o último degrau é só a
+   * taxa. Ausente = nenhum.
+   */
+  ivaAssumidoPelaClyon?: number;
 };
 
 export const aosCentimos = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -442,7 +448,8 @@ export function contaFecha(conta: ContaDoPagamento): boolean {
   }
   const ultimo = conta.degraus[conta.degraus.length - 1];
   // No modelo de 15-11 o último degrau é a taxa por receber do profissional (a taxa e o IVA dela).
-  const doUltimo = conta.novoModelo ? aosCentimos(conta.iva + conta.clyon) : conta.profissional;
+  // d188: sem o IVA da taxa que a CLYON assumiu (o parceiro passa só a taxa).
+  const doUltimo = conta.novoModelo ? aosCentimos(conta.iva + conta.clyon - (conta.ivaAssumidoPelaClyon ?? 0)) : conta.profissional;
   if (!ultimo?.final || Math.abs(ultimo.valor - doUltimo) > 0.005) return false;
   return Math.abs(aosCentimos(conta.iva + conta.clyon + conta.profissional) - conta.total) < 0.005;
 }
@@ -493,6 +500,9 @@ export function contaDoRegistoNoNovoModelo(
   };
 }
 
+/** d188: o degrau do IVA da taxa que a CLYON assumiu. */
+export const IVA_DA_TAXA_ASSUMIDO_PELA_CLYON = "IVA da taxa assumido pela CLYON";
+
 /** Os rótulos do modelo de 15-11 — um teste confere que o antigo não aparece. */
 export const TAXA_POR_RECEBER_DO_PARCEIRO = "Taxa por receber do parceiro";
 export const TAXA_RECEBIDA_DO_PARCEIRO = "Taxa recebida do parceiro";
@@ -519,10 +529,14 @@ export function contaDoNovoModelo(
   taxaPaga: boolean,
   /** A reserva do valor único (d39), em cêntimos: entra na parte da CLYON. */
   reservaCent = 0,
+  /** d188: a CLYON assume o IVA da taxa (`ivaDaTaxaAssumidoPelaClyonEm`) — o parceiro passa só a taxa. */
+  ivaDaTaxaAssumido = false,
 ): ContaDoPagamento | null {
   const c = contaDoValorAcordado(acordado, taxas, regime, reservaCent);
   if (!c) return null;
   const e = (v: number) => v / 100;
+  // d188: o mesmo número da carteira e da referência (`taxaAPassarAClyon` com a marca).
+  const assumido = ivaDaTaxaAssumido === true ? e(c.ivaDaTaxaCent) : 0;
   const total = e(c.totalAoClienteCent);
   // O que fica com o profissional: a fatura dele (duas faturas), ou o total menos a taxa (fatura única, d163).
   const doProfissional = e(c.ficaAoProfissionalCent);
@@ -531,8 +545,9 @@ export function contaDoNovoModelo(
   const reserva = e(c.reservaCent);
   const parte = e(c.baseDaFaturaDaClyonCent);
   const ivaDaTaxa = e(c.ivaDaTaxaCent);
-  const aPassar = e(c.aPassarAClyonCent);
+  const aPassar = aosCentimos(e(c.aPassarAClyonCent) - assumido);
   const credito = e(c.creditoAoProfissionalCent);
+  const doIva = assumido > 0 ? `o IVA dela, ${emEuros(assumido)}, fica por conta da CLYON (${NOTA_DO_IVA})` : null;
   const percentagem = aosCentimos((taxas.cliente + taxas.profissional) * 10000) / 10000;
   const comReserva = c.reservaCent !== 0;
   return {
@@ -552,6 +567,7 @@ export function contaDoNovoModelo(
       semIva: e(c.baseDoProfissionalCent),
       comIva: c.ivaDoProfissionalCent > 0 ? doProfissional : null,
     },
+    ...(assumido > 0 ? { ivaAssumidoPelaClyon: assumido } : {}),
     degraus: [
       {
         tipo: "inicio",
@@ -571,6 +587,17 @@ export function contaDoNovoModelo(
             ? "fica com ele — isento de IVA"
             : "fica com ele — com o IVA dele",
       },
+      // d188: a CLYON assumiu o IVA da taxa — sai do que o parceiro passa; ela entrega-o ao Estado.
+      ...(assumido > 0
+        ? [
+            {
+              tipo: "menos" as const,
+              rotulo: IVA_DA_TAXA_ASSUMIDO_PELA_CLYON,
+              valor: assumido,
+              nota: `a CLYON entrega-o ao Estado por sua conta — o parceiro não o passa`,
+            },
+          ]
+        : []),
       {
         tipo: "igual",
         rotulo: taxaPaga ? TAXA_RECEBIDA_DO_PARCEIRO : TAXA_POR_RECEBER_DO_PARCEIRO,
@@ -578,7 +605,9 @@ export function contaDoNovoModelo(
         nota: unica
           ? `${emEuros(taxa)} de taxa da plataforma${comReserva ? ` ${reserva >= 0 ? "+" : "−"} ${emEuros(Math.abs(reserva))} de reserva para imprevistos (valor único)` : ""} — ${NOTA_DA_TAXA_NA_FATURA_UNICA} — paga pelo profissional, por referência`
           : comReserva
-          ? `${emEuros(taxa)} de taxa da plataforma ${reserva >= 0 ? "+" : "−"} ${emEuros(Math.abs(reserva))} de reserva para imprevistos (valor único) + ${emEuros(ivaDaTaxa)} de IVA (${NOTA_DO_IVA}) — paga pelo profissional, por referência`
+          ? `${emEuros(taxa)} de taxa da plataforma ${reserva >= 0 ? "+" : "−"} ${emEuros(Math.abs(reserva))} de reserva para imprevistos (valor único) ${doIva ? `— ${doIva}` : `+ ${emEuros(ivaDaTaxa)} de IVA (${NOTA_DO_IVA})`} — paga pelo profissional, por referência`
+          : doIva
+          ? `${emEuros(taxa)} de taxa da plataforma — ${doIva} — paga pelo profissional, por referência`
           : `${emEuros(taxa)} de taxa da plataforma + ${emEuros(ivaDaTaxa)} de IVA (${NOTA_DO_IVA}) — paga pelo profissional, por referência`,
         final: true,
       },

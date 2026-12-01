@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
           t.taxas.cliente + t.taxas.profissional,
           taxaPaga,
         )
-      : contaDoNovoModelo(t.acordado, t.taxas, regime, taxaPaga, t.reservaCent ?? 0);
+      : contaDoNovoModelo(t.acordado, t.taxas, regime, taxaPaga, t.reservaCent ?? 0, t.ivaDaTaxaAssumido === true);
   return NextResponse.json({
     novoModelo: true,
     // d163: na fatura única a «daTaxa» é a fatura da CLYON ao parceiro, sem IVA.

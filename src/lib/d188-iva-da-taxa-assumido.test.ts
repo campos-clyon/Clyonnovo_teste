@@ -3,6 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { taxaAPassarAClyon } from "./taxa-a-passar-a-clyon";
+import { contaDoNovoModelo, contaFecha, aPassarAClyonDaConta, IVA_DA_TAXA_ASSUMIDO_PELA_CLYON } from "./conta-do-pagamento";
+import {
+  O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON,
+  textosDoValorFinal,
+  valorFinalDoTrabalho,
+  valorFinalParaOParceiro,
+} from "./valor-final-para-o-parceiro";
 import { dividasDe, type TrabalhoNaCarteira } from "./carteira";
 import { contasDoMes, dividirEntrada, lucroNoIntervalo, despesasNoIntervalo, type DadosDasContas } from "./financas-do-mes";
 import {
@@ -203,5 +210,85 @@ describe("todos os sítios que leem taxaAPassarAClyon levam a marca", () => {
     expect(chamam.length).toBeGreaterThanOrEqual(12);
     const semMarca = chamam.filter((f) => !/ivaDaTaxaAssumido|ivaAssumido/.test(ler(f)));
     expect(semMarca).toEqual([]);
+  });
+});
+
+/*
+ * d188b (CEO e dono, 01-12-2026) — O MESMO NÚMERO EM TODO O LADO: a conta em
+ * degraus do backoffice e o «Passa à CLYON» do parceiro (painel e app Pro)
+ * respeitam a marca. No #710: 11,00 €.
+ */
+describe("d188b: a conta em degraus e o «Passa à CLYON» do parceiro", () => {
+  it("o valor final do parceiro passa a 11,00 € com a marca, só no acordado", () => {
+    const sem = valorFinalParaOParceiro(110, TAXAS, "normal")!;
+    expect(sem).toMatchObject({ passaAClyon: 13.53, ivaNoQuePassa: 2.53, ivaAssumidoPelaClyon: 0 });
+    const com = valorFinalParaOParceiro(110, TAXAS, "normal", 0, true)!;
+    expect(com).toMatchObject({ passaAClyon: 11, ivaNoQuePassa: 0, ivaAssumidoPelaClyon: 2.53, clientePaga: sem.clientePaga });
+    expect(textosDoValorFinal(com).passaAClyon).toBe(`Passa à CLYON: 11,00 € (${O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON}: 2,53 €)`);
+    const t = { noNovoModelo: true, regimeParaAConta: "normal" as const, taxas: TAXAS, ivaDaTaxaAssumido: true };
+    expect(valorFinalDoTrabalho(t, 110, true)?.passaAClyon).toBe(11);
+    // Uma proposta (não o acordado) faz a conta de sempre.
+    expect(valorFinalDoTrabalho(t, 110, false)?.passaAClyon).toBe(13.53);
+  });
+
+  it("a conta em degraus: um degrau do IVA assumido, o último é 11,00 €, e a conta fecha", () => {
+    const sem = contaDoNovoModelo(110, TAXAS, "normal", false)!;
+    expect(aPassarAClyonDaConta(sem)).toBe(13.53);
+    expect(contaFecha(sem)).toBe(true);
+    const com = contaDoNovoModelo(110, TAXAS, "normal", false, 0, true)!;
+    expect(aPassarAClyonDaConta(com)).toBe(11);
+    expect(com.iva).toBe(2.53); // o IVA da taxa continua a ir ao Estado
+    expect(com.ivaAssumidoPelaClyon).toBe(2.53);
+    expect(com.degraus.find((d) => d.rotulo === IVA_DA_TAXA_ASSUMIDO_PELA_CLYON)?.valor).toBe(2.53);
+    expect(com.degraus.find((d) => d.final)?.nota).toContain("fica por conta da CLYON");
+    expect(contaFecha(com)).toBe(true);
+  });
+
+  it("o mesmo número na carteira, na conta do backoffice e no ecrã do parceiro", () => {
+    const carteira = taxaAPassarAClyon(110, TAXAS, "normal", 0, true)!.total;
+    expect(aPassarAClyonDaConta(contaDoNovoModelo(110, TAXAS, "normal", true, 0, true))).toBe(carteira);
+    expect(valorFinalParaOParceiro(110, TAXAS, "normal", 0, true)!.passaAClyon).toBe(carteira);
+  });
+
+  it("cada ecrã passa a marca: Pagamentos, Carteiras, fatura, painel, link do email, carteira dele e app Pro", () => {
+    expect(ler("src/lib/trabalhos-para-gerir.ts")).toContain(
+      "contaDoNovoModelo(acordado, linha.taxas, regime, linha.clientePagouEm != null, reserva, ivaDaTaxaAssumidoDaLinha(l))",
+    );
+    expect(ler("src/app/api/admin/carteiras/route.ts")).toMatch(/contaDoNovoModelo\([\s\S]{0,300}ivaAssumido\.has\(Number\(l\.negociacaoId\)\)/);
+    expect(ler("src/app/api/admin/negociacoes/fatura/route.ts")).toContain("t.ivaDaTaxaAssumido === true");
+    expect(ler("src/app/profissionais/painel/valor-final-do-pedido.ts")).toContain("ivaDaTaxaAssumido: p.ivaDaTaxaAssumido");
+    expect(ler("src/app/api/profissionais/meus-pedidos/route.ts")).toContain("ivaDaTaxaAssumido: ivaAssumido.has(Number(l.id))");
+    expect(ler("src/app/api/profissionais/carteira/route.ts")).toContain("ivaDaTaxaAssumido: t.ivaDaTaxaAssumido === true");
+    expect(ler("src/app/profissionais/pedidos/[token]/page.tsx")).toContain("ivaDaTaxaAssumido={ivaDaTaxaAssumidoDaLinha(");
+    expect(ler("src/lib/valor-final-do-parceiro-no-servidor.ts")).toContain("valorFinalParaOParceiro(valor, taxas, regime, reserva, assumido)");
+    expect(ler("app-pro/src/lib/trabalhos.ts")).toContain('"reservaCent" | "ivaDaTaxaAssumido"');
+  });
+});
+
+describe("d185b: as datas e a validade das propostas saem das fontes", () => {
+  const ADMIN = [
+    "src/components/admin/AdminPagamentosPanel.tsx",
+    "src/components/admin/AReceberDosProfissionais.tsx",
+    "src/components/admin/ClientePagaAClyon.tsx",
+    "src/components/admin/EnviarValorFinalAoCliente.tsx",
+    "src/components/admin/FolhaFinalDaMudanca.tsx",
+  ];
+  it("nenhuma frase do backoffice diz «15/12» à mão: FATURA_UNICA_DESDE_CURTA", () => {
+    for (const f of ADMIN) {
+      const s = ler(f);
+      expect(s, f).not.toMatch(/a partir de 15\/12/);
+      expect(s, f).toContain("FATURA_UNICA_DESDE_CURTA");
+    }
+  });
+  it("«fica de pé até o cliente lhe responder» deu lugar à validade (A_SUA_PROPOSTA_VALE)", () => {
+    for (const f of [
+      "src/app/profissionais/painel/ConfirmarAHora.tsx",
+      "src/app/profissionais/pedidos/[token]/NegociacaoProfissional.tsx",
+      "app-pro/src/app/trabalho/[id].tsx",
+    ]) {
+      const s = ler(f);
+      expect(s, f).not.toMatch(/fica de pé até o\s+cliente/);
+      expect(s, f).toContain("{A_SUA_PROPOSTA_VALE}");
+    }
   });
 });

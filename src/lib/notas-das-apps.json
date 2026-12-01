@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-01-5",
+      "nota": "Se a CLYON ficar com o IVA da taxa de um trabalho, o que passa à CLYON mostra só a taxa.\nA nota das propostas diz quanto tempo vale a sua proposta.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-01-4",
       "nota": "A fatura única passa a valer nos trabalhos contratados a partir de 16 de dezembro.\nSe a CLYON der um trabalho como ainda não feito, recebe um aviso e ele volta aos Contratados. A ajuda diz quanto tempo vale uma proposta.",
       "updates": [

@@ -69,7 +69,7 @@ import {
 } from "@/lib/a-quem-foi-o-dinheiro";
 import type { EntradaDoHistorico, MarcaDoDinheiro } from "@/lib/historico-do-pedido";
 import { dataEHoraEmLisboa } from "@/lib/hora-de-lisboa";
-import { contaDoCliente, quantoOProfissionalRecebe, type Taxas } from "@/lib/taxas-plataforma";
+import { FATURA_UNICA_DESDE_CURTA, contaDoCliente, quantoOProfissionalRecebe, type Taxas } from "@/lib/taxas-plataforma";
 import { lerMotivoSemFactura, taxasSemFactura } from "@/lib/sem-factura";
 import { fraseDoSemFacturaNoMes, semFacturaNoMes } from "@/lib/sem-factura-no-mes";
 import CampoDoMotivoSemFactura from "@/components/admin/CampoDoMotivoSemFactura";
@@ -273,7 +273,7 @@ function FaturasPorEmitir({
         {faturas.length} fatura(s) por emitir
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
-        Pagamentos confirmados com fatura, e as taxas pagas pelos parceiros nos trabalhos contratados a partir de 15/12, que a
+        Pagamentos confirmados com fatura, e as taxas pagas pelos parceiros nos trabalhos contratados a partir de {FATURA_UNICA_DESDE_CURTA}, que a
         CLYON lhes fatura sem IVA. Depois de a emitir, marque-a aqui.
       </p>
       <ul className="mt-2 space-y-1.5">

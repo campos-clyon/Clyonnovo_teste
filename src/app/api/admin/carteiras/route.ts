@@ -517,7 +517,15 @@ export async function GET(req: NextRequest) {
         ),
       };
       // O modelo de 15-11 (d31): a conta do modelo novo — a taxa por receber dele, nunca «a pagar ao profissional».
-      if (novo) trabalho.conta = contaDoNovoModelo(acordado, taxas, regimeDaNegociacao(l), dividaPaga === true, reservas.get(Number(l.negociacaoId)) ?? 0);
+      if (novo) trabalho.conta = contaDoNovoModelo(
+          acordado,
+          taxas,
+          regimeDaNegociacao(l),
+          dividaPaga === true,
+          reservas.get(Number(l.negociacaoId)) ?? 0,
+          // d188: a CLYON assumiu o IVA da taxa — o último degrau é só a taxa.
+          ivaAssumido.has(Number(l.negociacaoId)),
+        );
       // Do modelo novo e registado «pago ao profissional» (o #588): a parte da CLYON da regra do pago em mão.
       else if (emMaoRegistado && doNovoModelo.has(Number(l.negociacaoId))) {
         trabalho.conta = contaDoRegistoNoNovoModelo(

@@ -36,6 +36,8 @@ import type { Taxas } from "./taxas-plataforma";
 export const O_CLIENTE_PAGA_LHE = "O cliente paga-lhe";
 export const FICA_PARA_SI = "Fica para si";
 export const PASSA_A_CLYON = "Passa à CLYON";
+/** d188: a frase quando a CLYON assumiu o IVA da taxa. */
+export const O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON = "taxa da plataforma; o IVA dela fica por conta da CLYON";
 
 export type ValorFinalParaOParceiro = {
   /** O que o cliente lhe paga, com IVA quando o há — o valor final do trabalho. */
@@ -56,6 +58,11 @@ export type ValorFinalParaOParceiro = {
   creditoNaCarteira: number;
   /** A parte da CLYON leva a reserva do valor único (d39). */
   comReserva: boolean;
+  /**
+   * d188: o IVA da taxa que a CLYON assumiu neste trabalho (0 sem a marca). Sai
+   * do que passa à CLYON — a CLYON entrega-o ao Estado por sua conta.
+   */
+  ivaAssumidoPelaClyon: number;
   regime: RegimeDoProfissional;
   faturaUnica: boolean;
 };
@@ -70,10 +77,14 @@ export function valorFinalParaOParceiro(
   taxas: Taxas,
   regime: RegimeDoProfissional,
   reservaCent = 0,
+  /** d188: a CLYON assume o IVA da taxa (a marca da negociação, só no acordado). */
+  ivaDaTaxaAssumido = false,
 ): ValorFinalParaOParceiro | null {
   if (valor == null || !Number.isFinite(valor) || valor <= 0) return null;
   const c = contaDoValorAcordado(valor, taxas, regime, reservaCent);
   if (!c) return null;
+  // d188: o mesmo número da carteira e da referência (`taxaAPassarAClyon` com a marca).
+  const assumidoCent = ivaDaTaxaAssumido === true ? c.ivaDaTaxaCent : 0;
   const semIvaCent = c.baseDoProfissionalCent + c.baseDaFaturaDaClyonCent;
   return {
     clientePaga: c.totalAoClienteCent / 100,
@@ -81,10 +92,11 @@ export function valorFinalParaOParceiro(
     comIva: c.totalAoClienteCent > semIvaCent,
     ficaParaSi: c.baseDoProfissionalCent / 100,
     ivaDaSuaFatura: c.ivaDoProfissionalCent / 100,
-    passaAClyon: c.aPassarAClyonCent / 100,
-    ivaNoQuePassa: c.ivaDaTaxaCent / 100,
+    passaAClyon: (c.aPassarAClyonCent - assumidoCent) / 100,
+    ivaNoQuePassa: (c.ivaDaTaxaCent - assumidoCent) / 100,
     creditoNaCarteira: c.creditoAoProfissionalCent / 100,
     comReserva: c.reservaCent !== 0,
+    ivaAssumidoPelaClyon: assumidoCent / 100,
     regime: c.regime,
     faturaUnica: c.faturaUnica,
   };
@@ -120,6 +132,8 @@ export function textosDoValorFinal(v: ValorFinalParaOParceiro, unidade = ""): Te
   const e = (n: number) => `${emEurosDoParceiro(n)}${unidade}`;
   const deQue = v.comReserva
     ? PARTE_DA_CLYON_COM_RESERVA
+    : (v.ivaAssumidoPelaClyon ?? 0) > 0
+      ? `${O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON}: ${e(v.ivaAssumidoPelaClyon)}`
     : v.ivaNoQuePassa > 0
       ? "taxa da plataforma + IVA"
       : "taxa da plataforma, sem IVA";
@@ -149,6 +163,8 @@ export type TrabalhoParaOValorFinal = {
   taxas: Taxas;
   /** A reserva do valor único (d39), só do acordado. */
   reservaCent?: number | null;
+  /** d188: a CLYON assumiu o IVA da taxa (do servidor), só do acordado. */
+  ivaDaTaxaAssumido?: boolean | null;
 };
 
 /**
@@ -163,5 +179,11 @@ export function valorFinalDoTrabalho(
 ): ValorFinalParaOParceiro | null {
   if (t.noNovoModelo !== true) return null;
   const regime: RegimeDoProfissional = t.regimeParaAConta === "isento" ? "isento" : "normal";
-  return valorFinalParaOParceiro(valor, t.taxas, regime, doAcordado ? (t.reservaCent ?? 0) : 0);
+  return valorFinalParaOParceiro(
+    valor,
+    t.taxas,
+    regime,
+    doAcordado ? (t.reservaCent ?? 0) : 0,
+    doAcordado && t.ivaDaTaxaAssumido === true,
+  );
 }

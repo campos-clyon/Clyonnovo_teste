@@ -8,13 +8,20 @@ import type { Pedido } from "./tipos";
 
 /** A conta de um valor deste pedido — ou `null` fora do modelo de 15-11 (o servidor decide). */
 export function valorFinalDoPedido(
-  p: Pick<Pedido, "noNovoModelo" | "regimeParaAConta" | "taxas" | "reservaCent">,
+  p: Pick<Pedido, "noNovoModelo" | "regimeParaAConta" | "taxas" | "reservaCent" | "ivaDaTaxaAssumido">,
   valor: number | null | undefined,
   doAcordado = false,
 ): ValorFinalParaOParceiro | null {
   if (!p.taxas) return null;
   return valorFinalDoTrabalho(
-    { noNovoModelo: p.noNovoModelo, regimeParaAConta: p.regimeParaAConta, taxas: p.taxas, reservaCent: p.reservaCent },
+    {
+      noNovoModelo: p.noNovoModelo,
+      regimeParaAConta: p.regimeParaAConta,
+      taxas: p.taxas,
+      reservaCent: p.reservaCent,
+      // d188: a CLYON assumiu o IVA da taxa — o que passa à CLYON é só a taxa.
+      ivaDaTaxaAssumido: p.ivaDaTaxaAssumido,
+    },
     valor,
     doAcordado,
   );

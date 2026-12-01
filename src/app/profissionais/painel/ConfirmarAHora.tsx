@@ -9,6 +9,7 @@ import { ERROS_DO_ESCOLHIDO } from "@/lib/escolhidos-sem-resposta";
 import { FICHA_DO_AVISO, porGravidade } from "@/lib/avisos-antes-de-cotar";
 import type { AvisoAntesDeCotar } from "@/lib/profissional-elegivel";
 import type { MudancaEscolhida } from "@/lib/mudanca-escolhida-pelo-cliente";
+import { A_SUA_PROPOSTA_VALE } from "@/lib/validade-da-proposta";
 
 /**
  * «CONFIRMO: FAÇO POR X/H + IVA» — 11-11-2026 (d6).
@@ -204,7 +205,7 @@ export function ConfirmarAHora({
       <Nota titulo="Porque é que não há mensagens" className="mt-4">
         A negociação é só de valores. Sem conversa não há combinação por fora — e
         é isso que mantém o acordo por escrito, dos dois lados. Tem cinco
-        propostas, e a sua fica de pé até o cliente lhe responder.
+        propostas. {A_SUA_PROPOSTA_VALE}
       </Nota>
     </section>
   );

@@ -32,6 +32,7 @@ import type { ContaDeDestino } from "@/lib/contas-de-destino";
 import { linkDoWhatsApp } from "@/lib/mensagem-da-referencia";
 import { combinaComOsCampos, primeiroOPedidoDoTermo } from "@/lib/procurar-pedido";
 import { servicoEmPalavras } from "@/lib/servico-em-palavras";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 import { MOTIVO_MINIMO_DO_IVA_ASSUMIDO } from "@/lib/iva-da-taxa-assumido";
 
 /**
@@ -225,7 +226,7 @@ export default function AReceberDosProfissionais({
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">A receber dos profissionais</p>
       <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
         Trabalhos que o cliente pagou ao profissional em mão: o IVA e a taxa da plataforma são da CLYON, e cada
-        um paga-se por si. Nos contratados a partir de 15/12 só há a taxa, sem IVA: a CLYON fatura-a ao profissional, isenta.
+        um paga-se por si. Nos contratados a partir de {FATURA_UNICA_DESDE_CURTA} só há a taxa, sem IVA: a CLYON fatura-a ao profissional, isenta.
         Faltam {euros(dados.totais.devido)} no total. É o mesmo número das Carteiras.
       </p>
 

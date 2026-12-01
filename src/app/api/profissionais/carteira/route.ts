@@ -348,7 +348,7 @@ export async function GET(req: NextRequest) {
       const valorFinal =
         t && n
           ? valorFinalDoTrabalho(
-              { noNovoModelo: true, regimeParaAConta: regimesDaCarteira.get(l.negociacaoId) ?? "normal", taxas: taxasDaNegociacao(n), reservaCent: t.reservaCent ?? 0 },
+              { noNovoModelo: true, regimeParaAConta: regimesDaCarteira.get(l.negociacaoId) ?? "normal", taxas: taxasDaNegociacao(n), reservaCent: t.reservaCent ?? 0, ivaDaTaxaAssumido: t.ivaDaTaxaAssumido === true },
               l.valor,
               true,
             )

@@ -30,6 +30,7 @@ import { lerMateriaisDaProposta } from "@/lib/materiais-da-proposta";
 import NegociacaoProfissional from "./NegociacaoProfissional";
 import { regimesDasNegociacoes, segueONovoModelo } from "@/lib/novo-modelo-no-servidor";
 import { reservasDe } from "@/lib/reserva-na-base";
+import { ivaDaTaxaAssumidoDaLinha } from "@/lib/iva-da-taxa-assumido";
 import HistoricoDaNegociacao from "@/components/HistoricoDaNegociacao";
 import { modoDaOferta } from "@/lib/oferta-clyon";
 import { estadoParaOProfissional } from "@/lib/pedido-arrumado";
@@ -431,6 +432,8 @@ export default async function PaginaDoPedidoProfissional({
         // d182: o valor final — o regime dele e a reserva do valor único.
         regimeParaAConta={regimeDeste}
         reservaCent={reservaDeste}
+        // d188: a CLYON assumiu o IVA da taxa — o que passa à CLYON é só a taxa.
+        ivaDaTaxaAssumido={ivaDaTaxaAssumidoDaLinha(negociacao as { ivaDaTaxaAssumidoPelaClyonEm?: unknown })}
       />
 
       {/* O mesmo registo que ele vê no painel. Chegar aqui pelo link do email

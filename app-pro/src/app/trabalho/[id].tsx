@@ -62,6 +62,7 @@ import { AvisosDoNovoModelo } from "../../componentes/AvisosDoNovoModelo";
 import { impedimentoDoErro } from "../../lib/novo-modelo";
 import { FICA_CONSIGO_E_PASSA_A_CLYON } from "../../../../src/lib/como-recebe-no-novo-modelo";
 import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
+import { A_SUA_PROPOSTA_VALE } from "../../../../src/lib/validade-da-proposta";
 
 export default function DetalheDoTrabalho() {
   const c = useCores();
@@ -823,8 +824,8 @@ function NotaDaNegociacao() {
   return (
     <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18, marginTop: ESPACO.xs }}>
       Porque é que não há mensagens: a negociação é só de valores. Sem conversa não há combinação por fora — e é isso
-      que mantém o acordo por escrito, dos dois lados. Tem {MAX_PROPOSTAS_POR_EXTENSO} propostas, e a sua fica de pé até o
-      cliente lhe responder.
+      que mantém o acordo por escrito, dos dois lados. Tem {MAX_PROPOSTAS_POR_EXTENSO} propostas.{" "}
+      {A_SUA_PROPOSTA_VALE}
     </Text>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { useAdminAuth, useEAdministrador } from "@/hooks/useAdminAuth";
 import { AVISO_SEM_NADA_PAGO, semNadaPagoRegistado } from "@/lib/aviso-sem-nada-pago";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 
 /**
  * «ENVIAR O VALOR FINAL AO CLIENTE» — d38 v2, commit d (15-11-2026).
@@ -188,7 +189,7 @@ export default function EnviarValorFinalAoCliente({ pedidoId, negociacaoId }: { 
               {c.modo === "parceiro" && (
                 <p className="text-slate-400">
                   {c.faturaUnica
-                    ? `Fatura única (contratado a partir de 15/12): paga ao parceiro — fatura do parceiro, pelo total, ${eur(c.faturaDoParceiro)}. A CLYON fatura-lhe a taxa, ${eur(c.faturaDaClyon)} sem IVA.`
+                    ? `Fatura única (contratado a partir de ${FATURA_UNICA_DESDE_CURTA}): paga ao parceiro — fatura do parceiro, pelo total, ${eur(c.faturaDoParceiro)}. A CLYON fatura-lhe a taxa, ${eur(c.faturaDaClyon)} sem IVA.`
                     : `Modelo de 15/11: paga ao parceiro — fatura do trabalho ${eur(c.faturaDoParceiro)} + fatura da CLYON ${eur(c.faturaDaClyon)}.`}
                 </p>
               )}

@@ -180,6 +180,8 @@ export type Trabalho = {
   regimeParaAConta?: "normal" | "isento" | null;
   /** d39: a reserva do valor único, em cêntimos (só do acordado). Opcional. */
   reservaCent?: number | null;
+  /** d188: a CLYON assumiu o IVA da taxa — passa à CLYON só a taxa. Do servidor; opcional. */
+  ivaDaTaxaAssumido?: boolean | null;
   /** d182: o valor da CLYON antes da taxa e sem IVA (o `valorDaClyon` é o líquido). Opcional. */
   valorDoTrabalhoDaClyon?: number | null;
   /**
@@ -994,7 +996,7 @@ function valorDoCartaoSemUnidade(t: Trabalho): ValorDoCartao {
  * acordado do trabalho contratado (leva a reserva do valor único).
  */
 export function valorFinalDe(
-  t: Pick<Trabalho, "noNovoModelo" | "regimeParaAConta" | "taxas" | "reservaCent">,
+  t: Pick<Trabalho, "noNovoModelo" | "regimeParaAConta" | "taxas" | "reservaCent" | "ivaDaTaxaAssumido">,
   valor: number | null | undefined,
   doAcordado = false,
 ): ValorFinalParaOParceiro | null {

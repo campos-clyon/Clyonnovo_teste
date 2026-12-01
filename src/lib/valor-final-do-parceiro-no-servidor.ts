@@ -26,7 +26,11 @@ export async function valorFinalDoParceiroNoServidor(
     const reserva = doAcordado
       ? ((await (await import("./reserva-na-base")).reservasDe([id]).catch(() => new Map<number, number>())).get(id) ?? 0)
       : 0;
-    return valorFinalParaOParceiro(valor, taxas, regime, reserva);
+    // d188: a CLYON assumiu o IVA da taxa — só no acordado, como a reserva.
+    const assumido = doAcordado
+      ? (await (await import("./iva-da-taxa-assumido-lido")).ivaDaTaxaAssumidoDe([id]).catch(() => new Set<number>())).has(id)
+      : false;
+    return valorFinalParaOParceiro(valor, taxas, regime, reserva, assumido);
   } catch (err) {
     console.error("[valor-final-do-parceiro-no-servidor]", err instanceof Error ? err.message : err);
     return null;

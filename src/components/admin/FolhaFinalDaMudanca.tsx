@@ -8,6 +8,7 @@ import { useAdminAuth, useEAdministrador } from "@/hooks/useAdminAuth";
 import EnviarValorFinalAoCliente from "@/components/admin/EnviarValorFinalAoCliente";
 import { oQueSePercebeuDasHoras } from "@/lib/horas-escritas-na-folha";
 import { CampoNumerico, TextoQueCresce } from "@/components/admin/CamposCompactos";
+import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 import {
   CAIXA_DO_ACORDO_DAS_PESSOAS_A_MAIS,
   PESSOAS_DA_FOLHA,
@@ -486,7 +487,7 @@ export default function FolhaFinalDaMudanca({
                   </p>
                   {previaActual.novoModelo && (
                     <p className="text-slate-400">
-                      {previaActual.novoModelo.faturaUnica ? "Fatura única (contratado a partir de 15/12): fatura do parceiro, pelo total, " : "Modelo de 15/11: fatura do parceiro "}
+                      {previaActual.novoModelo.faturaUnica ? `Fatura única (contratado a partir de ${FATURA_UNICA_DESDE_CURTA}): fatura do parceiro, pelo total, ` : "Modelo de 15/11: fatura do parceiro "}
                       {eur(previaActual.novoModelo.faturaDoParceiro)}
                       {previaActual.novoModelo.regime === "isento" ? " (isento de IVA)" : " (com IVA)"}
                       {previaActual.novoModelo.faturaUnica
