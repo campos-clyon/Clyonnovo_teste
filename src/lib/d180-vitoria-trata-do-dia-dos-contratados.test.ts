@@ -194,6 +194,23 @@ describe("diaNaConversa: o dia que o cliente já deu e ninguém gravou", () => {
     expect(r.tipo === "claro" && r.em.toISOString()).toBe("2026-12-06T11:00:00.000Z");
     expect(diaNaConversa([m("in", "sábado às 10h", "2026-11-30T12:00:00"), m("in", "ou para a semana", "2026-11-30T13:00:00")], desde, TERCA).tipo).toBe("nada");
   });
+  it("o dia que a equipa anunciou ao cliente na conversa e ninguém pôs na Agenda (o caso do #694)", () => {
+    const fio = [
+      m("in", "Só posso no dia 9/12 ou depois.", "2026-11-30T11:00:00"),
+      m("out", "[à mão] Olá! Obrigado pela confirmação. A recolha de monos fica marcada para quarta-feira, 9 de dezembro, às 09:00. Peças a mais pela tabela (15 €, 30 €). As propostas valem até 04/12.", "2026-11-30T12:00:00"),
+      m("in", "Ok obrigada", "2026-11-30T12:05:00"),
+    ];
+    const r = diaNaConversa(fio, desde, TERCA);
+    expect(r).toMatchObject({ tipo: "claro", porQuem: "equipa" });
+    expect(r.tipo === "claro" && r.em.toISOString()).toBe("2026-12-09T09:00:00.000Z");
+    // Anunciado pouco antes de a equipa carregar em «Escolher» também conta (24 h de folga, só as nossas).
+    const antes = diaNaConversa([m("out", "Fica marcada para quarta-feira, 9 de dezembro, às 09:00.", "2026-11-30T08:00:00")], desde, TERCA);
+    expect(antes.tipo).toBe("claro");
+    expect(diaNaConversa([m("in", "quarta, 9/12 às 9h", "2026-11-30T08:00:00")], desde, TERCA).tipo).toBe("nada");
+    // Uma mensagem nossa que fala de datas sem anunciar o dia não conta.
+    expect(diaNaConversa([m("out", "As propostas ficam válidas até sexta, 04/12, às 18h.", "2026-11-30T12:00:00")], desde, TERCA).tipo).toBe("nada");
+  });
+
   it("um dia que entretanto passou já não se grava", () => {
     expect(diaNaConversa([m("in", "amanhã às 10h", "2026-11-29T12:00:00")], z("2026-11-29T10:00:00"), TERCA).tipo).toBe("nada");
   });
@@ -392,7 +409,7 @@ describe("correrODia", () => {
     await correrODia(m.d);
     expect(m.gravados.map((g) => g.em.toISOString())).toEqual(["2026-12-05T10:00:00.000Z"]);
     expect(m.enviadas).toHaveLength(1);
-    expect(m.enviadas[0].texto).toContain("como nos tinha dito");
+    expect(m.enviadas[0].texto).toContain("como ficou combinado");
   });
 
   it("não sobrescreve: se o dia mudou entretanto (conflito), não confirma nada e desfaz a reserva", async () => {

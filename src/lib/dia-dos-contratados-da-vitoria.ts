@@ -297,23 +297,47 @@ export function oQueFazerNaPassagem(
 export type MensagemDaConversa = { direccao: string; texto: string; em: Date };
 
 export type DiaNaConversa =
-  | { tipo: "claro"; em: Date; dito: string; ditoEm: Date }
+  | { tipo: "claro"; em: Date; dito: string; ditoEm: Date; porQuem: "cliente" | "equipa" }
   | { tipo: "nada" };
 
+/** «fica marcada para», «ficou agendado para», «Marcado:» — uma mensagem nossa a anunciar o dia. */
+const ANUNCIA_O_DIA = /\b(?:fica|ficou|esta|estao|ficam) (?:entao )?(?:marcad|agendad)[oa]s?\b|\b(?:marcad|agendad)[oa]s? para\b|^marcado:/;
+
 /**
- * O DIA QUE O CLIENTE JÁ DEU E NINGUÉM GRAVOU. Lê as mensagens do cliente
- * desde `desde` (a contratação, ou a última mudança do dia, a que for mais
- * recente): a ÚLTIMA que fala de um dia manda. Só serve se for clara (um dia
- * e uma hora certos, por vir) e se nada a contraria depois — nenhuma mensagem
- * nossa (da Vitória ou da equipa) a falar de outro dia, e nenhuma mensagem
- * dele a dizer outra coisa sobre o dia. Na dúvida, nada: pergunta-se.
+ * O DIA QUE NÓS ANUNCIÁMOS AO CLIENTE (a equipa à mão, ou a Vitória): a frase
+ * que diz «fica marcada para quarta-feira, 9 de dezembro, às 09:00». Lida só
+ * nessa frase (o resto da mensagem pode falar de prazos e preços). O caso do
+ * #694, 01-12-2026: a equipa marcou-o com o cliente na conversa e ninguém o
+ * pôs na Agenda.
+ */
+export function diaAnunciadoPorNos(texto: string, em: Date): DiaDito {
+  const frases = String(texto ?? "").split(/(?<=[.!?])\s+|\n+/);
+  for (const f of frases) {
+    if (!ANUNCIA_O_DIA.test(plano(f))) continue;
+    const lido = lerODiaDoCliente(f, em);
+    if (lido.tipo !== "nada") return lido;
+  }
+  return { tipo: "nada" };
+}
+
+/**
+ * O DIA QUE JÁ FICOU DITO NA CONVERSA E NINGUÉM GRAVOU. Lê o fio desde
+ * `desde` (a contratação, ou a última mudança do dia, a que for mais
+ * recente): as mensagens do cliente que dão um dia, e as nossas que o
+ * anunciam («fica marcada para…»). A ÚLTIMA manda. Só serve se for clara (um
+ * dia e uma hora certos, por vir) e se nada a contraria depois — nenhuma
+ * mensagem nossa a falar de outro dia, e nenhuma dele a dizer outra coisa
+ * sobre o dia. Na dúvida, nada: pergunta-se.
  */
 export function diaNaConversa(mensagens: readonly MensagemDaConversa[], desde: Date, agora: Date): DiaNaConversa {
-  const depois = mensagens.filter((m) => m.em.getTime() >= desde.getTime()).sort((a, b) => a.em.getTime() - b.em.getTime());
+  // As nossas contam desde 24 h antes: a equipa anuncia o dia ao cliente e só depois carrega em «Escolher».
+  const desdeAsNossas = desde.getTime() - 24 * HORA_MS;
+  const depois = mensagens
+    .filter((m) => m.em.getTime() >= (m.direccao === "in" ? desde.getTime() : desdeAsNossas))
+    .sort((a, b) => a.em.getTime() - b.em.getTime());
   let escolhida: { m: MensagemDaConversa; d: DiaDito; i: number } | null = null;
   for (const [i, m] of depois.entries()) {
-    if (m.direccao !== "in") continue;
-    const lido = lerODiaDoCliente(m.texto, m.em);
+    const lido = m.direccao === "in" ? lerODiaDoCliente(m.texto, m.em) : diaAnunciadoPorNos(m.texto, m.em);
     if (lido.tipo === "nada") continue;
     escolhida = { m, d: lido, i };
   }
@@ -331,7 +355,7 @@ export function diaNaConversa(mensagens: readonly MensagemDaConversa[], desde: D
       return { tipo: "nada" };
     }
   }
-  return { tipo: "claro", em, dito: escolhida.m.texto.slice(0, 200), ditoEm: escolhida.m.em };
+  return { tipo: "claro", em, dito: escolhida.m.texto.slice(0, 200), ditoEm: escolhida.m.em, porQuem: escolhida.m.direccao === "in" ? "cliente" : "equipa" };
 }
 
 /* ── A resposta do cliente ──────────────────────────────────────────────── */
@@ -506,7 +530,7 @@ export function textoDaConfirmacao(q: QuemNoTexto, em: Date): string {
 
 /** A confirmação de um dia que ele já tinha dito e ninguém gravou (a Vitória escreve primeiro). */
 export function textoDaConfirmacaoDaConversa(q: QuemNoTexto, em: Date): string {
-  return `${ola(q)} ${APRESENTACAO} Está tudo certo: o pedido #${q.pedidoId}${servico(q)} ficou marcado para ${quandoPorExtenso(em)}, com ${parceiro(q)}, como nos tinha dito. ${FRASE_DO_LEMBRETE}`;
+  return `${ola(q)} ${APRESENTACAO} Está tudo certo: o pedido #${q.pedidoId}${servico(q)} ficou marcado para ${quandoPorExtenso(em)}, com ${parceiro(q)}, como ficou combinado. ${FRASE_DO_LEMBRETE}`;
 }
 
 /** Só o dia: pergunta a hora. */

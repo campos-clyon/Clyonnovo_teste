@@ -360,7 +360,7 @@ const ddmm = (d: Date) => {
 export async function gravarODiaPelaVitoria(
   t: ContratadoNaBase,
   em: Date,
-  origem: { ditoEm: Date },
+  origem: { ditoEm: Date; porQuem?: "cliente" | "equipa" },
 ): Promise<ResultadoDaGravacao> {
   try {
     const pool = await base();
@@ -382,7 +382,7 @@ export async function gravarODiaPelaVitoria(
       if (!agoraNaBase || Math.floor(agoraNaBase.getTime() / 60_000) !== Math.floor(em.getTime() / 60_000)) return "conflito";
     }
     const resumo =
-      `Dia marcado pela Vitória a partir da mensagem do cliente de ${ddmm(origem.ditoEm)}: ${t.parceiro || "o parceiro"} fica com o trabalho para ${fmt(em)}` +
+      `Dia marcado pela Vitória a partir da mensagem ${origem.porQuem === "equipa" ? "da equipa ao cliente" : "do cliente"} de ${ddmm(origem.ditoEm)}:${t.parceiro || "o parceiro"} fica com o trabalho para ${fmt(em)}` +
       (antes ? ` (estava ${fmt(antes)})` : "") +
       ".";
     await appendOrderHistory(t.pedidoId, { type: "agenda", by: null, message: resumo }).catch(() => {});
@@ -438,7 +438,7 @@ export type DependenciasDoDia = {
   reservar: (t: ContratadoNaBase, chave: string, coluna: string) => Promise<boolean>;
   desfazer: (t: ContratadoNaBase, chave: string, coluna: string) => Promise<void>;
   marcar: (negociacaoId: number, chave: string, campos: Record<string, unknown>) => Promise<void>;
-  gravar: (t: ContratadoNaBase, em: Date, origem: { ditoEm: Date }) => Promise<ResultadoDaGravacao>;
+  gravar: (t: ContratadoNaBase, em: Date, origem: { ditoEm: Date; porQuem?: "cliente" | "equipa" }) => Promise<ResultadoDaGravacao>;
   enviar: (telefone: string, texto: string) => Promise<boolean>;
   retomar: (telefone: string) => Promise<void>;
   passarAEquipa: (telefone: string, motivo: string) => Promise<void>;
@@ -536,14 +536,14 @@ export async function correrODia(d: DependenciasDoDia): Promise<{ linhas: LinhaD
     const lido = (porTelefone.get(t.telemovel) ?? 0) > 1 ? ({ tipo: "nada" } as const) : diaNaConversa(await d.conversa(t.telemovel), desde, d.agora);
     if (lido.tipo === "claro") {
       if (d.ensaio) {
-        linha(`gravar ${quandoPorExtenso(lido.em)} (da mensagem do cliente de ${ddmm(lido.ditoEm)}) e confirmar`);
+        linha(`gravar ${quandoPorExtenso(lido.em)} (da mensagem ${lido.porQuem === "equipa" ? "da equipa ao cliente" : "do cliente"} de ${ddmm(lido.ditoEm)}) e confirmar`);
         continue;
       }
       if (!(await d.reservar(t, chave, "confirmacaoEm"))) {
         linha("espera: a confirmação já estava reservada");
         continue;
       }
-      const r = await d.gravar(t, lido.em, { ditoEm: lido.ditoEm });
+      const r = await d.gravar(t, lido.em, { ditoEm: lido.ditoEm, porQuem: lido.porQuem });
       if (r !== "gravado") {
         await d.desfazer(t, chave, "confirmacaoEm").catch(() => {});
         linha(r === "conflito" ? "não gravou: o dia mudou entretanto" : "não gravou: falhou a base");
