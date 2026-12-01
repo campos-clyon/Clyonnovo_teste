@@ -46,6 +46,7 @@ import {
   contactosDeJson,
   eMensagemDoSeguimento,
   eRespostaDoContacto,
+  horaDoCiclo,
   linhaDoContacto,
   linhaDoSeguimentoNaMesa,
   naJanelaDoSeguimento,
@@ -916,6 +917,8 @@ export async function darOPasso(pedidoId: number, passo: PassoDoSeguimento, agor
     nome: p.contactName,
     servico: servicoEmPalavras(p.serviceType).toLowerCase(),
     resposta: c.resposta,
+    // d179: a hora do ciclo — a do arquivo, no dia a seguir à 3.ª.
+    hora: horaDoCiclo(c),
   });
 
   if (passo === "arquivar") return arquivarSemResposta(pool, p, c, texto);

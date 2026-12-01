@@ -32,7 +32,15 @@
  */
 
 import { diaEmLisboa, instanteDaBase, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
-import { lerRespostaAoLembrete, type RespostaAoLembrete } from "./validade-do-orcamento";
+import {
+  ESCOLHER_AGORA_NAO_E_JA,
+  ESCOLHER_AGORA_NAO_OBRIGA,
+  lerRespostaAoLembrete,
+  O_ARQUIVADO_E_APAGADO,
+  SE_AINDA_PRECISAR_REABRO,
+  textoDoFechoAoCliente,
+  type RespostaAoLembrete,
+} from "./validade-do-orcamento";
 import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
 import { TELEFONE_DA_CLYON_NACIONAL } from "./telefone-da-clyon";
 
@@ -330,6 +338,8 @@ export type DadosDaMensagem = {
   servico: string;
   /** O que a equipa marcou — muda a primeira frase da 1.ª mensagem. */
   resposta: RespostaDoContacto;
+  /** d179: a hora do ciclo («10:00»), a do arquivo no dia a seguir à 3.ª. */
+  hora?: string | null;
 };
 
 /** As três opções. É também por esta frase que se reconhece o seguimento na conversa. */
@@ -388,20 +398,39 @@ export function textoDaMensagem1(d: DadosDaMensagem): string {
   return `${ola(d.nome)} Já conseguiu pensar no seu pedido ${oPedido(d)}? ${AS_OPCOES_DO_SEGUIMENTO}`;
 }
 
-/** A 2.ª, no dia seguinte à mesma hora. */
+/*
+ * d179 (CEO e dono, 01-12-2026): o mesmo arco de escassez do lembrete do
+ * orçamento — a 2.ª é a segunda oportunidade, a 3.ª é a última (com o arquivo
+ * e o apagar), e o fecho é o mesmo do orçamento. Sem a proposta: o seguimento
+ * não a lê (a equipa falou com o cliente depois do orçamento, e o que está na
+ * mesa pode ter mudado).
+ */
+
+/** A 2.ª, no dia seguinte à mesma hora: a segunda oportunidade (d179). */
 export function textoDaMensagem2(d: DadosDaMensagem): string {
-  // d114: curto — sem a conta do IVA e da taxa (vai na confirmação depois de aceitar).
-  return `${ola(d.nome)} Volto ao seu pedido ${oPedido(d)}. ${AINDA_QUER_AVANCAR} ${AS_OPCOES_DO_SEGUIMENTO}`;
+  return `${ola(d.nome)} Segunda oportunidade para fechar o seu pedido ${oPedido(d)}. ${ESCOLHER_AGORA_NAO_OBRIGA} ${AS_OPCOES_DO_SEGUIMENTO}`;
 }
 
-/** A 3.ª, no outro dia à mesma hora: diz que não insiste mais e que o pedido fecha amanhã. */
+/**
+ * «Sem resposta até amanhã às 10h, o pedido é arquivado…» — a hora é a do
+ * ciclo (o arquivo é no dia a seguir à 3.ª, à mesma hora). Sem a hora, «amanhã».
+ */
+export function semRespostaAteAmanha(hora?: string | null): string {
+  const h = hora && /^\d{2}:\d{2}$/.test(hora) ? ` às ${horaCurta(hora)}` : "";
+  return `Sem resposta até amanhã${h}, o pedido é arquivado e, para avançar, terá de o abrir de novo.`;
+}
+
+/** A 3.ª, no outro dia à mesma hora: a última (d179). */
 export function textoDaMensagem3(d: DadosDaMensagem): string {
-  return `${ola(d.nome)} Sobre o seu pedido ${oPedido(d)}: não volto a insistir. ${O_PEDIDO_FECHA_AMANHA} ${AS_OPCOES_DO_SEGUIMENTO}`;
+  return (
+    `${ola(d.nome)} Este é o nosso último lembrete sobre o pedido ${oPedido(d)}. ${semRespostaAteAmanha(d.hora)} ` +
+    `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`
+  );
 }
 
-/** No 4.º dia, ao arquivar. */
+/** No 4.º dia, ao arquivar: o mesmo fecho do orçamento (d179). */
 export function textoDoFechoDoSeguimento(pedidoId: number): string {
-  return `Como não tive notícias, fechei o pedido #${pedidoId}. ${PODE_VOLTAR_A_PEDIR}`;
+  return textoDoFechoAoCliente(pedidoId);
 }
 
 export function textoDoPassoDoSeguimento(passo: PassoDoSeguimento, d: DadosDaMensagem): string {
@@ -426,7 +455,10 @@ export function assuntoDoSeguimento(passo: PassoDoSeguimento, pedidoId: number):
  */
 export function paraEmail(texto: string, linkDoPedido?: string | null): string {
   const link = (linkDoPedido ?? "").trim();
-  return texto.replace(
+  return texto
+    // d179: o fecho também não diz «responda a esta mensagem» por email (d102).
+    .replace(SE_AINDA_PRECISAR_REABRO, `Se ainda precisar, fale connosco pelo WhatsApp, no ${TELEFONE_DA_CLYON_NACIONAL}, e abrimo-lo de novo.`)
+    .replace(
     AS_OPCOES_DO_SEGUIMENTO,
     link
       ? `Para escolher o parceiro ou cancelar o pedido, abra-o aqui: ${link} Para marcar outra data, fale connosco pelo WhatsApp, no ${TELEFONE_DA_CLYON_NACIONAL}.`

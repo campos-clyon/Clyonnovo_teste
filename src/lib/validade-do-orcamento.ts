@@ -7,9 +7,10 @@
  *   · D (o envio): a mensagem do orçamento diz «Esta proposta é válida até
  *     {dia da semana, dd/mm}» — 3 dias depois, em Lisboa;
  *   · D+1, entre as 9h e as 20h de Lisboa: o lembrete, na voz da Vitória, com
- *     a melhor proposta e as opções 1/2/3;
- *   · D+3: o último aviso — «Se não tivermos resposta até amanhã às 18h,
- *     fechamos o pedido.»;
+ *     a melhor proposta e as opções 1/2/3 — desde a d179, «Segunda
+ *     oportunidade…»;
+ *   · D+3: o último aviso — desde a d179, «Este é o nosso último lembrete…»,
+ *     com o arquivo às 18h do dia seguinte e o apagar;
  *   · D+4 às 18h: o pedido fecha (arquivado por falta de resposta, nunca
  *     apagado), os parceiros com proposta são avisados, e o cliente também.
  *
@@ -30,6 +31,8 @@ import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import { textoDoFechoAoParceiro } from "./textos-dos-avisos-ao-profissional";
 import { regraDaBase } from "./frase-da-base";
+import { O_DIA_DO_TRABALHO } from "./promessas-publicas";
+import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 
 /** O nome do interruptor, como aparece nas Configs. */
 export const NOME_DO_INTERRUPTOR_DA_VALIDADE = "Validade dos orçamentos";
@@ -217,6 +220,29 @@ export function melhorProposta<T extends PropostaCandidata>(candidatas: T[]): T 
   return melhores[0] ?? barata;
 }
 
+/**
+ * PORQUE É ESTA A PROPOSTA DO LEMBRETE — d179 (01-12-2026). Pura. A frase da
+ * 2.ª mensagem só diz o que é verdade:
+ *
+ *   · «avaliacao» — a escolhida não é a mais barata: está até 10 % acima, com
+ *     melhor avaliação (a regra de `melhorProposta`);
+ *   · «preco» — é a mais barata, e mais barata do que todas as outras;
+ *   · null — uma proposta só, ou um empate de preço sem avaliação a desempatar
+ *     (aí nenhuma das duas frases é verdade).
+ */
+export function porqueEstaProposta<T extends PropostaCandidata>(candidatas: T[], escolhida: T | null): "avaliacao" | "preco" | null {
+  if (!escolhida) return null;
+  const validas = candidatas.filter((c) => Number.isFinite(c.total) && c.total > 0);
+  if (validas.length < 2 || !validas.includes(escolhida)) return null;
+  const outras = validas.filter((c) => c !== escolhida);
+  const maisBarata = Math.min(...validas.map((c) => c.total));
+  if (escolhida.total > maisBarata + 0.005) return "avaliacao";
+  if (outras.every((c) => c.total > escolhida.total + 0.005)) return "preco";
+  // Empate de preço (um Trabalho CLYON: todos ao mesmo valor): só a avaliação a fez ganhar.
+  const notaDe = (c: T) => (c.nota ? c.nota.media : -1);
+  return outras.every((c) => notaDe(c) < notaDe(escolhida)) ? "avaliacao" : null;
+}
+
 /* ── Os textos ───────────────────────────────────────────────────────────── */
 
 const euros = (v: number) => {
@@ -241,6 +267,8 @@ export type DadosDoLembrete = {
   validaAte?: string | null;
   /** d91 (5.2, variante B): a nota do parceiro, do campo, quando a há. */
   nota?: { media: number; quantas: number } | null;
+  /** d179: porque é esta a proposta mostrada (`porqueEstaProposta`) — ou nada (não se diz). */
+  porque?: "avaliacao" | "preco" | null;
 };
 
 /** «105 € + IVA (129,15 € com IVA)» — nunca o sem IVA sozinho; sem IVA a acrescer, o total. */
@@ -293,58 +321,95 @@ export const E_O_TOTAL_A_PAGAR = "É o total, sem nada adiantado.";
 /** Por carga ou por hora. */
 export const NAO_PAGA_NADA_ADIANTADO = "Não paga nada adiantado.";
 
-/** «Vale até sexta-feira, 27/11.» — ou nada, sem o dia. */
-function validoAte(d: DadosDoLembrete): string {
-  return d.validaAte && /^\d{4}-\d{2}-\d{2}$/.test(d.validaAte) ? `Vale até ${diaDaSemanaEDia(d.validaAte)}.` : "";
-}
-
 const juntar = (...partes: string[]) => partes.filter((p) => p && p.trim()).join(" ");
 
-/** A variante do A/B do lembrete D+1 (d91, 5.2): pedido par → A, ímpar → B. Pura. */
-export function varianteDoLembrete(pedidoId: number): "A" | "B" {
-  return Math.abs(Math.trunc(pedidoId)) % 2 === 0 ? "A" : "B";
-}
+/*
+ * O ARCO DE ESCASSEZ — d179 (CEO e dono, 01-12-2026). *«A mensagem diária da
+ * Vitória aos clientes à espera tem de criar escassez.»* A 2.ª mensagem (D+1)
+ * é a segunda oportunidade, com a proposta e até quando o valor está
+ * garantido; a 3.ª (D+3) é a última, com o arquivo e o apagar; o fecho (D+4
+ * às 18h) diz que arquivou e quando apaga. Escassez só verdadeira: o dia da
+ * validade é o do ciclo, a hora do fecho é `HORA_DO_FECHO`, e os dias até
+ * apagar são os da purga (`DIAS_DE_RETENCAO_DOS_PEDIDOS`) — nada à mão.
+ * Acabou o A/B da d91 no D+1 (uma variante só).
+ */
 
+/** d179: a promessa do dia, uma só (`O_DIA_DO_TRABALHO`, promessas-publicas.ts). */
+export const ESCOLHER_AGORA_NAO_OBRIGA = `Escolher agora não obriga a ser já: ${O_DIA_DO_TRABALHO}.`;
+export const ESCOLHER_AGORA_NAO_E_JA = `Escolher agora não quer dizer que seja já: ${O_DIA_DO_TRABALHO}.`;
+
+/** d179: porque é esta a proposta — só quando é verdade (`porqueEstaProposta`). */
+export const MELHOR_RELACAO_PRECO_AVALIACAO = "É a proposta com melhor relação entre preço e avaliação das que recebeu.";
+export const A_MAIS_EM_CONTA = "É a proposta mais em conta das que recebeu.";
+
+function porqueEsta(d: DadosDoLembrete): string {
+  if (d.porque === "avaliacao") return MELHOR_RELACAO_PRECO_AVALIACAO;
+  if (d.porque === "preco") return A_MAIS_EM_CONTA;
+  return "";
+}
 
 /**
- * D+1 — o lembrete. A/B (d91, 5.2): A (par) «ficou a pensar?»; B (ímpar)
- * «ficou alguma dúvida?». As duas acabam nas três opções, letra a letra
- * (`aUltimaSaidaE`). d113 (25-11-2026): o tom leve do dia a dia — uma ideia
- * por frase, o parceiro que faz, o valor com IVA e o sem IVA ao lado.
- * d114 (25-11-2026): mais curto — só o valor, o parceiro, até quando vale e a
- * pergunta (e, por carga ou por hora, a regra da base, d63: é o que diz o que
- * o valor quer dizer); o pagamento e a nota ficam para a confirmação depois
- * de aceitar (e para quando ele perguntar).
+ * «O valor está garantido até sexta-feira, 27/11; depois disso, …» — ou nada,
+ * sem o dia (quem chama não o passa se já tiver passado).
  */
-export function textoDoLembrete(d: DadosDoLembrete): string {
-  const pergunta =
-    varianteDoLembrete(d.pedidoId) === "B"
-      ? `Ficou alguma dúvida sobre o orçamento do pedido #${d.pedidoId} (${d.servico})?`
-      : `Ficou a pensar no seu pedido #${d.pedidoId} (${d.servico})?`;
-  return juntar(olaENome(d.nome), pergunta, oParceiroFazPor(d), aRegraDaBase(d), validoAte(d), AS_TRES_OPCOES);
+function garantidoAte(d: DadosDoLembrete): string {
+  return d.validaAte && /^\d{4}-\d{2}-\d{2}$/.test(d.validaAte)
+    ? `O valor está garantido até ${diaDaSemanaEDia(d.validaAte)}; depois disso, os parceiros podem já não ter o mesmo preço nem a mesma agenda.`
+    : "";
 }
 
-/** d113: o prazo, dito por ela, numa frase. */
-export const SE_NAO_TIVERMOS_RESPOSTA = "Se não me disser nada até amanhã às 18h, o pedido fecha.";
+/**
+ * O QUE ACONTECE AO PEDIDO ARQUIVADO — d179. Verdade no código de hoje: um
+ * pedido arquivado sem trabalho nem dinheiro sai da base aos
+ * `DIAS_DE_RETENCAO_DOS_PEDIDOS` dias, pela purga de hoje e pelas regras novas
+ * da d32 (as duas contam o mesmo prazo para os arquivados). O número vem da
+ * constante — se a purga mudar, a frase muda com ela.
+ */
+export const O_ARQUIVADO_E_APAGADO = `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`;
 
-/** D+3 — o último aviso. */
-export function textoDoUltimoAviso(d: DadosDoLembrete): string {
+/**
+ * D+1 — A 2.ª MENSAGEM: a segunda oportunidade (d179). A proposta (o parceiro
+ * que faz, o valor com IVA e o sem IVA ao lado — d113), a regra da base por
+ * carga ou por hora (d63), porque é esta (só se for verdade), até quando o
+ * valor está garantido, que escolher não obriga a ser já, e as três opções no
+ * fim, letra a letra (`aUltimaSaidaE`, `lerRespostaAoLembrete`).
+ */
+export function textoDoLembrete(d: DadosDoLembrete): string {
   return juntar(
     olaENome(d.nome),
-    `Não queria que perdesse o orçamento do pedido #${d.pedidoId} (${d.servico}).`,
+    `Segunda oportunidade para fechar o seu pedido #${d.pedidoId} (${d.servico}).`,
     oParceiroFazPor(d),
     aRegraDaBase(d),
-    SE_NAO_TIVERMOS_RESPOSTA,
+    porqueEsta(d),
+    garantidoAte(d),
+    ESCOLHER_AGORA_NAO_OBRIGA,
     AS_TRES_OPCOES,
   );
 }
 
-/** d113: a porta que fica aberta depois do fecho. */
-export const SE_AINDA_PRECISAR_REABRO = "Se ainda precisar, é só responder e volto a abri-lo.";
+/** d179: o prazo do arquivo, com a hora do fecho (`HORA_DO_FECHO`). */
+export const SE_NAO_TIVERMOS_RESPOSTA = `Sem resposta até amanhã às ${HORA_DO_FECHO}h, o pedido é arquivado e, para avançar, terá de o abrir de novo.`;
 
-/** D+4 às 18h — ao cliente. */
+/** D+3 — A 3.ª, A ÚLTIMA (d179). */
+export function textoDoUltimoAviso(d: DadosDoLembrete): string {
+  return juntar(
+    olaENome(d.nome),
+    `Este é o nosso último lembrete sobre o pedido #${d.pedidoId} (${d.servico}).`,
+    oParceiroFazPor(d),
+    aRegraDaBase(d),
+    SE_NAO_TIVERMOS_RESPOSTA,
+    ESCOLHER_AGORA_NAO_E_JA,
+    O_ARQUIVADO_E_APAGADO,
+    AS_TRES_OPCOES,
+  );
+}
+
+/** d179: a porta que fica aberta depois do arquivo. */
+export const SE_AINDA_PRECISAR_REABRO = "Se ainda precisar, responda a esta mensagem e abrimo-lo de novo.";
+
+/** D+4 às 18h — ao cliente (d179). É também o fecho do seguimento (d83). */
 export function textoDoFechoAoCliente(pedidoId: number): string {
-  return `Como não tive notícias, fechei o pedido #${pedidoId}. ${SE_AINDA_PRECISAR_REABRO}`;
+  return `Como não tivemos resposta, o pedido #${pedidoId} foi arquivado. ${SE_AINDA_PRECISAR_REABRO} ${O_ARQUIVADO_E_APAGADO}`;
 }
 
 /** D+4 às 18h — aos parceiros com proposta (o texto vive com os outros avisos ao profissional). */

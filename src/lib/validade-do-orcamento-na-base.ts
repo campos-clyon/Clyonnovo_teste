@@ -44,16 +44,17 @@ import {
   melhorProposta,
   naJanelaDaValidade,
   NOME_DO_INTERRUPTOR_DA_VALIDADE,
+  porqueEstaProposta,
   proximoPasso,
   textoDoFechoAoCliente,
   textoDoLembrete,
   textoDoUltimoAviso,
   validadeDoPedidoNaMesa,
-  varianteDoLembrete,
   type CicloDoOrcamento,
   type PassoDaValidade,
   type PropostaCandidata,
 } from "./validade-do-orcamento";
+import { diaEmLisboa } from "./hora-de-lisboa";
 
 /* ── O interruptor (Configs) — DESLIGADO por omissão ─────────────────────── */
 
@@ -284,6 +285,8 @@ export type OQueOClienteTem = {
   proposta: PropostaCandidata;
   /** Num valor único, o aceite é da equipa (escolhe ela o parceiro). */
   valorUnico: boolean;
+  /** d179: porque é esta a proposta mostrada — só o que é verdade (`porqueEstaProposta`). */
+  porque?: "avaliacao" | "preco" | null;
 };
 
 /**
@@ -313,16 +316,15 @@ async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null
     const aceitaram = negs.filter((n) => n.estado === "aguarda_contratacao");
     if (aceitaram.length === 0) return null;
     const notas = await nota(aceitaram.map((n) => Number(n.providerId)));
-    const escolhida = melhorProposta(
-      aceitaram.map((n) => ({
-        negociacaoId: Number(n.id),
-        parceiro: String(n.profissionalNome ?? "").trim() || null,
-        semIva: preco.semIva,
-        total: preco.total,
-        nota: notas.get(Number(n.providerId))?.nota ?? null,
-      })),
-    );
-    return escolhida ? { proposta: escolhida, valorUnico: false } : null;
+    const candidatas = aceitaram.map((n) => ({
+      negociacaoId: Number(n.id),
+      parceiro: String(n.profissionalNome ?? "").trim() || null,
+      semIva: preco.semIva,
+      total: preco.total,
+      nota: notas.get(Number(n.providerId))?.nota ?? null,
+    }));
+    const escolhida = melhorProposta(candidatas);
+    return escolhida ? { proposta: escolhida, valorUnico: false, porque: porqueEstaProposta(candidatas, escolhida) } : null;
   }
 
   if (p.valorUnicoCliente != null) {
@@ -383,16 +385,15 @@ async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null
   if (propostas.length === 0) return null;
   const providerDe = new Map(negs.map((n) => [Number(n.id), Number(n.providerId)]));
   const notas = await nota([...new Set(propostas.map((x) => providerDe.get(Number(x.negociacaoId)) ?? 0))]);
-  const escolhida = melhorProposta(
-    propostas.map((x) => ({
-      negociacaoId: x.negociacaoId ?? null,
-      parceiro: x.profissional?.trim() || null,
-      semIva: x.semIva,
-      total: x.total,
-      nota: notas.get(providerDe.get(Number(x.negociacaoId)) ?? 0)?.nota ?? null,
-    })),
-  );
-  return escolhida ? { proposta: escolhida, valorUnico: false } : null;
+  const candidatas = propostas.map((x) => ({
+    negociacaoId: x.negociacaoId ?? null,
+    parceiro: x.profissional?.trim() || null,
+    semIva: x.semIva,
+    total: x.total,
+    nota: notas.get(providerDe.get(Number(x.negociacaoId)) ?? 0)?.nota ?? null,
+  }));
+  const escolhida = melhorProposta(candidatas);
+  return escolhida ? { proposta: escolhida, valorUnico: false, porque: porqueEstaProposta(candidatas, escolhida) } : null;
 }
 
 /** O ciclo de cada pedido: cria-o, ou recomeça-o (orçamento enviado de novo, ou pedido reaberto). */
@@ -663,9 +664,11 @@ async function darOPasso(
     total: tem.proposta.total,
     unidade: base === "carga" ? ("carga" as const) : base === "hora" ? ("hora" as const) : null,
     parceiro: tem.proposta.parceiro,
-    // d91 (3.13): «Válido até …», o dia da validade deste ciclo; e a nota do parceiro, do campo (5.2, variante B).
-    validaAte: diaDaValidade(c.desde),
+    // d179: «O valor está garantido até …», o dia da validade deste ciclo — só se ainda não passou (escassez verdadeira).
+    validaAte: diaDaValidade(c.desde) >= diaEmLisboa(agora) ? diaDaValidade(c.desde) : null,
     nota: tem.proposta.nota ?? null,
+    // d179: «melhor relação entre preço e avaliação» ou «a mais em conta», só quando é verdade.
+    porque: tem.porque ?? null,
   };
   const quem = opcoes.porQuem ? ` (Lembrar agora, por ${opcoes.porQuem})` : "";
 
@@ -706,9 +709,8 @@ async function darOPasso(
     }
     const { retomarNumeroWhatsApp } = await import("./db");
     await retomarNumeroWhatsApp(telefone).catch(() => {});
-    // d91 (5.2): o lembrete D+1 tem duas variantes — par A, ímpar B —, e a que saiu fica no histórico.
-    const variante = passo === "lembrete1" ? ` Variante ${varianteDoLembrete(pedidoId)} (A/B da d91).` : "";
-    const feito = `${passo === "lembrete1" ? "Lembrete do orçamento" : "Último aviso do orçamento"} enviado ao cliente pelo WhatsApp${quem}.${variante}`;
+    // d179: acabou o A/B da d91 no D+1 — uma variante só, a da segunda oportunidade.
+    const feito = `${passo === "lembrete1" ? "Lembrete do orçamento (2.ª oportunidade)" : "Último aviso do orçamento (última mensagem)"} enviado ao cliente pelo WhatsApp${quem}.`;
     await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
     return { ok: true, feito };
   }

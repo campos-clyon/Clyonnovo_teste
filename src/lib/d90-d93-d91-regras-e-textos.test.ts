@@ -40,8 +40,8 @@ import {
   textoDoFechoAoCliente,
   textoDoLembrete,
   textoDoUltimoAviso,
-  varianteDoLembrete,
 } from "./validade-do-orcamento";
+import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 import {
   AS_OPCOES_DO_SEGUIMENTO,
   eMensagemDoSeguimento,
@@ -351,18 +351,17 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     for (const t of [m1, m2, m3]) expect(t).not.toMatch(/[😊—“”]/);
   });
 
-  it("3.13 e 5.2: o lembrete D+1 tem A (par) e B (ímpar), as duas com as três opções e o «#N»", () => {
-    expect(varianteDoLembrete(612)).toBe("A");
-    expect(varianteDoLembrete(613)).toBe("B");
+  it("3.13 (d179: sem o A/B): o lembrete D+1 é um só, com as três opções e o «#N»", () => {
     const a = textoDoLembrete(LEMBRETE);
     const b = textoDoLembrete({ ...LEMBRETE, pedidoId: 613 });
     // d113: o tom leve — o parceiro que faz, o valor com IVA e o sem IVA ao lado, uma ideia por frase.
-    expect(a).toContain("Ficou a pensar no seu pedido #612 (recolha de monos)?");
+    // d179: a segunda oportunidade, par ou ímpar (acabou o A/B da d91).
+    expect(a).toContain("Segunda oportunidade para fechar o seu pedido #612 (recolha de monos).");
+    expect(b).toContain("Segunda oportunidade para fechar o seu pedido #613 (recolha de monos).");
     expect(a).toContain("O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA).");
-    // d114: curto — o valor, o parceiro, até quando vale e a pergunta; sem o pagamento nem a nota.
+    // d114: curto — sem o pagamento nem a nota.
     expect(a).not.toContain("É o total, sem nada adiantado.");
-    expect(a).toContain("Vale até sexta-feira, 27/11.");
-    expect(b).toContain("Ficou alguma dúvida sobre o orçamento do pedido #613");
+    expect(a).toContain("O valor está garantido até sexta-feira, 27/11;");
     expect(b).not.toContain("Tem nota 4,8 em 12 avaliações.");
     for (const [t, id] of [[a, 612], [b, 613]] as const) {
       expect(t.endsWith(AS_TRES_OPCOES)).toBe(true);
@@ -370,10 +369,10 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     }
     // Por carga, nunca «é o total» (o total depende das cargas).
     expect(textoDoLembrete({ ...LEMBRETE, unidade: "carga" })).not.toContain("É o total");
-    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Não queria que perdesse o orçamento do pedido #612 (recolha de monos).");
-    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Se não me disser nada até amanhã às 18h, o pedido fecha.");
+    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Este é o nosso último lembrete sobre o pedido #612 (recolha de monos).");
+    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Sem resposta até amanhã às 18h, o pedido é arquivado");
     expect(textoDoFechoAoCliente(612)).toBe(
-      "Como não tive notícias, fechei o pedido #612. Se ainda precisar, é só responder e volto a abri-lo.",
+      `Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
     );
     expect(textoDoAvancarNumTrabalhoClyon(612, "Recolhas Exemplo", "Rosalinda")).toBe(
       "Obrigada, Rosalinda! O pedido #612 fica reservado com o parceiro Recolhas Exemplo. Uma pessoa da equipa fala consigo por aqui para combinar o dia.",
@@ -402,15 +401,16 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     // d114: a 1.ª fica só com a pergunta e as opções.
     expect(a).not.toContain("O valor é o total, sem nada adiantado, e qualquer extra no dia só com o seu ok.");
     expect(b).toContain("o que falta para decidir, o valor, o dia ou outra coisa?");
+    // d179: a 3.ª é a última.
     expect(textoDaMensagem3({ pedidoId: 612, nome: null, servico: "recolha de monos", resposta: "vai_pensar" })).toContain(
-      "não volto a insistir. Se não me disser nada, o pedido fecha amanhã.",
+      "Este é o nosso último lembrete sobre o pedido #612 (recolha de monos).",
     );
   });
 
-  it("a variante do A/B fica no histórico do pedido (validade e seguimento)", () => {
+  it("a variante do A/B da 1.ª do seguimento fica no histórico; a do lembrete D+1 acabou (d179)", () => {
     const validade = readFileSync(new URL("./validade-do-orcamento-na-base.ts", import.meta.url), "utf8");
     const seguimento = readFileSync(new URL("./seguimento-do-cliente-na-base.ts", import.meta.url), "utf8");
-    expect(validade).toContain("Variante ${varianteDoLembrete(pedidoId)} (A/B da d91)");
+    expect(validade).not.toContain("varianteDoLembrete");
     expect(seguimento).toContain("Variante ${varianteDaMensagem1(pedidoId)} (A/B da d91)");
   });
 
@@ -476,7 +476,7 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
       const faltam = ms.filter((m) => traducaoFixa(m, l) == null);
       expect(faltam, l).toEqual([]);
     }
-    expect(traducaoFixa(textoDoLembrete(LEMBRETE), "en")).toContain("Still thinking about your request #612");
+    expect(traducaoFixa(textoDoLembrete(LEMBRETE), "en")).toContain("Second chance to confirm your request #612");
     expect(traducaoFixa(textoDoLembrete(LEMBRETE), "en")).toContain("123 € incl. VAT (100 € + VAT)");
   });
 });

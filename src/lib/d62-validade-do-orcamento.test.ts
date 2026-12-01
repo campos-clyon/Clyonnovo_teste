@@ -27,6 +27,7 @@ import {
   textoDaConfirmacaoDoCancelamento,
 } from "./validade-do-orcamento";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
+import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 import { FONTES_DO_CANCELAMENTO } from "./cancelar-pelo-lembrete";
 import {
   ETIQUETA_DO_FECHO_SEM_RESPOSTA,
@@ -176,17 +177,14 @@ describe("os textos", () => {
   const dados = { pedidoId: 701, nome: "maria exemplo", servico: "recolha de monos", semIva: 105, total: 129.15, parceiro: "Recolhas Exemplo" };
 
   it("o lembrete, com o valor e o IVA ao lado (nunca sozinho), o parceiro e as três opções", () => {
-    // d91 (3.13 e 5.2): o 700 (par) leva a variante A; o 701 (ímpar), a B.
     // d113 (25-11-2026): o tom leve — o parceiro que faz, o com IVA e o sem IVA ao lado, uma ideia por frase.
-    expect(textoDoLembrete({ ...dados, pedidoId: 700 })).toBe(
-      // d114: sem o «nada adiantado» — vai na confirmação depois de aceitar.
-      "Olá, Maria! Ficou a pensar no seu pedido #700 (recolha de monos)? O parceiro Recolhas Exemplo faz por 129,15 € com IVA (105 € + IVA). " +
-        AS_TRES_OPCOES,
-    );
-    expect(textoDoLembrete(dados)).toBe(
-      "Olá, Maria! Ficou alguma dúvida sobre o orçamento do pedido #701 (recolha de monos)? O parceiro Recolhas Exemplo faz por 129,15 € com IVA (105 € + IVA). " +
-        AS_TRES_OPCOES,
-    );
+    // d179 (01-12-2026): a segunda oportunidade, par ou ímpar (acabou o A/B da d91); sem o dia, sem o «garantido até».
+    for (const id of [700, 701]) {
+      expect(textoDoLembrete({ ...dados, pedidoId: id })).toBe(
+        `Olá, Maria! Segunda oportunidade para fechar o seu pedido #${id} (recolha de monos). O parceiro Recolhas Exemplo faz por 129,15 € com IVA (105 € + IVA). ` +
+          `Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. ${AS_TRES_OPCOES}`,
+      );
+    }
     expect(valorDoLembrete(50, 61.5, "hora")).toBe("50 € + IVA (61,50 € com IVA) por hora");
     expect(valorComIvaPrimeiro(50, 61.5, "hora")).toBe("61,50 € com IVA (50 € + IVA) por hora");
     // O sem IVA nunca sozinho (a regra p da orquestra): cada «+ IVA» com o «com IVA» ao lado.
@@ -202,8 +200,9 @@ describe("os textos", () => {
   it("o fecho, ao cliente e aos parceiros, palavra por palavra", () => {
     // d91 (3.15).
     // d113: dito por ela, com a porta aberta.
+    // d179: arquivado, a porta aberta, e quando sai da base (da constante da purga).
     expect(textoDoFechoAoCliente(701)).toBe(
-      "Como não tive notícias, fechei o pedido #701. Se ainda precisar, é só responder e volto a abri-lo.",
+      `Como não tivemos resposta, o pedido #701 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
     );
     expect(textoDoFechoAoParceiro(701)).toBe("Pedido #701 fechado: o cliente não respondeu ao orçamento. Saiu da sua lista de pedidos.");
     expect(avisoSemOTrabalho({ pedidoId: 701, porque: "fechado_sem_resposta" }).body).toBe(textoDoFechoAoParceiro(701));

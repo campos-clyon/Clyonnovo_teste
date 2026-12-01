@@ -23,6 +23,7 @@ import { MENSAGEM_DE_PASSAR_A_UMA_PESSOA } from "./voz-da-vitoria";
 import { AVISO_AO_MODELO } from "./vitoria-agente/aviso-ao-modelo";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
 import { MARCA_DE_MAO } from "./rajada-do-whatsapp";
+import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 
 /**
  * d113 — OS TEXTOS FIXOS DA VITÓRIA NUM TOM LEVE, DO DIA A DIA (25-11-2026).
@@ -54,23 +55,28 @@ const todos = (): string[] => {
 };
 
 describe("os oito textos, como ficaram", () => {
-  it("1. o lembrete da validade: ficou a pensar? o parceiro faz por X com IVA (Y + IVA), sem nada adiantado, vale até", () => {
+  it("1. o lembrete da validade (d179: a segunda oportunidade): o parceiro faz por X com IVA (Y + IVA), garantido até", () => {
     expect(textoDoLembrete(LEMBRETE)).toBe(
-      // d114: mais curto — o valor, o parceiro, até quando vale e a pergunta.
-      "Olá, Rosalinda! Ficou a pensar no seu pedido #612 (recolha de monos)? O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
-        `Vale até sexta-feira, 27/11. ${AS_TRES_OPCOES}`,
+      "Olá, Rosalinda! Segunda oportunidade para fechar o seu pedido #612 (recolha de monos). O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
+        "O valor está garantido até sexta-feira, 27/11; depois disso, os parceiros podem já não ter o mesmo preço nem a mesma agenda. " +
+        `Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. ${AS_TRES_OPCOES}`,
     );
   });
 
-  it("2. o último aviso: não queria que perdesse; se não disser nada até amanhã às 18h, fecha", () => {
+  it("2. o último aviso (d179: a última mensagem): sem resposta até amanhã às 18h, arquivado", () => {
     expect(textoDoUltimoAviso(LEMBRETE)).toBe(
-      "Olá, Rosalinda! Não queria que perdesse o orçamento do pedido #612 (recolha de monos). O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
-        `Se não me disser nada até amanhã às 18h, o pedido fecha. ${AS_TRES_OPCOES}`,
+      "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
+        "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
+        "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
+        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ${AS_TRES_OPCOES}`,
     );
   });
 
-  it("3. o fecho: como não tive notícias, fechei; é só responder e volto a abri-lo", () => {
-    expect(textoDoFechoAoCliente(612)).toBe("Como não tive notícias, fechei o pedido #612. Se ainda precisar, é só responder e volto a abri-lo.");
+  it("3. o fecho (d179): arquivado; responda e abrimo-lo de novo; apagado ao fim de N dias", () => {
+    expect(textoDoFechoAoCliente(612)).toBe(
+      "Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
+        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+    );
   });
 
   it("4. o «Pedir o que falta» automático é a Vitória; o da equipa fica tal e qual", () => {
@@ -97,9 +103,12 @@ describe("os oito textos, como ficaram", () => {
     );
   });
 
-  it("6. o seguimento, 3.ª: não volto a insistir; se não disser nada, fecha amanhã", () => {
-    expect(textoDaMensagem3(SEGUIMENTO)).toBe(
-      `Olá, Rosalinda! Sobre o seu pedido #612 (recolha de monos): não volto a insistir. Se não me disser nada, o pedido fecha amanhã. ${AS_OPCOES_DO_SEGUIMENTO}`,
+  it("6. o seguimento, 3.ª (d179: a última): sem resposta até amanhã à hora do ciclo, arquivado", () => {
+    expect(textoDaMensagem3({ ...SEGUIMENTO, hora: "10:00" })).toBe(
+      "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). " +
+        "Sem resposta até amanhã às 10h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
+        "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
+        `Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ${AS_OPCOES_DO_SEGUIMENTO}`,
     );
   });
 
@@ -167,9 +176,10 @@ describe("as traduções fixas — sem elas, o cliente estrangeiro não recebe a
     for (const l of ["en", "fr", "es"] as const) {
       expect(ms.filter((m) => traducaoFixa(m, l) == null), l).toEqual([]);
     }
-    expect(traducaoFixa(textoDoUltimoAviso(LEMBRETE), "fr")).toContain("Je ne voudrais pas que vous perdiez le devis de la demande n° 612");
+    expect(traducaoFixa(textoDoUltimoAviso(LEMBRETE), "fr")).toContain("C'est notre dernier rappel concernant la demande n° 612");
     expect(traducaoFixa(textoDoFechoAoCliente(612), "es")).toBe(
-      "Como no he tenido noticias, he cerrado el pedido n.º 612. Si todavía lo necesita, basta con responder y lo vuelvo a abrir.",
+      "Como no hemos tenido respuesta, el pedido n.º 612 ha sido archivado. Si todavía lo necesita, responda a este mensaje y lo volvemos a abrir. " +
+        `Un pedido archivado se elimina al cabo de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} días.`,
     );
   });
 });

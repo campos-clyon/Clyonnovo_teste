@@ -81,7 +81,8 @@ vi.mock("@/lib/vitoria-agente/accoes-na-base", () => ({
 }));
 
 import { responderAoSeguimentoDoCliente } from "./whatsapp-negociacao";
-import { aUltimaSaidaE, textoDaConfirmacaoDoCancelamento } from "./validade-do-orcamento";
+import { aUltimaSaidaE, textoDaConfirmacaoDoCancelamento, textoDoFechoAoCliente } from "./validade-do-orcamento";
+import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
 import {
   AS_OPCOES_DO_SEGUIMENTO,
@@ -294,6 +295,8 @@ describe("os textos ao cliente", () => {
     textoDaMensagem3(d),
     textoDoFechoDoSeguimento(612),
     textoDaMensagem1({ ...d, nome: null }),
+    textoDaMensagem3({ ...d, hora: "10:00" }),
+    textoDaMensagem3({ ...d, hora: "18:30" }),
   ];
 
   it("a 1.ª é a do texto base: o primeiro nome, o pedido, o serviço e as três opções", () => {
@@ -303,10 +306,17 @@ describe("os textos ao cliente", () => {
       // d114: curto — a pergunta e as opções.
       "Olá, Ana! Já conseguiu pensar no seu pedido #612 (recolha de monos)? Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
-    expect(textoDaMensagem3(d)).toBe(
-      "Olá, Ana! Sobre o seu pedido #612 (recolha de monos): não volto a insistir. Se não me disser nada, o pedido fecha amanhã. Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
+    // d179: a 2.ª é a segunda oportunidade; a 3.ª, a última; o fecho é o do orçamento.
+    expect(textoDaMensagem2(d)).toBe(
+      "Olá, Ana! Segunda oportunidade para fechar o seu pedido #612 (recolha de monos). Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
-    expect(textoDoFechoDoSeguimento(612)).toBe("Como não tive notícias, fechei o pedido #612. Se ainda precisar, é só responder aqui.");
+    expect(textoDaMensagem3(d)).toBe(
+      "Olá, Ana! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). Sem resposta até amanhã, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
+        `Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias. ` +
+        "Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
+    );
+    expect(textoDaMensagem3({ ...d, hora: "10:30" })).toContain("Sem resposta até amanhã às 10h30, o pedido é arquivado");
+    expect(textoDoFechoDoSeguimento(612)).toBe(textoDoFechoAoCliente(612));
     for (const t of textos.slice(0, 5)) expect(t).toContain(AS_OPCOES_DO_SEGUIMENTO);
   });
 
