@@ -12,6 +12,7 @@ import { telefoneLegivel } from "./telefone-legivel";
 
 import { NOMES_DOS_SERVICOS } from "./service-categories";
 import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
+import { PEDIDO_ARQUIVADO } from "./promessas-publicas";
 /**
  * O telefone como se lê — «+351 931 632 622» — e não os doze dígitos colados
  * que o `tel:` precisa. O link continua a levar o número cru. 29-09-2026.
@@ -46,7 +47,7 @@ const STATUS_MESSAGES: Record<string, { title: string; body: string; color: stri
   concluido:   { title: "Serviço concluído",   body: "O seu serviço foi concluído. Obrigado por escolher a CLYON! Pode avaliar na sua conta.", color: "#16a34a" },
   cancelado:   { title: "Pedido cancelado",    body: "O seu pedido foi cancelado. Se tiver dúvidas, fale connosco.",                          color: "#64748b" },
   // d186 (01-12-2026): rejeitado é o arquivo da Mesa — diz-se arquivado, e não cancelado (`fimDoEstado`).
-  rejeitado:   { title: "Pedido arquivado",    body: `O seu pedido foi arquivado. Se ainda precisar, fale connosco e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`, color: "#64748b" },
+  rejeitado:   { title: "Pedido arquivado",    body: `O seu pedido foi arquivado. ${PEDIDO_ARQUIVADO} Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`, color: "#64748b" },
 };
 
 /** Indica se uma mudança para este estado deve gerar email ao cliente. */

@@ -75,10 +75,10 @@ describe("d1 (2) o pedido fechado sozinho diz «Concluído»", () => {
 describe("d1 (3) o pedido arquivado pelo seguimento diz «Arquivado»", () => {
   const base = { comPropostas: 0, enviado: true, trabalhoClyon: false, contratado: null };
 
-  it("arquivado: «Arquivado»; cancelado e rejeitado: «Cancelado»; cancelado pelo cliente: «Cancelado»", () => {
+  it("arquivado e rejeitado (d186b): «Arquivado»; cancelado: «Cancelado»; cancelado pelo cliente: «Cancelado»", () => {
     expect(estadoDoPedidoParaOCliente({ ...base, status: "arquivado" })).toBe(ESTADO_ARQUIVADO);
     expect(estadoDoPedidoParaOCliente({ ...base, status: "cancelado" })).toBe("Cancelado");
-    expect(estadoDoPedidoParaOCliente({ ...base, status: "rejeitado" })).toBe("Cancelado");
+    expect(estadoDoPedidoParaOCliente({ ...base, status: "rejeitado" })).toBe(ESTADO_ARQUIVADO);
     expect(estadoDoPedidoParaOCliente({ ...base, status: "arquivado", canceladoPeloCliente: 1 })).toBe("Cancelado");
   });
 
@@ -88,8 +88,8 @@ describe("d1 (3) o pedido arquivado pelo seguimento diz «Arquivado»", () => {
     expect(noFiltro(ESTADO_ARQUIVADO, "em_aberto")).toBe(false);
   });
 
-  it("a frase é a da Vitória", () => {
-    expect(PEDIDO_ARQUIVADO).toContain("pode voltar a pedir quando quiser");
+  it("a frase é a porta aberta (d186b), a do aviso e do email do arquivo", () => {
+    expect(PEDIDO_ARQUIVADO).toBe("Se ainda precisar, fale connosco e abrimo-lo de novo.");
     expect(PEDIDO_ARQUIVADO).not.toMatch(/cancel/i);
   });
 });

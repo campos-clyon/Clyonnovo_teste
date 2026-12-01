@@ -14,6 +14,7 @@ import {
 import PropostasRecebidas from "@/app/pedido/[token]/PropostasRecebidas";
 import type { NegociacaoNoEcra } from "@/lib/negociacao-no-ecra";
 import { BUSINESS_PHONE } from "@/lib/seo-data";
+import { ESTADO_ARQUIVADO, PEDIDO_ARQUIVADO } from "@/lib/promessas-publicas";
 import { numeroParaWhatsApp } from "@/lib/link-de-whatsapp";
 import { formatarEuros } from "@/lib/formatar-euros";
 import { tElevator, tUrgency, tFloor } from "@/lib/translations";
@@ -297,6 +298,10 @@ export default function OrderDetailModal({ order, onClose, onOrderChange, onReca
               <p className="mt-0.5 text-sm text-slate-500">
                 Pedido #{order.id} · Criado a {formatDate(order.createdAt)}
               </p>
+              {/* d186b: arquivado, a porta aberta — a mesma frase da app, do aviso e do email. */}
+              {order.estadoTexto === ESTADO_ARQUIVADO ? (
+                <p className="mt-1 text-sm text-slate-600">{PEDIDO_ARQUIVADO}</p>
+              ) : null}
             </div>
           </div>
 

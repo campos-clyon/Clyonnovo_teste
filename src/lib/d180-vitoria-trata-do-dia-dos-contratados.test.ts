@@ -147,10 +147,12 @@ describe("oQueFazerNaPassagem: dia 1, 3, 6, e a equipa no dia a seguir à 3.ª",
   it("a 3.ª três dias depois da 2.ª, e a equipa no dia a seguir à 3.ª", () => {
     const e2 = { tentativa1Em: TERCA, tentativa2Em: z("2026-12-03T10:00:00") };
     expect(oQueFazerNaPassagem(t, e2, z("2026-12-05T10:00:00")).tipo).toBe("nada");
-    expect(oQueFazerNaPassagem(t, e2, z("2026-12-06T10:00:00"))).toEqual({ tipo: "pedir", tentativa: 3 });
-    const e3 = { ...e2, tentativa3Em: z("2026-12-06T10:00:00") };
-    expect(oQueFazerNaPassagem(t, e3, z("2026-12-06T18:00:00")).tipo).toBe("nada");
-    expect(oQueFazerNaPassagem(t, e3, z("2026-12-07T10:00:00")).tipo).toBe("equipa");
+    // 6/12 é domingo (d186): a 3.ª fica para segunda, 7/12, às 9h.
+    expect(oQueFazerNaPassagem(t, e2, z("2026-12-06T10:00:00")).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(t, e2, z("2026-12-07T09:00:00"))).toEqual({ tipo: "pedir", tentativa: 3 });
+    const e3 = { ...e2, tentativa3Em: z("2026-12-07T09:00:00") };
+    expect(oQueFazerNaPassagem(t, e3, z("2026-12-07T18:00:00")).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(t, e3, z("2026-12-08T10:00:00")).tipo).toBe("equipa");
     // Uma 4.ª nunca existe.
     expect(oQueFazerNaPassagem(t, e3, z("2026-12-20T10:00:00")).tipo).toBe("equipa");
     expect(oQueFazerNaPassagem(t, { ...e3, equipaEm: z("2026-12-07T10:00:00") }, z("2026-12-20T10:00:00")).tipo).toBe("nada");
@@ -159,6 +161,34 @@ describe("oQueFazerNaPassagem: dia 1, 3, 6, e a equipa no dia a seguir à 3.ª",
     expect(oQueFazerNaPassagem(t, null, z("2026-12-01T08:59:00")).tipo).toBe("nada");
     expect(oQueFazerNaPassagem(t, null, z("2026-12-01T20:00:00")).tipo).toBe("nada");
     expect(oQueFazerNaPassagem(t, null, z("2026-12-01T08:59:00"), { ignorarAHora: true }).tipo).toBe("pedir");
+  });
+  it("d186: nunca ao domingo — sai na segunda às 9h (também o «Mandar já» e o dia passado)", () => {
+    // Contratado sexta 4/12: a 1.ª sai no sábado (o sábado é dia do cliente).
+    const sexta = contratado({ contratadaEm: z("2026-12-04T10:00:00") });
+    const dom = z("2026-12-06T10:00:00");
+    const r = oQueFazerNaPassagem(t, null, dom);
+    expect(r.tipo).toBe("nada");
+    expect(r.tipo === "nada" && r.porque).toMatch(/domingo.*segunda às 9h/);
+    expect(oQueFazerNaPassagem(t, { mandarJaEm: dom }, dom).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(t, { mandarJaEm: dom }, z("2026-12-07T08:59:00")).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(t, { mandarJaEm: dom }, z("2026-12-07T09:00:00"))).toEqual({ tipo: "pedir", tentativa: 1 });
+    expect(oQueFazerNaPassagem(sexta, null, z("2026-12-05T10:00:00"))).toEqual({ tipo: "pedir", tentativa: 1 });
+    // O ensaio da Mesa diz o passo seguinte mesmo ao domingo (sai quando a janela abrir).
+    expect(oQueFazerNaPassagem(t, null, dom, { ignorarAHora: true }).tipo).toBe("pedir");
+    // Dia marcado sábado 5/12: a pergunta cairia domingo às 11h — sai segunda às 9h.
+    const sab = contratado({ dataCombinada: z("2026-12-05T10:00:00") });
+    expect(oQueFazerNaPassagem(sab, null, z("2026-12-06T11:00:00")).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(sab, null, z("2026-12-07T08:59:00")).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(sab, null, z("2026-12-07T09:00:00"))).toEqual({ tipo: "dia_passado" });
+    // E sobre o dia a seguir a um dia útil, continuam as 11h.
+    const qua = contratado({ dataCombinada: z("2026-12-02T10:00:00") });
+    expect(oQueFazerNaPassagem(qua, null, z("2026-12-03T10:00:00")).tipo).toBe("nada");
+    expect(oQueFazerNaPassagem(qua, null, z("2026-12-03T11:00:00"))).toEqual({ tipo: "dia_passado" });
+  });
+  it("d186: a d180 lê a janela do cliente (não a de contacto), num teste que lê a fonte", () => {
+    const fonte = readFileSync("src/lib/dia-dos-contratados-da-vitoria.ts", "utf8").replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "");
+    expect(fonte).toMatch(/naJanelaDoClienteAutomatica\(agora\)/);
+    expect(fonte).not.toMatch(/naJanelaDeContacto\(/);
   });
   it("o «Mandar já» e o pedido do parceiro adiantam; o «Parar» cala", () => {
     expect(oQueFazerNaPassagem(t, { mandarJaEm: TERCA }, z("2026-11-30T15:00:00"))).toEqual({ tipo: "pedir", tentativa: 1 });

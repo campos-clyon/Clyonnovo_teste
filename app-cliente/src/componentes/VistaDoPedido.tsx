@@ -40,6 +40,7 @@ import {
   perguntaDeRecusar,
   porqueNaoSeContrata,
   aFolhaMudou,
+  fraseDoArquivado,
   propostasEmAberto,
   ROTA_DAS_ACCOES,
   ROTA_DO_PEDIDO,
@@ -362,6 +363,8 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
         {/* d4: com a frase do estado no cartão de espera, a pílula não a repete. */}
         {/* Com o valor único, o cartão dele diz o momento: a pílula («À espera de propostas») sai (d39). */}
         {momento || valorUnico || espera ? null : <Etiqueta texto={p.estadoTexto} />}
+        {/* d186b: arquivado, a porta aberta — a mesma frase do /conta, do aviso e do email. */}
+        {fraseDoArquivado(p) ? <Text style={{ color: CORES.suave, fontSize: 13.5 }}>{fraseDoArquivado(p)}</Text> : null}
       </View>
 
       {/* O aviso do momento, em cor forte, e o passo a passo (02-11-2026). */}

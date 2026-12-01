@@ -189,6 +189,11 @@
   ],
   "cliente": [
     {
+      "id": "cliente-2026-12-01-4",
+      "nota": "Um pedido arquivado diz agora «Arquivado», e não «Cancelado». Se ainda precisar, fale connosco e abrimo-lo de novo.",
+      "updates": []
+    },
+    {
       "id": "cliente-2026-12-01-3",
       "nota": "Até 28 de dezembro a app veste-se de Natal: neve no Início, ramos com luzes e bolas e uma árvore com presentes.\nAo mudar a palavra-passe no Perfil, continua dentro da app.",
       "updates": []

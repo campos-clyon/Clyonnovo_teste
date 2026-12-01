@@ -162,7 +162,8 @@ export const STATUS_CONFIG: Record<string, { label: string; bg: string; text: st
   // Terminais
   concluido:             CONCLUIDO,
   cancelado:             CANCELADO,
-  rejeitado:             CANCELADO,
+  // d186b: «rejeitado» é o arquivo da Mesa (`fimDoEstado`) — diz-se arquivado.
+  rejeitado:             ARQUIVADO,
   arquivado:             ARQUIVADO,
 };
 

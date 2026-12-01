@@ -12,7 +12,7 @@
  * e comparam-no com o que as rotas devolvem.
  */
 import { valorUnicoDe, type ValorUnico } from "./valor-unico";
-import { mensagemDaTrocaDeParceiro, mensagemDoProblema } from "../../../src/lib/frases-do-pedido";
+import { ESTADO_ARQUIVADO, mensagemDaTrocaDeParceiro, mensagemDoProblema, PEDIDO_ARQUIVADO } from "../../../src/lib/frases-do-pedido";
 import type { PrecoEmTresLinhas } from "../../../src/lib/preco-em-tres-linhas";
 import type { TransferenciaParaOCliente } from "../../../src/lib/transferencia-bancaria";
 import type { NovoModeloDaNegociacao, VistoDoPagarAoParceiro } from "./pagar-ao-parceiro";
@@ -395,6 +395,8 @@ export type Pedido = {
   id: number;
   servico: string;
   estadoTexto: string;
+  /** Arquivado (d1 de 22-11; d186b): a frase da porta aberta, a mesma do /conta. Um site antigo não a manda. */
+  estadoFrase?: string | null;
   morada: string | null;
   cidade: string | null;
   quando: string | null;
@@ -487,6 +489,16 @@ export function textoDeContratar(n: Negociacao): { titulo: string; texto: string
       n.profissional.verificado ? "o parceiro verificado pela CLYON" : "o parceiro"
     } que escolheu. As outras propostas fecham.`,
   };
+}
+
+/**
+ * O PEDIDO ARQUIVADO (d186b, 01-12-2026): «Arquivado», nunca «Cancelado», e por
+ * baixo a porta aberta — a frase da API, ou a mesma de `frases-do-pedido.ts`
+ * (a do /conta, do aviso e do email). null nos outros estados.
+ */
+export function fraseDoArquivado(p: Pick<Pedido, "estadoTexto" | "estadoFrase">): string | null {
+  if (p.estadoTexto !== ESTADO_ARQUIVADO) return null;
+  return p.estadoFrase?.trim() || PEDIDO_ARQUIVADO;
 }
 
 /** O que mostrar antes de haver propostas (E5a), pelo estado em palavras da API. */

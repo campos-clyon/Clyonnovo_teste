@@ -136,10 +136,12 @@ export const PEDIDO_A_CONFERIR =
 export const VALOR_UNICO_EM_PREPARACAO = "A CLYON está a preparar o valor para o seu pedido.";
 /**
  * O PEDIDO ARQUIVADO PELO SEGUIMENTO (d83) — d1 de 22/11. Sem resposta do cliente, a
- * CLYON arquiva-o; a app e o site dizem «Arquivado» e a frase da Vitória
- * («pode voltar a pedir quando quiser»), nunca «Cancelado».
+ * CLYON arquiva-o; a app e o site dizem «Arquivado», nunca «Cancelado».
+ * d186b (01-12-2026): arquivado é também o «rejeitado» (o arquivo da Mesa,
+ * `fimDoEstado`), e a frase é a do aviso e do email do arquivo — a porta
+ * aberta, a mesma na app, no /conta, no push e no email. Vivem em
+ * `frases-do-pedido.ts` (a app importa-o directamente).
  */
-export const ESTADO_ARQUIVADO = "Arquivado";
-export const PEDIDO_ARQUIVADO = "O pedido ficou fechado; pode voltar a pedir quando quiser.";
+export { ESTADO_ARQUIVADO, PEDIDO_ARQUIVADO } from "./frases-do-pedido";
 
 export const VALOR_UNICO_ACEITE = "Aceitou o valor. A CLYON está a escolher o parceiro.";

@@ -3,6 +3,7 @@ import { urlDeAccao } from "./url-do-site";
 import { quandoEmLisboa } from "./pedido-para-a-app";
 import { CHEGADA_CONFIRMADA_OBRIGATORIA } from "./viagem-ate-ao-cliente";
 import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
+import { PEDIDO_ARQUIVADO } from "./promessas-publicas";
 
 /**
  * OS AVISOS AO CLIENTE, NO TELEMÓVEL — d8 fase 2, S10 (28-10-2026; R6).
@@ -174,7 +175,7 @@ export function avisoAoCliente(
     case "arquivado":
       return {
         title: "Pedido arquivado",
-        body: `O pedido #${id} foi arquivado. Se ainda precisar, fale connosco e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
+        body: `O pedido #${id} foi arquivado. ${PEDIDO_ARQUIVADO} Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
       };
     case "escolhido":
       return { title: "Quem faz o trabalho", body: `${d.nome?.trim() || "Um parceiro"} vai fazer o trabalho do pedido #${id}.` };

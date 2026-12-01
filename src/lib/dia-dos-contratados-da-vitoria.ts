@@ -34,13 +34,14 @@
  * passa se o dia do trabalho ainda for o que estava quando ela leu.
  *
  * Uma mensagem automática por dia e por telefone (a regra comum da d85), só
- * na janela de contacto (9h–20h de Lisboa). Horas sempre de Lisboa.
+ * na janela do cliente (d186: 9h–20h de Lisboa, nunca ao domingo — o que cai
+ * ao domingo sai na segunda às 9h). Horas sempre de Lisboa.
  */
 
 import { datasDitas, type DataDita } from "./datas-ditas";
 import { semAcentos } from "./leitor-da-recolha";
 import { diaEmLisboa, instanteDaBase, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
-import { naJanelaDeContacto } from "./janela-de-contacto";
+import { eDomingoEmLisboa, naJanelaDoClienteAutomatica } from "./janela-de-contacto";
 import { servicoEmPalavras } from "./servico-em-palavras";
 import { TELEFONE_DA_CLYON_NACIONAL } from "./telefone-da-clyon";
 import { oQueFaltaMarcar, contratadoEm, diasDesde, type FaltaMarcar } from "./trabalho-sem-dia";
@@ -233,6 +234,8 @@ export type AccaoDaPassagem =
   | { tipo: "nada"; porque: string };
 
 const dataDe = (v: Data) => instanteDaBase(v ?? null);
+/** d186: ao cliente, das 9h às 20h e nunca ao domingo (sai na segunda às 9h). */
+const foraDaJanela = (agora: Date) => (eDomingoEmLisboa(agora) ? "domingo: ao cliente só de segunda a sábado (sai na segunda às 9h)" : "fora da janela de contacto");
 const diasDeLisboaEntre = (a: Date, b: Date) => diasDesde(a, b);
 
 /**
@@ -259,8 +262,9 @@ export function oQueFazerNaPassagem(
     const marcado = dataDe(t.dataCombinada) as Date;
     const dias = diasDeLisboaEntre(marcado, agora);
     if (dias > DIAS_NO_MAXIMO_DO_DIA_PASSADO && !mandarJa) return { tipo: "nada", porque: `o dia passou há ${dias} dias (fica com a equipa)` };
-    if (!extra.ignorarAHora && !mandarJa && pecasEmLisboa(agora).hora < HORA_DO_DIA_PASSADO) return { tipo: "nada", porque: `pergunta a partir das ${HORA_DO_DIA_PASSADO}h` };
-    if (!extra.ignorarAHora && !naJanelaDeContacto(agora)) return { tipo: "nada", porque: "fora da janela de contacto" };
+    // As 11h são do dia a seguir ao marcado (o parceiro teve a manhã); se esse dia foi domingo, sai na segunda às 9h.
+    if (!extra.ignorarAHora && !mandarJa && dias <= 1 && pecasEmLisboa(agora).hora < HORA_DO_DIA_PASSADO) return { tipo: "nada", porque: `pergunta a partir das ${HORA_DO_DIA_PASSADO}h` };
+    if (!extra.ignorarAHora && !naJanelaDoClienteAutomatica(agora)) return { tipo: "nada", porque: foraDaJanela(agora) };
     return { tipo: "dia_passado" };
   }
 
@@ -276,7 +280,7 @@ export function oQueFazerNaPassagem(
     }
     return { tipo: "nada", porque: "à espera da resposta à 3.ª" };
   }
-  if (!extra.ignorarAHora && !naJanelaDeContacto(agora)) return { tipo: "nada", porque: "fora da janela de contacto" };
+  if (!extra.ignorarAHora && !naJanelaDoClienteAutomatica(agora)) return { tipo: "nada", porque: foraDaJanela(agora) };
   const hoje = diaEmLisboa(agora);
   const ultima = t2 ?? t1;
   if (ultima && diaEmLisboa(ultima) === hoje) return { tipo: "nada", porque: "já escreveu hoje" };

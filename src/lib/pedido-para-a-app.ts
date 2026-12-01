@@ -1,5 +1,6 @@
 import { precoDoCliente, desdobramentoDoIva, type PrecoDoCliente } from "./preco-do-cliente";
 import { ESTADO_ARQUIVADO, VALOR_UNICO_ACEITE } from "./promessas-publicas";
+import { fimDoEstado } from "./fim-do-pedido";
 import { taxasDaNegociacao, TAXA_IVA } from "./taxas-plataforma";
 import { precoEmTresLinhas, type PrecoEmTresLinhas } from "./preco-em-tres-linhas";
 import { modeloDaLinha } from "./sem-factura";
@@ -358,8 +359,8 @@ export function estadoDoPedidoParaOCliente(p: {
   valorUnicoAceite?: boolean;
 }): string {
   const status = String(p.status ?? "");
-  // Arquivado pelo seguimento (d83): «Arquivado», não «Cancelado» (d1 de 22/11). Cancelado pelo cliente continua cancelado.
-  if (status === "arquivado" && Number(p.canceladoPeloCliente) !== 1) return ESTADO_ARQUIVADO;
+  // Arquivado pelo seguimento (d83) ou na Mesa («rejeitado», d186b): «Arquivado», não «Cancelado» (d1 de 22/11). Cancelado pelo cliente continua cancelado.
+  if (fimDoEstado(status) === "arquivado" && Number(p.canceladoPeloCliente) !== 1) return ESTADO_ARQUIVADO;
   if (["cancelado", "rejeitado", "arquivado"].includes(status) || Number(p.canceladoPeloCliente) === 1) {
     return "Cancelado";
   }

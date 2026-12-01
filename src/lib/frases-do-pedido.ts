@@ -49,3 +49,11 @@ export const mensagemDaTrocaDeParceiro = (pedidoId: number) => `Pedido #${pedido
 
 export const HA_UM_PROBLEMA = "Há um problema";
 export const PEDIR_TROCA_DE_PARCEIRO = "Pedir troca de parceiro";
+
+/*
+ * O PEDIDO ARQUIVADO (d83 / d1 de 22-11; d186b, 01-12-2026): «Arquivado», nunca
+ * «Cancelado», e a porta aberta — a mesma frase na app, no /conta, no aviso e
+ * no email do arquivo. `promessas-publicas.ts` re-exporta-as.
+ */
+export const ESTADO_ARQUIVADO = "Arquivado";
+export const PEDIDO_ARQUIVADO = "Se ainda precisar, fale connosco e abrimo-lo de novo.";
