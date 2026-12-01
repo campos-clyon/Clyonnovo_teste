@@ -163,7 +163,7 @@ describe("o ecrã", () => {
 
   it("as listas saem por ordem, e partidas em feitos e ainda por fazer", () => {
     // Com os que se acabaram de anotar e saíram do separador (19-10-2026).
-    expect(PAINEL).toContain("const emOrdem = porNumeroDoPedido([...actual.linhas, ...ficaramAqui]);");
+    expect(PAINEL).toContain("const emOrdem = primeiroOPedidoDoTermo(porNumeroDoPedido([...actual.linhas, ...ficaramAqui]), busca, (t) => t.pedidoId);"); // d183: o pedido procurado à frente
     expect(PAINEL).toContain("const feitos = emOrdem.filter(foiFeito);");
     expect(PAINEL).toContain("const porFazer = emOrdem.filter((t) => !foiFeito(t));");
     expect(PAINEL).toContain('{ titulo: "Prontos a pagar", linhas: feitos.filter(prontoAPagar) },');

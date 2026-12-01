@@ -208,6 +208,55 @@ export function combinaComOsCampos(
   return palavras.every((w) => palavraCombina(w, { ids }, texto, digitos));
 }
 
+/*
+ * O NÚMERO DO PEDIDO GANHA — d183 (01-12-2026), CEO e dono.
+ *
+ * O dono escreveu «710» nos Pagamentos. O #710 estava em «Pagos em mão», mas o
+ * ecrã saltou para «Recebidos», onde aparecia outro pedido só porque o
+ * telefone do cliente tem «710» no meio. Pensou que o #710 não estava lá.
+ *
+ * A regra: um termo que é só um número (ou «#710», ou «pedido 710») é, antes
+ * de tudo, o número de um pedido. Com «#» ou «pedido» é sempre só o pedido.
+ * Só com algarismos, os telefones, os NIF e os códigos postais entram apenas
+ * se o termo tiver 6 dígitos ou mais (já é um bocado de telefone, e não um
+ * número de pedido) ou se não houver nenhum pedido com esse número na lista.
+ */
+
+/** A partir de quantos dígitos um número nu também procura telefones e NIF, mesmo havendo o pedido. */
+export const DIGITOS_PARA_PROCURAR_TELEFONES = 6;
+
+/** «710», «#710», «pedido 710», «Pedido #710» — o número, e se veio dito como pedido. Outra coisa: null. */
+export function numeroDoPedidoNoTermo(termo: string): { numero: number; explicito: boolean; digitos: number } | null {
+  const t = planificar(String(termo ?? "")).trim();
+  const m = /^(pedido\s*)?(#)?\s*(\d+)$/.exec(t);
+  if (!m) return null;
+  const numero = Number(m[3]);
+  if (!Number.isSafeInteger(numero) || numero <= 0) return null;
+  return { numero, explicito: Boolean(m[1] || m[2]), digitos: m[3].length };
+}
+
+/**
+ * A procura é SÓ pelo número do pedido? Devolve esse número, ou null (a
+ * procura de sempre, `combinaComABusca`). `haPedido` diz se a lista onde se
+ * procura tem um pedido com esse número.
+ */
+export function soOPedidoDoTermo(termo: string, haPedido: (id: number) => boolean): number | null {
+  const n = numeroDoPedidoNoTermo(termo);
+  if (!n) return null;
+  if (n.explicito) return n.numero;
+  if (n.digitos >= DIGITOS_PARA_PROCURAR_TELEFONES) return null;
+  return haPedido(n.numero) ? n.numero : null;
+}
+
+/** O pedido com o número escrito vem primeiro; o resto fica na ordem em que estava. */
+export function primeiroOPedidoDoTermo<T>(lista: readonly T[], termo: string, idDe: (x: T) => number | null | undefined): T[] {
+  const n = numeroDoPedidoNoTermo(termo);
+  if (!n) return [...lista];
+  const e = (x: T) => Number(idDe(x)) === n.numero;
+  if (!lista.some(e)) return [...lista];
+  return [...lista.filter(e), ...lista.filter((x) => !e(x))];
+}
+
 /** A lista filtrada, na mesma ordem. */
 export function procurarPedidos<T extends PedidoProcuravel>(lista: T[], termo: string): T[] {
   if (planificar(termo).trim().length === 0) return lista;

@@ -1,5 +1,5 @@
 import { instanteDaBase } from "@/lib/hora-de-lisboa";
-import { combinaComABusca } from "@/lib/procurar-pedido";
+import { combinaComABusca, primeiroOPedidoDoTermo, soOPedidoDoTermo } from "@/lib/procurar-pedido";
 
 /**
  * PROCURAR EM TODO O LADO — 17-10-2026.
@@ -84,9 +84,12 @@ export const MAXIMO_DE_RESULTADOS = 20;
 /** Puro: as linhas que respondem à procura, as mais recentes primeiro. */
 export function procurarNasLinhas(linhas: LinhaParaProcurar[], termo: string, maximo = MAXIMO_DE_RESULTADOS): ResultadoDaProcura[] {
   if (!termoQueProcura(termo)) return [];
-  return linhas
+  // d183: «710» é o pedido 710, e não os telefones com 710 no meio (ver `soOPedidoDoTermo`).
+  const ids = new Set(linhas.map((l) => Number(l.id)));
+  const soOPedido = soOPedidoDoTermo(termo, (id) => ids.has(id));
+  const encontradas = linhas
     .filter((l) =>
-      combinaComABusca(
+      soOPedido != null ? Number(l.id) === soOPedido : combinaComABusca(
         {
           id: Number(l.id),
           contactName: l.contactName,
@@ -102,7 +105,8 @@ export function procurarNasLinhas(linhas: LinhaParaProcurar[], termo: string, ma
         termo,
       ),
     )
-    .sort((a, b) => Number(b.id) - Number(a.id))
+    .sort((a, b) => Number(b.id) - Number(a.id));
+  return primeiroOPedidoDoTermo(encontradas, termo, (l) => Number(l.id))
     .slice(0, maximo)
     .map((l) => {
       const origem = origemDoPedido(l);

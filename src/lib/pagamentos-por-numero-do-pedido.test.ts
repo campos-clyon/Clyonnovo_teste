@@ -55,7 +55,7 @@ describe("a ordem dentro de cada grupo", () => {
 
 describe("o ecrã dos Pagamentos", () => {
   it("todas as listas de trabalhos passam pelo número do pedido", () => {
-    expect(PAINEL).toContain("const emOrdem = porNumeroDoPedido([...actual.linhas, ...ficaramAqui]);");
+    expect(PAINEL).toContain("const emOrdem = primeiroOPedidoDoTermo(porNumeroDoPedido([...actual.linhas, ...ficaramAqui]), busca, (t) => t.pedidoId);"); // d183: o pedido procurado à frente
     expect(PAINEL).toContain("...porNumeroDoPedido(aPagar.filter(prontoAPagar)),");
     expect(PAINEL).toContain("...porNumeroDoPedido(aPagar.filter((t) => !prontoAPagar(t))),");
     expect(PAINEL).toContain("{porNumeroDoPedido(faturas).map((f) => (");

@@ -16,11 +16,14 @@ const PAINEL = readFileSync(join(process.cwd(), "src/components/admin/AdminPagam
 describe("os Pagamentos, ao procurar", () => {
   it("abrem o primeiro separador com resultados quando o aberto fica vazio — só ao mudar os filtros", () => {
     expect(PAINEL).toContain("const comResultados = contas.filter((c) => c.linhas.length > 0);");
-    expect(PAINEL).toContain("if (!aFiltrar || actual.linhas.length > 0 || comResultados.length === 0) return;");
+    expect(PAINEL).toContain("if (actual.linhas.length > 0 || comResultados.length === 0) return;");
     expect(PAINEL).toContain("setSeparador(comResultados[0].id);");
     // As dependências são os filtros, e não a lista: recarregar não faz saltar.
     // d66: a origem do pagamento também é um filtro que leva ao separador com resultados.
-    expect(PAINEL).toContain("}, [q, profissional, periodo, entreDe, entreAte, filtroDaOrigem]);");
+    // d183: e a PRIMEIRA chegada da lista e das dívidas (um booleano, que recarregar não muda).
+    expect(PAINEL).toContain("}, [q, profissional, periodo, entreDe, entreAte, filtroDaOrigem, jaHaDados, jaHaDividas]);");
+    expect(PAINEL).toContain("const jaHaDados = trabalhos.length > 0;");
+    expect(PAINEL).toContain("const jaHaDividas = aReceber.dados != null;");
   });
 
   it("e, vazio aqui mas não noutro, dizem onde está, com o botão para lá", () => {

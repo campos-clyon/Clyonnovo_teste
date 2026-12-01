@@ -20,7 +20,12 @@ import PagosDosDoisLados from "./PagosDosDoisLados";
 import PagamentosNaCarteira from "./PagamentosNaCarteira";
 import AReceberDosProfissionais, { useAReceberDosProfissionais } from "./AReceberDosProfissionais";
 import { useProcuraDoBackoffice } from "@/components/admin/NoutrosSitios";
-import { combinaComABusca } from "@/lib/procurar-pedido";
+import {
+  combinaComABusca,
+  numeroDoPedidoNoTermo,
+  primeiroOPedidoDoTermo,
+  soOPedidoDoTermo,
+} from "@/lib/procurar-pedido";
 import {
   AGRUPAMENTOS,
   NOME_DA_DATA,
@@ -759,6 +764,8 @@ function GestorDoDinheiro({
    */
   const [verAReceber, setVerAReceber] = useState(false);
   const aReceber = useAReceberDosProfissionais(token);
+  /** d183: o trabalho cujo valor se corrigiu a partir da dívida do parceiro — para o erro aparecer lá. */
+  const [corrigidoNaDivida, setCorrigidoNaDivida] = useState<number | null>(null);
   // O número chega um instante depois de a secção abrir (o menu guarda-o antes de o apagar).
   useEffect(() => {
     if (novosRecebidos > 0) setSeparador("recebidos");
@@ -1067,6 +1074,21 @@ function GestorDoDinheiro({
   // As transferências por conferir no extrato do banco (d1, 19-11-2026).
   const quantosPorConferir = contarPorConferir(trabalhos.map((t) => t.registos));
 
+  /*
+   * O NÚMERO DO PEDIDO GANHA — d183 (01-12-2026). «710» é o #710: se há um
+   * pedido com esse número (aqui ou em «A receber dos profissionais»), é só
+   * ele; os telefones e os NIF com 710 no meio só entram com 6 dígitos ou
+   * mais, ou se não houver o pedido. Ver `soOPedidoDoTermo`.
+   */
+  const pedidosConhecidos = new Set<number>([
+    ...trabalhos.map((t) => t.pedidoId),
+    ...(aReceber.dados?.profissionais ?? []).flatMap((p) =>
+      p.trabalhos.map((t) => t.pedidoId).filter((id): id is number => id != null),
+    ),
+  ]);
+  const soOPedido = q ? soOPedidoDoTermo(busca, (id) => pedidosConhecidos.has(id)) : null;
+  const numeroProcurado = q ? (numeroDoPedidoNoTermo(busca)?.numero ?? null) : null;
+
   /* A busca, o profissional e a origem valem para os quatro separadores por igual. */
   const filtrados = trabalhos.filter(
     (t) =>
@@ -1074,10 +1096,12 @@ function GestorDoDinheiro({
       (!profissional || String(t.providerId) === profissional) &&
       // A regra das listas (d79): «#311» é só o 311, o telefone com ou sem +351.
       (!q ||
-        combinaComABusca(
-          { id: t.pedidoId, contactName: t.cliente, contactPhone: t.telefoneDoCliente, city: t.cidade, profissionais: [t.profissional] },
-          busca,
-        )),
+        (soOPedido != null
+          ? t.pedidoId === soOPedido
+          : combinaComABusca(
+              { id: t.pedidoId, contactName: t.cliente, contactPhone: t.telefoneDoCliente, city: t.cidade, profissionais: [t.profissional] },
+              busca,
+            ))),
   );
 
   /* O período, esse, conta pela data de cada separador — ver `dataDeReferencia`. */
@@ -1099,11 +1123,36 @@ function GestorDoDinheiro({
    * nem quando a lista se recarrega.
    */
   const comResultados = contas.filter((c) => c.linhas.length > 0);
+  /*
+   * O SEPARADOR DO PEDIDO — d183 (01-12-2026). Com um número de pedido na
+   * procura, abre-se o separador onde ESSE pedido está (ou «A receber dos
+   * profissionais», se só lá estiver), e não o primeiro que tenha alguma coisa.
+   */
+  const separadoresDoPedido =
+    numeroProcurado != null ? contas.filter((c) => c.linhas.some((t) => t.pedidoId === numeroProcurado)) : [];
+  const pedidoNaDivida =
+    numeroProcurado != null &&
+    (aReceber.dados?.profissionais ?? []).some((p) => p.trabalhos.some((t) => t.pedidoId === numeroProcurado));
+  const pedidoAqui = verAReceber ? pedidoNaDivida : separadoresDoPedido.some((c) => c.id === separador);
+  // A lista e a dívida chegam depois da procura quando se vem de outra secção: conta a primeira vez que chegam.
+  const jaHaDados = trabalhos.length > 0;
+  const jaHaDividas = aReceber.dados != null;
   useEffect(() => {
-    if (!aFiltrar || actual.linhas.length > 0 || comResultados.length === 0) return;
+    if (!aFiltrar) return;
+    if (numeroProcurado != null && (separadoresDoPedido.length > 0 || pedidoNaDivida)) {
+      if (pedidoAqui) return;
+      if (separadoresDoPedido.length > 0) {
+        setSeparador(separadoresDoPedido[0].id);
+        setVerAReceber(false);
+      } else {
+        setVerAReceber(true);
+      }
+      return;
+    }
+    if (actual.linhas.length > 0 || comResultados.length === 0) return;
     setSeparador(comResultados[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, profissional, periodo, entreDe, entreAte, filtroDaOrigem]);
+  }, [q, profissional, periodo, entreDe, entreAte, filtroDaOrigem, jaHaDados, jaHaDividas]);
 
   /*
    * Um trabalho sem data não cabe em período nenhum, e sai quando há período.
@@ -1149,7 +1198,8 @@ function GestorDoDinheiro({
   );
   /** Só os que são mesmo deste separador contam nos números e nas somas. */
   const contam = (linhas: Trabalho[]) => linhas.filter((t) => !ficaramAqui.includes(t));
-  const emOrdem = porNumeroDoPedido([...actual.linhas, ...ficaramAqui]);
+  // d183: o pedido com o número procurado à frente (com 6+ dígitos podem vir telefones a seguir).
+  const emOrdem = primeiroOPedidoDoTermo(porNumeroDoPedido([...actual.linhas, ...ficaramAqui]), busca, (t) => t.pedidoId);
   /*
    * FEITOS E AINDA POR FAZER, em todas as listas — 08-10-2026.
    *
@@ -1612,6 +1662,52 @@ function GestorDoDinheiro({
         })}
       </div>
 
+      {/*
+        ONDE ESTÁ O PEDIDO PROCURADO — d183 (01-12-2026). Se o pedido do número
+        escrito está noutro separador do que o aberto (ou também noutro), diz-se
+        numa linha, com o caminho para lá: «O #710 está em Pagos em mão — abrir».
+      */}
+      {numeroProcurado != null &&
+        (() => {
+          const noutros = [
+            ...separadoresDoPedido
+              .filter((c) => verAReceber || c.id !== separador)
+              .map((c) => ({ chave: c.id as string, rotulo: c.rotulo, abrir: () => escolher(c.id) })),
+            ...(pedidoNaDivida && !verAReceber
+              ? [
+                  {
+                    chave: "a_receber",
+                    rotulo: "A receber dos profissionais",
+                    abrir: () => {
+                      setVerAReceber(true);
+                      void aReceber.ler();
+                    },
+                  },
+                ]
+              : []),
+          ];
+          if (noutros.length === 0) return null;
+          return (
+            <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-xs text-slate-300">
+              {noutros.map((o, i) => (
+                <span key={o.chave} className="inline-flex flex-wrap items-center gap-1">
+                  {i === 0
+                    ? `O #${numeroProcurado} ${pedidoAqui ? "também está" : "está"} em`
+                    : "· e em"}{" "}
+                  <strong className="text-white">{o.rotulo}</strong> —
+                  <button
+                    type="button"
+                    onClick={o.abrir}
+                    className="font-semibold text-cyan-200 underline underline-offset-2 hover:text-white"
+                  >
+                    abrir
+                  </button>
+                </span>
+              ))}
+            </p>
+          );
+        })()}
+
       {verAReceber && (
         <AReceberDosProfissionais
           token={token}
@@ -1621,6 +1717,39 @@ function GestorDoDinheiro({
             await aReceber.ler();
             onMudou();
           }}
+          procura={{ termo: q ? busca : "", soOPedido }}
+          corrigir={
+            mexeNoDinheiro
+              ? (negociacaoId) => {
+                  /*
+                   * CORRIGIR VALOR NA DÍVIDA DO PARCEIRO — d183 (01-12-2026). O mesmo
+                   * fluxo do cartão do trabalho (`/api/admin/pagamentos/corrigir-pagamento`,
+                   * só o administrador, com motivo), sem ter de ir a outro separador.
+                   */
+                  const t = trabalhos.find((x) => x.negociacaoId === negociacaoId);
+                  if (!t || !t.correccao) return null;
+                  return (
+                    <>
+                      <CorrigirOPagamento
+                        key={`${t.negociacaoId}-${t.correccao.valorRegistado ?? ""}`}
+                        correccao={t.correccao}
+                        semFactura={Boolean(t.semFactura)}
+                        emMao={pagouAoProfissional(t)}
+                        ocupado={ocupado === t.negociacaoId}
+                        rotulo="Corrigir valor"
+                        onGuardar={(c) => {
+                          setCorrigidoNaDivida(t.negociacaoId);
+                          void agir(t, ROTA_DA_CORRECCAO, c, "gaveta").then(() => aReceber.ler());
+                        }}
+                      />
+                      {erro && corrigidoNaDivida === t.negociacaoId && (
+                        <p className="mt-1.5 text-xs text-red-300">{erro}</p>
+                      )}
+                    </>
+                  );
+                }
+              : undefined
+          }
         />
       )}
 
@@ -1769,7 +1898,8 @@ function GestorDoDinheiro({
       )}
 
       {actual.linhas.length === 0 && ficaramAqui.length === 0 &&
-        (aFiltrar && comResultados.length > 0 ? (
+        // d183: com o pedido procurado noutro separador, a linha de cima já diz onde está.
+        (aFiltrar && comResultados.length > 0 && separadoresDoPedido.length === 0 ? (
           /* Vazio aqui, mas não noutro: diz-se onde, com o caminho para lá. */
           <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
             Neste separador não há nada com estes filtros. Está em
@@ -1785,7 +1915,11 @@ function GestorDoDinheiro({
           </p>
         ) : (
           <p className="mt-3 text-xs text-slate-500">
-            {aFiltrar ? "Nada com estes filtros." : actual.vazio}
+            {aFiltrar
+              ? separadoresDoPedido.length > 0
+                ? "Neste separador não há nada com estes filtros."
+                : "Nada com estes filtros."
+              : actual.vazio}
           </p>
         ))}
 

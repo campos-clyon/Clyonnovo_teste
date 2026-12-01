@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useEAdministrador } from "@/hooks/useAdminAuth";
 import { diaEmLisboa } from "@/lib/hora-de-lisboa";
@@ -29,6 +29,8 @@ import {
 } from "./ProvaDoPagamento";
 import type { ContaDeDestino } from "@/lib/contas-de-destino";
 import { linkDoWhatsApp } from "@/lib/mensagem-da-referencia";
+import { combinaComOsCampos, primeiroOPedidoDoTermo } from "@/lib/procurar-pedido";
+import { servicoEmPalavras } from "@/lib/servico-em-palavras";
 
 /**
  * PAGAMENTOS › «A RECEBER DOS PROFISSIONAIS» — 11-11-2026 (dono).
@@ -140,11 +142,24 @@ export default function AReceberDosProfissionais({
   dados,
   erro,
   onMudou,
+  procura,
+  corrigir,
 }: {
   token: string | null;
   dados: DadosAReceber | null;
   erro: string;
   onMudou: () => void | Promise<void>;
+  /**
+   * A procura da barra do topo — d183 (01-12-2026). `soOPedido` é o número do
+   * pedido quando a procura é só por ele (`soOPedidoDoTermo`, a mesma regra dos
+   * separadores): «710» é o #710, e não um telefone com 710 no meio.
+   */
+  procura?: { termo: string; soOPedido: number | null };
+  /**
+   * «Corrigir valor» do trabalho desta dívida — d183. O gestor dos Pagamentos
+   * desenha-o (o mesmo fluxo do cartão do trabalho); null onde não se corrige.
+   */
+  corrigir?: (negociacaoId: number) => ReactNode;
 }) {
   const eAdministrador = useEAdministrador();
   const [filtro, setFiltro] = useState<Filtro>("por_pagar");
@@ -168,12 +183,30 @@ export default function AReceberDosProfissionais({
     parcial: dados.totais.parciais,
     pago: dados.totais.pagos,
   };
-  const visiveis = dados.profissionais
-    .map((p) => ({
-      ...p,
-      trabalhos: p.trabalhos.filter((t) => passa(filtro, t.estado) && passaNoFiltroDaOrigem(t.registos, filtroDaOrigem)),
-    }))
-    .filter((p) => p.trabalhos.length > 0);
+  const termo = (procura?.termo ?? "").trim();
+  /* d183: a procura vale aqui também, com o número do pedido em primeiro. */
+  const combina = (p: ProfissionalAReceber, t: TrabalhoAReceber) =>
+    !termo ||
+    (procura?.soOPedido != null
+      ? t.pedidoId === procura.soOPedido
+      : combinaComOsCampos(
+          { ids: [t.pedidoId], textos: [p.nome, t.cliente, t.rotulo, t.servico ? servicoEmPalavras(t.servico) : null] },
+          termo,
+        ));
+  const daProcura = (f: Filtro) =>
+    dados.profissionais
+      .map((p) => ({
+        ...p,
+        trabalhos: primeiroOPedidoDoTermo(
+          p.trabalhos.filter((t) => passa(f, t.estado) && passaNoFiltroDaOrigem(t.registos, filtroDaOrigem) && combina(p, t)),
+          termo,
+          (t) => t.pedidoId,
+        ),
+      }))
+      .filter((p) => p.trabalhos.length > 0);
+  const visiveis = primeiroOPedidoDoTermo(daProcura(filtro), termo, (p) => p.trabalhos[0]?.pedidoId);
+  // Vazio neste filtro com a procura, mas não noutro: diz-se onde.
+  const noutrosFiltros = termo && visiveis.length === 0 ? FILTROS.filter((f) => f.id !== filtro && daProcura(f.id).length > 0) : [];
   const semComprovativo = contarSemComprovativo(dados.profissionais.flatMap((p) => p.trabalhos.map((t) => t.registos)));
 
   return (
@@ -207,9 +240,25 @@ export default function AReceberDosProfissionais({
       </div>
 
       {visiveis.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-400">
-          {filtro === "pago" ? "Ainda não há dívidas pagas." : "Nenhum profissional deve nada à CLYON."}
-        </p>
+        termo ? (
+          <p className="mt-4 flex flex-wrap items-center gap-1.5 text-sm text-slate-400">
+            Nada com esta procura{noutrosFiltros.length > 0 ? " aqui. Está em" : "."}
+            {noutrosFiltros.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFiltro(f.id)}
+                className="rounded-md border border-slate-700 px-2 py-0.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+              >
+                {f.rotulo}
+              </button>
+            ))}
+          </p>
+        ) : (
+          <p className="mt-4 text-sm text-slate-400">
+            {filtro === "pago" ? "Ainda não há dívidas pagas." : "Nenhum profissional deve nada à CLYON."}
+          </p>
+        )
       ) : (
         <div className="mt-4 space-y-4">
           {visiveis.map((p) => (
@@ -232,6 +281,7 @@ export default function AReceberDosProfissionais({
                     eAdministrador={eAdministrador}
                     onMudou={onMudou}
                     contas={contas}
+                    corrigir={eAdministrador ? corrigir : undefined}
                   />
                 ))}
               </ul>
@@ -343,12 +393,15 @@ function LinhaDoTrabalho({
   eAdministrador,
   onMudou,
   contas,
+  corrigir,
 }: {
   t: TrabalhoAReceber;
   token: string | null;
   eAdministrador: boolean;
   onMudou: () => void | Promise<void>;
   contas: ContaDeDestino[];
+  /** d183: «Corrigir valor» do trabalho, só o administrador. */
+  corrigir?: (negociacaoId: number) => ReactNode;
 }) {
   // A conta onde entrou (numa transferência) e o comprovativo, se houver — d66.
   const [conta, setConta] = useState("");
@@ -593,6 +646,9 @@ function LinhaDoTrabalho({
       )}
 
       {erro && <p className="mt-1.5 text-xs text-rose-300">{erro}</p>}
+
+      {/* d183: corrigir o valor do trabalho aqui mesmo (o IVA e a taxa refazem-se), sem ir a «Pagos em mão». */}
+      {eAdministrador && corrigir?.(t.negociacaoId)}
     </li>
   );
 }

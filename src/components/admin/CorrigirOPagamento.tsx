@@ -27,6 +27,7 @@ export default function CorrigirOPagamento({
   emMao,
   ocupado,
   onGuardar,
+  rotulo = "Corrigir o pagamento registado",
 }: {
   correccao: {
     valorRegistado: number | null;
@@ -40,6 +41,8 @@ export default function CorrigirOPagamento({
   emMao: boolean;
   ocupado: boolean;
   onGuardar: (c: CorreccaoDoPagamento) => void;
+  /** O texto do botão fechado — «Corrigir valor» na dívida do parceiro (d183). */
+  rotulo?: string;
 }) {
   const [aberta, setAberta] = useState(false);
   const [sem, setSem] = useState(semFactura);
@@ -62,7 +65,7 @@ export default function CorrigirOPagamento({
           disabled={ocupado}
           className="rounded-md border border-slate-600 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50"
         >
-          Corrigir o pagamento registado
+          {rotulo}
         </button>
         {contraditorio && (
           <span className="ml-2 text-[11px] text-amber-300">
