@@ -27,12 +27,13 @@
  * base, a rotina e a fila estão em `validade-do-orcamento-na-base.ts`.
  */
 
-import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa } from "./janela-de-contacto";
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import { textoDoFechoAoParceiro } from "./textos-dos-avisos-ao-profissional";
 import { regraDaBase } from "./frase-da-base";
 import { O_DIA_DO_TRABALHO } from "./promessas-publicas";
 import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
+import { notaDoIsento } from "./extra-no-local";
 
 /** O nome do interruptor, como aparece nas Configs. */
 export const NOME_DO_INTERRUPTOR_DA_VALIDADE = "Validade dos orçamentos";
@@ -120,7 +121,8 @@ export function datasDoCiclo(c: CicloDoOrcamento): DatasDoCiclo {
 /** Na janela de contacto (9h–20h de Lisboa)? */
 export function naJanelaDaValidade(agora: Date): boolean {
   const h = pecasEmLisboa(agora).hora;
-  return h >= JANELA_DA_VALIDADE.das && h < JANELA_DA_VALIDADE.as;
+  // d186: ao cliente, nunca ao domingo.
+  return h >= JANELA_DA_VALIDADE.das && h < JANELA_DA_VALIDADE.as && !eDomingoEmLisboa(agora);
 }
 
 /** O dia (Lisboa) da última mensagem automática deste ciclo, ou null. */
@@ -268,6 +270,8 @@ export type DadosDoLembrete = {
   nota?: { media: number; quantas: number } | null;
   /** d179: porque é esta a proposta mostrada (`porqueEstaProposta`) — ou nada (não se diz). */
   porque?: "avaliacao" | "preco" | null;
+  /** d186: o parceiro é isento de IVA — o valor diz-se sem «+ IVA» (`notaDoIsento`). */
+  isento?: boolean;
 };
 
 /** «105 € + IVA (129,15 € com IVA)» — nunca o sem IVA sozinho; sem IVA a acrescer, o total. */
@@ -281,8 +285,10 @@ export function valorDoLembrete(semIva: number, total: number, unidade?: "carga"
  * «129,15 € com IVA (105 € + IVA)» — o que paga primeiro, e o sem IVA ao lado
  * (nunca sozinho: a regra p da orquestra). Sem IVA a acrescer, o total. d113.
  */
-export function valorComIvaPrimeiro(semIva: number, total: number, unidade?: "carga" | "hora" | null): string {
+export function valorComIvaPrimeiro(semIva: number, total: number, unidade?: "carga" | "hora" | null, isento = false): string {
   const por = unidade === "carga" ? " por carga" : unidade === "hora" ? " por hora" : "";
+  // d186: um isento nunca «(75 € + IVA)» — o total e o porquê (`notaDoIsento`).
+  if (isento) return `${euros(total)}${por} ${notaDoIsento(semIva, total)}`;
   if (Math.abs(total - semIva) < 0.005) return `${euros(total)}${por}`;
   return `${euros(total)} com IVA (${euros(semIva)} + IVA)${por}`;
 }
@@ -300,9 +306,9 @@ function olaENome(nome: string | null | undefined): string {
  * quem faz é o parceiro, e o valor numa frase só. Sem o nome (um valor único,
  * em que o parceiro ainda se escolhe), «O parceiro faz por …».
  */
-export function oParceiroFazPor(d: Pick<DadosDoLembrete, "parceiro" | "semIva" | "total" | "unidade">): string {
+export function oParceiroFazPor(d: Pick<DadosDoLembrete, "parceiro" | "semIva" | "total" | "unidade" | "isento">): string {
   const nome = d.parceiro?.trim() ? ` ${d.parceiro.replace(/\s+/g, " ").trim()}` : "";
-  return `O parceiro${nome} faz por ${valorComIvaPrimeiro(d.semIva, d.total, d.unidade)}.`;
+  return `O parceiro${nome} faz por ${valorComIvaPrimeiro(d.semIva, d.total, d.unidade, d.isento === true)}.`;
 }
 
 /** d63: por carga ou por hora, a regra única da base (`frase-da-base.ts`), com o exemplo das cargas — ou nada. Fica mesmo curto (d114): é o que diz o que o valor quer dizer. */

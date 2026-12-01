@@ -229,10 +229,11 @@ describe("d159 (3) — o lembrete do dia ao cliente", () => {
     expect(janelaDeChegada(null)).toBeNull();
   });
 
-  it("quando: 2 h antes (nunca antes das 8h); antes das 10h, na véspera às 20h", () => {
-    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T10:30:00")))).toBe("2026-12-01 08:30");
-    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T10:00:00")))).toBe("2026-12-01 08:00");
-    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T09:00:00")))).toBe("2026-11-30 20:00");
+  it("quando: 2 h antes (nunca antes das 9h); antes das 11h, na véspera às 19h (d186: a janela do cliente, 9h–20h)", () => {
+    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T11:30:00")))).toBe("2026-12-01 09:30");
+    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T11:00:00")))).toBe("2026-12-01 09:00");
+    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T10:30:00")))).toBe("2026-11-30 19:00");
+    expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T09:00:00")))).toBe("2026-11-30 19:00");
     expect(hhmm(horaDoLembreteAoCliente(lisboa("2026-12-01T15:00:00")))).toBe("2026-12-01 13:00");
   });
 
@@ -277,15 +278,14 @@ describe("d159 (3) — o lembrete do dia ao cliente", () => {
         fechar: async () => {},
         historico: async () => {},
       });
-    await correr(lisboa("2026-11-30T19:50:00"));
+    // d186: os dois (10:30 e 9:00, antes das 11h) na véspera às 19h — a janela do cliente fecha às 20h.
+    await correr(lisboa("2026-11-30T18:50:00"));
     expect(saidas).toHaveLength(0);
-    await correr(lisboa("2026-11-30T20:00:00")); // o das 9:00, na véspera
-    expect(saidas.map((s) => s.pedido)).toEqual([705]);
-    expect(saidas[0].texto).toMatch(/amanhã tem a recolha de monos do pedido #705\. O parceiro Recolhas Exemplo deve chegar entre as 8:30 e as 9:30\./);
-    await correr(lisboa("2026-12-01T08:20:00"));
-    expect(saidas).toHaveLength(1);
-    await correr(lisboa("2026-12-01T08:30:00")); // o das 10:30
-    expect(saidas.map((s) => s.pedido)).toEqual([705, 701]);
+    await correr(lisboa("2026-11-30T19:00:00"));
+    expect(saidas.map((s) => s.pedido)).toEqual([701, 705]);
+    expect(saidas[1].texto).toMatch(/amanhã tem a recolha de monos do pedido #705\. O parceiro Recolhas Exemplo deve chegar entre as 8:30 e as 9:30\./);
+    await correr(lisboa("2026-11-30T20:00:00"));
+    expect(saidas).toHaveLength(2);
     await correr(lisboa("2026-12-01T09:00:00"));
     expect(saidas).toHaveLength(2);
   });

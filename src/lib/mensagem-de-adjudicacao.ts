@@ -115,6 +115,8 @@ export type AdjudicacaoNoNovoModelo = {
   formas: ReadonlyArray<"transferencia" | "mbway" | "dinheiro">;
   /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
   faturaUnica?: boolean;
+  /** d186: o parceiro é isento de IVA — nunca «75 € + IVA = 76,73 €» (`notaDoIsento`). */
+  isento?: boolean;
 };
 
 /** Uma referência euPago gerada no servidor para este pedido. */
@@ -230,20 +232,21 @@ function formasEmPalavras(formas: AdjudicacaoNoNovoModelo["formas"]): string {
  * total final. No resto, como sempre (d47: «X € + IVA = Y €»).
  */
 export function valorDoBlocoDoNovoModelo(
-  n: Pick<AdjudicacaoNoNovoModelo, "total" | "semIva" | "base" | "porHora"> & { minimoHoras?: number | null },
+  n: Pick<AdjudicacaoNoNovoModelo, "total" | "semIva" | "base" | "porHora" | "isento"> & { minimoHoras?: number | null },
 ): string {
   const base = lerBase(n.base);
+  const isento = n.isento === true;
   // d63 (18-11-2026): a frase única da base (`frase-da-base.ts`), e a taxa da plataforma a seguir.
   if (base === "carga") {
-    return `${fraseDaBase("carga", null, { semIva: n.semIva, total: n.total })} Já com a taxa da plataforma.`;
+    return `${fraseDaBase("carga", null, { semIva: n.semIva, total: n.total, isento })} Já com a taxa da plataforma.`;
   }
   if (base === "hora" && n.porHora) {
     return (
-      `${fraseDaBase("hora", null, { semIva: n.porHora.semIva, total: n.porHora.total, minimoHoras: n.minimoHoras })} ` +
-      `Já com a taxa da plataforma. A estimativa é ${valorComIva(n.semIva, n.total)}.`
+      `${fraseDaBase("hora", null, { semIva: n.porHora.semIva, total: n.porHora.total, minimoHoras: n.minimoHoras, isento })} ` +
+      `Já com a taxa da plataforma. A estimativa é ${valorComIva(n.semIva, n.total, isento)}.`
     );
   }
-  return `O total é ${valorComIva(n.semIva, n.total)}, já com a taxa da plataforma.`;
+  return `O total é ${valorComIva(n.semIva, n.total, isento)}, já com a taxa da plataforma.`;
 }
 
 /**

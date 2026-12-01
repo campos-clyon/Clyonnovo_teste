@@ -6,6 +6,7 @@ import {
   deveTocar,
   esgotou,
   horaDeFalar,
+  horaDeFalarAoCliente,
   AVISOS_AO_PROFISSIONAL_POR_PASSAGEM,
 } from "./assistente-interruptores";
 import { taxasDaNegociacao } from "./taxas-plataforma";
@@ -30,6 +31,7 @@ import { prazoAutomaticoPorExtenso, promessaDaForma } from "./pagamento-na-plata
 import { pagaAoContratado } from "./o-pagamento-da-vitoria";
 import { DIAS_ATE_LIBERTAR_SOZINHO, prazoCorre } from "./trabalho";
 import { A_ROTINA_DIZ_AS_PROPOSTAS } from "./propostas-curtas";
+import { janelaDeChegada } from "./janela-de-chegada";
 
 /**
  * O ASSISTENTE AUTOMÁTICO — o que ele vê, e o que decide dizer.
@@ -509,7 +511,15 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
     }
 
     // ── A véspera ──────────────────────────────────────────────────────────
-    if (combinada && !execucao) {
+    /*
+     * d186 (01-12-2026): com dia E hora marcados pelo parceiro, quem lembra é o
+     * lembrete do dia (d159, `lembrete-do-dia-ao-cliente.ts`, com a janela de
+     * chegada) — a véspera daqui era a segunda mensagem do mesmo lembrete (o
+     * #697 levou as duas). Fica só para o dia sem hora (o do pedido), que a
+     * d159 não lembra.
+     */
+    const aD159Lembra = marcada != null && janelaDeChegada(marcada) != null;
+    if (combinada && !execucao && !aD159Lembra) {
       const amanha = new Date(agora.getTime() + 86_400_000);
       if (diaEmLisboa(combinada) === diaEmLisboa(amanha)) {
         acrescentar({
@@ -547,7 +557,15 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
     }
 
     // ── O agradecimento, e a avaliação no dia seguinte ─────────────────────
-    if (confirmado) {
+    /*
+     * d186 (01-12-2026), o #666: «Está tudo fechado» saiu na véspera do dia
+     * marcado. O `confirmadoEm` só existe depois do «Está feito» (o UPDATE
+     * exige `execucaoEnviadaEm`) — o parceiro deu-o por feito antes do dia, e
+     * o agradecimento seguia. Agora só depois do dia marcado ter chegado, e no
+     * passado («tratou»): o trabalho já está feito.
+     */
+    const oDiaJaChegou = !combinada || diaEmLisboa(combinada) <= diaEmLisboa(agora);
+    if (confirmado && execucao && oDiaJaChegou) {
       acrescentar({
         especie: "agradecimento",
         chave: `obrigado:${n.id}`,
@@ -555,7 +573,7 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
         negociacaoId: n.id,
         quando: confirmado,
         texto:
-          `${ola} Está tudo fechado. Obrigada por ter confiado ${servico} à CLYON: o parceiro escolhido trata do trabalho, ` +
+          `${ola} Está tudo fechado. Obrigada por ter usado a CLYON para ${servico}: ${pro} tratou do trabalho, ` +
           `e por aqui ficamos para o que precisar.`,
       });
 
@@ -566,7 +584,15 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
        * cobra um favor por ter feito o trabalho que lhe pagaram.
        */
       const passouUmDia = agora.getTime() - confirmado.getTime() >= 86_400_000;
-      if (passouUmDia && !comoData(n.avaliadoEm)) {
+      /*
+       * d186: SÓ DEPOIS DE PAGO — as avaliações públicas só contam de trabalhos
+       * pagos (d10.3), e pedir a quem ainda não pagou é pedir antes do fim. E
+       * nunca no dia do agradecimento (o #658 levou-a antes dele, o #663 no
+       * mesmo dia): isso decide-se ao enviar, pelo dia em que o agradecimento
+       * saiu (`correrOAssistente`).
+       */
+      const pago = Boolean(comoData(n.pagoEm) || comoData(n.clienteDisseQuePagouEm) || comoData(n.pagamentoDeclaradoEm));
+      if (passouUmDia && pago && !comoData(n.avaliadoEm)) {
         acrescentar({
           especie: "avaliacao",
           chave: `avaliacao:${n.id}`,
@@ -582,6 +608,29 @@ export function novidadesDoPedido(p: PedidoParaOAssistente, agora: Date): Novida
   }
 
   return novidades;
+}
+
+/**
+ * O AGRADECIMENTO DESTE TRABALHO JÁ SAIU, NUM DIA ANTES DE HOJE (Lisboa)? —
+ * d186. A avaliação só vem depois dele, e nunca no mesmo dia. Na dúvida (a
+ * base falhou), não: a avaliação espera.
+ */
+async function oAgradecimentoSaiuAntesDeHoje(negociacaoId: number | null, agora: Date): Promise<boolean> {
+  if (negociacaoId == null) return false;
+  try {
+    const { getPool } = await import("./db");
+    const pool = await getPool();
+    if (!pool) return false;
+    const [rows] = (await pool.execute(
+      "SELECT enviadoEm FROM assistenteAvisos WHERE chave = ? AND texto IS NOT NULL LIMIT 1",
+      [`obrigado:${negociacaoId}`],
+    )) as [Array<{ enviadoEm: Date | string | null }>, unknown];
+    const { instanteDaBase } = await import("./hora-de-lisboa");
+    const em = instanteDaBase(rows[0]?.enviadoEm ?? null);
+    return em != null && diaEmLisboa(em) < diaEmLisboa(agora);
+  } catch {
+    return false;
+  }
 }
 
 /** Ainda é novidade, ou já é história? */
@@ -909,6 +958,13 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
       let porqueNaoSaiu: string | null;
       const paraOCliente = decidirAvisoDeData(a, agora);
       const telefoneDoCliente = telemovelParaWhatsApp(a.telefoneDoCliente);
+      /*
+       * d186 (01-12-2026): ao cliente, nunca ao domingo — salvo se o dia novo
+       * for hoje. A volta fica aberta e sai na segunda às 9h (o parceiro, nessa
+       * volta, também espera: as duas fecham juntas).
+       */
+      const domingoSemSer = !horaDeFalarAoCliente(agora) && !(a.dataCombinada && diaEmLisboa(new Date(a.dataCombinada)) === diaEmLisboa(agora));
+      if (domingoSemSer && podeFazer("avisar_data") && paraOCliente.avisar && telefoneDoCliente && a.dataCombinada) continue;
       if (!podeFazer("avisar_data")) porqueNaoSaiu = "desligado";
       else if (!paraOCliente.avisar) porqueNaoSaiu = paraOCliente.porque;
       else if (!telefoneDoCliente || !a.dataCombinada) porqueNaoSaiu = "sem telemovel";
@@ -1127,7 +1183,8 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
       if (A_ROTINA_DIZ_AS_PROPOSTAS && (n.especie === "proposta_nova" || n.especie === "pro_aceitou")) continue;
       if (!eParaAEquipa(n.especie)) {
         if (jaFalouComEle) break;
-        if (!horaDeFalar(agora)) continue;
+        // d186: ao cliente, das 9h às 20h e nunca ao domingo.
+        if (!horaDeFalarAoCliente(agora)) continue;
       }
 
       /*
@@ -1138,6 +1195,13 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
         const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
         if (await jaSaiuHojeUmaMensagemAutomatica({ telefone: n.telefone }, agora).catch(() => true)) continue;
       }
+
+      /*
+       * d186: a avaliação nunca no dia do agradecimento, nem antes dele — o
+       * agradecimento tem de ter SAÍDO num dia anterior (o #658 levou a
+       * avaliação antes do agradecimento; o #663 as duas no mesmo dia).
+       */
+      if (n.especie === "avaliacao" && !(await oAgradecimentoSaiuAntesDeHoje(n.negociacaoId, agora))) continue;
 
       const { id } = await db.reservarAvisoDoAssistente({
         chave: n.chave,
@@ -1256,6 +1320,17 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
       continue;
     }
 
+    /*
+     * d186: a recolha parada a meio é da d93 (`conversa-parada-a-meio.ts`: 2 h,
+     * a manhã seguinte, o último e o fecho, na regra «uma por dia»). Os avisos
+     * antigos que ficaram abertos fecham-se sem mais lembretes.
+     */
+    if (a.especie === "recolha_parada") {
+      await db.fecharAvisoDoAssistente(a.id, "d93");
+      resumo.fechados++;
+      continue;
+    }
+
     if (especie !== "recolha_parada") {
       const visto = a.pedidoId != null && pedidosVistos.has(a.pedidoId);
       if (!visto) {
@@ -1339,6 +1414,17 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
     const texto = textoDoLembrete(especie, ainda?.nome ?? "", a.toques, agora);
     if (!texto) continue;
 
+    /*
+     * d186: o lembrete também é uma mensagem automática ao cliente — das 9h às
+     * 20h, nunca ao domingo, e nunca no dia em que já lhe saiu outra (de
+     * qualquer rotina). Sem marcar o toque: fica para outro dia.
+     */
+    if (!horaDeFalarAoCliente(agora)) continue;
+    {
+      const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
+      if (await jaSaiuHojeUmaMensagemAutomatica({ telefone: a.telefone }, agora).catch(() => true)) continue;
+    }
+
     const saiu = await enviarTextoWhatsApp(a.telefone, texto).catch(() => false);
     if (!saiu) continue;
     jaLembradosNestaPassagem.add(quem);
@@ -1364,52 +1450,15 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
     );
   }
 
-  // ── 3. As recolhas paradas a meio ───────────────────────────────────────
-  //
-  // Vêm de outra tabela que não as negociações, e por isso têm o seu próprio
-  // caminho. O primeiro toque sai AQUI, no instante em que se descobre a
-  // paragem: deixá-lo para a passagem seguinte dobrava a espera do cliente,
-  // porque a escada conta a partir do momento em que a linha é criada.
-  if (podeFazer("insistir") && horaDeFalar(agora)) {
-    const recolhas = await db.listarRecolhasWhatsAppEmCurso().catch(() => []);
-    for (const r of recolhas) {
-      const desde = new Date(r.actualizadoEm);
-      if (Number.isNaN(desde.getTime())) continue;
-      const horas = (agora.getTime() - desde.getTime()) / 3600_000;
-      /*
-       * ENTRE AS SEIS HORAS E OS TRÊS DIAS. Uma janela, e não um mínimo.
-       *
-       * A lista das recolhas em curso traz até cinquenta conversas, e muitas
-       * delas ficaram a meio há meses. Com um simples "mais de seis horas", o
-       * dia em que alguém ligasse o "insistir" era o dia em que cinquenta
-       * pessoas recebiam uma mensagem sobre um pedido que abandonaram no
-       * Verão. Isso não é insistir: é acordar gente.
-       *
-       * Passadas 72 horas, uma recolha a meio já não está parada — está
-       * abandonada, e a diferença entre as duas coisas é justamente se ainda
-       * vale a pena tocar-lhes.
-       */
-      if (horas < 6 || horas > HORAS_ATE_DESISTIR_DA_RECOLHA) continue;
-      const { id } = await db.reservarAvisoDoAssistente({
-        chave: chaveDaRecolha(r.telefone, r.actualizadoEm),
-        especie: "recolha_parada",
-        telefone: r.telefone,
-      });
-      if (!id) continue;
-      const texto = textoDoLembrete("recolha_parada", "", 0, agora);
-      const saiu = texto
-        ? await enviarTextoWhatsApp(r.telefone, texto).catch(() => false)
-        : false;
-      if (!saiu) {
-        await db.libertarAvisoDoAssistente(id);
-        continue;
-      }
-      await db.guardarTextoDoAviso(id, texto!);
-      await db.marcarToqueDoAssistente(id);
-      resumo.lembretes++;
-      resumo.linhas.push(`Lembrete 1 sobre recolha_parada a ${r.telefone}.`);
-    }
-  }
+  /*
+   * ── 3. As recolhas paradas a meio — d186 (01-12-2026): já não daqui ─────
+   *
+   * O «Ficámos a meio do seu pedido…» (6 h) e o «Guardo o que já me disse…»
+   * (24 h) corriam ao lado da conversa parada a meio da d93 (2 h, a manhã
+   * seguinte, o último e o fecho), que conta na regra «uma por dia» e diz os
+   * 7 dias do rascunho: quem parava a meio levava até quatro mensagens. Fica
+   * só a d93 (`conversa-parada-a-meio.ts`, na passagem das recolhas paradas).
+   */
 
   await db.limparAvisosVelhos().catch(() => 0);
   return resumo;

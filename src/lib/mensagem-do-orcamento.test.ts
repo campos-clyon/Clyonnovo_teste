@@ -150,7 +150,8 @@ describe("as mensagens que mandam valores usam as quatro partes", () => {
     const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
     // d63: pela base (`frase-da-base.ts`).
     expect(ler("src/lib/mensagem-de-adjudicacao.ts")).toContain("fraseDaBase(baseDaAdjudicacao(t), t.servico ?? null, {");
-    expect(ler("src/lib/mensagem-de-adjudicacao.ts")).toContain("valorComIva(n.semIva, n.total)");
+    // d186: com o parceiro isento dito (nunca «75 € + IVA = 76,73 €»).
+    expect(ler("src/lib/mensagem-de-adjudicacao.ts")).toContain("valorComIva(n.semIva, n.total, isento)");
     expect(ler("src/lib/mensagem-das-propostas.ts")).toContain("`${INCLUI} ${extraNoLocal(d.servicoId ?? null, \"total\")}`");
   });
 });

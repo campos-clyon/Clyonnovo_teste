@@ -280,7 +280,7 @@ export async function avisarProfissionalDaProposta(p: {
       </p>
       ${botao(url, "Responder")}
       <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#94a3b8;">
-        A contraproposta fica à sua espera — não tem prazo. Quanto mais cedo
+        A contraproposta fica à sua espera enquanto o pedido estiver aberto. Quanto mais cedo
         responder, menos hipóteses há de o cliente fechar com outro.
       </p>`),
   );
@@ -400,8 +400,7 @@ export function textoDoTrabalhoConfirmado(p: {
     assunto: `Trabalho #${p.pedidoId} confirmado — ${euros(p.liquido)} na sua carteira`,
     corpo:
       `${valor} ficaram disponíveis na sua carteira — o acordado, já com a taxa da plataforma ` +
-      "descontada. Pode pedir a transferência quando quiser: o pedido de levantamento é " +
-      "tratado em menos de 24 horas.",
+      "descontada. Pode pedir a transferência na carteira quando quiser.",
     botao: "Abrir a carteira",
   };
 }

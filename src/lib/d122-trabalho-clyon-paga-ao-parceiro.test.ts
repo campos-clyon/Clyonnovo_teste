@@ -83,7 +83,9 @@ describe("a adjudicação, a conta e a Vitória dizem o mesmo: ao parceiro", () 
     expect(clyon).toMatch(/pagaAoContratado\(await dadosPorConfirmarDe\(Number\(acordada\.id\)\)[,)]/);
     expect(clyon).toMatch(/quemPassaAFatura\(acordada[,)]/);
     expect(pagaAoContratado(false)).toMatch(/^Paga-lhe diretamente/);
-    expect(AVISO_AO_MODELO).toContain("Num Trabalho CLYON contratado é igual aos outros: paga o valor todo, com IVA, diretamente ao parceiro");
+    // d186: «com IVA» só quando o parceiro o cobra (um isento não o leva no trabalho).
+    expect(AVISO_AO_MODELO).toContain("Num Trabalho CLYON contratado é igual aos outros: paga o valor todo (com o IVA só se o parceiro o cobrar");
+    expect(AVISO_AO_MODELO).toContain(") diretamente ao parceiro");
     expect(AVISO_AO_MODELO).toContain("o pagamento nunca é à plataforma");
   });
 

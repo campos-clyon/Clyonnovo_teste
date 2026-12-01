@@ -391,6 +391,8 @@ async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null
     semIva: x.semIva,
     total: x.total,
     nota: notas.get(providerDe.get(Number(x.negociacaoId)) ?? 0)?.nota ?? null,
+    // d186: o isento diz-se sem «+ IVA».
+    isento: x.contaDoNovoModelo?.regime === "isento",
   }));
   const escolhida = melhorProposta(candidatas);
   return escolhida ? { proposta: escolhida, valorUnico: false, porque: porqueEstaProposta(candidatas, escolhida) } : null;
@@ -664,6 +666,8 @@ async function darOPasso(
     total: tem.proposta.total,
     unidade: base === "carga" ? ("carga" as const) : base === "hora" ? ("hora" as const) : null,
     parceiro: tem.proposta.parceiro,
+    // d186: o parceiro isento de IVA — sem «(75 € + IVA)».
+    isento: (tem.proposta as { isento?: boolean }).isento === true,
     // d179: «O valor está garantido até …», o dia da validade deste ciclo — só se ainda não passou (escassez verdadeira).
     validaAte: diaDaValidade(c.desde) >= diaEmLisboa(agora) ? diaDaValidade(c.desde) : null,
     nota: tem.proposta.nota ?? null,

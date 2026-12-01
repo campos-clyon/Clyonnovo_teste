@@ -840,6 +840,25 @@ export async function passagemDoSeguimento(agora: Date = new Date()): Promise<Re
 
 export type ResultadoDoPasso = { ok: true; feito: string } | { ok: false; porque: string };
 
+/**
+ * d186: a validade (d62/d179) deste pedido já mandou a «segunda oportunidade»
+ * (`lembrete1Em`) e o «último lembrete» (`ultimoAvisoEm`)? Na dúvida (sem a
+ * tabela, ou a base falhou), como se tivesse dito — o lado seguro é não repetir.
+ */
+async function oQueAValidadeJaDisse(pool: Pool, pedidoId: number): Promise<{ segundaOportunidade: boolean; ultimoLembrete: boolean }> {
+  try {
+    const [rows] = (await pool.execute("SELECT lembrete1Em, ultimoAvisoEm FROM validadeDosOrcamentos WHERE pedidoId = ? LIMIT 1", [pedidoId])) as [
+      Array<{ lembrete1Em: unknown; ultimoAvisoEm: unknown }>,
+      unknown,
+    ];
+    const r = rows[0];
+    return { segundaOportunidade: Boolean(r?.lembrete1Em), ultimoLembrete: Boolean(r?.ultimoAvisoEm) };
+  } catch (e) {
+    if ((e as { code?: string })?.code === "ER_NO_SUCH_TABLE") return { segundaOportunidade: false, ultimoLembrete: false };
+    return { segundaOportunidade: true, ultimoLembrete: true };
+  }
+}
+
 const COLUNA_DO_PASSO: Record<Exclude<PassoDoSeguimento, "arquivar">, { coluna: string; antes: string | null; n: number }> = {
   mensagem1: { coluna: "mensagem1Em", antes: null, n: 1 },
   mensagem2: { coluna: "mensagem2Em", antes: "mensagem1Em", n: 2 },
@@ -912,7 +931,10 @@ export async function darOPasso(pedidoId: number, passo: PassoDoSeguimento, agor
   }
 
   const { servicoEmPalavras } = await import("./servico-em-palavras");
+  // d186: o que a validade do orçamento já disse a este cliente (um só arco de escassez).
+  const validadeJaDisse = await oQueAValidadeJaDisse(pool, pedidoId);
   const texto = textoDoPassoDoSeguimento(passo, {
+    validadeJaDisse,
     pedidoId,
     nome: p.contactName,
     servico: servicoEmPalavras(p.serviceType).toLowerCase(),

@@ -2,6 +2,7 @@ import { sendPushToUser } from "./webpush";
 import { urlDeAccao } from "./url-do-site";
 import { quandoEmLisboa } from "./pedido-para-a-app";
 import { CHEGADA_CONFIRMADA_OBRIGATORIA } from "./viagem-ate-ao-cliente";
+import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 
 /**
  * OS AVISOS AO CLIENTE, NO TELEMÓVEL — d8 fase 2, S10 (28-10-2026; R6).
@@ -46,6 +47,8 @@ export type TipoDeAvisoAoCliente =
   | "detalhes"
   | "mensagem"
   | "cancelado"
+  // d186 (01-12-2026): o «Arquivar» da Mesa diz-se arquivado, e não cancelado.
+  | "arquivado"
   // S19: o dia marcado ou mudado pela CLYON (na Agenda).
   | "dia_pela_clyon"
   // S17: a alteração que pediu foi aplicada ou não.
@@ -62,7 +65,7 @@ export type TipoDeAvisoAoCliente =
   | "trocado";
 
 /** Num Trabalho CLYON a app não mostra a linha do tempo nem o pagamento (v1): só estes. */
-const NUM_TRABALHO_CLYON: ReadonlySet<TipoDeAvisoAoCliente> = new Set(["preco_clyon", "escolhido", "detalhes", "mensagem", "cancelado", "dia_pela_clyon", "alteracao_aplicada", "alteracao_recusada", "editado", "tipo", "preco_mudou", "reaberto", "trocado"]);
+const NUM_TRABALHO_CLYON: ReadonlySet<TipoDeAvisoAoCliente> = new Set(["preco_clyon", "escolhido", "detalhes", "mensagem", "cancelado", "arquivado", "dia_pela_clyon", "alteracao_aplicada", "alteracao_recusada", "editado", "tipo", "preco_mudou", "reaberto", "trocado"]);
 
 const primeiroNome = (nome: string | null | undefined) => (nome ?? "").trim().split(/\s+/)[0] || "O parceiro";
 
@@ -160,10 +163,19 @@ export function avisoAoCliente(
       };
     case "mensagem":
       return { title: `Mensagem da CLYON`, body: `A CLYON respondeu sobre o pedido #${id}. Toque para ler.` };
-    case "cancelado": {
-      const motivo = (d.motivo ?? "").trim();
-      return { title: "Pedido cancelado", body: `O pedido #${id} foi cancelado.${motivo ? ` ${motivo}` : ""}` };
-    }
+    /*
+     * d186 (01-12-2026): SEM O MOTIVO INTERNO. O motivo da lista da equipa
+     * («O cliente desistiu», «O profissional não pode fazer», «Não conseguimos
+     * falar com o cliente») ia em bruto ao cliente. Fica no histórico e no
+     * aviso ao parceiro; ao cliente, só o facto e a porta aberta.
+     */
+    case "cancelado":
+      return { title: "Pedido cancelado", body: `O pedido #${id} foi cancelado. Se tiver dúvidas, fale connosco.` };
+    case "arquivado":
+      return {
+        title: "Pedido arquivado",
+        body: `O pedido #${id} foi arquivado. Se ainda precisar, fale connosco e abrimo-lo de novo. Um pedido arquivado é apagado ao fim de ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias.`,
+      };
     case "escolhido":
       return { title: "Quem faz o trabalho", body: `${d.nome?.trim() || "Um parceiro"} vai fazer o trabalho do pedido #${id}.` };
   }

@@ -24,7 +24,7 @@ import { novoModeloEmVigor } from "./novo-modelo";
 import { agoraDoModelo } from "./relogio-do-modelo";
 import { pedidoFechado } from "./pedido-arrumado";
 import { gerarTokenDeAcesso, hashDeToken, verificarTokenDeAcesso } from "./pedido-acesso";
-import { emHorarioDaEquipa } from "./avisos-a-equipa";
+import { naJanelaDoClienteAutomatica } from "./janela-de-contacto";
 import type { RespostaDaRota } from "./responder-ajuste";
 
 /**
@@ -472,7 +472,8 @@ export async function correrOFechoDoModeloNovo(agora: Date = agoraDoModelo()): P
   const r: ResultadoDoFecho = {
     antesDaData: !novoModeloEmVigor(agora),
     emailLigado: false,
-    emHorario: emHorarioDaEquipa(agora),
+    // d186: o email ao cliente na janela do cliente (9h–20h, nunca ao domingo) — era a hora da equipa.
+    emHorario: naJanelaDoClienteAutomatica(agora),
     porPerguntar: 0,
     enviados: [],
     semEmail: [],

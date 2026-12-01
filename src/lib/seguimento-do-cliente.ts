@@ -35,13 +35,14 @@ import { diaEmLisboa, instanteDaBase, instanteEmLisboa, pecasEmLisboa, somarDias
 import {
   ESCOLHER_AGORA_NAO_E_JA,
   ESCOLHER_AGORA_NAO_OBRIGA,
+  HORA_DO_FECHO,
   lerRespostaAoLembrete,
   O_ARQUIVADO_E_APAGADO,
   SE_AINDA_PRECISAR_REABRO,
   textoDoFechoAoCliente,
   type RespostaAoLembrete,
 } from "./validade-do-orcamento";
-import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa } from "./janela-de-contacto";
 import { TELEFONE_DA_CLYON_NACIONAL } from "./telefone-da-clyon";
 
 /** O nome do interruptor de emergência, como aparece nas Configs. */
@@ -95,7 +96,8 @@ const dois = (n: number) => String(n).padStart(2, "0");
 /** Das 9h00 às 19h59 de Lisboa? */
 export function naJanelaDoSeguimento(agora: Date): boolean {
   const h = pecasEmLisboa(agora).hora;
-  return h >= JANELA_DO_SEGUIMENTO.das && h < JANELA_DO_SEGUIMENTO.as;
+  // d186: ao cliente, nunca ao domingo.
+  return h >= JANELA_DO_SEGUIMENTO.das && h < JANELA_DO_SEGUIMENTO.as && !eDomingoEmLisboa(agora);
 }
 
 /** «HH:mm» → minutos do dia, ou null. */
@@ -248,7 +250,8 @@ export function instantesDoCiclo(c: CicloDoSeguimento): Record<keyof DiasDoCiclo
     mensagem1: instanteDoDia(d.mensagem1, c),
     mensagem2: instanteDoDia(d.mensagem2, c),
     mensagem3: instanteDoDia(d.mensagem3, c),
-    fecho: instanteDoDia(d.fecho, c),
+    // d186: o arquivo às 18h, como na validade e no «Pedir o que falta».
+    fecho: instanteEmLisboa(`${d.fecho}T${dois(HORA_DO_FECHO)}:00`) ?? new Date(Number.NaN),
   };
 }
 
@@ -268,9 +271,14 @@ function jaEAHora(agora: Date, c: CicloDoSeguimento): boolean {
  */
 export function proximoPassoDoSeguimento(c: CicloDoSeguimento, agora: Date): PassoDoSeguimento | null {
   if (cicloAcabado(c) || !c.canal) return null;
-  if (!naJanelaDoSeguimento(agora) || !jaEAHora(agora, c)) return null;
+  if (!naJanelaDoSeguimento(agora)) return null;
   const hoje = diaEmLisboa(agora);
   const d = diasDoCiclo(c);
+  // d186: o arquivo às 18h (`HORA_DO_FECHO`), a mesma hora da validade e do «Pedir o que falta».
+  if (c.mensagem1Em && c.mensagem2Em && c.mensagem3Em) {
+    return pecasEmLisboa(agora).hora >= HORA_DO_FECHO && diaEmLisboa(c.mensagem3Em) !== hoje && hoje >= d.fecho ? "arquivar" : null;
+  }
+  if (!jaEAHora(agora, c)) return null;
   if (!c.mensagem1Em) return hoje >= d.mensagem1 ? "mensagem1" : null;
   if (!c.mensagem2Em) return diaEmLisboa(c.mensagem1Em) !== hoje && hoje >= d.mensagem2 ? "mensagem2" : null;
   if (!c.mensagem3Em) return diaEmLisboa(c.mensagem2Em) !== hoje && hoje >= d.mensagem3 ? "mensagem3" : null;
@@ -338,8 +346,14 @@ export type DadosDaMensagem = {
   servico: string;
   /** O que a equipa marcou — muda a primeira frase da 1.ª mensagem. */
   resposta: RespostaDoContacto;
-  /** d179: a hora do ciclo («10:00»), a do arquivo no dia a seguir à 3.ª. */
+  /** d179: a hora do ciclo («10:00»). Desde a d186 o arquivo é sempre às 18h (`HORA_DO_FECHO`). */
   hora?: string | null;
+  /**
+   * d186: o que a validade do orçamento (d62/d179) já disse a este cliente
+   * sobre o mesmo pedido — a «segunda oportunidade» (D+1) e o «último
+   * lembrete» (D+3). O seguimento não os repete (um só arco de escassez).
+   */
+  validadeJaDisse?: { segundaOportunidade?: boolean; ultimoLembrete?: boolean } | null;
 };
 
 /** As três opções. É também por esta frase que se reconhece o seguimento na conversa. */
@@ -408,20 +422,32 @@ export function textoDaMensagem1(d: DadosDaMensagem): string {
 
 /** A 2.ª, no dia seguinte à mesma hora: a segunda oportunidade (d179). */
 export function textoDaMensagem2(d: DadosDaMensagem): string {
+  // d186: a validade já disse «Segunda oportunidade» — não se repete.
+  if (d.validadeJaDisse?.segundaOportunidade) {
+    return `${ola(d.nome)} Ainda sobre o seu pedido ${oPedido(d)}: se quiser avançar, é só dizer. ${ESCOLHER_AGORA_NAO_OBRIGA} ${AS_OPCOES_DO_SEGUIMENTO}`;
+  }
   return `${ola(d.nome)} Segunda oportunidade para fechar o seu pedido ${oPedido(d)}. ${ESCOLHER_AGORA_NAO_OBRIGA} ${AS_OPCOES_DO_SEGUIMENTO}`;
 }
 
 /**
- * «Sem resposta até amanhã às 10h, o pedido é arquivado…» — a hora é a do
- * ciclo (o arquivo é no dia a seguir à 3.ª, à mesma hora). Sem a hora, «amanhã».
+ * «Sem resposta até amanhã às 18h, o pedido é arquivado…» — d186: a hora do
+ * arquivo é sempre `HORA_DO_FECHO` (era a do ciclo, «às 10h»), a mesma da
+ * validade e do «Pedir o que falta». O argumento fica por compatibilidade.
  */
-export function semRespostaAteAmanha(hora?: string | null): string {
-  const h = hora && /^\d{2}:\d{2}$/.test(hora) ? ` às ${horaCurta(hora)}` : "";
-  return `Sem resposta até amanhã${h}, o pedido é arquivado e, para avançar, terá de o abrir de novo.`;
+export function semRespostaAteAmanha(_hora?: string | null): string {
+  void _hora;
+  return `Sem resposta até amanhã às ${HORA_DO_FECHO}h, o pedido é arquivado e, para avançar, terá de o abrir de novo.`;
 }
 
 /** A 3.ª, no outro dia à mesma hora: a última (d179). */
 export function textoDaMensagem3(d: DadosDaMensagem): string {
+  // d186: a validade já disse «Este é o nosso último lembrete» — não se diz duas vezes.
+  if (d.validadeJaDisse?.ultimoLembrete) {
+    return (
+      `${ola(d.nome)} Ainda não tivemos notícias sobre o seu pedido ${oPedido(d)}. ${semRespostaAteAmanha()} ` +
+      `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`
+    );
+  }
   return (
     `${ola(d.nome)} Este é o nosso último lembrete sobre o pedido ${oPedido(d)}. ${semRespostaAteAmanha(d.hora)} ` +
     `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`
@@ -512,7 +538,7 @@ export type EstadoDoSeguimentoNaMesa = CicloDoSeguimento & {
 
 /**
  * O PASSO DO SEGUIMENTO NO CARTÃO — «Seguimento: 1.ª mensagem a 22/11 às 10h ·
- * 2.ª a 23/11 às 10h · 3.ª a 24/11 às 10h · fecha a 25/11 às 10h»; o que saiu
+ * 2.ª a 23/11 às 10h · 3.ª a 24/11 às 10h · fecha a 25/11 às 18h» (d186: o arquivo às 18h); o que saiu
  * diz «enviada a 23/11 10:00». Com o interruptor desligado, «enviaria»/«fecharia».
  * Pura.
  */
@@ -538,7 +564,7 @@ export function linhaDoSeguimentoNaMesa(c: EstadoDoSeguimentoNaMesa, ligado: boo
       passo(1, c.mensagem1Em, d.mensagem1),
       passo(2, c.mensagem2Em, d.mensagem2),
       passo(3, c.mensagem3Em, d.mensagem3),
-      `${ligado ? "fecha" : "fecharia"} a ${quando(d.fecho, c)}`,
+      `${ligado ? "fecha" : "fecharia"} a ${ddmm(d.fecho)} às ${HORA_DO_FECHO}h`,
     ].join(" · ")
   );
 }

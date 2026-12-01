@@ -19320,6 +19320,9 @@ export type PedidoParaOAssistente = {
     provaJson?: string | null;
     confirmadoEm: Date | null;
     pagoEm: Date | null;
+    /** d186: o cliente disse que pagou ao parceiro, ou declarou o pagamento ao confirmar — o trabalho está pago. */
+    clienteDisseQuePagouEm?: Date | null;
+    pagamentoDeclaradoEm?: Date | null;
     dataCombinada: Date | null;
     avaliadoEm: Date | null;
     profissionalNome: string;
@@ -19403,6 +19406,7 @@ export async function pedidosParaOAssistente(limite = 120): Promise<PedidoParaOA
     `SELECT n.id, n.pedidoId, n.estado, n.valorAcordado, n.propostasJson,
             n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.formaDePagamento, n.acrescimoPagamento,
             n.execucaoEnviadaEm, n.provaJson, n.confirmadoEm, n.pagoEm, n.dataCombinada, n.avaliadoEm,
+            n.clienteDisseQuePagouEm, n.pagamentoDeclaradoEm,
             n.updatedAt AS actualizadaEm, n.createdAt AS criadaEm, n.ofertaClyon,
             n.regimeDoProfissional,
             p.name AS profissionalNome, p.regimeIva, p.regimeIvaConfirmadoEm
@@ -19425,6 +19429,8 @@ export async function pedidosParaOAssistente(limite = 120): Promise<PedidoParaOA
       provaJson: n.provaJson == null ? null : String(n.provaJson),
       confirmadoEm: (n.confirmadoEm as Date) ?? null,
       pagoEm: (n.pagoEm as Date) ?? null,
+      clienteDisseQuePagouEm: (n.clienteDisseQuePagouEm as Date) ?? null,
+      pagamentoDeclaradoEm: (n.pagamentoDeclaradoEm as Date) ?? null,
       dataCombinada: (n.dataCombinada as Date) ?? null,
       avaliadoEm: (n.avaliadoEm as Date) ?? null,
       profissionalNome: String(n.profissionalNome ?? ""),

@@ -398,8 +398,9 @@ export async function pedirARuaDepoisDoAceite(pedidoId: number, portas?: Partial
 export async function correrARuaDepoisDoAceite(agora = new Date()): Promise<{ linhas: string[] }> {
   const linhas: string[] = [];
   const portas = await portasDeSempre();
-  const { horaDeFalar } = await import("./assistente-interruptores");
-  const podePerguntar = horaDeFalar(agora);
+  // d186: ao cliente, das 9h às 20h e nunca ao domingo.
+  const { horaDeFalarAoCliente } = await import("./assistente-interruptores");
+  const podePerguntar = horaDeFalarAoCliente(agora);
   for (const l of await linhasDaRua(null)) {
     const feito = await tratarUm(l, agora, portas, undefined, podePerguntar).catch((e) => {
       console.error("[correrARuaDepoisDoAceite]", e instanceof Error ? e.message : e);

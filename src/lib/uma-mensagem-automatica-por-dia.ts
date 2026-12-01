@@ -31,7 +31,28 @@ export type FonteDasMensagensAutomaticas = {
    * pedido nascer) — lê-se pela coluna `telefone`, sem a junção ao pedido.
    */
   porTelefone?: boolean;
+  /**
+   * d186 (01-12-2026): uma condição SQL sobre `v` — só as linhas que são
+   * mesmo mensagens que saíram ao cliente (o registo do assistente antigo
+   * guarda também alertas à equipa e marcas da semeadura).
+   */
+  filtro?: string;
 };
+
+/**
+ * AS ESPÉCIES DO ASSISTENTE ANTIGO QUE SÃO MENSAGENS AO CLIENTE — d186.
+ * Fora: «sem_propostas» (é para a equipa) e as propostas ditas (já contam
+ * pela rotina das propostas, d88).
+ */
+export const ESPECIES_DO_ASSISTENTE_AO_CLIENTE = Object.freeze([
+  "fechado",
+  "dia_marcado",
+  "vespera",
+  "trabalho_feito",
+  "agradecimento",
+  "avaliacao",
+  "recolha_parada",
+] as const);
 
 /** TODAS as mensagens automáticas a clientes. Uma rotina nova entra aqui. */
 export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomaticas[] = Object.freeze([
@@ -52,6 +73,20 @@ export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomat
   },
   // d180 (01-12-2026): a Vitória pede o dia aos contratados sem dia, pergunta se o dia passado correu bem, e confirma o dia que o cliente já tinha dito.
   // As respostas dela ao que o cliente escreve não contam (são conversa, não começam nada).
+  /*
+   * d186 (01-12-2026): o ASSISTENTE AUTOMÁTICO ANTIGO (`assistente-automatico.ts`) —
+   * a véspera, o fechado, o agradecimento, a avaliação e os lembretes (o último
+   * toque) — também conta, e também consulta. O #697 levou quatro automáticas
+   * no mesmo dia; o #658 e o #663 o agradecimento e a avaliação juntos. Só o
+   * que saiu mesmo (`texto` gravado: a semeadura não tem).
+   */
+  {
+    rotina: "assistente automático (véspera, agradecimento, avaliação, lembretes)",
+    tabela: "assistenteAvisos",
+    colunas: ["enviadoEm", "ultimoToqueEm"],
+    porTelefone: true,
+    filtro: `v.texto IS NOT NULL AND v.especie IN (${ESPECIES_DO_ASSISTENTE_AO_CLIENTE.map((e) => `'${e}'`).join(", ")})`,
+  },
   {
     rotina: "dia dos contratados (d180)",
     tabela: "vitoriaDiaDosContratados",
@@ -100,7 +135,7 @@ export async function datasDasMensagensAutomaticas(
       let linhas: Array<Record<string, unknown>> = [];
       try {
         [linhas] = (await pool.execute(
-          `SELECT ${f.colunas.map((c) => `v.${c}`).join(", ")}, v.telefone FROM ${f.tabela} v WHERE RIGHT(v.telefone, 9) = ? LIMIT 20`,
+          `SELECT ${f.colunas.map((c) => `v.${c}`).join(", ")}, v.telefone FROM ${f.tabela} v WHERE RIGHT(v.telefone, 9) = ?${f.filtro ? ` AND ${f.filtro}` : ""} ORDER BY 1 DESC LIMIT 20`,
           [tel],
         )) as [Array<Record<string, unknown>>, unknown];
       } catch (err) {

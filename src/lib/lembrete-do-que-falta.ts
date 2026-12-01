@@ -48,11 +48,13 @@ import {
   mensagemAutomaticaDoQueFalta,
   oPedidoEmPalavras,
   VITORIA_NO_AUTOMATICO,
+  SE_PREFERIR_UMA_PESSOA_DIGA,
   type ChaveDaFalta,
   type PedidoDaMensagem,
 } from "./mensagem-do-que-falta";
 import { pedidoFechado } from "./pedido-arrumado";
-import { lerRespostaAoLembrete } from "./validade-do-orcamento";
+import { HORA_DO_FECHO, lerRespostaAoLembrete, O_ARQUIVADO_E_APAGADO } from "./validade-do-orcamento";
+import { TELEFONE_DA_CLYON_NACIONAL } from "./telefone-da-clyon";
 
 /** O nome do interruptor, como aparece nas Configs. */
 export const NOME_DO_INTERRUPTOR_DO_QUE_FALTA = "Lembretes do que falta";
@@ -307,6 +309,8 @@ export function devidoDoProximoPasso(c: CicloDoQueFalta, desde?: Date | null): D
   if (!passo) return null;
   if (passo === "lembrete1") return desde ?? new Date(0);
   const ultimo = ultimaDoCiclo(c);
+  // d186: o arquivo às 18h do dia a seguir à 3.ª — a mesma hora da validade e do seguimento.
+  if (passo === "arquivar") return ultimo ? aHoraDoDia(somarDiasAoDia(diaEmLisboa(ultimo), DIAS_ENTRE_PASSOS), HORA_DO_FECHO) : null;
   return ultimo ? noDiaSeguinte(ultimo) : null;
 }
 
@@ -384,9 +388,12 @@ const listaDasFaltas = (p: PedidoDaMensagem, faltas: readonly ChaveDaFalta[]) =>
 /** d91 (3.19, 2.ª): o pedido continua guardado, e basta responder. */
 export const COM_ISSO_SEGUE = "Com isso, segue para os parceiros da sua zona e as propostas chegam-lhe por aqui. Basta responder a esta mensagem.";
 
+/** d186: a hora do arquivo, dita (a mesma da validade e do seguimento). */
+export const ATE_AMANHA_AS_18H = `até amanhã às ${HORA_DO_FECHO}h`;
+
 /** d91 (3.19, 3.ª): o pedido arquiva-se amanhã — d113: dito por ela, curto. */
 export const SEM_RESPOSTA_ARQUIVA_AMANHA =
-  "Se não me disser nada, o pedido fica arquivado amanhã. Basta responder a esta mensagem para ele seguir para os parceiros.";
+  `Se não me disser nada ${ATE_AMANHA_AS_18H}, o pedido fica arquivado. Basta responder a esta mensagem para ele seguir para os parceiros.`;
 
 /** A 2.ª, no dia seguinte — «continua guardado», com o «responda 2» da d71. Sem faltas, "". */
 export function textoDoLembrete2(p: PedidoDaMensagem, faltas: readonly ChaveDaFalta[], quando: Date): string {
@@ -418,7 +425,34 @@ export const SE_AINDA_PRECISAR_DO_ARQUIVO =
 
 /** No dia a seguir à 3.ª — o pedido foi arquivado sem resposta: pode voltar a pedir quando quiser. */
 export function textoDoArquivo(p: PedidoDaMensagem, quando: Date): string {
-  return `${cumprimentoPelaHora(quando)}! Como não tive notícias, arquivei o seu pedido ${oPedido(p)}. ${SE_AINDA_PRECISAR_DO_ARQUIVO}`;
+  // d186: com os dias até o apagar, como o fecho da validade e do seguimento.
+  return `${cumprimentoPelaHora(quando)}! Como não tive notícias, arquivei o seu pedido ${oPedido(p)}. ${SE_AINDA_PRECISAR_DO_ARQUIVO} ${O_ARQUIVADO_E_APAGADO}`;
+}
+
+/**
+ * POR EMAIL NINGUÉM LÊ A RESPOSTA — d186 (como o `paraEmail` do seguimento,
+ * d102). O «Pedir o que falta» por email não diz «Responda 1/2/3» nem «Basta
+ * responder a esta mensagem»: nenhuma caixa lida pelo sistema a recebe, e um
+ * «3» por email não parava o arquivo. Diz como se faz: o WhatsApp da CLYON
+ * para mandar o que falta (as fotografias também) e o link do pedido para o
+ * cancelar. Pura.
+ */
+export function paraEmailDoQueFalta(texto: string, linkDoPedido?: string | null): string {
+  const link = (linkDoPedido ?? "").trim();
+  const peloWhatsApp = `pelo WhatsApp, no ${TELEFONE_DA_CLYON_NACIONAL}`;
+  const comoResponder = link
+    ? `Para nos mandar o que falta (as fotografias também), fale connosco ${peloWhatsApp}. Se já não precisar, pode cancelar o pedido aqui: ${link}`
+    : `Para nos mandar o que falta (as fotografias também), tirar uma dúvida ou cancelar o pedido, fale connosco ${peloWhatsApp}.`;
+  let t = texto
+    .replace(SE_JA_NAO_PRECISAR, comoResponder)
+    .replace(" Basta responder a esta mensagem para ele seguir para os parceiros.", "")
+    .replace(" Basta responder a esta mensagem.", "")
+    .replace(SE_AINDA_PRECISAR_DO_ARQUIVO, `Se ainda precisar, fale connosco ${peloWhatsApp}, ou peça de novo na plataforma clyon.pt: é grátis e sem compromisso.`)
+    .replace(SE_PREFERIR_UMA_PESSOA_DIGA, comoResponder);
+  if (!t.includes(comoResponder) && !t.includes(peloWhatsApp)) t = `${t}
+
+${comoResponder}`;
+  return t;
 }
 
 /** O texto de cada passo. */

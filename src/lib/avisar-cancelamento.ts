@@ -1,6 +1,7 @@
 import { perfilDoProfissional } from "./db";
 import { avisarOClienteDoPedido } from "./avisos-ao-cliente";
 import { avisoSemOTrabalho } from "./textos-dos-avisos-ao-profissional";
+import { avisoDoFimNoTelemovel } from "./fim-do-pedido";
 
 /**
  * UM PEDIDO CANCELADO AVISA QUEM ESTAVA NELE — 29-10-2026 (S19, BO23 e BO24).
@@ -32,7 +33,13 @@ export async function avisarDoCancelamento(c: {
   porQuem: "cliente" | "clyon";
   /** O cliente já é avisado por outro lado (o aviso do estado, no PATCH do pedido). */
   semAvisoAoCliente?: boolean;
+  /**
+   * d186 (01-12-2026): o «Arquivar» da Mesa não é um cancelamento — ao cliente
+   * e ao contratado diz-se «arquivado». Por omissão, cancelado.
+   */
+  fim?: "cancelado" | "arquivado";
 }): Promise<void> {
+  const fim = c.fim ?? "cancelado";
   try {
     const afectadas = (c.negociacoes ?? []).filter((n) => COM_O_PROFISSIONAL.has(String(n.estado)));
     for (const n of afectadas.filter((x) => String(x.estado) === "acordada")) {
@@ -41,14 +48,18 @@ export async function avisarDoCancelamento(c: {
         const telefone = typeof perfil?.phone === "string" ? perfil.phone.trim() : "";
         if (!telefone) continue;
         const { enviarAvisoWhatsApp } = await import("./whatsapp-cloud");
-        const aviso = avisoSemOTrabalho({ pedidoId: c.pedidoId, porque: "cancelado", motivo: c.motivo });
+        const aviso =
+          fim === "arquivado"
+            ? avisoDoFimNoTelemovel("arquivado", c.pedidoId, c.motivo)
+            : avisoSemOTrabalho({ pedidoId: c.pedidoId, porque: "cancelado", motivo: c.motivo });
         await enviarAvisoWhatsApp(telefone, aviso.body);
       } catch (err) {
         console.error("[avisar-cancelamento] WhatsApp ao contratado:", err instanceof Error ? err.message : err);
       }
     }
     if (c.porQuem === "clyon" && !c.semAvisoAoCliente) {
-      await avisarOClienteDoPedido(c.pedidoId, "cancelado", { motivo: c.motivo });
+      // d186: sem o motivo interno (`avisos-ao-cliente.ts`).
+      await avisarOClienteDoPedido(c.pedidoId, fim);
     }
   } catch (err) {
     console.error("[avisar-cancelamento]", err instanceof Error ? err.message : err);

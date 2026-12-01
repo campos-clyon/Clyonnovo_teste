@@ -330,6 +330,15 @@ export function horaDeFalar(agora: Date): boolean {
 }
 
 /**
+ * E AO CLIENTE — d186 (01-12-2026): a mesma hora, de segunda a sábado. Ao
+ * domingo o assistente não escreve sozinho ao cliente (os avisos aos
+ * parceiros continuam com `horaDeFalar`).
+ */
+export function horaDeFalarAoCliente(agora: Date): boolean {
+  return horaDeFalar(agora) && !eDomingoEmLisboa(agora);
+}
+
+/**
  * Está na hora do toque seguinte?
  *
  * `toques` é quantos já saíram (o próprio aviso conta como o primeiro contacto
@@ -358,5 +367,6 @@ export function deveTocar(
 /** Já se insistiu tudo o que havia a insistir — passa para a mesa do admin. */
 export function esgotou(especie: string, toques: number): boolean {
   return horasAteAoToqueSeguinte(especie, toques) == null;
-}import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
+}
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa } from "./janela-de-contacto";
 

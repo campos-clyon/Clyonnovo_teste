@@ -343,7 +343,7 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     for (const t of [m1, m2, m3]) expect(pedidoDoEnvioDeModelo(t), t.slice(0, 40)).toBe(812);
     for (const t of [m2, m3]) expect(eLembreteDoQueFalta(t, 812)).toBe(true);
     expect(m2).toContain("continua guardado");
-    expect(m3).toContain("o pedido fica arquivado amanhã");
+    expect(m3).toContain("até amanhã às 18h, o pedido fica arquivado"); // d186: a hora do arquivo, dita
     expect(textoDoArquivo(p, agora)).toContain("é grátis e sem compromisso");
     expect(assuntoDoLembrete("lembrete2", 812)).toBe("Pedido #812: falta pouco para receber propostas");
     expect(assuntoDoLembrete("lembrete3", 812)).toBe("Pedido #812: último aviso antes de arquivar");

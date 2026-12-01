@@ -25,7 +25,7 @@
  * PURO. A base e a passagem estão em `conversa-parada-a-meio-na-base.ts`.
  */
 
-import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa } from "./janela-de-contacto";
 import { diaEmLisboa, pecasEmLisboa } from "./hora-de-lisboa";
 
 /** Quanto tempo o rascunho da recolha vale (era um dia — d93). */
@@ -71,6 +71,8 @@ export function proximoPassoDaConversaParada(c: CicloDaConversaParada, agora: Da
   if (c.fechadoEm) return null;
   const h = pecasEmLisboa(agora).hora;
   if (h < JANELA_DA_CONVERSA_PARADA.das || h >= JANELA_DA_CONVERSA_PARADA.as) return null;
+  // d186: ao cliente, nunca ao domingo.
+  if (eDomingoEmLisboa(agora)) return null;
   const hoje = diaEmLisboa(agora);
   const ultimo = c.lembrete3Em ?? c.lembrete2Em ?? c.lembrete1Em ?? null;
   if (ultimo && diaEmLisboa(ultimo) >= hoje) return null;

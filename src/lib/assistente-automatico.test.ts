@@ -293,6 +293,8 @@ describe("as novidades que ele tem para contar", () => {
               ...comum,
               execucaoEnviadaEm: new Date("2026-09-15T11:00:00Z"),
               confirmadoEm: new Date("2026-09-16T11:00:00Z"),
+              // d186: a avaliação só depois de pago.
+              clienteDisseQuePagouEm: new Date("2026-09-16T12:00:00Z"),
             }),
           ],
         }),
@@ -315,8 +317,9 @@ describe("as novidades que ele tem para contar", () => {
       TARDE,
     );
     const obrigado = textos.find((x) => x.especie === "agradecimento")!.texto;
-    expect(obrigado).toContain("Obrigada por ter confiado");
-    expect(obrigado).toContain("o parceiro escolhido trata do trabalho");
+    // d186 (o #666): no passado — o agradecimento só sai depois de o trabalho estar feito.
+    expect(obrigado).toContain("Obrigada por ter usado a CLYON");
+    expect(obrigado).toContain("tratou do trabalho");
     expect(obrigado).not.toMatch(/grat[oa]|obrigado|tratar disto consigo|fico-lhe/i);
     const fecho = novidadesDoPedido(pedido({ negociacoes: [negociacao(comum)] }), TARDE).find((x) => x.especie === "fechado")!.texto;
     // «Ele já tem a morada e o seu contacto» era uma promessa que a base não confirma (e masculina).
@@ -365,8 +368,16 @@ describe("as novidades que ele tem para contar", () => {
         }),
         TARDE,
       ).map((x) => x.especie);
-    expect(comData(amanha)).toContain("vespera");
-    expect(comData(daquiATresDias)).not.toContain("vespera");
+    // d186: com dia E hora do parceiro, quem lembra é o lembrete do dia (d159) — a véspera daqui não sai.
+    expect(comData(amanha)).not.toContain("vespera");
+    // Com o dia do pedido (sem a hora do parceiro), a véspera é a véspera.
+    const comDiaDoPedido = (d: Date) =>
+      novidadesDoPedido(
+        pedido({ dataAgendada: d, negociacoes: [negociacao({ estado: "acordada", valorAcordado: "300.00" })] }),
+        TARDE,
+      ).map((x) => x.especie);
+    expect(comDiaDoPedido(amanha)).toContain("vespera");
+    expect(comDiaDoPedido(daquiATresDias)).not.toContain("vespera");
   });
 
   it("um trabalho já feito não leva lembrete de véspera", () => {
@@ -832,7 +843,10 @@ describe("insistir tem limite, e o limite é dito", () => {
      * recebiam uma mensagem sobre um pedido que abandonaram no Verao.
      */
     expect(HORAS_ATE_DESISTIR_DA_RECOLHA).toBe(72);
-    expect(CEREBRO).toContain("if (horas < 6 || horas > HORAS_ATE_DESISTIR_DA_RECOLHA) continue;");
+    // d186: o assistente antigo já não escreve a quem parou a meio — é da d93 (2 h, manhã seguinte, último, fecho).
+    const passagem = CEREBRO.slice(CEREBRO.indexOf("export async function correrOAssistente"));
+    expect(passagem).not.toContain('textoDoLembrete("recolha_parada"');
+    expect(passagem).toContain('fecharAvisoDoAssistente(a.id, "d93")');
   });
 
   it("com tudo em baixo, a passagem nao le trezentos pedidos a toa", () => {
@@ -1368,6 +1382,7 @@ describe("fala como gente", () => {
             valorAcordado: "300.00",
             execucaoEnviadaEm: new Date("2026-09-14T11:00:00Z"),
             confirmadoEm: new Date("2026-09-15T11:00:00Z"),
+            pagoEm: new Date("2026-09-15T12:00:00Z"),
           }),
         ],
       }),

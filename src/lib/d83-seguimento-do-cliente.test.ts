@@ -111,13 +111,13 @@ import {
 const em = (iso: string) => new Date(iso);
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 
-/* No Inverno, Lisboa = UTC. 22/11/2026 às 10h de Lisboa = 10:00Z. */
-const VOLTAR = em("2026-11-22T10:00:00Z");
+/* No Inverno, Lisboa = UTC. 23/11/2026 às 10h de Lisboa = 10:00Z. */
+const VOLTAR = em("2026-11-23T10:00:00Z");
 const ciclo = (c: Partial<CicloDoSeguimento> = {}): CicloDoSeguimento => ({ voltarEm: VOLTAR, canal: "whatsapp", ...c });
 
 describe("o «voltar a contactar»: a janela e a hora de Lisboa", () => {
   it("por omissão é amanhã às 10h00, em Lisboa (às 23h30 de Lisboa, amanhã é o dia seguinte de Lisboa)", () => {
-    expect(voltarPorOmissao(em("2026-11-21T15:00:00Z"))).toEqual({ dia: "2026-11-22", hora: "10:00" });
+    expect(voltarPorOmissao(em("2026-11-22T15:00:00Z"))).toEqual({ dia: "2026-11-23", hora: "10:00" });
     // 23h30 de Lisboa no Verão = 22h30Z: o «amanhã» é o de Lisboa.
     expect(voltarPorOmissao(em("2026-07-10T22:30:00Z"))).toEqual({ dia: "2026-07-11", hora: "10:00" });
   });
@@ -128,26 +128,26 @@ describe("o «voltar a contactar»: a janela e a hora de Lisboa", () => {
     expect(horaNaJanela("19:59")).toBe(true);
     expect(horaNaJanela("20:00")).toBe(false);
     expect(horaNaJanela("9:00")).toBe(false);
-    expect(naJanelaDoSeguimento(em("2026-11-22T08:59:00Z"))).toBe(false);
-    expect(naJanelaDoSeguimento(em("2026-11-22T09:00:00Z"))).toBe(true);
-    expect(naJanelaDoSeguimento(em("2026-11-22T19:59:00Z"))).toBe(true);
-    expect(naJanelaDoSeguimento(em("2026-11-22T20:00:00Z"))).toBe(false);
+    expect(naJanelaDoSeguimento(em("2026-11-23T08:59:00Z"))).toBe(false);
+    expect(naJanelaDoSeguimento(em("2026-11-23T09:00:00Z"))).toBe(true);
+    expect(naJanelaDoSeguimento(em("2026-11-23T19:59:00Z"))).toBe(true);
+    expect(naJanelaDoSeguimento(em("2026-11-23T20:00:00Z"))).toBe(false);
     // No Verão, as 19h30Z já são 20h30 em Lisboa.
     expect(naJanelaDoSeguimento(em("2026-07-10T19:30:00Z"))).toBe(false);
     expect(naJanelaDoSeguimento(em("2026-07-10T08:30:00Z"))).toBe(true);
   });
 
   it("valida: no futuro, na janela, dia que existe, até 30 dias", () => {
-    const agora = em("2026-11-21T15:00:00Z");
-    const ok = validarVoltarEm("2026-11-22", "10:00", agora);
+    const agora = em("2026-11-22T15:00:00Z");
+    const ok = validarVoltarEm("2026-11-23", "10:00", agora);
     expect(ok).toEqual({ ok: true, instante: VOLTAR });
-    expect(validarVoltarEm("2026-11-22", "20:00", agora).ok).toBe(false);
-    expect(validarVoltarEm("2026-11-22", "08:45", agora).ok).toBe(false);
-    expect(validarVoltarEm("2026-11-21", "10:00", agora).ok).toBe(false); // já passou
+    expect(validarVoltarEm("2026-11-23", "20:00", agora).ok).toBe(false);
+    expect(validarVoltarEm("2026-11-23", "08:45", agora).ok).toBe(false);
+    expect(validarVoltarEm("2026-11-22", "10:00", agora).ok).toBe(false); // já passou
     expect(validarVoltarEm("2026-02-30", "10:00", agora).ok).toBe(false);
     expect(validarVoltarEm("2027-01-05", "10:00", agora).ok).toBe(false); // mais de 30 dias
     expect(validarVoltarEm(null, "10:00", agora).ok).toBe(false);
-    expect(validarVoltarEm("2026-11-22", undefined, agora).ok).toBe(false);
+    expect(validarVoltarEm("2026-11-23", undefined, agora).ok).toBe(false);
   });
 
   it("no Verão, as 10h de Lisboa são as 9h UTC", () => {
@@ -156,12 +156,14 @@ describe("o «voltar a contactar»: a janela e a hora de Lisboa", () => {
   });
 });
 
+/* d186 (01-12-2026): as datas passaram um dia à frente — o ciclo começava num domingo (22-11), e ao domingo nada sai ao cliente. */
 describe("o calendário: 1.ª, 2.ª e 3.ª à mesma hora, e o fecho ao 4.º dia", () => {
   it("os dias seguidos, à hora marcada", () => {
-    expect(diasDoCiclo(ciclo())).toEqual({ mensagem1: "2026-11-22", mensagem2: "2026-11-23", mensagem3: "2026-11-24", fecho: "2026-11-25" });
+    expect(diasDoCiclo(ciclo())).toEqual({ mensagem1: "2026-11-23", mensagem2: "2026-11-24", mensagem3: "2026-11-25", fecho: "2026-11-26" });
     const i = instantesDoCiclo(ciclo());
-    expect(i.mensagem2.toISOString()).toBe("2026-11-23T10:00:00.000Z");
-    expect(i.fecho.toISOString()).toBe("2026-11-25T10:00:00.000Z");
+    expect(i.mensagem2.toISOString()).toBe("2026-11-24T10:00:00.000Z");
+    // d186: o arquivo às 18h (a mesma hora da validade e do «Pedir o que falta»).
+    expect(i.fecho.toISOString()).toBe("2026-11-26T18:00:00.000Z");
   });
 
   it("a mudança da hora (25/10/2026): as 10h de Lisboa continuam a ser as 10h", () => {
@@ -176,59 +178,60 @@ describe("o calendário: 1.ª, 2.ª e 3.ª à mesma hora, e o fecho ao 4.º dia"
   });
 
   it("o passo só toca a partir da hora marcada, nunca dois no mesmo dia", () => {
-    expect(proximoPassoDoSeguimento(ciclo(), em("2026-11-22T09:59:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(ciclo(), em("2026-11-22T10:00:00Z"))).toBe("mensagem1");
-    expect(proximoPassoDoSeguimento(ciclo(), em("2026-11-21T10:00:00Z"))).toBeNull();
-    const m1 = ciclo({ mensagem1Em: em("2026-11-22T10:01:00Z") });
-    expect(proximoPassoDoSeguimento(m1, em("2026-11-22T18:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(m1, em("2026-11-23T09:45:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(m1, em("2026-11-23T10:00:00Z"))).toBe("mensagem2");
-    const m2 = ciclo({ mensagem1Em: em("2026-11-22T10:01:00Z"), mensagem2Em: em("2026-11-23T10:01:00Z") });
-    expect(proximoPassoDoSeguimento(m2, em("2026-11-24T10:15:00Z"))).toBe("mensagem3");
+    expect(proximoPassoDoSeguimento(ciclo(), em("2026-11-23T09:59:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(ciclo(), em("2026-11-23T10:00:00Z"))).toBe("mensagem1");
+    expect(proximoPassoDoSeguimento(ciclo(), em("2026-11-22T10:00:00Z"))).toBeNull();
+    const m1 = ciclo({ mensagem1Em: em("2026-11-23T10:01:00Z") });
+    expect(proximoPassoDoSeguimento(m1, em("2026-11-23T18:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(m1, em("2026-11-24T09:45:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(m1, em("2026-11-24T10:00:00Z"))).toBe("mensagem2");
+    const m2 = ciclo({ mensagem1Em: em("2026-11-23T10:01:00Z"), mensagem2Em: em("2026-11-24T10:01:00Z") });
+    expect(proximoPassoDoSeguimento(m2, em("2026-11-25T10:15:00Z"))).toBe("mensagem3");
   });
 
-  it("o fecho: no 4.º dia à mesma hora, e só depois de a 3.ª ter saído", () => {
+  it("o fecho: no 4.º dia às 18h (d186), e só depois de a 3.ª ter saído", () => {
     const m3 = ciclo({
-      mensagem1Em: em("2026-11-22T10:01:00Z"),
-      mensagem2Em: em("2026-11-23T10:01:00Z"),
-      mensagem3Em: em("2026-11-24T10:01:00Z"),
+      mensagem1Em: em("2026-11-23T10:01:00Z"),
+      mensagem2Em: em("2026-11-24T10:01:00Z"),
+      mensagem3Em: em("2026-11-25T10:01:00Z"),
     });
-    expect(proximoPassoDoSeguimento(m3, em("2026-11-24T20:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(m3, em("2026-11-25T09:59:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(m3, em("2026-11-25T10:00:00Z"))).toBe("arquivar");
+    expect(proximoPassoDoSeguimento(m3, em("2026-11-25T20:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(m3, em("2026-11-26T10:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(m3, em("2026-11-26T17:59:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(m3, em("2026-11-26T18:00:00Z"))).toBe("arquivar");
     // Sem a 3.ª, nunca fecha.
-    const sem3 = ciclo({ mensagem1Em: em("2026-11-22T10:01:00Z"), mensagem2Em: em("2026-11-23T10:01:00Z") });
-    expect(proximoPassoDoSeguimento(sem3, em("2026-11-26T10:00:00Z"))).toBe("mensagem3");
+    const sem3 = ciclo({ mensagem1Em: em("2026-11-23T10:01:00Z"), mensagem2Em: em("2026-11-24T10:01:00Z") });
+    expect(proximoPassoDoSeguimento(sem3, em("2026-11-27T10:00:00Z"))).toBe("mensagem3");
   });
 
   it("uma mensagem atrasada empurra as outras (e sai à mesma hora, no dia seguinte)", () => {
-    // A 1.ª só saiu a 23/11 (a 22 já tinha saído outra automática): a 2.ª fica para 24/11, a 3.ª 25/11, o fecho 26/11.
-    const c = ciclo({ mensagem1Em: em("2026-11-23T10:00:00Z") });
-    expect(diasDoCiclo(c)).toEqual({ mensagem1: "2026-11-23", mensagem2: "2026-11-24", mensagem3: "2026-11-25", fecho: "2026-11-26" });
-    expect(proximoPassoDoSeguimento(c, em("2026-11-23T15:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(c, em("2026-11-24T09:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(c, em("2026-11-24T10:00:00Z"))).toBe("mensagem2");
+    // A 1.ª só saiu a 24/11 (a 22 já tinha saído outra automática): a 2.ª fica para 25/11, a 3.ª 26/11, o fecho 27/11.
+    const c = ciclo({ mensagem1Em: em("2026-11-24T10:00:00Z") });
+    expect(diasDoCiclo(c)).toEqual({ mensagem1: "2026-11-24", mensagem2: "2026-11-25", mensagem3: "2026-11-26", fecho: "2026-11-27" });
+    expect(proximoPassoDoSeguimento(c, em("2026-11-24T15:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(c, em("2026-11-25T09:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(c, em("2026-11-25T10:00:00Z"))).toBe("mensagem2");
   });
 
   it("fora da janela, acabado ou sem canal: nada", () => {
-    const tarde = ciclo({ voltarEm: em("2026-11-22T19:45:00Z") });
-    expect(proximoPassoDoSeguimento(tarde, em("2026-11-22T20:05:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(ciclo({ paradoEm: em("2026-11-22T09:00:00Z") }), em("2026-11-22T10:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(ciclo({ arquivadoEm: em("2026-11-22T09:00:00Z") }), em("2026-11-22T10:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(ciclo({ canceladoEm: em("2026-11-22T09:00:00Z") }), em("2026-11-22T10:00:00Z"))).toBeNull();
-    expect(proximoPassoDoSeguimento(ciclo({ canal: null }), em("2026-11-22T10:00:00Z"))).toBeNull();
+    const tarde = ciclo({ voltarEm: em("2026-11-23T19:45:00Z") });
+    expect(proximoPassoDoSeguimento(tarde, em("2026-11-23T20:05:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(ciclo({ paradoEm: em("2026-11-23T09:00:00Z") }), em("2026-11-23T10:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(ciclo({ arquivadoEm: em("2026-11-23T09:00:00Z") }), em("2026-11-23T10:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(ciclo({ canceladoEm: em("2026-11-23T09:00:00Z") }), em("2026-11-23T10:00:00Z"))).toBeNull();
+    expect(proximoPassoDoSeguimento(ciclo({ canal: null }), em("2026-11-23T10:00:00Z"))).toBeNull();
     expect(seguimentoEmCurso(ciclo({ canal: null }))).toBe(false);
     expect(seguimentoEmCurso(ciclo())).toBe(true);
-    expect(seguimentoEmCurso(ciclo({ paradoEm: em("2026-11-22T09:00:00Z") }))).toBe(false);
+    expect(seguimentoEmCurso(ciclo({ paradoEm: em("2026-11-23T09:00:00Z") }))).toBe(false);
   });
 });
 
 describe("nunca mais de uma mensagem automática por dia ao mesmo cliente", () => {
   it("conta o dia de Lisboa de qualquer mensagem (da validade, do que falta ou deste seguimento)", () => {
-    const agora = em("2026-11-22T10:00:00Z");
+    const agora = em("2026-11-23T10:00:00Z");
     expect(jaSaiuHojeAoCliente([], agora)).toBe(false);
-    expect(jaSaiuHojeAoCliente([null, undefined, em("2026-11-21T20:00:00Z")], agora)).toBe(false);
-    expect(jaSaiuHojeAoCliente([em("2026-11-22T00:30:00Z")], agora)).toBe(true);
+    expect(jaSaiuHojeAoCliente([null, undefined, em("2026-11-22T20:00:00Z")], agora)).toBe(false);
+    expect(jaSaiuHojeAoCliente([em("2026-11-23T00:30:00Z")], agora)).toBe(true);
     // No Verão, as 23h30Z já são o dia seguinte em Lisboa.
     expect(jaSaiuHojeAoCliente([em("2026-07-10T23:30:00Z")], em("2026-07-11T10:00:00Z"))).toBe(true);
   });
@@ -260,10 +263,10 @@ describe("a leitura das respostas e quem responde a quê", () => {
   });
 
   it("o cliente respondeu se escreveu depois de a equipa marcar", () => {
-    const marcado = em("2026-11-21T15:00:00Z");
+    const marcado = em("2026-11-22T15:00:00Z");
     expect(clienteRespondeuAoSeguimento(marcado, null)).toBe(false);
-    expect(clienteRespondeuAoSeguimento(marcado, em("2026-11-21T14:59:00Z"))).toBe(false);
-    expect(clienteRespondeuAoSeguimento(marcado, em("2026-11-22T10:05:00Z"))).toBe(true);
+    expect(clienteRespondeuAoSeguimento(marcado, em("2026-11-22T14:59:00Z"))).toBe(false);
+    expect(clienteRespondeuAoSeguimento(marcado, em("2026-11-23T10:05:00Z"))).toBe(true);
   });
 
   it("o «1/2/3» só responde se a última saída for o seguimento DESTE pedido", () => {
@@ -311,11 +314,11 @@ describe("os textos ao cliente", () => {
       "Olá, Ana! Segunda oportunidade para fechar o seu pedido #612 (recolha de monos). Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
     expect(textoDaMensagem3(d)).toBe(
-      "Olá, Ana! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). Sem resposta até amanhã, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
+      "Olá, Ana! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
         `Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ` +
         "Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
-    expect(textoDaMensagem3({ ...d, hora: "10:30" })).toContain("Sem resposta até amanhã às 10h30, o pedido é arquivado");
+    expect(textoDaMensagem3({ ...d, hora: "10:30" })).toContain("Sem resposta até amanhã às 18h, o pedido é arquivado"); // d186: sempre às 18h
     expect(textoDoFechoDoSeguimento(612)).toBe(textoDoFechoAoCliente(612));
     for (const t of textos.slice(0, 5)) expect(t).toContain(AS_OPCOES_DO_SEGUIMENTO);
   });
@@ -339,40 +342,40 @@ describe("os textos ao cliente", () => {
 describe("as linhas da Mesa", () => {
   it("o passo de cada mensagem, e o fecho", () => {
     expect(linhaDoSeguimentoNaMesa(ciclo(), true)).toBe(
-      "Seguimento: 1.ª mensagem a 22/11 às 10h · 2.ª a 23/11 às 10h · 3.ª a 24/11 às 10h · fecha a 25/11 às 10h",
+      "Seguimento: 1.ª mensagem a 23/11 às 10h · 2.ª a 24/11 às 10h · 3.ª a 25/11 às 10h · fecha a 26/11 às 18h",
     );
-    expect(linhaDoSeguimentoNaMesa(ciclo({ mensagem1Em: em("2026-11-22T10:00:00Z"), mensagem2Em: em("2026-11-23T10:00:00Z") }), true)).toBe(
-      "Seguimento: 1.ª enviada a 22/11 10:00 · 2.ª enviada a 23/11 10:00 · 3.ª a 24/11 às 10h · fecha a 25/11 às 10h",
+    expect(linhaDoSeguimentoNaMesa(ciclo({ mensagem1Em: em("2026-11-23T10:00:00Z"), mensagem2Em: em("2026-11-24T10:00:00Z") }), true)).toBe(
+      "Seguimento: 1.ª enviada a 23/11 10:00 · 2.ª enviada a 24/11 10:00 · 3.ª a 25/11 às 10h · fecha a 26/11 às 18h",
     );
-    expect(linhaDoSeguimentoNaMesa(ciclo({ voltarEm: em("2026-11-22T14:30:00Z") }), true)).toContain("1.ª mensagem a 22/11 às 14h30");
+    expect(linhaDoSeguimentoNaMesa(ciclo({ voltarEm: em("2026-11-23T14:30:00Z") }), true)).toContain("1.ª mensagem a 23/11 às 14h30");
   });
 
   it("com o interruptor desligado, «enviaria» e «fecharia»", () => {
     expect(linhaDoSeguimentoNaMesa(ciclo(), false)).toBe(
-      "Seguimento: 1.ª mensagem enviaria a 22/11 às 10h · 2.ª enviaria a 23/11 às 10h · 3.ª enviaria a 24/11 às 10h · fecharia a 25/11 às 10h",
+      "Seguimento: 1.ª mensagem enviaria a 23/11 às 10h · 2.ª enviaria a 24/11 às 10h · 3.ª enviaria a 25/11 às 10h · fecharia a 26/11 às 18h",
     );
   });
 
   it("parado, respondido, arquivado, sem envio", () => {
-    expect(linhaDoSeguimentoNaMesa({ ...ciclo(), paradoEm: em("2026-11-23T11:00:00Z"), respondeuEm: em("2026-11-23T11:00:00Z") }, true)).toBe(
-      "Seguimento parado: o cliente respondeu a 23/11 — é connosco",
+    expect(linhaDoSeguimentoNaMesa({ ...ciclo(), paradoEm: em("2026-11-24T11:00:00Z"), respondeuEm: em("2026-11-24T11:00:00Z") }, true)).toBe(
+      "Seguimento parado: o cliente respondeu a 24/11 — é connosco",
     );
     expect(
-      linhaDoSeguimentoNaMesa({ ...ciclo(), paradoEm: em("2026-11-23T11:00:00Z"), respondeuEm: em("2026-11-23T11:00:00Z"), paradoPorque: "«2» — quer outra data" }, true),
+      linhaDoSeguimentoNaMesa({ ...ciclo(), paradoEm: em("2026-11-24T11:00:00Z"), respondeuEm: em("2026-11-24T11:00:00Z"), paradoPorque: "«2» — quer outra data" }, true),
     ).toContain("(«2» — quer outra data)");
-    expect(linhaDoSeguimentoNaMesa({ ...ciclo(), arquivadoEm: em("2026-11-25T10:00:00Z") }, true)).toContain("o cliente não respondeu ao seguimento");
+    expect(linhaDoSeguimentoNaMesa({ ...ciclo(), arquivadoEm: em("2026-11-26T10:00:00Z") }, true)).toContain("o cliente não respondeu ao seguimento");
     expect(linhaDoSeguimentoNaMesa({ ...ciclo(), canal: null, semEnvioPorque: "conta de teste, não se envia" }, true)).toContain("conta de teste");
   });
 
   it("o contacto: quando, quem, a resposta e o «volta a contactar»", () => {
-    expect(linhaDoContacto({ em: "2026-11-21T15:00:00Z", por: "Ana", resposta: "vai_pensar", voltarEm: "2026-11-22T10:00:00Z" })).toBe(
-      "Falámos a 21/11 (Ana): vai pensar — volta a contactar 22/11 às 10h",
+    expect(linhaDoContacto({ em: "2026-11-22T15:00:00Z", por: "Ana", resposta: "vai_pensar", voltarEm: "2026-11-23T10:00:00Z" })).toBe(
+      "Falámos a 22/11 (Ana): vai pensar — volta a contactar 23/11 às 10h",
     );
-    expect(linhaDoContacto({ em: "2026-11-21T15:00:00Z", por: "Ana", resposta: "nao_atendeu", nota: "caixa de correio", voltarEm: "2026-11-22T10:00:00Z" })).toBe(
-      "Tentámos falar a 21/11 (Ana): não atendeu — volta a contactar 22/11 às 10h · «caixa de correio»",
+    expect(linhaDoContacto({ em: "2026-11-22T15:00:00Z", por: "Ana", resposta: "nao_atendeu", nota: "caixa de correio", voltarEm: "2026-11-23T10:00:00Z" })).toBe(
+      "Tentámos falar a 22/11 (Ana): não atendeu — volta a contactar 23/11 às 10h · «caixa de correio»",
     );
-    expect(linhaDoContacto({ em: "2026-11-21T15:00:00Z", por: "Ana", resposta: "quer_cancelar" })).toBe("Falámos a 21/11 (Ana): quer cancelar — pedido cancelado");
-    expect(linhaDoContacto({ em: "2026-11-21T15:00:00Z", por: "Ana", resposta: null })).toBe("Seguimento parado à mão a 21/11 (Ana)");
+    expect(linhaDoContacto({ em: "2026-11-22T15:00:00Z", por: "Ana", resposta: "quer_cancelar" })).toBe("Falámos a 22/11 (Ana): quer cancelar — pedido cancelado");
+    expect(linhaDoContacto({ em: "2026-11-22T15:00:00Z", por: "Ana", resposta: null })).toBe("Seguimento parado à mão a 22/11 (Ana)");
   });
 });
 

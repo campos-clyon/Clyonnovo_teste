@@ -30,7 +30,7 @@ import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
 import { FORA_DO_PLANO, SERVICE_CATEGORIES } from "./service-categories";
 import { IDS_DA_LISTA, SERVICOS_DA_VITORIA } from "./servicos-da-vitoria";
 import { primeiroNome } from "./mensagem-whatsapp";
-import { deslocamentoDeLisboa, instanteEmLisboa } from "./hora-de-lisboa";
+import { deslocamentoDeLisboa, instanteEmLisboa, pecasEmLisboa } from "./hora-de-lisboa";
 import type { CamposCrus, Intencao } from "./whatsapp-compreensao";
 import { partirMorada } from "./morada-partida";
 import { nifDaFactura } from "./pedido-valores";
@@ -101,7 +101,7 @@ import { respostaDoSiteOuDasLicoes } from "./licoes-da-vitoria";
 import { datasDitas, parteDoDiaNaFrase, primeiraPreferida, quandoComVariasDatas } from "./datas-ditas";
 import { semAHoraLimite } from "./hora-limite";
 import { linguaPedida, semPedidoDeLingua } from "./lingua-do-cliente";
-import { naJanelaDasMensagensAutomaticas } from "./janela-das-mensagens-automaticas";
+import { momentoDeSaida, naJanelaDasMensagensAutomaticas } from "./janela-das-mensagens-automaticas";
 import { COMO_FUNCIONA, perguntaOQueAconteceAgora } from "./perguntas-frequentes-da-vitoria";
 import { separarASegundaMorada, type SegundaMorada } from "./segunda-morada";
 import type { AnuncioDeImovel } from "./anuncio-de-imovel";
@@ -5688,7 +5688,16 @@ export function mensagemDePedidoRegistado(
    * propostas chegam-lhe por aqui». Agora diz-se quando.
    */
   const deNoite = agora != null && !jaSeguiu && !naJanelaDasMensagensAutomaticas(agora);
-  const asPropostas = deNoite
+  /*
+   * d186 (01-12-2026): ao domingo nada sai sozinho ao cliente — as propostas
+   * chegam na segunda às 9h. Diz-se «a partir de segunda-feira» (de sábado à
+   * noite e ao domingo), nunca «a partir das 9h» de um dia em que não saem.
+   */
+  const naSegunda =
+    deNoite && agora != null && pecasEmLisboa(agora).diaDaSemana !== 1 && pecasEmLisboa(momentoDeSaida(agora, agora)).diaDaSemana === 1;
+  const asPropostas = naSegunda
+    ? `e as propostas começam a chegar-lhe por aqui a partir de segunda-feira, às ${JANELA_DE_CONTACTO.abre}h.`
+    : deNoite
     ? `e as propostas começam a chegar-lhe por aqui a partir das ${JANELA_DE_CONTACTO.abre}h.`
     : `e as propostas chegam-lhe por aqui em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`;
   /*

@@ -254,7 +254,7 @@ ${TABELA_DA_MONTAGEM.map((l) => `  · ${linhaDaTabelaEmTexto(l)}.`).join("\n")}
 ${REGRAS_DA_MONTAGEM.map((r) => `- ${r}`).join("\n")}
 - Numa recolha, desmontar antes de levar conta metade da montagem da peça; numa mudança, desmontar e montar no destino conta 75 % da montagem e da desmontagem somadas.
 - Numa mudança: ${DESMONTAGEM_NA_MUDANCA} É a única desmontagem dela. O «acesso difícil» (escadas estreitas, sem elevador, estacionamento longe) diz-se ao parceiro e também não soma horas; nunca o trates como desmontagem.
-- Com as peças, o andar e o elevador, podes dizer a estimativa pela tabela (sempre como estimativa, com o IVA ao lado); o valor certo vem na proposta do parceiro.
+- A tabela serve para entenderes o pedido; na conversa não dizes estimativas nem valores «desde» (d186): o valor certo vem na proposta do parceiro.
 
 ANDARES (por trabalho, nas recolhas por peça e no entulho)
 - Com elevador: +${maisIva(RECOLHA_POR_ANDAR_COM_ELEVADOR)} por andar.

@@ -108,6 +108,8 @@ export async function POST(req: NextRequest) {
       formas: visto.opcoes.map((o) => o.id),
       // d163: uma só fatura, do parceiro, pelo total (contratado a partir de 15-12-2026).
       ...(visto.faturaUnica ? { faturaUnica: true } : {}),
+      // d186: o parceiro isento de IVA diz-se sem «+ IVA» (o #696: «75 € + IVA = 76,73 €»).
+      ...(visto.perfilFiscal.regimeParaAConta === "isento" ? { isento: true } : {}),
       /*
        * d58: por carga, o total acima é de UMA carga; por hora (as horas por
        * confirmar), é a estimativa — a mensagem diz também o valor de uma hora.

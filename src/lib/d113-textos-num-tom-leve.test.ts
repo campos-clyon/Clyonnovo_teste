@@ -103,10 +103,10 @@ describe("os oito textos, como ficaram", () => {
     );
   });
 
-  it("6. o seguimento, 3.ª (d179: a última): sem resposta até amanhã à hora do ciclo, arquivado", () => {
+  it("6. o seguimento, 3.ª (d179: a última): sem resposta até amanhã às 18h (d186), arquivado", () => {
     expect(textoDaMensagem3({ ...SEGUIMENTO, hora: "10:00" })).toBe(
       "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). " +
-        "Sem resposta até amanhã às 10h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
+        "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
         "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
         `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ${AS_OPCOES_DO_SEGUIMENTO}`,
     );

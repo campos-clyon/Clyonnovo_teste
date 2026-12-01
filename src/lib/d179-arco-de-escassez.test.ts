@@ -142,7 +142,7 @@ describe("d179 — os três textos, como saem", () => {
     );
     expect(textoDaMensagem3({ ...s, hora: "10:00" })).toBe(
       "Olá, Teodora! Este é o nosso último lembrete sobre o pedido #9179 (recolha de monos). " +
-        "Sem resposta até amanhã às 10h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
+        "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " + // d186: o arquivo às 18h
         `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`,
     );
     expect(textoDoFechoDoSeguimento(9179)).toBe(textoDoFechoAoCliente(9179));
@@ -285,7 +285,7 @@ describe("d179 — as regras de sempre", () => {
     expect(traducaoFixa(textoDoLembrete({ ...BASE, porque: "avaliacao" }), "en")).toContain("best balance between price and rating");
     expect(traducaoFixa(textoDoUltimoAviso(BASE), "en")).toContain(`If nobody touches it, an archived request is deleted ${DIAS_DE_RETENCAO_DOS_PEDIDOS} days later; only a record without your contact details is kept.`);
     expect(traducaoFixa(textoDaMensagem3({ pedidoId: 9179, nome: null, servico: "recolha de monos", resposta: "vai_pensar", hora: "11:30" }), "fr")).toContain(
-      "Sans réponse d'ici demain 11h30",
+      "Sans réponse d'ici demain 18h", // d186: o arquivo às 18h, seja qual for a hora do ciclo
     );
   });
 });

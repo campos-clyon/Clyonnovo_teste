@@ -45,6 +45,7 @@ import {
   temUmaDuvidaNoLembrete,
   telemovelPortugues,
   textoDoPasso,
+  paraEmailDoQueFalta,
   assuntoDoLembrete,
   ultimoPedirOQueFalta,
   type CandidatoAoLembrete,
@@ -624,7 +625,22 @@ async function enviarPeloCanal(canal: CanalDoLembrete, p: PedidoLido, passo: Pas
   const email = emailValido(p.contactEmail);
   if (!email) return false;
   const { enviarEmailDoSeguimento } = await import("./seguimento-da-app-envio");
-  return enviarEmailDoSeguimento({ para: email, assunto: assuntoDoLembrete(passo, p.id), texto }).catch(() => false);
+  /*
+   * d186: por email, sem «Responda 1/2/3» nem «Basta responder» — ninguém lê a
+   * resposta. O WhatsApp da CLYON e o link do pedido (para o cancelar), como
+   * o `paraEmail` do seguimento.
+   */
+  let link: string | null = null;
+  if (passo !== "arquivar") {
+    const { linkParaQuemFechou } = await import("./link-de-quem-fecha-pelo-whatsapp");
+    const db = await import("./db");
+    link = await linkParaQuemFechou(p.id, {
+      emailDoPedido: async () => email,
+      existeContaComEmail: db.existeContaComEmail,
+      substituirTokenDoPedido: db.substituirTokenDoPedido,
+    }).catch(() => null);
+  }
+  return enviarEmailDoSeguimento({ para: email, assunto: assuntoDoLembrete(passo, p.id), texto: paraEmailDoQueFalta(texto, link) }).catch(() => false);
 }
 
 /**

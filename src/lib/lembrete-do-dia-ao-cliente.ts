@@ -10,10 +10,11 @@
  * A janela é SEMPRE a hora marcada −30/+30 min (`janela-de-chegada.ts`): ao
  * parceiro vai a hora exacta, ao cliente nunca.
  *
- * QUANDO: 2 h antes da hora marcada, nunca antes das 8h — um trabalho antes das
- * 10h é lembrado na véspera às 20h («amanhã»). Sai entre as 8h e as 21h de
- * Lisboa (o que ficar fora espera pelas 8h, e já diz «hoje»), e só até à hora
- * marcada. Uma vez por trabalho e por dia marcado (se o dia mudar, o novo dia
+ * QUANDO: 2 h antes da hora marcada, nunca antes das 9h — um trabalho antes das
+ * 11h é lembrado na véspera às 19h («amanhã»). Sai na janela do cliente, das 9h
+ * às 20h de Lisboa (d186, 01-12-2026; o que ficar fora espera
+ * pelas 9h, e já diz «hoje»), e só até à hora marcada. Ao domingo, só o
+ * lembrete de um trabalho desse mesmo dia (a véspera de uma segunda não sai). Uma vez por trabalho e por dia marcado (se o dia mudar, o novo dia
  * leva o seu); num trabalho de vários dias, só o primeiro.
  *
  * SÓ trabalhos contratados com dia E hora (o que o parceiro marcou), por
@@ -22,18 +23,19 @@
  */
 
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa, naJanelaDeContacto } from "./janela-de-contacto";
 import { diasMarcados } from "./avisos-do-dia-do-trabalho";
 import { entreAsHoras, janelaDeChegada } from "./janela-de-chegada";
 import { CATEGORIAS_COM_PALAVRAS, servicoEmPalavras } from "./servico-em-palavras";
 
 /** 2 h antes da hora marcada… */
 export const HORAS_ANTES_AO_CLIENTE = 2;
-/** …nunca antes das 8h: um trabalho antes das 10h é lembrado na véspera… */
-export const HORA_MINIMA_DO_DIA = 10;
-/** …às 20h. */
-export const VESPERA_AO_CLIENTE_AS = 20;
-/** A janela do envio ao cliente (Lisboa). */
-export const JANELA_DO_CLIENTE = Object.freeze({ abre: 8, fecha: 21 });
+/** …nunca antes das 9h (a janela abre): um trabalho antes das 11h é lembrado na véspera… */
+export const HORA_MINIMA_DO_DIA = JANELA_DE_CONTACTO.abre + HORAS_ANTES_AO_CLIENTE;
+/** …às 19h (a última hora da janela do cliente — d186). */
+export const VESPERA_AO_CLIENTE_AS = JANELA_DE_CONTACTO.fecha - 1;
+/** A janela do envio ao cliente (Lisboa): a de contacto, desde a d186. */
+export const JANELA_DO_CLIENTE = JANELA_DE_CONTACTO;
 /** Mensagens por passagem. */
 export const LEMBRETES_AO_CLIENTE_POR_PASSAGEM = 8;
 
@@ -70,8 +72,7 @@ export function horaDoLembreteAoCliente(inicio: Date): Date {
 }
 
 export function naJanelaDoCliente(agora: Date): boolean {
-  const h = pecasEmLisboa(agora).hora;
-  return h >= JANELA_DO_CLIENTE.abre && h < JANELA_DO_CLIENTE.fecha;
+  return naJanelaDeContacto(agora);
 }
 
 /** O dia a lembrar agora ao cliente (o primeiro dia, com hora), ou null. */
@@ -81,6 +82,8 @@ export function diaParaLembrarAoCliente(t: TrabalhoParaOCliente, agora: Date): {
   if (!primeiro || !janelaDeChegada(primeiro.inicio)) return null;
   const ms = agora.getTime();
   if (ms < horaDoLembreteAoCliente(primeiro.inicio).getTime() || ms >= primeiro.inicio.getTime()) return null;
+  // d186: ao domingo, só o lembrete de um trabalho desse mesmo dia.
+  if (eDomingoEmLisboa(agora) && primeiro.dia !== diaEmLisboa(agora)) return null;
   return { dia: primeiro.dia, inicio: primeiro.inicio };
 }
 

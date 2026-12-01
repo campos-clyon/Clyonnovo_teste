@@ -123,12 +123,12 @@ function ficheiros(dir: string, fora: string[] = []): string[] {
  * (atendimento, 08:00–20:00) e o telemóvel da equipa (08h–21h). Dizem-se à
  * parte e não se misturam com a janela.
  *
- * d159 (o dono, 29-11-2026): o lembrete do dia ao cliente («nunca antes das
- * 8h», a véspera às 20h) e o aviso de trabalhos sobrepostos ao parceiro (das
- * 8h às 21h) têm as horas que o dono lhes marcou — não são o primeiro contacto.
+ * d159 (o dono, 29-11-2026): o aviso de trabalhos sobrepostos ao parceiro (das
+ * 8h às 21h) tem as horas que o dono lhe marcou. O lembrete do dia ao cliente
+ * lê a janela de contacto desde a d186 (01-12-2026: ao cliente, 9h–20h).
  */
 const OUTROS_HORARIOS =
-  /avisos-a-equipa|AvisosDaEquipa|AdminContactosPanel|caixa-dos-contactos|horario-de-atendimento|cron[\\/]assistente[\\/]route|lembrete-do-dia-ao-cliente\.ts$|trabalhos-sobrepostos\.ts$/;
+  /avisos-a-equipa|AvisosDaEquipa|AdminContactosPanel|caixa-dos-contactos|horario-de-atendimento|cron[\\/]assistente[\\/]route|trabalhos-sobrepostos\.ts$/;
 
 describe("sem outra janela escondida", () => {
   const todos = ficheiros(SRC).filter((f) => !OUTROS_HORARIOS.test(f) && !/janela-de-contacto.ts$/.test(f));

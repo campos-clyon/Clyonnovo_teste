@@ -1,4 +1,4 @@
-import { JANELA_DE_CONTACTO, naJanelaDeContacto } from "./janela-de-contacto";
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa, naJanelaDoClienteAutomatica } from "./janela-de-contacto";
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 
 /**
@@ -19,9 +19,15 @@ export const HORA_DO_QUE_FICOU_PARA_DEPOIS = JANELA_DE_CONTACTO.abre;
 
 const dois = (n: number) => String(n).padStart(2, "0");
 
-/** Na janela de contacto (9h–20h de Lisboa)? */
+/** Na janela do cliente (9h–20h de Lisboa, de segunda a sábado — d186: nunca ao domingo)? */
 export function naJanelaDasMensagensAutomaticas(agora: Date): boolean {
-  return naJanelaDeContacto(agora);
+  return naJanelaDoClienteAutomatica(agora);
+}
+
+/** d186: o que cairia num domingo sai na segunda às 9h. */
+function semDomingo(d: Date): Date {
+  if (Number.isNaN(d.getTime()) || !eDomingoEmLisboa(d)) return d;
+  return aHoraDoDia(somarDiasAoDia(diaEmLisboa(d), 1), HORA_DO_QUE_FICOU_PARA_DEPOIS);
 }
 
 /** Um dia (YYYY-MM-DD) a uma hora de Lisboa, como instante. */
@@ -45,6 +51,10 @@ function primeiroNaJanela(d: Date): Date {
  * outro dia (fora de horas, ou travada pela uma-por-dia), nunca antes das 9h.
  */
 export function momentoDeSaida(devido: Date, agora: Date): Date {
+  return semDomingo(momentoDeSaidaNaSemana(devido, agora));
+}
+
+function momentoDeSaidaNaSemana(devido: Date, agora: Date): Date {
   const m = primeiroNaJanela(devido);
   if (agora.getTime() <= m.getTime()) return m;
   const { hora } = pecasEmLisboa(agora);

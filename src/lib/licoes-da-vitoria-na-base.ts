@@ -207,11 +207,18 @@ export async function guardarLicao(l: {
   return Number(r?.affectedRows ?? 0) > 0;
 }
 
-/** Desde 15-12-2026, uma resposta com as duas faturas não se aprova nem se corrige para isso (d35). */
+/**
+ * Uma resposta com as duas faturas não se aprova nem se corrige para isso (d35).
+ * d186 (01-12-2026): JÁ ANTES da fatura única — uma lição aprovada hoje fica em
+ * uso depois dela, e ia sair errada a quem contratasse nesse dia (a guarda d35
+ * só a tira no próprio dia). Escreve-se sem as faturas, ou com a fatura única.
+ */
 function deFaturaAntigaHoje(texto: string): string | null {
-  if (!faturaUnicaEmVigor(agoraDoModelo())) return null;
   const f = licaoDaFaturaAntiga(texto);
-  return f ? `Fala das faturas como antes de ${FATURA_UNICA_DESDE_CURTA} («${f}») — desde essa data é uma só, do parceiro.` : null;
+  if (!f) return null;
+  return faturaUnicaEmVigor(agoraDoModelo())
+    ? `Fala das faturas como antes de ${FATURA_UNICA_DESDE_CURTA} («${f}») — desde essa data é uma só, do parceiro.`
+    : `Fala das duas faturas («${f}») — a partir de ${FATURA_UNICA_DESDE_CURTA} é uma só, do parceiro, e a lição continuaria em uso depois dessa data.`;
 }
 
 export type DecisaoSobreALicao =

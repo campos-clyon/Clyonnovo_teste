@@ -1,5 +1,5 @@
 import type { BaseDoPreco } from "./base-do-preco";
-import { AS_CARGAS_CONFIRMAM_SE_NO_LOCAL, AS_HORAS_CONTAM_SE_NO_DIA, eurosCurtos, extraNoLocal, INCLUI } from "./extra-no-local";
+import { AS_CARGAS_CONFIRMAM_SE_NO_LOCAL, AS_HORAS_CONTAM_SE_NO_DIA, eurosCurtos, extraNoLocal, INCLUI, notaDoIsento } from "./extra-no-local";
 
 export { AS_CARGAS_CONFIRMAM_SE_NO_LOCAL, AS_HORAS_CONTAM_SE_NO_DIA };
 import { MINIMO_DE_HORAS, horasEscritas } from "./tabela-das-mudancas";
@@ -38,6 +38,8 @@ export type ValorDaBase = {
   total?: number | null;
   /** O mínimo de horas (o do parceiro numa mudança da lista); sem ele, o da tabela. */
   minimoHoras?: number | null;
+  /** d186: o parceiro é isento de IVA — nunca «X + IVA (Y)»: o total e o porquê (`notaDoIsento`). */
+  isento?: boolean;
 };
 
 const temNumero = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
@@ -61,6 +63,7 @@ export function valorDaBase(base: BaseDoPreco, v: ValorDaBase = {}): string {
   const total = temNumero(v.total) ? v.total : (v.semIva as number);
   if (base === "carga") {
     if (!comNumero) return "O valor é por carga.";
+    if (v.isento) return `O valor é ${eurosCurtos(total)} por carga ${notaDoIsento(semIva, total)}.`;
     return semIvaAAcrescer(semIva, total)
       ? `O valor é ${eurosCurtos(total)} por carga.`
       : `O valor é ${eurosCurtos(semIva)} + IVA (${eurosCurtos(total)}) por carga.`;
@@ -69,6 +72,7 @@ export function valorDaBase(base: BaseDoPreco, v: ValorDaBase = {}): string {
     const minimo = `com mínimo de ${minimoEmPalavras(v.minimoHoras)}`;
     if (!comNumero) return `O valor é por hora, ${minimo}.`;
     const h = (x: number) => eurosCurtos(x).replace(/ €$/, " €/h");
+    if (v.isento) return `O valor é ${h(total)} ${notaDoIsento(semIva, total)}, ${minimo}.`;
     return semIvaAAcrescer(semIva, total)
       ? `O valor é ${h(total)}, ${minimo}.`
       : `O valor é ${h(semIva)} + IVA (${h(total)}), ${minimo}.`;

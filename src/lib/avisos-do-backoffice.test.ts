@@ -62,7 +62,8 @@ describe("S19 — os cancelamentos avisam", () => {
     // (`fimDoPedido`, testada em d94-fim-do-pedido.test.ts) — aqui não se repete.
     expect(pushes).toEqual([]);
     expect(whatsapps).toEqual([{ para: "912 345 678", texto: "O pedido #801 foi cancelado. Motivo: O cliente mudou de casa." }]);
-    expect(doCliente).toEqual([{ id: 801, tipo: "cancelado", motivo: "O cliente mudou de casa." }]);
+    // d186: ao cliente, sem o motivo interno da equipa.
+    expect(doCliente).toEqual([{ id: 801, tipo: "cancelado", motivo: undefined }]);
   });
 
   it("pelo cliente (BO24): os profissionais sabem, e o cliente não recebe aviso do que ele próprio fez", async () => {
@@ -76,8 +77,9 @@ describe("S19 — os cancelamentos avisam", () => {
       title: "Pedido #9 cancelado",
       body: "O pedido #9 foi cancelado.",
     });
+    // d186: o motivo da lista da equipa não vai ao cliente.
     expect(avisoAoCliente("cancelado", { pedidoId: 9, motivo: "Sem disponibilidade." }).body).toBe(
-      "O pedido #9 foi cancelado. Sem disponibilidade.",
+      "O pedido #9 foi cancelado. Se tiver dúvidas, fale connosco.",
     );
   });
 

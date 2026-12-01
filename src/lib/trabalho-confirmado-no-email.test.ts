@@ -95,11 +95,12 @@ describe("para onde vai o valor de um trabalho dado por concluído", () => {
 describe("o email diz o que é verdade em cada caso", () => {
   const liquido = quantoOProfissionalRecebe(200);
 
-  it("disponível: na carteira, e o levantamento tratado em menos de 24 horas", () => {
+  it("disponível: na carteira (d186: sem prometer as 24 horas)", () => {
     const t = textoDoTrabalhoConfirmado({ pedidoId: 7, liquido, destino: "disponivel" });
     expect(t.assunto).toBe("Trabalho #7 confirmado — 188,00 € na sua carteira");
     expect(t.corpo).toContain("ficaram disponíveis na sua carteira");
-    expect(t.corpo).toContain("o pedido de levantamento é tratado em menos de 24 horas");
+    expect(t.corpo).toContain("Pode pedir a transferência na carteira quando quiser.");
+    expect(t.corpo).not.toContain("24 horas");
   });
 
   it("por cobrar: passa para a carteira quando o pagamento do cliente entrar", () => {

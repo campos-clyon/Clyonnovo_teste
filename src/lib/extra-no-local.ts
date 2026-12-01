@@ -18,8 +18,26 @@ export function eurosCurtos(v: number): string {
   return cent === "00" ? `${grupos} €` : `${grupos},${cent} €`;
 }
 
-/** (a) «105 € + IVA = 129,15 €» — e sem fatura, só o total. */
-export function valorComIva(semIva: number, total: number): string {
+/**
+ * O PARCEIRO ISENTO DE IVA, DITO SEM ENGANO — d186 (01-12-2026). «75 € + IVA =
+ * 76,73 €» lia-se como 23 % sobre os 75 € (o #696): o trabalho de um isento não
+ * leva IVA; só a taxa da plataforma o leva (duas faturas, até à fatura única).
+ * Na fatura única o total de um isento não leva IVA nenhum (`semIva` = `total`).
+ * As mesmas palavras do cartão das propostas (`mensagem-das-propostas.ts`).
+ */
+export function notaDoIsento(semIva: number, total: number): string {
+  return Math.abs(total - semIva) < 0.005
+    ? "(parceiro isento de IVA)"
+    : "(parceiro isento de IVA — só a taxa da plataforma leva IVA)";
+}
+
+/**
+ * (a) «105 € + IVA = 129,15 €» — e sem fatura, só o total. Com um parceiro
+ * isento de IVA (d186), o total e o porquê: «76,73 € (parceiro isento de IVA —
+ * só a taxa da plataforma leva IVA)», nunca «75 € + IVA».
+ */
+export function valorComIva(semIva: number, total: number, isento = false): string {
+  if (isento) return `${eurosCurtos(total)} ${notaDoIsento(semIva, total)}`;
   if (Math.abs(total - semIva) < 0.005) return eurosCurtos(total);
   return `${eurosCurtos(semIva)} + IVA = ${eurosCurtos(total)}`;
 }

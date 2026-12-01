@@ -62,8 +62,8 @@ export function montarHtmlDosDadosDePagamento(p: DadosDePagamentoMudadosParams):
 
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#475569;">
             Em ${e(dataEHoraEmLisboa(p.em))} (hora de Lisboa), mudou-se na sua conta de
-            profissional da CLYON: ${e(oQue)}. É para aí que vão os seus levantamentos
-            a partir de agora.
+            profissional da CLYON: ${e(oQue)}. São estes os dados que os clientes veem
+            para lhe pagar a partir de agora.
           </p>
 
           <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569;">
@@ -76,7 +76,7 @@ export function montarHtmlDosDadosDePagamento(p: DadosDePagamentoMudadosParams):
           <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569;">
             Pelo WhatsApp <a href="${WHATSAPP_DA_CLYON}" style="color:#007A8C;">${TELEFONE_DA_CLYON_NACIONAL}</a>
             ou para <a href="mailto:${BUSINESS_EMAIL}" style="color:#007A8C;">${BUSINESS_EMAIL}</a>.
-            Avise-nos para não transferirmos nada para estes dados, e mude a sua palavra-passe.
+            Avise-nos para os tirarmos do pedido antes de algum cliente pagar para eles, e mude a sua palavra-passe.
           </p>
 
           <p style="margin:0;font-size:13px;line-height:1.6;color:#5A6B78;">

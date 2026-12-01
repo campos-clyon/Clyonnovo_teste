@@ -66,7 +66,8 @@ export async function POST(
   );
 
   // S19 (BO9): arquivar avisa o cliente e quem tinha proposta ou trabalho, como cancelar.
-  await avisarDoCancelamento({ pedidoId: orderId, negociacoes: antesDeArquivar, motivo: null, porQuem: "clyon" });
+  // d186: arquivar diz-se «arquivado» ao cliente e ao contratado, e não «cancelado».
+  await avisarDoCancelamento({ pedidoId: orderId, negociacoes: antesDeArquivar, motivo: null, porQuem: "clyon", fim: "arquivado" });
 
   const updated = await getSimulatorOrderById(orderId);
 

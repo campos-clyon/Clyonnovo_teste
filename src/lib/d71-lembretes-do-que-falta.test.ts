@@ -263,15 +263,19 @@ describe("o ritmo: 30 min depois, o dia seguinte à mesma hora, 3 no máximo, da
     expect(proximoPassoDoQueFalta(c, as("2026-11-21", "14:39"))).toBeNull();
     expect(proximoPassoDoQueFalta(c, as("2026-11-21", "14:40"))).toBe("lembrete3");
     c.lembrete3Em = as("2026-11-21", "14:45");
-    expect(proximoPassoDoQueFalta(c, as("2026-11-22", "14:00"))).toBeNull();
-    expect(proximoPassoDoQueFalta(c, as("2026-11-22", "14:45"))).toBe("arquivar");
-    c.arquivadoEm = as("2026-11-22", "14:50");
+    // d186: o arquivo às 18h — e 22/11 é domingo: nada sai ao cliente; na segunda às 9h.
+    expect(proximoPassoDoQueFalta(c, as("2026-11-22", "18:30"))).toBeNull();
+    expect(proximoPassoDoQueFalta(c, as("2026-11-23", "08:59"))).toBeNull();
+    expect(proximoPassoDoQueFalta(c, as("2026-11-23", "09:00"))).toBe("arquivar");
+    c.arquivadoEm = as("2026-11-23", "09:05");
     expect(proximoPassoDoQueFalta(c, as("2026-11-30", "10:00"))).toBeNull();
   });
 
   it("no máximo 3 mensagens: depois da 3.ª, só o arquivo", () => {
-    const c: CicloDoQueFalta = { lembrete1Em: dia("2026-11-19"), lembrete2Em: dia("2026-11-20"), lembrete3Em: dia("2026-11-21") };
-    expect(proximoPassoDoQueFalta(c, dia("2026-11-22"))).toBe("arquivar");
+    const c: CicloDoQueFalta = { lembrete1Em: dia("2026-11-18"), lembrete2Em: dia("2026-11-19"), lembrete3Em: dia("2026-11-20") };
+    // d186: o arquivo às 18h do dia a seguir à 3.ª.
+    expect(proximoPassoDoQueFalta(c, as("2026-11-21", "17:59"))).toBeNull();
+    expect(proximoPassoDoQueFalta(c, as("2026-11-21", "18:00"))).toBe("arquivar");
   });
 
   it("a 1.ª da equipa às 22h: a 2.ª no dia seguinte às 10h", () => {
@@ -289,8 +293,10 @@ describe("o ritmo: 30 min depois, o dia seguinte à mesma hora, 3 no máximo, da
     expect(proximoPassoDoQueFalta(c, as("2026-11-21", "08:30"))).toBeNull();
     expect(proximoPassoDoQueFalta(c, as("2026-11-21", "09:00"))).toBe("lembrete2");
     c.lembrete2Em = as("2026-11-21", "09:00");
-    expect(proximoPassoDoQueFalta(c, as("2026-11-22", "08:59"))).toBeNull();
-    expect(proximoPassoDoQueFalta(c, as("2026-11-22", "09:00"))).toBe("lembrete3");
+    // d186: 22/11 é domingo — a 3.ª passa para segunda às 9h.
+    expect(proximoPassoDoQueFalta(c, as("2026-11-22", "09:00"))).toBeNull();
+    expect(proximoPassoDoQueFalta(c, as("2026-11-23", "08:59"))).toBeNull();
+    expect(proximoPassoDoQueFalta(c, as("2026-11-23", "09:00"))).toBe("lembrete3");
   });
 
   it("parado, cancelado ou arquivado: nada mais sai", () => {
@@ -354,7 +360,7 @@ describe("os textos: a lista do modelo da Mesa, na voz da Vitória (d113; a d86 
     expect(l2).toContain("continua guardado, à espera de:");
     // A 3.ª avisa que o pedido é arquivado no dia seguinte (o ritmo da d88).
     expect(l3).toContain("Último aviso sobre o seu pedido #812");
-    expect(l3).toContain("o pedido fica arquivado amanhã");
+    expect(l3).toContain("até amanhã às 18h, o pedido fica arquivado"); // d186: a hora do arquivo, dita
   });
 
   it("uma pessoa a escrever: sem emojis, reticências, travessões, aspas tipográficas nem preços", () => {
@@ -436,7 +442,7 @@ describe("a linha da Mesa", () => {
     );
     expect(
       linhaDoLembreteNaMesa({ lembrete1Em: dia("2026-11-19"), lembrete2Em: dia("2026-11-20"), lembrete3Em: dia("2026-11-21") }, true, dia("2026-11-21")),
-    ).toBe("Mensagem 3/3 enviada a 21/11 · arquiva a 22/11 às 10h sem resposta");
+    ).toBe("Mensagem 3/3 enviada a 21/11 · arquiva a 23/11 às 9h sem resposta"); // d186: às 18h, e 22/11 é domingo
     expect(linhaDoLembreteNaMesa({ lembrete1Em: dia("2026-11-19"), canceladoEm: dia("2026-11-20") }, true)).toBe(
       "Cancelado pelo cliente (respondeu CANCELAR) a 20/11",
     );

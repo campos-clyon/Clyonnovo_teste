@@ -81,11 +81,11 @@ export const FICHA_DO_AVISO: Record<AvisoAntesDeCotar, FichaDoAviso> = {
     curto: "Paga em dinheiro, no local",
     titulo: "Este cliente escolheu pagar em dinheiro, no local",
     corpo:
+      // d186 (01-12-2026): o modelo de 15-11 — o cliente paga-lhe tudo, e é o parceiro que passa a taxa à CLYON (o texto de antes punha a CLYON a cobrar a taxa ao cliente).
       "O cliente vai pagar-lhe o valor acordado por inteiro, em mão, no fim do " +
-      "trabalho — a CLYON não lhe desconta taxa da plataforma neste caso; cobra a taxa dela " +
-      "ao cliente, à parte. É a si que cabe passar o recibo ou a fatura do que " +
-      "receber. Se preferir não trabalhar com dinheiro, pode simplesmente não " +
-      "responder a este pedido.",
+      "trabalho. Depois, a taxa da plataforma (e o IVA dela, quando o leva) passa à CLYON, pela sua carteira. " +
+      "É a si que cabe passar a fatura do que receber. Se preferir não trabalhar " +
+      "com dinheiro, pode simplesmente não responder a este pedido.",
     ondeSeCorrige: "",
     botao: "Aceito receber em dinheiro — continuar",
     gravidade: "aviso",

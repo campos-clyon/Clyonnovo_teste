@@ -35,3 +35,24 @@ export function naJanelaDeContacto(agora: Date): boolean {
   const h = pecasEmLisboa(agora).hora;
   return h >= JANELA_DE_CONTACTO.abre && h < JANELA_DE_CONTACTO.fecha;
 }
+
+/*
+ * AO CLIENTE, NUNCA AO DOMINGO — d186 (CEO e dono, 01-12-2026). «Horário ao
+ * cliente 9h–20h, sem domingo (ao domingo só o lembrete do próprio trabalho,
+ * se o trabalho for nesse dia).» Tudo o que a plataforma escreve sozinha ao
+ * CLIENTE (as sequências da Vitória, o lembrete do dia d159, o email das 48 h,
+ * o assistente antigo) lê esta janela; ao PARCEIRO continua a de cima, também
+ * ao domingo. O que cai ao domingo sai na segunda às 9h.
+ */
+/** O dia da semana sem mensagens automáticas ao cliente (0 = domingo, como `getDay`). */
+export const DIA_SEM_MENSAGENS_AO_CLIENTE = 0;
+
+/** É domingo em Lisboa? */
+export function eDomingoEmLisboa(agora: Date): boolean {
+  return pecasEmLisboa(agora).diaDaSemana === DIA_SEM_MENSAGENS_AO_CLIENTE;
+}
+
+/** Na janela do CLIENTE: das 9h às 20h de Lisboa, de segunda a sábado. */
+export function naJanelaDoClienteAutomatica(agora: Date): boolean {
+  return naJanelaDeContacto(agora) && !eDomingoEmLisboa(agora);
+}
