@@ -105,3 +105,13 @@ export function lerErroDaApp(corpo: unknown, agora: Date = new Date()): ErroDaAp
 
 /** Como o backoffice diz de que app é um erro. */
 export const NOME_DA_APP: Readonly<Record<string, string>> = { pro: "Pro", cliente: "Cliente" };
+
+/** O mais recente dos «último» dos grupos de erros (ISO), ou null se não houver (d37, 01-12-2026). */
+export function ultimoDosErros(grupos: { ultimo: string }[]): string | null {
+  let melhor: string | null = null;
+  for (const g of grupos) {
+    const t = new Date(g.ultimo).getTime();
+    if (!Number.isNaN(t) && (melhor === null || t > new Date(melhor).getTime())) melhor = g.ultimo;
+  }
+  return melhor;
+}

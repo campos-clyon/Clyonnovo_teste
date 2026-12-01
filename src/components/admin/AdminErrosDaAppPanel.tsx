@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useAutoRefresh } from "@/components/admin/useAutoRefresh";
-import { NOME_DA_APP } from "@/lib/erros-da-app";
+import { NOME_DA_APP, ultimoDosErros } from "@/lib/erros-da-app";
+import { dataEHoraEmLisboa, instanteDaBase } from "@/lib/hora-de-lisboa";
+import { ROTULO_DE_ONDE } from "@/lib/sinais-da-app-de-cliente";
 
 /**
  * OS ERROS DA APP CLYON PRO — 25-10-2026.
@@ -15,7 +17,11 @@ import { NOME_DA_APP } from "@/lib/erros-da-app";
  */
 
 type Grupo = { app?: string; versao: string; ecra: string; mensagem: string; vezes: number; ultimo: string };
-type Resumo = { dias: number; total: number; porApp?: Record<string, number>; grupos: Grupo[] };
+type Problema = { id: number; texto: string; onde: string; versao: string; recebidoEm: string };
+type Resumo = { dias: number; total: number; porApp?: Record<string, number>; grupos: Grupo[]; algoNaoFunciona?: Problema[] };
+
+/** O que o Suporte precisa de saber do bloco: a contagem de cada app e o erro mais recente. */
+export type ResumoDosErros = { pro: number; cliente: number; ultimo: string | null };
 
 function quando(iso: string): string {
   const d = new Date(iso);
@@ -23,7 +29,12 @@ function quando(iso: string): string {
   return d.toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-export default function AdminErrosDaAppPanel({ onTotal }: { onTotal?: (n: number) => void }) {
+function quandoDaBase(v: string): string {
+  const d = instanteDaBase(v);
+  return d ? dataEHoraEmLisboa(d) : "—";
+}
+
+export default function AdminErrosDaAppPanel({ onTotal }: { onTotal?: (n: number, resumo: ResumoDosErros) => void }) {
   const { token, ready } = useAdminAuth();
   const [r, setR] = useState<Resumo | null>(null);
   const [erro, setErro] = useState("");
@@ -52,8 +63,13 @@ export default function AdminErrosDaAppPanel({ onTotal }: { onTotal?: (n: number
   useAutoRefresh(() => carregar(true), { enabled: ready && Boolean(token) });
 
   useEffect(() => {
-    if (r) onTotal?.(r.total);
+    if (r) {
+      onTotal?.(r.total, { pro: r.porApp?.pro ?? 0, cliente: r.porApp?.cliente ?? 0, ultimo: ultimoDosErros(r.grupos) });
+    }
   }, [r, onTotal]);
+
+  // d37 (01-12-2026): os «Algo não funciona?» do cliente, segunda linha do bloco (vêm na mesma rota).
+  const algoNaoFunciona = r?.algoNaoFunciona ?? null;
 
   if (!r && !erro) {
     return (
@@ -90,6 +106,33 @@ export default function AdminErrosDaAppPanel({ onTotal }: { onTotal?: (n: number
 
       {erro && (
         <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{erro}</p>
+      )}
+
+      {algoNaoFunciona && (
+        <div className="space-y-2">
+          <p className="text-sm text-slate-300">
+            {algoNaoFunciona.length > 0 ? (
+              <>
+                <span className="font-bold text-amber-200">{algoNaoFunciona.length}</span> «Algo não funciona?» escritos na app de
+                cliente nos últimos {r?.dias ?? 7} dias.
+              </>
+            ) : (
+              <>Ninguém escreveu «Algo não funciona?» na app de cliente nos últimos {r?.dias ?? 7} dias.</>
+            )}
+          </p>
+          {algoNaoFunciona.length > 0 && (
+            <ul className="divide-y divide-slate-800 rounded-xl border border-slate-700/60">
+              {algoNaoFunciona.map((p) => (
+                <li key={p.id} className="p-3 text-sm">
+                  <p className="whitespace-pre-line break-words font-medium text-slate-100">{p.texto}</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {ROTULO_DE_ONDE[p.onde] ?? p.onde} · versão {p.versao} · {quandoDaBase(p.recebidoEm)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       {r && r.grupos.length > 0 && (

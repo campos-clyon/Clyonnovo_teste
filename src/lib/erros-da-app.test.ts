@@ -18,7 +18,7 @@ vi.mock("@/lib/limite-rota-publica", () => ({ limitarRotaPublica: vi.fn(async ()
 import * as db from "@/lib/db";
 import { limitarRotaPublica } from "@/lib/limite-rota-publica";
 import { POST as erroDaApp } from "@/app/api/profissionais/erro-da-app/route";
-import { DIAS_DOS_ERROS, MAXIMO_DA_MENSAGEM, lerErroDaApp, quandoDoErro, semDadosDePessoas } from "./erros-da-app";
+import { DIAS_DOS_ERROS, MAXIMO_DA_MENSAGEM, lerErroDaApp, quandoDoErro, semDadosDePessoas, ultimoDosErros } from "./erros-da-app";
 
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 const pedido = (corpo: unknown) =>
@@ -137,7 +137,7 @@ describe("a tabela e a equipa", () => {
   it("estão no Suporte, com o número dos 7 dias, e saíram dos Profissionais", () => {
     const casca = ler("src/components/admin/LegacyAdminClient.tsx");
     const suporte = casca.slice(casca.indexOf('activeSection === "suporte" && ('));
-    expect(suporte.slice(0, suporte.indexOf("</section>"))).toContain("<AdminErrosDaAppPanel />");
+    expect(suporte.slice(0, suporte.indexOf("</section>"))).toContain("<AdminErrosDaAppPanel");
     const seccao = ler("src/components/admin/AdminProfissionaisSeccao.tsx");
     expect(seccao).not.toContain("<AdminErrosDaAppPanel");
     expect(seccao).not.toMatch(/rotulo: "Erros da app"/);
@@ -149,5 +149,33 @@ describe("a tabela e a equipa", () => {
     const regra = papel.indexOf('{ prefixo: "/api/admin/profissionais/erros-da-app", seccoes: ["suporte", "profissionais"] }');
     expect(regra).toBeGreaterThan(-1);
     expect(regra).toBeLessThan(papel.indexOf('{ prefixo: "/api/admin/profissionais", seccoes: ["profissionais"] }'));
+  });
+
+  /**
+   * d37 (01-12-2026): uma linha no topo do Suporte («N erros das apps nos
+   * últimos 7 dias · Pro X · Cliente Y») que leva ao bloco, um selo quando há
+   * erros novos, e os «Algo não funciona?» do cliente como segunda linha.
+   */
+  it("o Suporte tem a linha do topo, o selo dos erros novos e a segunda linha do cliente", () => {
+    const casca = ler("src/components/admin/LegacyAdminClient.tsx");
+    expect(casca).toContain('href="#erros-das-apps"');
+    expect(casca).toContain('id="erros-das-apps"');
+    expect(casca).toContain("das apps nos últimos 7 dias · Pro");
+    expect(casca).toContain("das apps desde a última vez que abriu o Suporte");
+    expect(casca).toContain("onTotal={(total, r) =>");
+    const painel = ler("src/components/admin/AdminErrosDaAppPanel.tsx");
+    // Vem na mesma rota dos erros, para quem só tem o Suporte também a ver.
+    expect(ler("src/app/api/admin/profissionais/erros-da-app/route.ts")).toContain("algoNaoFunciona");
+    expect(painel).toContain("algoNaoFunciona");
+    expect(painel).not.toContain("/api/admin/app-cliente-sinais");
+    expect(painel).toContain("«Algo não funciona?» escritos na app de");
+    // Sem emails das contas no bloco do Suporte.
+    expect(painel).not.toContain("p.email");
+  });
+
+  it("ultimoDosErros devolve o erro mais recente", () => {
+    const g = (ultimo: string) => ({ ultimo });
+    expect(ultimoDosErros([])).toBeNull();
+    expect(ultimoDosErros([g("2026-11-30T10:00:00Z"), g("2026-12-01T09:00:00Z"), g("2026-11-29T10:00:00Z")])).toBe("2026-12-01T09:00:00Z");
   });
 });

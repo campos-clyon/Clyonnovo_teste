@@ -221,6 +221,8 @@ const CHAMADAS_FORA_DOS_BLOCOS: Record<string, SeccaoDoAssistente | "todas" | nu
   "/api/admin/novidades": null,
   // O selo do «Suporte — clientes» (30-10-2026) soma-se ao do Suporte.
   "/api/admin/suporte/clientes": "suporte",
+  // O selo dos erros novos das apps (d37, 01-12-2026), na mesma volta do selo do Suporte.
+  "/api/admin/profissionais/erros-da-app": "suporte",
 };
 
 /*

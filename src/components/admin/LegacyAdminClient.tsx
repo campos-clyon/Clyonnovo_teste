@@ -902,6 +902,12 @@ export default function ColaboradorAdminClient({
   const [suportePorLer, setSuportePorLer] = useState(0);
   const [abaDasConversas, setAbaDasConversas] = useState<"caixa" | "clientes">("caixa");
   const [suporteClientesPorLer, setSuporteClientesPorLer] = useState(0);
+  /**
+   * d37 (01-12-2026): os erros das apps dos últimos 7 dias, para a linha do
+   * topo do Suporte e para o selo. `novos` são os erros diferentes que
+   * chegaram desde a última vez que se abriu o Suporte (abrir é ver).
+   */
+  const [errosDasApps, setErrosDasApps] = useState<{ total: number; pro: number; cliente: number; novos: number } | null>(null);
   /*
    * O QUE ACONTECEU DESDE QUE ELE OLHOU, por secção.
    *
@@ -1291,6 +1297,26 @@ export default function ColaboradorAdminClient({
   const carregarSeloDoSuporte = async (authToken: string) => {
     if (!authToken) return;
     try {
+      const re = await fetch(`/api/admin/profissionais/erros-da-app?_=${Date.now()}`, {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (re.ok) {
+        const e = await re.json();
+        const visto = errosVistosEm();
+        const grupos: { ultimo: string }[] = Array.isArray(e.grupos) ? e.grupos : [];
+        const novos = grupos.filter((g) => visto !== null && new Date(g.ultimo).getTime() > visto).length;
+        setErrosDasApps({
+          total: Number(e.total ?? 0),
+          pro: Number(e.porApp?.pro ?? 0),
+          cliente: Number(e.porApp?.cliente ?? 0),
+          novos: activeSection === "suporte" ? 0 : novos,
+        });
+      }
+    } catch {
+      /* Sem a contagem, o selo fica como estava. */
+    }
+    try {
       const r = await fetch(`/api/admin/suporte/conversas?so=contagem&_=${Date.now()}`, {
         cache: "no-store",
         headers: { Authorization: `Bearer ${authToken}` },
@@ -1311,6 +1337,17 @@ export default function ColaboradorAdminClient({
       setSuporteClientesPorLer(clientes);
       if (r.ok) setSuportePorLer(Number(d.porLer ?? d.aEsperar ?? 0));    } catch {
       // A volta seguinte do ciclo tenta outra vez.
+    }
+  };
+
+  /** O instante (ms) da última vez que se abriu o Suporte, ou null se nunca (d37). */
+  const errosVistosEm = (): number | null => {
+    try {
+      const v = window.localStorage.getItem("clyon-admin:erros-das-apps-vistos");
+      const n = v ? Number(v) : NaN;
+      return Number.isFinite(n) ? n : null;
+    } catch {
+      return null;
     }
   };
 
@@ -1676,6 +1713,19 @@ export default function ColaboradorAdminClient({
    * temporizador próprio de dois em dois minutos só para isso; agora é a mesma
    * batida dos outros painéis.
    */
+  // d37: abrir o Suporte é ver os erros das apps — o selo apaga-se e a hora fica guardada.
+  // Na primeira vez que este browser abre o painel só se marca a hora: o que já lá estava não é «novo».
+  useEffect(() => {
+    if (activeSection !== "suporte" && errosVistosEm() !== null) return;
+    try {
+      window.localStorage.setItem("clyon-admin:erros-das-apps-vistos", String(Date.now()));
+    } catch {
+      /* Sem armazenamento, o selo volta na volta seguinte. */
+    }
+    setErrosDasApps((x) => (x ? { ...x, novos: 0 } : x));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection]);
+
   useAutoRefresh(
     () => {
       if (token) void carregarSeloDoSuporte(token);
@@ -1980,6 +2030,16 @@ export default function ColaboradorAdminClient({
                               title={`${suportePorLer + suporteClientesPorLer} por ler`}
                             >
                               {suportePorLer + suporteClientesPorLer}
+                            </span>
+                          )}
+                          {item.id === "suporte" && (errosDasApps?.novos ?? 0) > 0 && (
+                            <span
+                              className={`${suportePorLer + suporteClientesPorLer > 0 ? "ml-1" : "ml-auto"} flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                active ? "bg-white/25 text-white" : "bg-amber-500 text-white"
+                              }`}
+                              title={`${errosDasApps?.novos} ${errosDasApps?.novos === 1 ? "erro novo" : "erros novos"} das apps desde a última vez que abriu o Suporte`}
+                            >
+                              {errosDasApps?.novos}
                             </span>
                           )}
                           {novas > 0 && (
@@ -3296,6 +3356,17 @@ export default function ColaboradorAdminClient({
                 */}
               </div>
 
+              {/* d37 (01-12-2026): uma linha no topo com os erros das apps dos
+                  últimos 7 dias, que leva ao bloco lá em baixo. */}
+              {errosDasApps && (
+                <p className="text-sm text-slate-300">
+                  <a href="#erros-das-apps" className="underline decoration-slate-600 underline-offset-4 hover:text-white">
+                    {errosDasApps.total} {errosDasApps.total === 1 ? "erro" : "erros"} das apps nos últimos 7 dias · Pro {errosDasApps.pro} · Cliente{" "}
+                    {errosDasApps.cliente}
+                  </a>
+                </p>
+              )}
+
               {/* ── Conversas ──────────────────────────────────────────────
                   A caixa de entrada, e o primeiro bloco do ecrã de propósito:
                   é o único sítio onde aparecem as mensagens que ficavam presas
@@ -3356,11 +3427,13 @@ export default function ColaboradorAdminClient({
                   Saíram da secção Profissionais a 30-11-2026 (d172): o que
                   a CLYON Pro e a app de cliente mandam quando falham, dos
                   últimos 7 dias, igual ao que lá se via. */}
-              <div className="border-t border-slate-700/60 pt-4">
+              <div id="erros-das-apps" className="scroll-mt-4 border-t border-slate-700/60 pt-4">
                 <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
                   Erros das apps
                 </h3>
-                <AdminErrosDaAppPanel />
+                <AdminErrosDaAppPanel
+                  onTotal={(total, r) => setErrosDasApps((a) => ({ total, pro: r.pro, cliente: r.cliente, novos: a ? a.novos : 0 }))}
+                />
               </div>
             </section>
           )}
