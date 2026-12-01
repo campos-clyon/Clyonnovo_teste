@@ -177,7 +177,7 @@ export type AvisoDeContratacao = {
 export async function avisarQueFoiContratado(p: AvisoDeContratacao): Promise<boolean> {
   const base = p.baseUrl ?? urlDeAccao();
   const servico = ETIQUETAS_DE_SERVICO[p.serviceType ?? ""] ?? p.serviceType ?? "Serviço";
-  const promessa = promessaDaForma(p.formaDePagamento, modeloDaNegociacao(p.criadaEm), p.novoModelo != null);
+  const promessa = promessaDaForma(p.formaDePagamento, modeloDaNegociacao(p.criadaEm), p.novoModelo != null, p.novoModelo?.faturaUnica === true);
 
   const corpo = `
     <p style="margin:0 0 4px;font-size:13px;color:#64748b;">Pedido #${p.pedidoId}</p>
@@ -339,7 +339,7 @@ export type PedidoDeConfirmacao = {
 export async function pedirConfirmacaoAoCliente(p: PedidoDeConfirmacao): Promise<boolean> {
   const url = linkDoPedido(p.baseUrl ?? urlDeAccao(), p.token);
   const nome = p.paraNome?.trim().split(/\s+/)[0] ?? null;
-  const promessa = promessaDaForma(p.formaDePagamento, modeloDaNegociacao(p.criadaEm), p.novoModelo === true);
+  const promessa = promessaDaForma(p.formaDePagamento, modeloDaNegociacao(p.criadaEm), p.novoModelo === true, p.novoModelo === true && p.faturaUnica === true);
 
   const corpo = `
     <p style="margin:0 0 4px;font-size:13px;color:#64748b;">Pedido #${p.pedidoId}</p>

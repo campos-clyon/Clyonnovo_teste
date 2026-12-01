@@ -2676,6 +2676,8 @@ function DetalheDoTrabalho({
           taxas={pedido.taxas}
           formaDePagamento={pedido.formaDePagamento ?? null}
           criadaEm={pedido.criadaEm ?? null}
+          novoModelo={pedido.noNovoModelo === true}
+          faturaUnica={pedido.noNovoModelo === true && pedido.faturaUnica === true}
           ofertaClyon={pedido.ofertaClyon ?? null}
           base={lerBase(pedido.baseDoPreco)}
           horasPrevistas={pedido.horasPrevistas ?? null}

@@ -13,7 +13,7 @@ import {
 import { hashDeToken, verificarTokenDeAcesso } from "@/lib/pedido-acesso";
 import { vistaDoProfissional } from "@/lib/pedido-valores";
 import { SERVICE_CATEGORIES } from "@/lib/service-categories";
-import { quantoOProfissionalRecebe, taxasDaNegociacao } from "@/lib/taxas-plataforma";
+import { faturaUnicaDaNegociacao, quantoOProfissionalRecebe, taxasDaNegociacao } from "@/lib/taxas-plataforma";
 import { distanciasRodoviarias } from "@/lib/distancia-rodoviaria";
 import { getActivePricingMap } from "@/lib/pricing-helper";
 import {
@@ -262,6 +262,8 @@ export default async function PaginaDoPedidoProfissional({
     sugestao = null;
   }
 
+  const novoModeloDeste = await segueONovoModelo(negociacao as unknown as Parameters<typeof segueONovoModelo>[0]);
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
       <header className="mb-6">
@@ -400,7 +402,9 @@ export default async function PaginaDoPedidoProfissional({
         // Trabalho CLYON de valor fixo — ver `oferta-clyon.ts`.
         ofertaClyon={modoDaOferta(negociacao.ofertaClyon)}
         // d10: o modelo de 15-11 — o servidor decide (antes da data, sempre não).
-        novoModelo={await segueONovoModelo(negociacao as unknown as Parameters<typeof segueONovoModelo>[0])}
+        novoModelo={novoModeloDeste}
+        // d32 (d163): contratado a partir de 15-12 — só a taxa, sem IVA.
+        faturaUnica={novoModeloDeste && faturaUnicaDaNegociacao(negociacao as unknown as Parameters<typeof faturaUnicaDaNegociacao>[0])}
         cancelada={linha.status === "cancelado"}
         // O que o número mede e os materiais da proposta (31-10-2026).
         base={lerBase((linha as unknown as Record<string, unknown>).baseDoPreco)}

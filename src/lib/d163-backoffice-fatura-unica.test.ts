@@ -133,6 +133,6 @@ describe("d163 — a dívida do parceiro na fatura única é só a taxa", () => 
     expect(f).toMatch(/só a taxa da plataforma, sem IVA \(10,00 €\)/);
     expect(f).toMatch(/art\. 53\.º/);
     expect(f).not.toMatch(/IVA dela/);
-    expect(backofficeAConfirmarNoNovoModelo(12.3)).toMatch(/a taxa da plataforma e o IVA dela \(12,30 €\)/);
+    expect(backofficeAConfirmarNoNovoModelo(12.3)).toMatch(/a taxa da plataforma e o IVA dela aparecem na carteira do profissional, em «A pagar à CLYON» \(12,30 €\)/);
   });
 });

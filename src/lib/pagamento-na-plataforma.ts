@@ -539,7 +539,10 @@ export const PROMESSA_POR_FORMA: Record<FormaDePagamento, PromessaDaForma> = {
  * fecha. Quem diz se um trabalho é deste modelo é o servidor (`eDoNovoModelo`).
  */
 const PASSA_A_TAXA =
-  "A taxa da plataforma e o IVA dela passa-os à CLYON por referência Multibanco ou MB WAY, quando o trabalho fechar.";
+  "A taxa da plataforma e o IVA dela passa-os à CLYON na sua carteira, em «Pagar» (Multibanco ou MB WAY), quando o trabalho fechar.";
+/** d32: nos contratados a partir de 15-12 (fatura única, d163) só a taxa, sem IVA. */
+const PASSA_A_TAXA_NA_FATURA_UNICA =
+  "A taxa da plataforma, sem IVA, passa-a à CLYON na sua carteira, em «Pagar» (Multibanco ou MB WAY), quando o trabalho fechar.";
 export const NO_NOVO_MODELO: PromessaDaForma = {
   clienteEmCurso:
     "Paga diretamente a {PRO} — por transferência, MB WAY ou dinheiro, como escolher no pedido. " +
@@ -551,7 +554,7 @@ export const NO_NOVO_MODELO: PromessaDaForma = {
   proLegendaDoValor: "sem IVA e já sem a taxa da plataforma — o cliente paga-lhe o preço com IVA, e a taxa e o IVA dela passam à CLYON",
   emailProAoContratar: `O cliente paga-lhe diretamente, por transferência, MB WAY ou dinheiro. ${PASSA_A_TAXA}`,
   emailProParaQueServeAProva:
-    "Com o trabalho fechado, recebe a referência para passar à CLYON a taxa da plataforma e o IVA dela.",
+    "Com o trabalho fechado, a taxa da plataforma e o IVA dela aparecem na sua carteira, em «A pagar à CLYON», e paga-os em «Pagar».",
   emailClienteAoPedirConfirmacao: "Veja e confirme que está tudo bem.",
   proAoFechar: `O cliente paga-lhe diretamente, por transferência, MB WAY ou dinheiro. ${PASSA_A_TAXA} ${MORADA_POR_EMAIL}`,
   whatsappConfirmar:
@@ -563,14 +566,38 @@ export const NO_NOVO_MODELO: PromessaDaForma = {
 };
 
 /**
+ * A FATURA ÚNICA (d163, d32) — contratados a partir de 15-12-2026: o cliente
+ * paga ao parceiro o total, e o parceiro passa à CLYON só a taxa, sem IVA
+ * (art. 53.º do CIVA), na carteira, em «Pagar». Não há IVA da taxa nem
+ * referência por email.
+ */
+export const NO_NOVO_MODELO_NA_FATURA_UNICA: PromessaDaForma = {
+  ...NO_NOVO_MODELO,
+  proLegendaDoValor: "sem IVA e já sem a taxa da plataforma — o cliente paga-lhe o total, e só a taxa, sem IVA, passa à CLYON",
+  emailProAoContratar: `O cliente paga-lhe diretamente, por transferência, MB WAY ou dinheiro. ${PASSA_A_TAXA_NA_FATURA_UNICA}`,
+  emailProParaQueServeAProva:
+    "Com o trabalho confirmado, a taxa da plataforma aparece na sua carteira, em «A pagar à CLYON», e paga-a lá em «Pagar».",
+  proAoFechar: `O cliente paga-lhe diretamente, por transferência, MB WAY ou dinheiro. ${PASSA_A_TAXA_NA_FATURA_UNICA} ${MORADA_POR_EMAIL}`,
+  backofficeAConfirmar:
+    "Falta o cliente confirmar — é a confirmação que fecha o pedido. O cliente paga ao parceiro; ao fechar, o " +
+    "parceiro passa à CLYON só a taxa, sem IVA (valor em atraso).",
+};
+
+/**
  * Os textos certos para ESTE trabalho, a partir da coluna como vem da base.
  *
  * Recebe o valor cru de propósito: `null`, vazio ou lixo lêem-se como a forma
  * de sempre (`lerForma`), e ninguém tem de se lembrar de o normalizar antes.
  */
-export function promessaDaForma(forma: unknown, modelo: ModeloDoPreco, novoModelo = false): PromessaDaForma {
+export function promessaDaForma(
+  forma: unknown,
+  modelo: ModeloDoPreco,
+  novoModelo = false,
+  /** d32: contratado a partir de 15-12 (`faturaUnicaDaNegociacao`) — só conta no modelo novo. */
+  faturaUnica = false,
+): PromessaDaForma {
   // d10: um trabalho do modelo de 15-11 (o servidor decide) lê os textos do modelo novo.
-  if (novoModelo) return NO_NOVO_MODELO;
+  if (novoModelo) return faturaUnica ? NO_NOVO_MODELO_NA_FATURA_UNICA : NO_NOVO_MODELO;
   const f = lerForma(forma);
   /*
    * ANTES DO IVA INCLUÍDO, O DINHEIRO DE SEMPRE — 01-10-2026. As negociações

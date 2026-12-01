@@ -76,6 +76,7 @@ export default function NegociacaoProfissional({
   formaDePagamento = null,
   criadaEm = null,
   novoModelo = false,
+  faturaUnica = false,
   ofertaClyon = null,
   cancelada = false,
   base = "total",
@@ -123,6 +124,8 @@ export default function NegociacaoProfissional({
   criadaEm?: string | null;
   /** O modelo de 15-11-2026 (d10): o cliente paga ao parceiro. O servidor decide. */
   novoModelo?: boolean;
+  /** d32 (d163): contratado a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA. O servidor decide. */
+  faturaUnica?: boolean;
   /**
    * UM TRABALHO CLYON DE VALOR FIXO — 02-10-2026. Nulo = um pedido como os
    * outros. Com ele, o ecrã é outro: o valor fixo e «Aceitar» ou «Recusar»,
@@ -315,7 +318,7 @@ export default function NegociacaoProfissional({
    * dinheiro, «Fechado em 112,80 €, já com a taxa descontada» a quem vai
    * receber 120,00 € em mão.
    */
-  const promessa = promessaDaForma(formaDePagamento, modeloDaNegociacao(criadaEm), novoModelo);
+  const promessa = promessaDaForma(formaDePagamento, modeloDaNegociacao(criadaEm), novoModelo, faturaUnica);
 
   if (negociacao.estado === "acordada") {
     return (

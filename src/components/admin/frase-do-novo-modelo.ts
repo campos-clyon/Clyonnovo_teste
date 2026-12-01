@@ -16,13 +16,13 @@ export function backofficeAConfirmarNoNovoModelo(aPassar: number | null, faturaU
    */
   if (faturaUnica) {
     return (
-      "O cliente paga diretamente ao profissional, que lhe fatura o total. Quando o trabalho fica confirmado, o profissional " +
-      `recebe a referência para passar à CLYON só a taxa da plataforma, sem IVA${valor}, e tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para pagar. ` +
+      "O cliente paga diretamente ao profissional, que lhe fatura o total. Quando o trabalho fica confirmado, a carteira do profissional " +
+      `passa a ter, em «A pagar à CLYON», só a taxa da plataforma, sem IVA${valor}, para pagar em «Pagar» (tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias). ` +
       "A CLYON fatura-lhe essa taxa, isenta (art. 53.º do CIVA)."
     );
   }
   return (
-    "O cliente paga diretamente ao profissional. Quando o trabalho fica confirmado, o profissional recebe a " +
-    `referência para passar à CLYON a taxa da plataforma e o IVA dela${valor}, e tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para pagar.`
+    "O cliente paga diretamente ao profissional. Quando o trabalho fica confirmado, a taxa da plataforma e o IVA dela " +
+    `aparecem na carteira do profissional, em «A pagar à CLYON»${valor}, e paga-os em «Pagar» (tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias).`
   );
 }

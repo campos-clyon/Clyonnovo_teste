@@ -21,8 +21,8 @@ describe("1. o bloco «deu o trabalho por feito» no modelo novo", () => {
   it("diz que o cliente paga ao profissional, o valor a passar à CLYON e o prazo — nada de «pago pela plataforma»", () => {
     const t = backofficeAConfirmarNoNovoModelo(12.3);
     expect(t).toBe(
-      "O cliente paga diretamente ao profissional. Quando o trabalho fica confirmado, o profissional recebe a " +
-        `referência para passar à CLYON a taxa da plataforma e o IVA dela (12,30 €), e tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias para pagar.`,
+      "O cliente paga diretamente ao profissional. Quando o trabalho fica confirmado, a taxa da plataforma e o IVA dela " +
+        `aparecem na carteira do profissional, em «A pagar à CLYON» (12,30 €), e paga-os em «Pagar» (tem ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias).`,
     );
     expect(t).not.toMatch(/pela plataforma|recebe da CLYON|parceiro/i);
     expect(backofficeAConfirmarNoNovoModelo(null)).not.toContain("€");
@@ -82,8 +82,8 @@ describe("2. o «Gerar referência de pagamento» do cliente não aparece no mod
 
   it("a confirmação em lote não diz a todos que «liberta o dinheiro»", () => {
     expect(mesa).not.toContain("\"Fecha o trabalho e liberta o dinheiro de cada profissional; não tem volta. \"");
-    expect(mesa).toContain("nos do modelo de 15/11, o profissional recebe a referência da taxa da plataforma e do IVA dela ");
+    expect(mesa).toContain("nos do modelo de 15/11, a taxa da plataforma e o IVA dela aparecem na carteira do profissional, em «A pagar à CLYON», para pagar em «Pagar» ");
     // d163: nos contratados a partir de 15/12, só a taxa, sem IVA.
-    expect(mesa).toContain("(nos contratados a partir de 15/12, só da taxa, sem IVA). ");
+    expect(mesa).toContain("(nos contratados a partir de 15/12, só a taxa, sem IVA). ");
   });
 });

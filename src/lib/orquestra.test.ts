@@ -212,6 +212,8 @@ export function passaAClyonSemIva(texto: string): string | null {
      * o que passa. A frase tem de dizer as duas coisas: «só a taxa» e «sem IVA».
      */
     if (m && /\bsó a taxa\b[^.;!?]*\bsem IVA\b/i.test(frase)) continue;
+    // d32 (CEO e dono, 01-12-2026): «A taxa da plataforma, sem IVA, passa-a à CLYON…» — o «sem IVA» é da taxa que passa.
+    if (m && /\btaxa da plataforma, sem IVA, passa-a\b/i.test(frase)) continue;
     // «sem IVA», «com IVA» e «+ IVA» falam do valor, não do que passa à CLYON.
     if (m && !/\bIVA\b/.test(frase.replace(/(sem|com|\+) IVA\b/gi, ""))) return m[0];
   }
@@ -1311,6 +1313,8 @@ describe("a orquestra: o site inteiro fala a mesma língua", () => {
 
   it("a regra d4 apanha «passa(m) à CLYON» sem o IVA, e deixa a frase única (d4, 18-11-2026)", () => {
     expect(passaAClyonSemIva("Fica consigo; a taxa da plataforma passa-a à CLYON")).toBe("passa-a à CLYON");
+    // d32: com o «sem IVA» agarrado à taxa, a frase da fatura única passa.
+    expect(passaAClyonSemIva("A taxa da plataforma, sem IVA, passa-a à CLYON na sua carteira, em «Pagar».")).toBeNull();
     expect(passaAClyonSemIva("O profissional passa a taxa da plataforma à CLYON.")).toBe("passa a taxa da plataforma à CLYON");
     expect(passaAClyonSemIva("Fica consigo o valor. As taxas passam à CLYON.")).toBe("passam à CLYON");
     expect(passaAClyonSemIva(FICA_CONSIGO_E_PASSA_A_CLYON)).toBeNull();
