@@ -3,7 +3,9 @@
     {
       "id": "pro-2026-12-01-3",
       "nota": "Agora vê em destaque quanto o cliente lhe paga e quanto fica para si.",
-      "updates": []
+      "updates": [
+        "01a232e6-105f-739a-b042-1d832b3cf704"
+      ]
     },
     {
       "id": "pro-2026-12-01-2",
