@@ -253,6 +253,8 @@ export const PREFIXOS_DE_API_DO_ASSISTENTE = [
   "/api/admin/seguimento-do-cliente",
   // Os trabalhos sem dia há 4+ dias, a vermelho no «Precisa de si» (d138, 27-11-2026).
   "/api/admin/trabalhos-sem-dia",
+  // O que a Vitória fez no dia de cada contratado, e o «Mandar já» / «Parar» (d180, 01-12-2026).
+  "/api/admin/vitoria-nos-contratados",
   // Trabalhos CLYON — 03-10-2026.
   "/api/admin/trabalhos-clyon",
   // Procurar um pedido em todo o lado, por baixo das caixas de procura — 17-10-2026.
@@ -383,6 +385,8 @@ const SECCOES_QUE_ABREM: EntradaDaRota[] = [
   { prefixo: "/api/admin/seguimento-do-cliente", seccoes: ["negociacoes_clyon", "trabalhos_clyon"] },
   // Os trabalhos sem dia (d138, 27-11-2026): o cartão vermelho no «Precisa de si».
   { prefixo: "/api/admin/trabalhos-sem-dia", seccoes: ["negociacoes_clyon", "trabalhos_clyon"] },
+  // A Vitória nos contratados (d180, 01-12-2026): a linha e os botões no cartão, na Mesa e nos Trabalhos CLYON.
+  { prefixo: "/api/admin/vitoria-nos-contratados", seccoes: ["negociacoes_clyon", "trabalhos_clyon"] },
 
   // `RegistarPedido` cria, lê e edita o pedido — também nos Trabalhos CLYON e no
   // WhatsApp, onde se cria o pedido de uma conversa (07-10-2026).

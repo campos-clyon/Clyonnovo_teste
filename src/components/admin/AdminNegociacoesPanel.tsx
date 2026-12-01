@@ -97,6 +97,7 @@ import { avisoAcimaDoValorUnico, valorUnicoSugerido } from "@/lib/valor-unico";
 import { nomeDoServicoDoOrcamento, textoDoOrcamentoDaMesa } from "@/lib/texto-do-orcamento-da-mesa";
 import PassoDaValidade, { type ValidadeNaMesa } from "@/components/admin/PassoDaValidade";
 import SeguimentoDoCliente, { type SeguimentoNaMesa } from "@/components/admin/SeguimentoDoCliente";
+import VitoriaNoContratado, { type VitoriaNoContratadoNaMesa } from "@/components/admin/VitoriaNoContratado";
 import MensagensNoPedido from "./MensagensNoPedido";
 import ValorUnicoNaMesa, { VALOR_UNICO_ACEITE_NA_MESA } from "./ValorUnicoNaMesa";
 import { linhaQueAbre } from "@/lib/linha-que-abre";
@@ -1417,6 +1418,11 @@ export default function AdminNegociacoesPanel({
   const [seguimentos, setSeguimentos] = useState<Record<number, SeguimentoNaMesa>>({});
   /** d138: os contratados sem dia (ou sem hora) — os de 4 dias ou mais vão vermelhos ao «Precisa de si». */
   const [semDia, setSemDia] = useState<Array<{ pedidoId: number; negociacaoId: number; semDia: SemDia }>>([]);
+  /** d180: o que a Vitória fez (ou faria) em cada contratado sem dia ou com o dia passado. */
+  const [vitoriaNosContratados, setVitoriaNosContratados] = useState<{ ligada: boolean; porPedido: Record<number, VitoriaNoContratadoNaMesa> }>({
+    ligada: false,
+    porPedido: {},
+  });
 
   /** d5: «Confirmei com o parceiro» — o cliente passa a ver os dados de pagamento. */
   const confirmarDadosDePagamento = async (negociacaoId: number) => {
@@ -1497,6 +1503,16 @@ export default function AdminNegociacoesPanel({
         if (rd.ok) setSemDia(((await rd.json()) as { trabalhos?: typeof semDia }).trabalhos ?? []);
       } catch {
         /* sem a lista, a Mesa de sempre */
+      }
+      // d180: a Vitória nos contratados (a linha e os botões). Em silêncio: sem ela, a Mesa de sempre.
+      try {
+        const rv = await fetch("/api/admin/vitoria-nos-contratados", { headers: { Authorization: `Bearer ${token}` } });
+        if (rv.ok) {
+          const v = (await rv.json()) as { ligada?: boolean; trabalhos?: VitoriaNoContratadoNaMesa[] };
+          setVitoriaNosContratados({ ligada: v.ligada === true, porPedido: Object.fromEntries((v.trabalhos ?? []).map((x) => [x.pedidoId, x])) });
+        }
+      } catch {
+        /* sem a linha da Vitória, a Mesa de sempre */
       }
       setPedidos(
         ((dados.pedidos ?? []) as Pedido[]).map((p) =>
@@ -2743,6 +2759,18 @@ export default function AdminNegociacoesPanel({
       onErro={setErro}
     />
   );
+  const comAVitoria = (id: number) => (
+    <VitoriaNoContratado
+      key={`vitoria-${id}`}
+      estado={vitoriaNosContratados.porPedido[id]}
+      ligada={vitoriaNosContratados.ligada}
+      onFeito={(texto) => {
+        setAviso(texto);
+        void carregar(true, temTudo);
+      }}
+      onErro={setErro}
+    />
+  );
   /*
    * OS FEITOS HÁ DOIS DIAS OU MAIS — 27-10-2026. É o que faz o selo do bloco
    * passar a alerta: dinheiro de um profissional preso há dias.
@@ -3227,6 +3255,8 @@ export default function AdminNegociacoesPanel({
             )}
             {/* O seguimento do cliente (d83): o «Falei com o cliente» no «Precisa de si», e o passo. */}
             {(idsDoPrecisaDeSi.has(p.id) || seguimentos[p.id]) && comOSeguimento(p.id, "pedido")}
+            {/* d180: o que a Vitória fez (ou faria) para o dia deste contratado, e os botões. */}
+            {vitoriaNosContratados.porPedido[p.id] && comAVitoria(p.id)}
             {typeof alcances[p.id] === "string" && alcances[p.id] !== "a-ler" && (
               <p className="mt-1 text-xs leading-relaxed text-amber-300/90">{alcances[p.id]}</p>
             )}
@@ -6004,6 +6034,10 @@ export default function AdminNegociacoesPanel({
                                   {/* O seguimento do cliente (d83): o «Falei com o cliente» no «Precisa de si», e o passo. */}
                                   {(b.chave === "n1" || seguimentos[t.pedidoId]) && (
                                     <li className="list-none px-3 pb-1">{comOSeguimento(t.pedidoId, "clyon")}</li>
+                                  )}
+                                  {/* d180: a Vitória no dia deste contratado. */}
+                                  {vitoriaNosContratados.porPedido[t.pedidoId] && (
+                                    <li className="list-none px-3 pb-1">{comAVitoria(t.pedidoId)}</li>
                                   )}
                                   {/* A validade do orçamento (d62): o passo, e o «Lembrar agora». */}
                                   {b.chave === "aguardaCliente" && (

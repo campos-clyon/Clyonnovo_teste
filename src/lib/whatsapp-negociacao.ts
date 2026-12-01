@@ -3347,6 +3347,20 @@ export async function tratarMensagemDoCliente(
     if (!soImagens && (await tratarOCancelamentoPeloCliente(telefone, conteudo.texto))) return;
 
     /*
+     * A RESPOSTA AO DIA DOS CONTRATADOS — 01-12-2026 (decisão d180). A última
+     * mensagem que lhe saiu foi a Vitória a pedir o dia (ou a hora) de um
+     * trabalho contratado, ou a perguntar se o dia passado correu bem: o dia e
+     * a hora claros gravam-se e confirmam-se; só o dia pede a hora; «correu
+     * bem» pede ao parceiro o «Está feito»; o resto vai à equipa. Depois do
+     * cancelamento (quem já não quer segue o caminho de sempre). Ver
+     * `dia-dos-contratados-da-vitoria.ts`.
+     */
+    if (!soImagens) {
+      const { responderAoDiaDosContratados } = await import("@/lib/dia-dos-contratados-da-vitoria-na-base");
+      if (await responderAoDiaDosContratados(telefone, conteudo.texto)) return;
+    }
+
+    /*
      * A RESPOSTA AO «PEDIR O QUE FALTA» — 22-11-2026 (decisão d86). A última
      * mensagem que lhe saiu foi o envio de modelo que pede o que falta num
      * pedido dele (o «Pedir o que falta» da equipa, ou um lembrete da d71):

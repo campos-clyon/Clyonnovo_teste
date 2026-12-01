@@ -109,6 +109,8 @@ describe("uma mensagem automática por dia, por telefone, comum a todas as rotin
       "semPropostasAoCliente",
       // d93 (23-11-2026): os lembretes da conversa parada a meio.
       "conversasParadas",
+      // d180 (01-12-2026): o dia dos contratados (a Vitória pede o dia ao cliente).
+      "vitoriaDiaDosContratados",
     ]);
   });
 

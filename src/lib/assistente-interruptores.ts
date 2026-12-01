@@ -82,7 +82,15 @@ export type Capacidade =
    * Nascer desligada era entregar-lhe uma funcionalidade que não faz nada
    * até ele dar com o botão.
    */
-  | "avisar_data";
+  | "avisar_data"
+  /**
+   * A VITÓRIA TRATA DO DIA DOS CONTRATADOS — a DÉCIMA, a 01-12-2026 (d180).
+   * Aos contratados sem dia (ou com o dia passado sem «Está feito») pede o
+   * dia ao cliente, grava o que ele já disse e confirma-lho. Escreve a
+   * clientes sem eles pedirem: NASCE DESLIGADA, pela regra do topo — liga-se
+   * depois do ensaio da Mesa. Ver `dia-dos-contratados-da-vitoria.ts`.
+   */
+  | "dia_dos_contratados";
 
 export const CAPACIDADES: Capacidade[] = [
   "recolher",
@@ -94,6 +102,7 @@ export const CAPACIDADES: Capacidade[] = [
   "agradecer",
   "avisar_profissional",
   "avisar_data",
+  "dia_dos_contratados",
 ];
 
 export type FichaDaCapacidade = {
@@ -171,6 +180,12 @@ export const FICHA_DA_CAPACIDADE: Record<Capacidade, FichaDaCapacidade> = {
     oQuePara:
       "Deixa de mandar WhatsApp ao cliente quando o dia ou a hora do trabalho dele muda — na agenda, na ficha ou no painel do profissional. A mudança continua a ficar no histórico do pedido. O aviso ao profissional tem o seu próprio botão: «Avisar o profissional».",
     porOmissao: true,
+  },
+  dia_dos_contratados: {
+    titulo: "Dia dos contratados",
+    oQuePara:
+      "Deixa de pedir o dia ao cliente dos trabalhos contratados sem dia (ou com o dia passado sem «Está feito»), de gravar o dia que ele já tinha dito e de lho confirmar. O aviso e o lembrete ao parceiro continuam, e ao 4.º dia sem data a conversa passa à equipa como antes.",
+    porOmissao: false,
   },
 };
 

@@ -141,7 +141,7 @@ async function reservar(pool: Pool, t: TrabalhoParaOSemDia, falta: FaltaMarcar, 
 }
 
 /** Ao parceiro: o WhatsApp dos avisos (o interruptor e a vontade dele) e a app Pro. Os canais por onde saiu. */
-async function enviarAoParceiro(t: TrabalhoParaOSemDia, texto: string, titulo: string, pedidos: number[]): Promise<string[]> {
+export async function enviarAoParceiro(t: TrabalhoParaOSemDia, texto: string, titulo: string, pedidos: number[]): Promise<string[]> {
   const canais: string[] = [];
   const { enviarAvisoWhatsApp, telemovelParaWhatsApp } = await import("./whatsapp-cloud");
   const telemovel = telemovelParaWhatsApp(t.telefoneParceiro);
@@ -176,8 +176,12 @@ async function enviarAoParceiro(t: TrabalhoParaOSemDia, texto: string, titulo: s
 export async function correrOsTrabalhosSemDia(agora: Date = new Date()): Promise<{ linhas: string[] }> {
   try {
     const pool = await base();
+    // d180: os que a Vitória trata (pede o dia ao cliente) não passam à equipa ao 4.º dia — ela passa-os depois da 3.ª.
+    const { contratadosQueAVitoriaTrata } = await import("./dia-dos-contratados-da-vitoria-na-base");
+    const daVitoria = await contratadosQueAVitoriaTrata().catch(() => new Set<number>());
     return await correrOSemDia({
       agora,
+      aVitoriaTrata: (t) => daVitoria.has(t.negociacaoId),
       trabalhos: () => contratadosPorFazer(pool),
       etapas: (chaves) => etapasDe(pool, chaves),
       reservar: (t, falta, etapa) => reservar(pool, t, falta, etapa),

@@ -875,7 +875,7 @@ describe("os interruptores", () => {
    * automática (`toHaveLength(CAPACIDADES.length)`) passava sempre e não
    * guardava nada.
    */
-  it("existem os nove, e cada um diz o que pára", () => {
+  it("existem os dez, e cada um diz o que pára", () => {
     expect(CAPACIDADES).toEqual([
       "recolher",
       "propostas",
@@ -891,6 +891,9 @@ describe("os interruptores", () => {
       // Avisa o CLIENTE quando o dia do trabalho muda. A única nova que nasce
       // ligada — o dono pediu-a por escrito (ver assistente-interruptores.ts).
       "avisar_data",
+      // d180 (01-12-2026): a Vitória pede o dia aos clientes dos contratados sem dia.
+      // Escreve a quem não pediu nada: nasce desligada, e liga-se depois do ensaio.
+      "dia_dos_contratados",
     ]);
     for (const c of CAPACIDADES) {
       expect(FICHA_DA_CAPACIDADE[c].titulo).toBeTruthy();

@@ -260,6 +260,12 @@ export type DependenciasDoSemDia = {
   naoContactar: (telefone: string) => Promise<boolean>;
   enviarAoCliente: (telefone: string, texto: string) => Promise<boolean>;
   historico: (pedidoId: number, linha: string) => Promise<void>;
+  /**
+   * d180 (01-12-2026): a Vitória trata do dia com o cliente (`dia-dos-contratados-da-vitoria.ts`)?
+   * Então não se passa à equipa ao 4.º dia (ela passa depois da 3.ª mensagem) nem sai a pergunta
+   * de cima ao cliente (é ela que lha faz). O aviso e o lembrete ao parceiro seguem iguais.
+   */
+  aVitoriaTrata?: (t: TrabalhoParaOSemDia) => boolean;
 };
 
 export const chaveDoSemDia = (negociacaoId: number, falta: FaltaMarcar) => `${negociacaoId}:${falta}`;
@@ -279,6 +285,10 @@ export async function correrOSemDia(d: DependenciasDoSemDia): Promise<{ linhas: 
   for (const { t, s } of comFalta) {
     const e = etapas.get(chaveDoSemDia(t.negociacaoId, s.falta));
     const o = oQueFazerAoTrabalho(s, e, d.agora);
+    if (d.aVitoriaTrata?.(t)) {
+      o.equipa = false;
+      o.perguntarAoCliente = false;
+    }
     if (o.equipa && (await d.reservar(t, s.falta, "equipa"))) {
       const motivo = motivoParaAEquipa({ pedidoId: t.pedidoId, parceiro: t.parceiro, falta: s.falta, dias: s.dias });
       await d.passarAEquipa(t, motivo).catch(() => {});

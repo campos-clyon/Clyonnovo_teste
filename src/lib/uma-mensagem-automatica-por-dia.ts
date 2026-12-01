@@ -50,6 +50,13 @@ export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomat
     colunas: ["lembrete1Em", "lembrete2Em", "lembrete3Em", "fechadoEm"],
     porTelefone: true,
   },
+  // d180 (01-12-2026): a Vitória pede o dia aos contratados sem dia, pergunta se o dia passado correu bem, e confirma o dia que o cliente já tinha dito.
+  // As respostas dela ao que o cliente escreve não contam (são conversa, não começam nada).
+  {
+    rotina: "dia dos contratados (d180)",
+    tabela: "vitoriaDiaDosContratados",
+    colunas: ["tentativa1Em", "tentativa2Em", "tentativa3Em", "passadoEm", "confirmacaoEm"],
+  },
 ]);
 
 /** Pura: alguma destas datas é de hoje, em Lisboa? */

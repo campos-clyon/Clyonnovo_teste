@@ -239,6 +239,25 @@ export async function GET(req: NextRequest) {
       });
     }
     /*
+     * A VITÓRIA TRATA DO DIA DOS CONTRATADOS — 01-12-2026 (d180). Sem dia (ou
+     * com o dia passado sem «Está feito»): lê a conversa, grava o dia que o
+     * cliente já deu e confirma-lho, ou pede-o (até 3 vezes), ou pergunta se
+     * correu bem. Só com a capacidade «Dia dos contratados» ligada. Ver
+     * `dia-dos-contratados-da-vitoria.ts`. Uma falha aqui não estraga a passagem.
+     */
+    const { correrODiaDosContratados, resumoDasLinhas } = await import("@/lib/dia-dos-contratados-da-vitoria-na-base");
+    const doDiaDosContratados = await correrODiaDosContratados().catch(() => ({ linhas: [] }));
+    const passosDoDia = resumoDasLinhas(doDiaDosContratados.linhas).filter((l) => !/ espera: | não escreve: /.test(l));
+    if (passosDoDia.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "dia dos contratados",
+        resumo: `${passosDoDia.length} passo(s) no dia dos contratados: ${passosDoDia.slice(0, 10).join("; ")}.`,
+        detalhe: { linhas: passosDoDia.slice(0, 40) },
+      });
+    }
+    /*
      * OS AVISOS DO DIA DO TRABALHO — 29-11-2026 (d149). O lembrete 2 h antes
      * (nunca antes das 7h; os de antes das 8h na véspera às 20h), o «Já está
      * feito?» depois da hora e, no dia seguinte às 10h, a equipa. Ver
@@ -282,6 +301,7 @@ export async function GET(req: NextRequest) {
       trabalhosSobrepostos: sobrepostos.linhas.length,
       lembretesAoCliente: aoCliente.linhas.length,
       trabalhosSemDia: semDia.linhas.length,
+      diaDosContratados: passosDoDia.length,
       ruaDepoisDoAceite: daRua.linhas.length,
       perguntasSemResposta: semResposta.linhas.length,
       ...r,
