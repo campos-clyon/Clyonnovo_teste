@@ -3,7 +3,9 @@
     {
       "id": "pro-2026-12-01-4",
       "nota": "A fatura única passa a valer nos trabalhos contratados a partir de 16 de dezembro.\nSe a CLYON der um trabalho como ainda não feito, recebe um aviso e ele volta aos Contratados. A ajuda diz quanto tempo vale uma proposta.",
-      "updates": []
+      "updates": [
+        "01a23315-6eaf-75f1-96ef-e8920f6424d3"
+      ]
     },
     {
       "id": "pro-2026-12-01-3",
