@@ -18,6 +18,7 @@ import {
   linkDoCalendario,
   perguntaAntesDeArquivar,
   servicoDe,
+  valorFinalDe,
   type Trabalho,
 } from "../../lib/trabalhos";
 import {
@@ -740,7 +741,13 @@ function CartaoDaAgenda({ t }: { t: Trabalho }) {
             {[t.contactoNome, t.morada ?? t.city].filter(Boolean).join(" · ")}
           </Text>
           <View style={estilos.linhaDeBaixo}>
-            {t.recebeSeFechado != null ? (
+            {/* d182: no modelo de 15-11, o que o cliente lhe paga e, a verde, o que fica para si. */}
+            {t.recebeSeFechado != null && valorFinalDe(t, t.valorAcordado, true) ? (
+              <Text numberOfLines={1} style={{ color: c.tinta, fontWeight: "800", fontSize: LETRA.pequena + 1 }}>
+                {euros(valorFinalDe(t, t.valorAcordado, true)!.clientePaga)}
+                <Text style={{ color: c.bom }}> · fica {euros(valorFinalDe(t, t.valorAcordado, true)!.ficaParaSi)}</Text>
+              </Text>
+            ) : t.recebeSeFechado != null ? (
               <Text style={{ color: c.bom, fontWeight: "800", fontSize: LETRA.pequena + 1 }}>{euros(t.recebeSeFechado)}</Text>
             ) : null}
             {!t.dataCombinada && t.dataAgendada ? (

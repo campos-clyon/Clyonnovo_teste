@@ -748,13 +748,23 @@ export async function avisarQueFoiContratadoSemFalhar(c: {
 
     // E no telemóvel: ele tem de combinar o dia com o cliente, e cada hora
     // que passa sem saber é uma hora a menos para o fazer.
+    // d182: no modelo de 15-11, o valor final — «o cliente paga-lhe X; fica para si Y», como os ecrãs.
+    const valorFinal = await (await import("./valor-final-do-parceiro-no-servidor")).valorFinalDoParceiroNoServidor(
+      negociacaoId,
+      c.valorAcordado,
+      // d163: contratado agora — a fatura única decide-se pelo relógio do modelo, como no email acima.
+      taxasDaNegociacao(linha, (await import("./relogio-do-modelo")).agoraDoModelo()),
+      true,
+    );
     await avisarProfissionalContratadoPorPush({
       email: String(alvo.email),
       servico: tService(doPedido?.serviceType) || "Trabalho",
       valorQueRecebe:
-        c.valorAcordado != null
+        valorFinal?.ficaParaSi ??
+        (c.valorAcordado != null
           ? quantoOProfissionalRecebe(c.valorAcordado, taxasDaNegociacao(linha))
-          : 0,
+          : 0),
+      clientePaga: valorFinal?.clientePaga ?? null,
       pedidoId,
       negociacaoId,
     });

@@ -210,7 +210,12 @@ export async function GET(req: NextRequest) {
      * o congelado na negociação (ou o do perfil, antes de contratar). A folha,
      * o «Confirmo» e a estimativa fazem a conta com ele, como o valor final.
      */
-    const regimes = await regimesDasNegociacoes([...escolhidas.keys()].filter((id) => doNovoModelo.has(id))).catch(
+    /*
+     * d182 (CEO e dono, 01-12-2026): o regime de TODOS os trabalhos do modelo de
+     * 15-11, e não só das mudanças — o «O cliente paga-lhe X» de cada ecrã do
+     * parceiro faz a conta com ele (`valor-final-para-o-parceiro.ts`).
+     */
+    const regimes = await regimesDasNegociacoes([...doNovoModelo]).catch(
       () => new Map<number, "normal" | "isento">(),
     );
     const modeloDaMudanca = (id: number) =>
@@ -502,6 +507,12 @@ export async function GET(req: NextRequest) {
          * cliente paga-lhe, e ele passa à CLYON a taxa da plataforma e o IVA dela.
          */
         noNovoModelo: doNovoModelo.has(Number(l.id)),
+        /*
+         * O REGIME COM QUE SE FAZ A CONTA — d182 (01-12-2026). O congelado ao
+         * contratar, ou o do perfil (`regimeDaNegociacao`): o painel e a app
+         * dizem «O cliente paga-lhe X» com ele. Nulo fora do modelo de 15-11.
+         */
+        regimeParaAConta: doNovoModelo.has(Number(l.id)) ? (regimes.get(Number(l.id)) ?? "normal") : null,
         // d163: contratado (ou a contratar) a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA.
         faturaUnica: doNovoModelo.has(Number(l.id)) && faturaUnicaDela,
         /*
@@ -989,6 +1000,14 @@ export async function GET(req: NextRequest) {
         valorDaClyon:
           l.valorDesejadoCliente != null
             ? quantoOProfissionalRecebe(Number(l.valorDesejadoCliente), taxasDela)
+            : null,
+        /*
+         * O MESMO VALOR, ANTES DA TAXA E SEM IVA — d182. É sobre ele que se faz
+         * o «O cliente paga-lhe X · Fica para si Y» do cartão e do detalhe.
+         */
+        valorDoTrabalhoDaClyon:
+          l.valorDesejadoCliente != null && Number.isFinite(Number(l.valorDesejadoCliente))
+            ? Number(l.valorDesejadoCliente)
             : null,
         // A conta feita para ele — com os km da base dele, pela estrada quando dá.
         sugestao: sugestaoSegura(

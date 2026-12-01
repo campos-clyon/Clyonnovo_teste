@@ -15,6 +15,7 @@ import { PAGAR_O_VALOR_EM_ATRASO } from "@/lib/valor-em-atraso";
 // As frases da dívida, as mesmas da app (11-11-2026): pela dívida inteira, nunca pelo que falta.
 import { aDividaTemIva, faltaDaDivida, fraseDaDividaEmMao, fraseDaDividaNoSaldo, linhasDasPartesDaDivida } from "@/lib/frases-da-divida";
 import PagarNaCarteira from "./PagarNaCarteira";
+import { FICA_PARA_SI, linhaQueFechaAConta, O_CLIENTE_PAGA_LHE, textosDoValorFinal } from "@/lib/valor-final-para-o-parceiro";
 
 /**
  * A carteira.
@@ -376,10 +377,29 @@ function ListaDeTrabalhos({ linhas }: { linhas: LinhaDaCarteira[] }) {
                   </div>
                 </div>
               </div>
-              <div className="mt-1 text-xs text-slate-500">
-                Trabalho {euros(l.valor)} sem IVA · taxa da plataforma {euros(l.taxa)} · recebe{" "}
-                {euros(l.recebe)}
-              </div>
+              {/*
+                d182 (CEO e dono, 01-12-2026): no modelo de 15-11 o cliente paga-lhe a ele —
+                o valor final, o que fica para si (a verde) e o que passa à CLYON, para conferir.
+              */}
+              {l.valorFinal ? (
+                <div className="mt-1">
+                  <div className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+                    <span className="text-xs text-slate-500">{O_CLIENTE_PAGA_LHE}</span>
+                    <span className="font-extrabold tabular-nums text-slate-900">{euros(l.valorFinal.clientePaga)}</span>
+                    <span className="text-xs text-slate-500">{textosDoValorFinal(l.valorFinal).semIvaAoLado}</span>
+                  </div>
+                  <div className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+                    <span className="text-xs font-semibold text-emerald-700">{FICA_PARA_SI}</span>
+                    <span className="font-bold tabular-nums text-emerald-700">{euros(l.valorFinal.ficaParaSi)}</span>
+                  </div>
+                  <div className="text-xs text-slate-500">{linhaQueFechaAConta(l.valorFinal)}</div>
+                </div>
+              ) : (
+                <div className="mt-1 text-xs text-slate-500">
+                  Trabalho {euros(l.valor)} sem IVA · taxa da plataforma {euros(l.taxa)} · recebe{" "}
+                  {euros(l.recebe)}
+                </div>
+              )}
               <div className={`mt-1 text-xs ${l.grupo === "retido" || l.grupo === "por_confirmar" ? "text-amber-800" : "text-slate-600"}`}>
                 {l.grupo === "recebido"
                   ? `Pago a ${l.recebidoEmTexto ?? "—"} · ${l.como ?? ""}`

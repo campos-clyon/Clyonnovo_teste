@@ -33,6 +33,8 @@ import { contaDaCarteira } from "@/lib/trabalhos-da-carteira";
 import { levantamentosComData, paraALista } from "@/lib/conta-da-carteira-na-base";
 import { negociacoesAPagar } from "@/lib/dividas-a-pagar-na-carteira";
 import { agrupadoVivoDoProfissional } from "@/lib/pagamento-agrupado-na-base";
+import { regimesDasNegociacoes } from "@/lib/novo-modelo-no-servidor";
+import { valorFinalDoTrabalho } from "@/lib/valor-final-para-o-parceiro";
 
 export const runtime = "nodejs";
 
@@ -329,10 +331,35 @@ export async function GET(req: NextRequest) {
       agora,
     );
 
+    /*
+     * O VALOR FINAL DE CADA TRABALHO DO MODELO DE 15-11 — d182 (CEO e dono,
+     * 01-12-2026). O cliente paga-lhe a ele: a linha diz quanto o cliente lhe
+     * paga, quanto fica para si e quanto passa à CLYON, pela conta de sempre
+     * (`valorFinalDoTrabalho` → `contaDoValorAcordado`), com o regime dele e a
+     * reserva do valor único. Nulo nos outros. Nunca derruba a carteira.
+     */
+    const doNovoModelo = trabalhos.filter((t) => t.noNovoModelo === true);
+    const regimesDaCarteira = doNovoModelo.length
+      ? await regimesDasNegociacoes(doNovoModelo.map((t) => t.negociacaoId)).catch(() => new Map<number, "normal" | "isento">())
+      : new Map<number, "normal" | "isento">();
+    const linhasComValorFinal = conta.linhas.map((l) => {
+      const t = doNovoModelo.find((x) => x.negociacaoId === l.negociacaoId);
+      const n = t ? linhas.find((x) => Number(x.id) === l.negociacaoId) : null;
+      const valorFinal =
+        t && n
+          ? valorFinalDoTrabalho(
+              { noNovoModelo: true, regimeParaAConta: regimesDaCarteira.get(l.negociacaoId) ?? "normal", taxas: taxasDaNegociacao(n), reservaCent: t.reservaCent ?? 0 },
+              l.valor,
+              true,
+            )
+          : null;
+      return { ...l, valorFinal };
+    });
+
     return NextResponse.json({
       carteira,
       resumo: conta.resumo,
-      trabalhos: conta.linhas,
+      trabalhos: linhasComValorFinal,
       aPagarAClyon,
       /*
        * O QUE PODE PEDIR — o disponível menos o que deve («abater no saldo»,

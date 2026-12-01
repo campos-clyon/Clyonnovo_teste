@@ -51,7 +51,9 @@ import {
   porqueTerminou,
 } from "../../../../src/lib/textos-dos-avisos-ao-profissional";
 import { SE_O_CLIENTE_NAO_RESPONDER } from "../../../../src/lib/prazo-do-cliente-clyon";
-import { estimativaAoLado, sufixoDoValor } from "../../lib/trabalhos";
+import { estimativaAoLado, estimativaDoValorFinal, sufixoDoValor, valorFinalDe } from "../../lib/trabalhos";
+import { ValorFinal } from "../../componentes/ValorFinal";
+import { textosDoValorFinal } from "../../../../src/lib/valor-final-para-o-parceiro";
 import { escolhaInicial, faltaResponderAosMateriais, materiaisParaEnviar } from "../../lib/materiais";
 import { MateriaisDaProposta } from "../../componentes/MateriaisDaProposta";
 import { ConfirmarAHora } from "../../componentes/ConfirmarAHora";
@@ -277,6 +279,17 @@ function ValorSugeridoPelaClyon({ t }: { t: Trabalho }) {
   if (t.valorDaClyon == null || t.mudancaEscolhida) return null;
   const base = lerBase(t.baseDoPreco);
   const estimativa = estimativaAoLado(t, t.valorDaClyon);
+  // d182: no modelo de 15-11, o valor final — o que o cliente lhe paga e o que fica para si.
+  const final = valorFinalDe(t, t.valorDoTrabalhoDaClyon);
+  if (final) {
+    return (
+      <View style={{ gap: ESPACO.xs }}>
+        <Text style={{ color: c.suave, fontWeight: "700" }}>Valor sugerido pela CLYON</Text>
+        <ValorFinal v={final} unidade={sufixoDoValor(t)} estimativa={estimativaDoValorFinal(t, final)} />
+        {base !== "total" ? <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>{etiquetaDaBase(base)}</Text> : null}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 2 }}>
       <Text style={{ color: c.suave }}>Valor sugerido pela CLYON</Text>
@@ -354,6 +367,17 @@ function SugeriaParaOsSeusCustos({ t }: { t: Trabalho }) {
   const c = useCores();
   const s = t.sugestao;
   if (t.valorDaClyon == null || t.mudancaEscolhida || !s || Math.abs(t.valorDaClyon - s.recebeSePropuser) < 1) return null;
+  // d182: no modelo de 15-11, o que o cliente pagaria por essa conta e o que lhe fica.
+  const final = valorFinalDe(t, s.precoSugerido);
+  if (final) {
+    const f = textosDoValorFinal(final, sufixoDoValor(t));
+    return (
+      <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>
+        Para os seus custos, sugeria propor {euros(s.precoSugerido)}
+        {sufixoDoValor(t)} sem IVA: o cliente paga-lhe {f.clientePaga} e fica para si {f.ficaParaSi}.
+      </Text>
+    );
+  }
   return (
     <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>
       Para os seus custos, sugeria {euros(s.recebeSePropuser)}
@@ -491,14 +515,21 @@ function Accoes({ t }: { t: Trabalho }) {
   ) : null;
 
   if (t.estado === "aguarda_contratacao") {
+    // d182: no modelo de 15-11, o valor final do que aceitou (o cliente paga-lhe a ele).
+    const finalAceite = valorFinalDe(t, t.valorAcordado ?? (t.ofertaClyon ? t.valorFixo : null));
     return (
       <Caixa>
         <TituloDaCaixa>{t.ofertaClyon ? "Aceitou — a CLYON vai escolher" : "À espera do cliente"}</TituloDaCaixa>
         <Text style={{ color: c.tinta, fontSize: LETRA.normal, lineHeight: 23 }}>
-          {t.ofertaClyon
-            ? `Aceitou o trabalho de ${euros(t.valorAcordado ?? t.valorFixo ?? 0)} (ganhos estimados de ${euros(quantoOProfissionalRecebe(t.valorAcordado ?? t.valorFixo ?? 0, t.taxas))}). A CLYON escolhe entre os profissionais que aceitaram, e avisa-o se for o escolhido.`
-            : `Aceitou ${euros(quantoOProfissionalRecebe(t.valorAcordado ?? 0, t.taxas))}${u}. Falta o cliente confirmar que o contrata — pode estar a falar com mais profissionais.`}
+          {finalAceite
+            ? t.ofertaClyon
+              ? `Aceitou o trabalho de ${euros(t.valorAcordado ?? t.valorFixo ?? 0)} sem IVA. A CLYON escolhe entre os profissionais que aceitaram, e avisa-o se for o escolhido.`
+              : `Aceitou ${euros(t.valorAcordado ?? 0)}${u} sem IVA. Falta o cliente confirmar que o contrata — pode estar a falar com mais profissionais.`
+            : t.ofertaClyon
+              ? `Aceitou o trabalho de ${euros(t.valorAcordado ?? t.valorFixo ?? 0)} (ganhos estimados de ${euros(quantoOProfissionalRecebe(t.valorAcordado ?? t.valorFixo ?? 0, t.taxas))}). A CLYON escolhe entre os profissionais que aceitaram, e avisa-o se for o escolhido.`
+              : `Aceitou ${euros(quantoOProfissionalRecebe(t.valorAcordado ?? 0, t.taxas))}${u}. Falta o cliente confirmar que o contrata — pode estar a falar com mais profissionais.`}
         </Text>
+        {finalAceite ? <ValorFinal v={finalAceite} unidade={u} estimativa={estimativaDoValorFinal(t, finalAceite)} /> : null}
         {erro ? <Mensagem texto={erro} /> : null}
         <Sair confirmar={confirmarSaida} setConfirmar={setConfirmarSaida} titulo="Desistir" aEnviar={aEnviar} aoConfirmar={() => void agir({ accao: "desistir" })} />
       </Caixa>
@@ -508,10 +539,14 @@ function Accoes({ t }: { t: Trabalho }) {
   // ── Trabalho CLYON: valor fixo, aceitar ou recusar ──
   if (e.valorFixo) {
     const valor = e.valorParaAceitar;
+    // d182: no modelo de 15-11, o valor final — o cliente paga-lhe a ele.
+    const finalFixo = valorFinalDe(t, valor);
     return (
       <Caixa>
         <TituloDaCaixa>Valor fixo da CLYON</TituloDaCaixa>
-        {valor != null ? (
+        {finalFixo ? (
+          <ValorFinal v={finalFixo} />
+        ) : valor != null ? (
           <View style={{ gap: 2 }}>
             <Text style={[estilos.numero, { color: c.bom }]}>{euros(quantoOProfissionalRecebe(valor, t.taxas))}</Text>
             <Text style={{ color: c.suave }}>o que recebe · trabalho de {euros(valor)} sem IVA</Text>
@@ -551,6 +586,10 @@ function Accoes({ t }: { t: Trabalho }) {
     return (
       <Caixa>
         <MudancaEscolhidaPeloCliente m={escolhida} />
+        {/* d182: a hora dele no valor final — o que o cliente lhe paga por hora e o que fica para si. */}
+        {valorFinalDe(t, escolhida.hora) ? (
+          <ValorFinal v={valorFinalDe(t, escolhida.hora)!} unidade="/hora" estimativa={estimativaDoValorFinal(t, valorFinalDe(t, escolhida.hora))} />
+        ) : null}
         <MapaDoPercurso percurso={t.percurso} />
         <AvisosDoValor t={t} />
         {t.materiaisTexto ? <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>{t.materiaisTexto}</Text> : null}
@@ -559,6 +598,7 @@ function Accoes({ t }: { t: Trabalho }) {
           textos={primeira}
           hora={escolhida.hora}
           taxas={t.taxas}
+          valorFinal={(v) => valorFinalDe(t, v)}
           aoMudar={recarregar}
           sair={(p) => <Sair confirmar={confirmarSaida} setConfirmar={setConfirmarSaida} titulo={p.titulo} aEnviar={p.aEnviar} aoConfirmar={p.aoConfirmar} />}
         />
@@ -592,17 +632,34 @@ function Accoes({ t }: { t: Trabalho }) {
 
       {e.podeAceitar && e.valorParaAceitar != null ? (
         <View style={{ gap: ESPACO.s }}>
-          <Text style={[estilos.numero, { color: c.bom }]}>
-            {euros(quantoOProfissionalRecebe(e.valorParaAceitar, t.taxas))}
-            {u}
-          </Text>
-          <Text style={{ color: c.suave }}>
-            o que recebe{t.formaDePagamento === "dinheiro" ? " em mão" : ""} se aceitar · o cliente propõe {euros(e.valorParaAceitar)}
-            {u} sem IVA
-          </Text>
-          {aoLado(quantoOProfissionalRecebe(e.valorParaAceitar, t.taxas)) ? (
-            <Text style={{ color: c.tinta, fontWeight: "600" }}>Total estimado {aoLado(quantoOProfissionalRecebe(e.valorParaAceitar, t.taxas))}</Text>
-          ) : null}
+          {valorFinalDe(t, e.valorParaAceitar) ? (
+            /* d182: no modelo de 15-11, o valor final do que o cliente propõe — o que lhe paga e o que fica para si. */
+            <>
+              <Text style={{ color: c.suave }}>
+                Se aceitar · o cliente propõe {euros(e.valorParaAceitar)}
+                {u} sem IVA
+              </Text>
+              <ValorFinal
+                v={valorFinalDe(t, e.valorParaAceitar)!}
+                unidade={u}
+                estimativa={estimativaDoValorFinal(t, valorFinalDe(t, e.valorParaAceitar))}
+              />
+            </>
+          ) : (
+            <>
+              <Text style={[estilos.numero, { color: c.bom }]}>
+                {euros(quantoOProfissionalRecebe(e.valorParaAceitar, t.taxas))}
+                {u}
+              </Text>
+              <Text style={{ color: c.suave }}>
+                o que recebe{t.formaDePagamento === "dinheiro" ? " em mão" : ""} se aceitar · o cliente propõe {euros(e.valorParaAceitar)}
+                {u} sem IVA
+              </Text>
+              {aoLado(quantoOProfissionalRecebe(e.valorParaAceitar, t.taxas)) ? (
+                <Text style={{ color: c.tinta, fontWeight: "600" }}>Total estimado {aoLado(quantoOProfissionalRecebe(e.valorParaAceitar, t.taxas))}</Text>
+              ) : null}
+            </>
+          )}
           {!avisos ? (
             <Botao
               titulo="Aceitar"
@@ -628,6 +685,10 @@ function Accoes({ t }: { t: Trabalho }) {
           </Text>
           {aoLado(sugestao.recebeSePropuser) ? (
             <Text style={{ color: c.tinta }}>Recebe no total {aoLado(sugestao.recebeSePropuser)}</Text>
+          ) : null}
+          {/* d182: o que o cliente lhe pagaria por esse valor (com IVA quando o há). */}
+          {valorFinalDe(t, sugestao.precoSugerido) ? (
+            <Text style={{ color: c.tinta, fontWeight: "600" }}>{textosDoValorFinal(valorFinalDe(t, sugestao.precoSugerido)!, u).resumo}</Text>
           ) : null}
           <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
             Abaixo de {euros(sugestao.custoMinimo)}
@@ -699,13 +760,28 @@ function Accoes({ t }: { t: Trabalho }) {
               })}
             </View>
           ) : null}
-          <Text style={{ color: c.suave }}>
-            {valorProposto != null
-              ? `Recebe ${euros(quantoOProfissionalRecebe(valorProposto, t.taxas))}${u}, já com a taxa.${
-                  aoLado(quantoOProfissionalRecebe(valorProposto, t.taxas)) ? ` No total, ${aoLado(quantoOProfissionalRecebe(valorProposto, t.taxas))}.` : ""
-                }`
-              : "Escreva o valor, por exemplo 120,50."}
-          </Text>
+          {/*
+            d182: ANTES DE ENVIAR, quanto o cliente lhe vai pagar e quanto fica para si
+            — a mesma conta do cartão e do backoffice. Fora do modelo de 15-11, a frase de sempre.
+          */}
+          {valorProposto != null && valorFinalDe(t, valorProposto) ? (
+            <View style={[estilos.sugestao, { backgroundColor: c.fundo }]}>
+              <ValorFinal
+                v={valorFinalDe(t, valorProposto)!}
+                unidade={u}
+                estimativa={estimativaDoValorFinal(t, valorFinalDe(t, valorProposto))}
+                compacto
+              />
+            </View>
+          ) : (
+            <Text style={{ color: c.suave }}>
+              {valorProposto != null
+                ? `Recebe ${euros(quantoOProfissionalRecebe(valorProposto, t.taxas))}${u}, já com a taxa.${
+                    aoLado(quantoOProfissionalRecebe(valorProposto, t.taxas)) ? ` No total, ${aoLado(quantoOProfissionalRecebe(valorProposto, t.taxas))}.` : ""
+                  }`
+                : "Escreva o valor, por exemplo 120,50."}
+            </Text>
+          )}
           <Botao
             titulo="Enviar proposta"
             ocupado={aEnviar}
@@ -785,6 +861,22 @@ function APropostaDele({ t }: { t: Trabalho }) {
   if (!p || p.por !== "profissional") return null;
   const u = sufixoDoValor(t);
   const total = estimativaAoLado(t, quantoOProfissionalRecebe(p.valor, t.taxas));
+  // d182: no modelo de 15-11, a proposta dele com o valor final ao cliente e o que fica para si.
+  const final = valorFinalDe(t, p.valor);
+  if (final) {
+    return (
+      <View style={[estilos.sugestao, { backgroundColor: c.fundo }]}>
+        <View style={estilos.lado}>
+          <Text style={{ flex: 1, color: c.suave }}>A sua proposta</Text>
+          <Text style={{ color: c.tinta, fontWeight: "700" }}>
+            {euros(p.valor)}
+            {u} sem IVA
+          </Text>
+        </View>
+        <ValorFinal v={final} unidade={u} estimativa={estimativaDoValorFinal(t, final)} compacto />
+      </View>
+    );
+  }
   return (
     <View style={[estilos.sugestao, { backgroundColor: c.fundo }]}>
       <View style={estilos.lado}>

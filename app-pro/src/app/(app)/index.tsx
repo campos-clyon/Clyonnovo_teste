@@ -41,9 +41,11 @@ import {
   separadorDe,
   servicoDe,
   valorDoCartao,
+  valorFinalDoCartao,
   type Separador,
   type Trabalho,
 } from "../../lib/trabalhos";
+import { FICA_PARA_SI, O_CLIENTE_PAGA_LHE } from "../../../../src/lib/valor-final-para-o-parceiro";
 import { porKmPorExtenso, sinaisDoTrabalho } from "../../../../src/lib/sinais-do-trabalho";
 import {
   linhaDosPedidosNovos,
@@ -406,6 +408,12 @@ function Cartao({ trabalho: t, porAbrir, separador }: { trabalho: Trabalho; porA
   const [fotoFalhou, setFotoFalhou] = useState(false);
   const foto = fotoFalhou ? undefined : imagensDe(t.filesJson)[0];
   const valor = valorDoCartao(t);
+  /*
+   * d182 (CEO e dono, 01-12-2026): no modelo de 15-11 o cliente paga-lhe a ele.
+   * O número grande do cartão é o valor final — o que o cliente lhe paga — e
+   * por baixo, a verde, o que fica para si. Fora dele, o cartão fica como era.
+   */
+  const final = valor ? valorFinalDoCartao(t) : null;
   // Nos Recusados, o porquê no lugar do estado — o `RECUSA` do painel (A14).
   // d2: fechado pela validade do orçamento — «fechado: o cliente não respondeu ao orçamento», como o painel.
   const doGrupo = separador === "recusados" ? (RECUSA[chaveDoGrupo(t)] ?? null) : null;
@@ -425,7 +433,13 @@ function Cartao({ trabalho: t, porAbrir, separador }: { trabalho: Trabalho; porA
     <View style={[estilos.involucro, porAbrir && [estilos.brilho, { shadowColor: c.marca, backgroundColor: c.superficie }]]}>
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${porAbrir ? "Por abrir: " : ""}${servicoDe(t)}${t.city ? ` em ${t.city}` : ""}${valor ? `, ${euros(valor.valor)}${sufixo}` : ""}`}
+      accessibilityLabel={`${porAbrir ? "Por abrir: " : ""}${servicoDe(t)}${t.city ? ` em ${t.city}` : ""}${
+        final
+          ? `, ${O_CLIENTE_PAGA_LHE.toLowerCase()} ${euros(final.clientePaga)}${sufixo}, ${FICA_PARA_SI.toLowerCase()} ${euros(final.ficaParaSi)}${sufixo}`
+          : valor
+            ? `, ${euros(valor.valor)}${sufixo}`
+            : ""
+      }`}
       onPress={() => router.push(`/trabalho/${t.negociacaoId}`)}
       style={({ pressed }) => [
         estilos.cartao,
@@ -445,7 +459,12 @@ function Cartao({ trabalho: t, porAbrir, separador }: { trabalho: Trabalho; porA
           <Text style={[estilos.servico, { color: c.tinta }]} numberOfLines={1}>
             {servicoDe(t)}
           </Text>
-          {valor ? (
+          {final ? (
+            <Text style={[estilos.valor, { color: c.tinta }]} numberOfLines={1}>
+              {euros(final.clientePaga)}
+              {sufixo}
+            </Text>
+          ) : valor ? (
             <Text style={[estilos.valor, { color: c.bom }]} numberOfLines={1}>
               {euros(valor.valor)}
               {sufixo}
@@ -457,7 +476,12 @@ function Cartao({ trabalho: t, porAbrir, separador }: { trabalho: Trabalho; porA
           <Text style={[estilos.detalhe, { color: c.suave }]} numberOfLines={1}>
             {onde || "—"}
           </Text>
-          {valor ? (
+          {final ? (
+            <Text style={[estilos.legenda, { color: c.bom, fontWeight: "800" }]} numberOfLines={1}>
+              fica {euros(final.ficaParaSi)}
+              {sufixo}
+            </Text>
+          ) : valor ? (
             <Text style={[estilos.legenda, { color: c.suave }]} numberOfLines={1}>
               {valor.estimativa ?? (t.ofertaClyon ? "fixo" : "a receber") + (sufixo ? ` ${sufixo.replace("/", "/ ")}` : "")}
             </Text>

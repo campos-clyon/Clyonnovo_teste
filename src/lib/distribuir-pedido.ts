@@ -751,6 +751,15 @@ export async function distribuirPedido(
        */
       // Curto como o WhatsApp (d135): o n.º e o serviço, a localidade, os km e o ganho
       // estimado — o número do email. Num Trabalho CLYON o título já o diz, e o valor é o fixo.
+      // d182: no modelo de 15-11, o valor final — o que o cliente lhe paga, ao lado do que fica para si.
+      const valorFinal =
+        recebe != null && c.profissional.email
+          ? await (await import("./valor-final-do-parceiro-no-servidor")).valorFinalDoParceiroNoServidor(
+              negociacaoId,
+              oferta ? oferta.valor : valorDoAviso,
+              oferta ? taxasDaOferta : taxasDaNegociacao,
+            )
+          : null;
       await avisarProfissionalDePedidoPorPush({
         email: c.profissional.email,
         pedidoId: pedido.id,
@@ -760,10 +769,11 @@ export async function distribuirPedido(
         negociacaoId,
         urgencia: pedido.urgency,
         distanciaKm: c.distanciaKm,
-        recebe,
+        recebe: valorFinal?.ficaParaSi ?? recebe,
         base: pedido.baseDoPreco,
         trabalhoClyon: Boolean(oferta),
         quando: oferta?.quando ?? null,
+        clientePaga: valorFinal?.clientePaga ?? null,
       });
 
       /*

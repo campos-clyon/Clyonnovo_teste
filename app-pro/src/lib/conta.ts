@@ -26,6 +26,7 @@ import {
 } from "../../../src/lib/precos-das-mudancas-do-profissional";
 import type { NovoModeloDaCarteira, NovoModeloDoPerfil } from "./novo-modelo";
 import type { PagarDaCarteira } from "../../../src/lib/pagar-na-carteira-no-ecra";
+import type { ValorFinalParaOParceiro } from "../../../src/lib/valor-final-para-o-parceiro";
 
 export { FICHA_DA_DISTINCAO, MINIMO_PARA_LEVANTAR };
 export type { Distincao, Falta, ResumoDoPerfil, SeccaoComFalta };
@@ -245,6 +246,12 @@ export type LinhaDaCarteira = {
   falta: number;
   recebidoEmTexto: string | null;
   como: string | null;
+  /**
+   * d182 (01-12-2026): no modelo de 15-11, o valor final do trabalho — o que o
+   * cliente lhe paga, o que fica para si e o que passa à CLYON (a conta do site,
+   * `valor-final-para-o-parceiro.ts`). Nulo fora dele; ausente num site antigo.
+   */
+  valorFinal?: ValorFinalParaOParceiro | null;
 };
 
 export type RespostaDaCarteira = {

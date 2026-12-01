@@ -28,7 +28,8 @@ import { lerBase } from "@/lib/base-do-preco";
 import { horasPrevistasDaLinha } from "@/lib/horas-do-trabalho";
 import { lerMateriaisDaProposta } from "@/lib/materiais-da-proposta";
 import NegociacaoProfissional from "./NegociacaoProfissional";
-import { segueONovoModelo } from "@/lib/novo-modelo-no-servidor";
+import { regimesDasNegociacoes, segueONovoModelo } from "@/lib/novo-modelo-no-servidor";
+import { reservasDe } from "@/lib/reserva-na-base";
 import HistoricoDaNegociacao from "@/components/HistoricoDaNegociacao";
 import { modoDaOferta } from "@/lib/oferta-clyon";
 import { estadoParaOProfissional } from "@/lib/pedido-arrumado";
@@ -263,6 +264,22 @@ export default async function PaginaDoPedidoProfissional({
   }
 
   const novoModeloDeste = await segueONovoModelo(negociacao as unknown as Parameters<typeof segueONovoModelo>[0]);
+  /*
+   * d182 (CEO e dono, 01-12-2026): o regime de IVA e a reserva do valor único,
+   * para o valor final («O cliente paga-lhe X · Fica para si Y») — os mesmos do
+   * painel (`meus-pedidos`). Só no modelo de 15-11; sem eles, o ecrã de sempre.
+   */
+  const idDaNegociacao = Number((negociacao as { id?: unknown }).id);
+  const [regimeDeste, reservaDeste] = novoModeloDeste
+    ? await Promise.all([
+        regimesDasNegociacoes([idDaNegociacao])
+          .then((m) => m.get(idDaNegociacao) ?? "normal")
+          .catch(() => "normal" as const),
+        reservasDe([idDaNegociacao])
+          .then((m) => m.get(idDaNegociacao) ?? 0)
+          .catch(() => 0),
+      ])
+    : [null, 0];
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
@@ -411,6 +428,9 @@ export default async function PaginaDoPedidoProfissional({
         horasPrevistas={horasPrevistasDaLinha(linha as unknown as Record<string, unknown>)}
         servico={(linha as unknown as { serviceType?: string | null }).serviceType ?? null}
         materiaisIniciais={lerMateriaisDaProposta((negociacao as { materiaisJson?: string | null }).materiaisJson ?? null)}
+        // d182: o valor final — o regime dele e a reserva do valor único.
+        regimeParaAConta={regimeDeste}
+        reservaCent={reservaDeste}
       />
 
       {/* O mesmo registo que ele vê no painel. Chegar aqui pelo link do email

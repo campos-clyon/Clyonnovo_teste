@@ -30,6 +30,7 @@ import {
 import { estaLibertado, faseDoTrabalho, quandoLiberta } from "./trabalho";
 import { quantoOProfissionalRecebe, taxasDaNegociacao } from "./taxas-plataforma";
 import { pecasEmLisboa } from "./hora-de-lisboa";
+import type { ValorFinalParaOParceiro } from "./valor-final-para-o-parceiro";
 
 export type TrabalhoParaALista = TrabalhoNaCarteira & {
   pedidoId?: number | null;
@@ -76,6 +77,12 @@ export type LinhaDaCarteira = {
   recebidoEm: string | null;
   /** Como lhe foi pago, nos recebidos. */
   como: string | null;
+  /**
+   * d182 (01-12-2026): no modelo de 15-11, o valor final do trabalho — o que o
+   * cliente lhe paga, o que fica para si e o que passa à CLYON. Junta-o a rota
+   * da carteira (precisa do regime, que vem da base); ausente aqui.
+   */
+  valorFinal?: ValorFinalParaOParceiro | null;
 };
 
 export type ResumoDaCarteira = {

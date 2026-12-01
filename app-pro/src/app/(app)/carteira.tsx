@@ -19,6 +19,7 @@ import {
   type RespostaDaCarteira,
 } from "../../lib/conta";
 import { euros } from "../../lib/trabalhos";
+import { FICA_PARA_SI, linhaQueFechaAConta, O_CLIENTE_PAGA_LHE, textosDoValorFinal } from "../../../../src/lib/valor-final-para-o-parceiro";
 import { LinhaDoMovimento } from "../../componentes/LinhaDoMovimento";
 import { PROMESSA, PROMESSA_DO_NOVO_MODELO } from "../../../../src/lib/pagamento-na-plataforma";
 import { ROTULOS_DA_CARTEIRA as R } from "../../../../src/lib/rotulos-da-carteira";
@@ -380,9 +381,25 @@ function ListaDeTrabalhos({ linhas }: { linhas: LinhaDaCarteira[] }) {
           <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
             {[l.diaDoTrabalhoTexto, l.cliente].filter(Boolean).join(" · ")}
           </Text>
-          <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
-            Trabalho {euros(l.valor)} sem IVA · taxa da plataforma {euros(l.taxa)} · recebe {euros(l.recebe)}
-          </Text>
+          {/*
+            d182 (CEO e dono, 01-12-2026): no modelo de 15-11 o cliente paga-lhe a ele —
+            o valor final, o que fica para si (a verde) e o que passa à CLYON, para conferir.
+          */}
+          {l.valorFinal ? (
+            <>
+              <Text style={{ color: c.tinta, fontSize: LETRA.pequena + 1, fontWeight: "700" }}>
+                {O_CLIENTE_PAGA_LHE} {euros(l.valorFinal.clientePaga)} {textosDoValorFinal(l.valorFinal).semIvaAoLado}
+              </Text>
+              <Text style={{ color: c.bom, fontSize: LETRA.pequena + 1, fontWeight: "800" }}>
+                {FICA_PARA_SI} {euros(l.valorFinal.ficaParaSi)}
+              </Text>
+              <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>{linhaQueFechaAConta(l.valorFinal)}</Text>
+            </>
+          ) : (
+            <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
+              Trabalho {euros(l.valor)} sem IVA · taxa da plataforma {euros(l.taxa)} · recebe {euros(l.recebe)}
+            </Text>
+          )}
           <Text style={{ color: l.grupo === "retido" || l.grupo === "por_confirmar" ? c.aviso : c.tinta, fontSize: LETRA.pequena }}>
             {l.grupo === "recebido" ? `Pago a ${l.recebidoEmTexto ?? "—"} · ${l.como ?? ""}` : l.razao}
           </Text>

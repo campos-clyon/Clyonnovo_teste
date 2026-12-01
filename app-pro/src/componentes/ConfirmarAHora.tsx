@@ -5,7 +5,8 @@ import { Botao, Mensagem } from "./ui";
 import { FICHA_DO_AVISO } from "../../../src/lib/avisos-antes-de-cotar";
 import { pedir } from "../lib/api";
 import { cabeNaHora, responderComoEscolhido, type RespostaDoEscolhido, type TextosDaPrimeiraResposta } from "../lib/confirmar-a-hora";
-import { euros, lerValor, quantoOProfissionalRecebe, type Taxas } from "../lib/trabalhos";
+import { euros, lerValor, quantoOProfissionalRecebe, type Taxas, type ValorFinalParaOParceiro } from "../lib/trabalhos";
+import { ValorFinal } from "./ValorFinal";
 import { ESPACO, LETRA, RAIO, useCores } from "../tema";
 
 /**
@@ -28,7 +29,10 @@ export function ConfirmarAHora({
   taxas,
   aoMudar,
   sair,
+  valorFinal,
 }: {
+  /** d182: a conta do valor final (`valorFinalDe` do trabalho) — sem ela, a frase de sempre. */
+  valorFinal?: (valor: number) => ValorFinalParaOParceiro | null;
   negociacaoId: number;
   textos: TextosDaPrimeiraResposta;
   /** A hora congelada, sem IVA (euros): o tecto do valor mais baixo. */
@@ -123,7 +127,10 @@ export function ConfirmarAHora({
             style={[estilos.campo, { borderColor: c.linha, color: c.tinta, backgroundColor: c.fundo }]}
           />
           <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{textos.regraDoValorMaisBaixo}</Text>
-          {cabeNaHora(numero, hora) ? (
+          {cabeNaHora(numero, hora) && numero != null && valorFinal?.(numero) ? (
+            /* d182: no modelo de 15-11, o que o cliente lhe paga por hora e o que fica para si. */
+            <ValorFinal v={valorFinal(numero)!} unidade="/hora" compacto />
+          ) : cabeNaHora(numero, hora) ? (
             <Text style={{ color: c.bom, fontWeight: "700" }}>Recebe {euros(quantoOProfissionalRecebe(numero, taxas))}/h, já com a taxa.</Text>
           ) : null}
           <Botao

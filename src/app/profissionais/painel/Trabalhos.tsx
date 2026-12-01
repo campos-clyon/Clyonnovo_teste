@@ -94,6 +94,8 @@ import { FICA_CONSIGO_E_PASSA_A_CLYON } from "@/lib/novo-modelo";
 import { MapaDoPercurso } from "./MapaDoPercurso";
 import { ConfirmarAHora } from "./ConfirmarAHora";
 import FaturaDoTrabalho from "./FaturaDoTrabalho";
+import { ValorFinalDoTrabalho, valorFinalDoCartaoDoPainel, valorFinalDoPedido } from "./ValorFinalDoTrabalho";
+import { FICA_PARA_SI, O_CLIENTE_PAGA_LHE, textosDoValorFinal } from "@/lib/valor-final-para-o-parceiro";
 
 /**
  * A UNIDADE DO VALOR — 31-10-2026. Num pedido por hora todos os números do
@@ -887,6 +889,13 @@ export default function Trabalhos({
            */
           const valorEmCima = valorNoCartao(p, separador);
           /*
+           * d182 (CEO e dono, 01-12-2026): no modelo de 15-11 o cliente paga-lhe a
+           * ele. O número grande passa a ser o valor final (o que o cliente lhe
+           * paga) e, a verde e um pouco menor, o que fica para si — sobre o mesmo
+           * valor de cima. Fora do modelo novo, nulo, e o cartão fica como era.
+           */
+          const valorFinal = valorFinalDoCartaoDoPainel(p, separador);
+          /*
            * E A FRONTEIRA DO «BEM PAGO» É A DELE, quando ele a escreveu no
            * perfil. Ver `bomPorKmDe`: os 12 €/km da casa só ficam para quem
            * não tem custos definidos.
@@ -1236,8 +1245,35 @@ export default function Trabalhos({
                     e `items-center` alinha os distintivos pelo meio em vez de
                     os pendurar pela linha de base quando eles caem.
                   */}
+                  {valorFinal && (
+                    <div className="mt-2">
+                      <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                        <span className="text-[11px] font-semibold text-tinta-fraca">{O_CLIENTE_PAGA_LHE}</span>
+                        <span className="text-xl font-extrabold tabular-nums text-slate-900">
+                          {euros(valorFinal.clientePaga)}
+                          {sufixoDe(p)}
+                        </span>
+                        <span className="whitespace-nowrap text-[11px] text-tinta-fraca">
+                          {textosDoValorFinal(valorFinal, sufixoDe(p)).semIvaAoLado}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-baseline gap-x-1.5">
+                        <HandCoins className="h-4 w-4 shrink-0 self-center text-emerald-600" aria-hidden="true" />
+                        <span className="text-[11px] font-bold text-emerald-600">{FICA_PARA_SI.toLowerCase()}</span>
+                        <span className="text-base font-bold tabular-nums text-emerald-600">
+                          {euros(valorFinal.ficaParaSi)}
+                          {sufixoDe(p)}
+                        </span>
+                        {estimadoDe(p, valorFinal.clientePaga) && (
+                          <span className="whitespace-nowrap text-[11px] font-semibold text-tinta-fraca">
+                            total {estimadoDe(p, valorFinal.clientePaga)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                    <HandCoins className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                    {!valorFinal && <HandCoins className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />}
                     {/*
                       O DINHEIRO É SEMPRE VERDE.
 
@@ -1252,11 +1288,13 @@ export default function Trabalhos({
                       É a mesma cor do detalhe, que sempre foi verde: o número
                       deixa de mudar de cor entre o cartão e o ecrã de dentro.
                     */}
-                    <span className="text-lg font-bold text-emerald-600">
-                      {euros(fechado ? p.recebeSeFechado : (valorEmCima ?? p.recebeSeAceitar))}
-                      {sufixoDe(p)}
-                    </span>
-                    {estimadoDe(p, fechado ? p.recebeSeFechado : (valorEmCima ?? p.recebeSeAceitar)) && (
+                    {!valorFinal && (
+                      <span className="text-lg font-bold text-emerald-600">
+                        {euros(fechado ? p.recebeSeFechado : (valorEmCima ?? p.recebeSeAceitar))}
+                        {sufixoDe(p)}
+                      </span>
+                    )}
+                    {!valorFinal && estimadoDe(p, fechado ? p.recebeSeFechado : (valorEmCima ?? p.recebeSeAceitar)) && (
                       <span className="whitespace-nowrap text-[11px] font-semibold text-tinta-fraca">
                         total {estimadoDe(p, fechado ? p.recebeSeFechado : (valorEmCima ?? p.recebeSeAceitar))}
                       </span>
@@ -1313,7 +1351,7 @@ export default function Trabalhos({
                       Num trabalho CLYON o número grande são os ganhos estimados (o valor
                       menos a taxa da CLYON), e o valor do trabalho vai ao lado — 08-10-2026.
                     */}
-                    {p.ofertaClyon ? (
+                    {valorFinal ? null : p.ofertaClyon ? (
                       <span className="whitespace-nowrap text-[11px] text-tinta-fraca">
                         ganhos estimados{p.valorFixo != null ? ` · trabalho de ${euros(p.valorFixo)}` : ""}
                       </span>
@@ -2287,6 +2325,59 @@ function DetalheDoTrabalho({
            * para «sugestão», como no cartão — chamar «valor CLYON» a uma conta
            * feita para ele prometia um número que ninguém lhe garantiu.
            */
+          /*
+           * O VALOR FINAL — d182 (CEO e dono, 01-12-2026). No modelo de 15-11 o
+           * cliente paga-lhe a ele: o número maior é o que o cliente lhe paga, e
+           * por baixo, a verde, o que fica para si, sobre o MESMO valor que este
+           * bloco mostrava (o acordado; antes de propor, a hora dele, o valor da
+           * CLYON ou a sugestão; depois, o que o cliente propõe).
+           */
+          const brutoDoDetalhe = fechado
+            ? pedido.valorAcordado
+            : antesDePropor
+              ? (pedido.mudancaEscolhida?.hora ??
+                (pedido.valorDaClyon != null ? pedido.valorDoTrabalhoDaClyon : null) ??
+                pedido.sugestao?.precoSugerido ??
+                pedido.querPagar)
+              : pedido.querPagar;
+          const finalDoDetalhe = valorFinalDoPedido(pedido, brutoDoDetalhe, fechado);
+          if (finalDoDetalhe) {
+            const rotulo = fechado
+              ? "O trabalho"
+              : antesDePropor && pedido.mudancaEscolhida
+                ? "A sua hora"
+                : antesDePropor && pedido.valorDaClyon != null
+                  ? "Valor sugerido pela CLYON"
+                  : antesDePropor && pedido.sugestao
+                    ? "Sugestão da CLYON para si"
+                    : "Se aceitar o que o cliente propõe";
+            return (
+              <div>
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
+                  <HandCoins className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  {rotulo}
+                  {brutoDoDetalhe != null && (
+                    <span className="font-normal text-slate-500">
+                      {" "}
+                      · {euros(brutoDoDetalhe)}
+                      {sufixoDe(pedido)} sem IVA
+                    </span>
+                  )}
+                </p>
+                <ValorFinalDoTrabalho
+                  className="mt-2"
+                  v={finalDoDetalhe}
+                  unidade={sufixoDe(pedido)}
+                  estimativa={
+                    estimadoDe(pedido, finalDoDetalhe.clientePaga)
+                      ? { clientePaga: estimadoDe(pedido, finalDoDetalhe.clientePaga), ficaParaSi: estimadoDe(pedido, finalDoDetalhe.ficaParaSi) }
+                      : null
+                  }
+                />
+                {fechado && pedido.porHora?.confirmadas && <p className="mt-1 text-xs font-semibold text-slate-500">total das horas</p>}
+              </div>
+            );
+          }
           // Numa mudança em que o cliente o escolheu, o número é a hora dele, no líquido (11-11-2026).
           if (antesDePropor && pedido.mudancaEscolhida) {
             return (
@@ -2357,11 +2448,14 @@ function DetalheDoTrabalho({
           d65: no modelo de 15-11 o cliente paga-lhe a ele — o valor não vem
           «já com a taxa descontada»: fica com ele, e a taxa e o IVA dela passam à CLYON (d4).
         */}
-        <p className="mt-1 text-right text-xs text-slate-500">
-          {pedido.noNovoModelo === true
-            ? (pedido.fraseDoValorNoNovoModelo ?? `${FICA_CONSIGO_E_PASSA_A_CLYON} · o valor é sem IVA`)
-            : "já com a taxa da plataforma descontada · o valor é sem IVA"}
-        </p>
+        {/* d182: com o valor final à vista (regime do servidor), a conta já diz isto — linha a linha. */}
+        {!(pedido.noNovoModelo === true && pedido.regimeParaAConta) && (
+          <p className="mt-1 text-right text-xs text-slate-500">
+            {pedido.noNovoModelo === true
+              ? (pedido.fraseDoValorNoNovoModelo ?? `${FICA_CONSIGO_E_PASSA_A_CLYON} · o valor é sem IVA`)
+              : "já com a taxa da plataforma descontada · o valor é sem IVA"}
+          </p>
+        )}
         {/*
           O AVISO DA CARGA, e só quando há um.
           Dizer "este valor é pelo trabalho todo" a quem já assumia isso é
@@ -2683,6 +2777,9 @@ function DetalheDoTrabalho({
           horasPrevistas={pedido.horasPrevistas ?? null}
           servico={pedido.serviceType ?? null}
           materiaisIniciais={pedido.materiais ?? null}
+          // d182: o regime e a reserva para o valor final (o cliente paga-lhe X).
+          regimeParaAConta={pedido.regimeParaAConta ?? null}
+          reservaCent={pedido.reservaCent ?? null}
         />
       )}
 

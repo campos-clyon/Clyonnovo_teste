@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Archive, CalendarPlus, Clock, MapPin, Phone, User, X } from "lucide-react";
-import { CabecalhoDeEcra } from "@/components/portal/Portal";
+import { CabecalhoDeEcra, euros } from "@/components/portal/Portal";
+import { valorFinalDoPedido } from "./ValorFinalDoTrabalho";
 import {
   BarraDaAgenda,
   GrelhaDeAgenda,
@@ -584,11 +585,21 @@ export default function Agenda({
             </p>
           )}
         </div>
-        {p.recebeSeFechado != null && (
+        {/* d182: no modelo de 15-11, o que o cliente lhe paga e, a verde, o que fica para si. */}
+        {p.recebeSeFechado != null && valorFinalDoPedido(p, p.valorAcordado, true) ? (
+          <span className="shrink-0 text-right">
+            <span className="block text-sm font-extrabold tabular-nums text-slate-900">
+              {euros(valorFinalDoPedido(p, p.valorAcordado, true)!.clientePaga)}
+            </span>
+            <span className="block text-xs font-bold tabular-nums text-emerald-700">
+              fica {euros(valorFinalDoPedido(p, p.valorAcordado, true)!.ficaParaSi)}
+            </span>
+          </span>
+        ) : p.recebeSeFechado != null ? (
           <span className="shrink-0 text-sm font-bold text-emerald-700">
             {p.recebeSeFechado.toFixed(2).replace(".", ",")} €
           </span>
-        )}
+        ) : null}
       </div>
 
       {comHora ? (

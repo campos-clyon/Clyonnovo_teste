@@ -9,6 +9,7 @@ import {
   resumoDasHoras,
   totalDasHoras,
 } from "../../../src/lib/horas-do-trabalho";
+import { valorFinalParaOParceiro } from "../../../src/lib/valor-final-para-o-parceiro";
 import { lerQuantidadesUsadas, materiaisParaOProfissional, materiaisUsados, type MateriaisDaProposta } from "../../../src/lib/materiais-da-proposta";
 
 /**
@@ -31,7 +32,11 @@ const BASE: Omit<Trabalho, "negociacaoId" | "pedidoId" | "estado" | "fase" | "se
   recebeSeFechado: null,
   valorDaClyon: null,
   sugestao: null,
-  taxas: { cliente: 0.05, profissional: 0.06 },
+  taxas: { cliente: 0, profissional: 0.1 },
+  // d182: os exemplos seguem o modelo de 15-11 (o cliente paga ao parceiro), com IVA.
+  noNovoModelo: true,
+  regimeParaAConta: "normal",
+  reservaCent: 0,
   formaDePagamento: "na_plataforma",
   ofertaClyon: null,
   valorFixo: null,
@@ -116,14 +121,15 @@ let trabalhos: Trabalho[] = [
     distanciaKm: 14.2,
     dataAgendada: daquiADias(3),
     precisaGuiaTransporte: true,
-    // Com valor da CLYON (250 € sem IVA, menos 6 %) e a conta dele a dar outro — o caso do #469.
-    valorDaClyon: 235,
+    // Com valor da CLYON (250 € sem IVA, menos 10 %) e a conta dele a dar outro — o caso do #469.
+    valorDaClyon: 225,
+    valorDoTrabalhoDaClyon: 250,
     sugestao: {
       horas: 2,
       pessoas: 2,
       custoMinimo: 95,
       precoSugerido: 140,
-      recebeSePropuser: 131.6,
+      recebeSePropuser: 126,
       lucroEstimado: 36.6,
       porCarga: false,
       // As parcelas, para mudar as horas e as pessoas como no painel.
@@ -136,7 +142,7 @@ let trabalhos: Trabalho[] = [
       seguroDeRisco: 3.57,
       riscoPercent: 5,
       margem: 0.45,
-      taxas: { cliente: 0.05, profissional: 0.06 },
+      taxas: { cliente: 0, profissional: 0.1 },
       pressupostos: [
         "Combustível: 28 km × 0,40 € = 11,20 €",
         "Pessoal: 2 h × 2 pessoas × 15,00 €/h = 60,00 € (tempo estimado pela CLYON)",
@@ -162,6 +168,7 @@ let trabalhos: Trabalho[] = [
     ofertaClyon: "distribuida",
     valorFixo: 70,
     valorDaClyon: 56,
+    valorDoTrabalhoDaClyon: 70,
     taxas: { cliente: 0, profissional: 0.2 },
     propostas: JSON.stringify([{ por: "cliente", valor: 70, criadaEm: haHoras(1), estado: "pendente" }]),
   },
@@ -187,7 +194,7 @@ let trabalhos: Trabalho[] = [
       { por: "cliente", valor: 230, criadaEm: haHoras(3), estado: "pendente" },
     ]),
     querPagar: 230,
-    recebeSeAceitar: 216.2,
+    recebeSeAceitar: 207,
   },
   {
     ...BASE,
@@ -200,7 +207,7 @@ let trabalhos: Trabalho[] = [
     description: "Exemplo: 2 camas individuais, 2 camas de casal, armários, roupeiros e secretárias. Livros.",
     distanciaKm: 9,
     valorAcordado: 380,
-    recebeSeFechado: 357.2,
+    recebeSeFechado: 342,
     dataCombinada: `${daquiADias(1)}T09:30:00.000Z`,
     abertoEm: haHoras(30),
     morada: "Rua de Exemplo, 10, Barreiro",
@@ -234,6 +241,7 @@ let trabalhos: Trabalho[] = [
     ofertaClyon: "distribuida",
     valorFixo: 350,
     valorDaClyon: 297.5,
+    valorDoTrabalhoDaClyon: 350,
     taxas: { cliente: 0, profissional: 0.15 },
     propostas: JSON.stringify([{ por: "cliente", valor: 350, criadaEm: haHoras(20), estado: "pendente" }]),
   },
@@ -248,7 +256,7 @@ let trabalhos: Trabalho[] = [
     city: "Amora (exemplo)",
     distanciaKm: 3.2,
     valorAcordado: 135,
-    recebeSeFechado: 126.9,
+    recebeSeFechado: 121.5,
     dataCombinada: `${daquiADias(0)}T08:00:00.000Z`,
     criadaEm: haHoras(50),
     abertoEm: haHoras(48),
@@ -285,6 +293,10 @@ let trabalhos: Trabalho[] = [
     distanciaKm: 6,
     valorAcordado: 90,
     recebeSeFechado: 84.6,
+    // Um trabalho de antes de 15-11 (o cliente pagou à CLYON): sem «o cliente paga-lhe».
+    taxas: { cliente: 0.05, profissional: 0.06 },
+    noNovoModelo: false,
+    regimeParaAConta: null,
     criadaEm: haHoras(80),
     abertoEm: haHoras(79),
     execucaoEnviadaEm: haHoras(20),
@@ -403,6 +415,24 @@ let carteira: RespostaDaCarteira = {
   // O cativo do exemplo é todo do 904, ainda por fazer.
   cativoPorFazer: 357.2,
   bloqueioEmDinheiro: null,
+  // d182: os trabalhos um a um, com o valor final dos do modelo de 15-11 (exemplos).
+  trabalhos: [
+    {
+      negociacaoId: 904, pedidoId: 4080, servico: "Esvaziamento de casa", cliente: null, diaDoTrabalhoTexto: null,
+      valor: 380, taxa: 38, recebe: 342, grupo: "retido", razao: "o trabalho está por fazer", falta: 342, recebidoEmTexto: null, como: null,
+      valorFinal: valorFinalParaOParceiro(380, { cliente: 0, profissional: 0.1 }, "normal"),
+    },
+    {
+      negociacaoId: 899, pedidoId: 4031, servico: "Recolha de móveis", cliente: null, diaDoTrabalhoTexto: "20/11/2026",
+      valor: 150, taxa: 15, recebe: 135, grupo: "recebido", razao: "recebido em mão — pago pelo cliente no local", falta: 0, recebidoEmTexto: "20/11/2026", como: "em dinheiro, no local",
+      valorFinal: valorFinalParaOParceiro(150, { cliente: 0, profissional: 0.1 }, "isento"),
+    },
+    {
+      negociacaoId: 860, pedidoId: 3990, servico: "Recolha de monos", cliente: null, diaDoTrabalhoTexto: "02/11/2026",
+      valor: 90, taxa: 5.4, recebe: 84.6, grupo: "recebido", razao: "pago", falta: 0, recebidoEmTexto: "06/11/2026", como: "transferência",
+      valorFinal: null,
+    },
+  ],
   dividas: [
     {
       negociacaoId: 880,

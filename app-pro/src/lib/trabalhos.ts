@@ -51,6 +51,9 @@ import {
 } from "../../../src/lib/trabalho";
 import { legendaDosConfirmados } from "../../../src/lib/fim-do-trabalho";
 import { diaEMes } from "../../../src/lib/historico-negociacao";
+import { valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "../../../src/lib/valor-final-para-o-parceiro";
+
+export type { ValorFinalParaOParceiro };
 
 export { FOTOGRAFIAS_SAO_OPCIONAIS, MAX_PROPOSTAS_POR_LADO, QUEM_CONFIRMA_O_TRABALHO, quantoOProfissionalRecebe };
 export type { Accao, Ajuste, Proposta, Taxas, VistaDoAjuste };
@@ -168,6 +171,16 @@ export type Trabalho = {
    * «o cliente ainda não pagou à CLYON». Opcional: um site antigo não o manda.
    */
   noNovoModelo?: boolean;
+  /**
+   * d182 (01-12-2026): o regime de IVA com que se faz a conta do valor final
+   * («O cliente paga-lhe X») — o congelado ao contratar, ou o do perfil. Do
+   * servidor; `null` fora do modelo de 15-11. Opcional: um site antigo não o manda.
+   */
+  regimeParaAConta?: "normal" | "isento" | null;
+  /** d39: a reserva do valor único, em cêntimos (só do acordado). Opcional. */
+  reservaCent?: number | null;
+  /** d182: o valor da CLYON antes da taxa e sem IVA (o `valorDaClyon` é o líquido). Opcional. */
+  valorDoTrabalhoDaClyon?: number | null;
   /**
    * O que passa à CLYON no modelo de 15-11 — a taxa da plataforma e o IVA dela
    * (`aPassarAClyon` de `GET /api/profissionais/meus-pedidos`, d65). `null` fora
@@ -968,6 +981,55 @@ function valorDoCartaoSemUnidade(t: Trabalho): ValorDoCartao {
   }
   if (t.recebeSeAceitar != null) return { valor: t.recebeSeAceitar, legenda: "recebe se aceitar" };
   return null;
+}
+
+// ── O valor final — d182 (CEO e dono, 01-12-2026) ────────────────────────────
+
+/**
+ * A conta do parceiro para um valor deste trabalho (`valor-final-para-o-parceiro.ts`
+ * do site — a mesma do backoffice e do painel): o que o cliente lhe paga, o que
+ * fica para si e o que passa à CLYON. `null` fora do modelo de 15-11 (o servidor
+ * decide, `noNovoModelo`): aí o ecrã fica como era. `doAcordado` = o valor é o
+ * acordado do trabalho contratado (leva a reserva do valor único).
+ */
+export function valorFinalDe(
+  t: Pick<Trabalho, "noNovoModelo" | "regimeParaAConta" | "taxas" | "reservaCent">,
+  valor: number | null | undefined,
+  doAcordado = false,
+): ValorFinalParaOParceiro | null {
+  return valorFinalDoTrabalho(t, valor, doAcordado);
+}
+
+/**
+ * O VALOR FINAL DO CARTÃO — o mesmo valor que `valorDoCartao` escolhe (o
+ * acordado; nos novos, a hora dele, o valor da CLYON ou a sugestão; depois, o
+ * que o cliente propõe), mas antes da taxa: é sobre ele que o cliente paga.
+ * `null` fora do modelo de 15-11, ou quando o site não mandou o valor de partida.
+ */
+export function valorFinalDoCartao(t: Trabalho): ValorFinalParaOParceiro | null {
+  if (t.noNovoModelo !== true) return null;
+  if (t.estado === "acordada" && t.recebeSeFechado != null) return valorFinalDe(t, t.valorAcordado, true);
+  if (separadorDe(t) === "novos") {
+    if (t.mudancaEscolhida) return valorFinalDe(t, t.mudancaEscolhida.hora);
+    if (t.valorDaClyon != null) return valorFinalDe(t, t.valorDoTrabalhoDaClyon);
+    if (t.sugestao) return valorFinalDe(t, t.sugestao.precoSugerido);
+    return null;
+  }
+  if (t.recebeSeAceitar != null) return valorFinalDe(t, t.querPagar);
+  return null;
+}
+
+/**
+ * Num valor por hora, o total estimado das duas linhas do valor final
+ * («≈ 184,50 € em 3 h»), pelas horas previstas — como `estimativaAoLado`.
+ */
+export function estimativaDoValorFinal(
+  t: Pick<Trabalho, "baseDoPreco"> & { horasPrevistas?: number | null; porHora?: HorasNaApp | null },
+  v: ValorFinalParaOParceiro | null,
+  fechado = false,
+): { clientePaga: string | null; ficaParaSi: string | null } | null {
+  if (!v || sufixoDoValor(t, fechado) !== "/hora") return null;
+  return { clientePaga: estimativaAoLado(t, v.clientePaga), ficaParaSi: estimativaAoLado(t, v.ficaParaSi) };
 }
 
 export function etiquetaDoEstado(t: Trabalho): string | null {

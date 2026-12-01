@@ -139,8 +139,11 @@ describe("nos Inícios, a árvore ao lado do texto e nunca por cima dele", () =>
 describe("as notas desta atualização", () => {
   it("a primeira nota de cada app fala das imagens do Natal", () => {
     const notas = JSON.parse(ler("src/lib/notas-das-apps.json")) as Record<"pro" | "cliente", { id: string; nota: string }[]>;
-    expect(notas.pro[0].id).toBe("pro-2026-12-01-2");
-    expect(notas.cliente[0].id).toBe("cliente-2026-12-01-2");
-    for (const app of ["pro", "cliente"] as const) expect(notas[app][0].nota).toMatch(/imagens/);
+    // d182: a nota do Natal já não é a primeira da Pro (veio a do valor final) — procura-se pelo id.
+    const pro = notas.pro.find((n) => n.id === "pro-2026-12-01-2");
+    const cliente = notas.cliente.find((n) => n.id === "cliente-2026-12-01-2");
+    expect(pro).toBeDefined();
+    expect(cliente).toBeDefined();
+    for (const n of [pro, cliente]) expect(n?.nota).toMatch(/imagens/);
   });
 });

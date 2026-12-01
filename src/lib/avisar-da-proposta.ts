@@ -214,14 +214,22 @@ export async function avisarDaProposta(dados: {
      * «Avisamos quando ele responder». As mesmas contas do email: o valor e o
      * que ele recebe, com as taxas DESTA negociação. Nunca lança.
      */
+    // d182: no modelo de 15-11, também o que o cliente lhe paga por esse valor (o valor final).
+    const valorFinal = await (await import("./valor-final-do-parceiro-no-servidor")).valorFinalDoParceiroNoServidor(
+      dados.negociacaoId,
+      dados.valor,
+      taxas,
+    );
     await avisarProfissionalDaContrapropostaPorPush({
       email,
       pedidoId: dados.pedidoId,
       negociacaoId: dados.negociacaoId,
       valor: dados.valor,
+      // Numa proposta não há reserva: o que fica para si é o mesmo líquido de sempre.
       recebe: quantoOProfissionalRecebe(dados.valor, taxas),
       base,
       token: novo.token,
+      clientePaga: valorFinal?.clientePaga ?? null,
     });
   } catch (err) {
     console.error("[avisar-da-proposta] falhou:", err);

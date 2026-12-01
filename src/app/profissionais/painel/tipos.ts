@@ -35,6 +35,14 @@ export type Pedido = {
   faturaUnica?: boolean;
   /** A reserva do valor único (d39), em cêntimos: entra no que passa à CLYON. */
   reservaCent?: number | null;
+  /**
+   * d182 (01-12-2026): o regime de IVA com que se faz a conta do valor final
+   * («O cliente paga-lhe X») — o congelado ao contratar, ou o do perfil. Do
+   * servidor; nulo fora do modelo de 15-11.
+   */
+  regimeParaAConta?: "normal" | "isento" | null;
+  /** d182: o valor da CLYON antes da taxa e sem IVA (o `valorDaClyon` é o líquido). */
+  valorDoTrabalhoDaClyon?: number | null;
   /** No modelo de 15-11 (d65): a taxa da plataforma e o IVA dela (na fatura única, d163, só a taxa), que passa à CLYON. Nulo fora dele. */
   aPassarAClyon?: number | null;
   /** d4: a frase do valor no modelo de 15-11 (fica consigo; a taxa e o IVA dela passam à CLYON), do servidor. */

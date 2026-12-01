@@ -66,10 +66,21 @@ export async function avisarProfissionalEscolhido(a: {
         ofertaClyon: true,
         baseUrl: a.baseUrl,
       });
+      // d182: no modelo de 15-11, o valor final — «o cliente paga-lhe X; fica para si Y», como os ecrãs.
+      const valorFinal =
+        linha?.valorAcordado != null
+          ? await (await import("./valor-final-do-parceiro-no-servidor")).valorFinalDoParceiroNoServidor(
+              a.negociacaoId,
+              Number(linha.valorAcordado),
+              taxasDaNegociacao(linha),
+              true,
+            )
+          : null;
       await avisarProfissionalContratadoPorPush({
         email,
         servico: tService(pedido?.serviceType) || "Trabalho",
-        valorQueRecebe: valor ?? 0,
+        valorQueRecebe: valorFinal?.ficaParaSi ?? valor ?? 0,
+        clientePaga: valorFinal?.clientePaga ?? null,
         pedidoId: a.pedidoId,
         negociacaoId: a.negociacaoId,
       });

@@ -74,11 +74,21 @@ export function avisoDePedidoNovo(p: {
   trabalhoClyon?: boolean;
   /** O dia já escrito («28/11, 09:00»), num Trabalho CLYON que o tem (d135b). */
   dia?: string | null;
+  /**
+   * d182 (01-12-2026): no modelo de 15-11, o que o cliente lhe paga (com IVA
+   * quando o há) — o aviso diz «o cliente paga-lhe X; fica para si Y», como os ecrãs.
+   */
+  clientePaga?: number | null;
 }): AvisoNoTelemovel {
   const cidade = (p.cidade ?? "").trim();
   const recebe =
     typeof p.recebe === "number" && Number.isFinite(p.recebe) && p.recebe > 0
       ? precoComBase(euros(p.recebe), p.base ?? "total")
+      : null;
+  // d182: o valor final ao cliente, no modelo de 15-11 (só com o que fica para si ao lado).
+  const paga =
+    typeof p.clientePaga === "number" && Number.isFinite(p.clientePaga) && p.clientePaga > 0
+      ? precoComBase(euros(p.clientePaga), p.base ?? "total")
       : null;
   const servico = p.servico.trim() || "Trabalho novo";
   const numero = typeof p.pedidoId === "number" && p.pedidoId > 0 ? ` #${p.pedidoId}` : "";
@@ -89,7 +99,7 @@ export function avisoDePedidoNovo(p: {
     const dia = p.dia?.trim();
     const partes = [
       onde ? `${onde}.` : null,
-      recebe ? `Recebe: ${recebe} (valor fixo, já sem a taxa e sem IVA).` : null,
+      recebe && paga ? `O cliente paga-lhe ${paga}; fica para si ${recebe} (valor fixo).` : recebe ? `Recebe: ${recebe} (valor fixo, já sem a taxa e sem IVA).` : null,
       dia ? `Dia: ${dia}.` : null,
       "Aceite ou recuse.",
     ].filter(Boolean);
@@ -98,7 +108,9 @@ export function avisoDePedidoNovo(p: {
       body: partes.join(" "),
     };
   }
-  const ganho = recebe
+  const ganho = recebe && paga
+    ? `O cliente paga-lhe ${paga}; fica para si ${recebe}.`
+    : recebe
     ? `Ganho estimado: ${recebe} (já sem a taxa e sem IVA).`
     : "Sem valor de partida: a proposta é sua.";
   return {
@@ -118,8 +130,16 @@ export function avisoDaContraproposta(p: {
   /** O que ele recebe por esse valor. */
   recebe: number;
   base?: BaseDoPreco;
+  /** d182: no modelo de 15-11, o que o cliente lhe paga por esse valor (com IVA quando o há). */
+  clientePaga?: number | null;
 }): AvisoNoTelemovel {
   const b = p.base ?? "total";
+  if (typeof p.clientePaga === "number" && Number.isFinite(p.clientePaga) && p.clientePaga > 0) {
+    return {
+      title: `O cliente respondeu — #${p.pedidoId}`,
+      body: `Propõe ${precoComBase(euros(p.valor), b)} sem IVA — o cliente paga-lhe ${precoComBase(euros(p.clientePaga), b)}; fica para si ${precoComBase(euros(p.recebe), b)}. Toque para responder.`,
+    };
+  }
   return {
     title: `O cliente respondeu — #${p.pedidoId}`,
     body: `Propõe ${precoComBase(euros(p.valor), b)} — recebe ${precoComBase(euros(p.recebe), b)}. Toque para responder.`,

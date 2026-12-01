@@ -153,6 +153,8 @@ export async function avisarProfissionalDePedidoPorPush(dados: {
   trabalhoClyon?: boolean;
   /** O dia marcado de um Trabalho CLYON, quando o tem (d135b). */
   quando?: Date | null;
+  /** d182: no modelo de 15-11, o que o cliente lhe paga (o aviso diz o valor final). */
+  clientePaga?: number | null;
 }): Promise<void> {
   if (!dados.email) return;
   const { diaEHoraCurtosEmLisboa } = await import("./hora-de-lisboa");
@@ -167,6 +169,7 @@ export async function avisarProfissionalDePedidoPorPush(dados: {
     base: dados.base,
     trabalhoClyon: dados.trabalhoClyon,
     dia: quando ? diaEHoraCurtosEmLisboa(quando) : null,
+    clientePaga: dados.clientePaga ?? null,
   });
   await sendPushToUser(dados.email, {
     title: aviso.title,
@@ -308,6 +311,8 @@ export async function avisarProfissionalDaContrapropostaPorPush(dados: {
   recebe: number;
   base?: BaseDoPreco;
   token?: string | null;
+  /** d182: no modelo de 15-11, o que o cliente lhe paga por esse valor. */
+  clientePaga?: number | null;
 }): Promise<void> {
   if (!dados.email || !Number.isFinite(dados.valor) || !Number.isFinite(dados.recebe)) return;
   try {
@@ -316,6 +321,7 @@ export async function avisarProfissionalDaContrapropostaPorPush(dados: {
       valor: dados.valor,
       recebe: dados.recebe,
       base: dados.base,
+      clientePaga: dados.clientePaga ?? null,
     });
     await sendPushToUser(dados.email, {
       title: aviso.title,
@@ -374,11 +380,17 @@ export async function avisarProfissionalContratadoPorPush(dados: {
   pedidoId: number;
   token?: string | null;
   negociacaoId?: number | null;
+  /** d182: no modelo de 15-11, o que o cliente lhe paga (com IVA quando o há) — o aviso diz o valor final. */
+  clientePaga?: number | null;
 }): Promise<void> {
   if (!dados.email) return;
+  const paga = typeof dados.clientePaga === "number" && Number.isFinite(dados.clientePaga) && dados.clientePaga > 0 ? dados.clientePaga : null;
   await sendPushToUser(dados.email, {
     title: "O trabalho é seu",
-    body: `${dados.servico} — recebe ${euros(dados.valorQueRecebe)}. Combine o dia com o cliente.`,
+    body:
+      paga != null
+        ? `${dados.servico} — o cliente paga-lhe ${euros(paga)}; fica para si ${euros(dados.valorQueRecebe)}. Combine o dia com o cliente.`
+        : `${dados.servico} — recebe ${euros(dados.valorQueRecebe)}. Combine o dia com o cliente.`,
     url: ligacao(dados.token ? `/profissionais/pedidos/${dados.token}` : "/profissionais/painel"),
     tag: `contratado-${dados.pedidoId}`,
     negociacaoId: dados.negociacaoId ?? undefined,

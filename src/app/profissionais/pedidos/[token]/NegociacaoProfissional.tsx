@@ -43,6 +43,8 @@ import type { BaseDoPreco } from "@/lib/base-do-preco";
 import { totalEstimadoCurto } from "@/lib/horas-do-trabalho";
 import type { MateriaisDaProposta } from "@/lib/materiais-da-proposta";
 import CamposDosMateriais, { estadoInicialDosMateriais, materiaisParaEnviar } from "./CamposDosMateriais";
+import { textosDoValorFinal, valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "@/lib/valor-final-para-o-parceiro";
+import { ValorFinalDoTrabalho } from "@/app/profissionais/painel/ValorFinalDoTrabalho";
 
 /**
  * A negociação, do lado do profissional.
@@ -83,7 +85,17 @@ export default function NegociacaoProfissional({
   horasPrevistas = null,
   servico = null,
   materiaisIniciais = null,
+  regimeParaAConta = null,
+  reservaCent = null,
 }: {
+  /**
+   * d182 (CEO e dono, 01-12-2026): o regime de IVA com que se faz a conta do
+   * valor final (do servidor). Com ele e `novoModelo`, cada valor diz o que o
+   * cliente lhe paga e o que fica para si (`valor-final-para-o-parceiro.ts`).
+   */
+  regimeParaAConta?: "normal" | "isento" | null;
+  /** d39: a reserva do valor único, só do acordado. */
+  reservaCent?: number | null;
   /**
    * O token do link do email, quando se chega por aí.
    *
@@ -154,6 +166,16 @@ export default function NegociacaoProfissional({
   const estimado = (v: number | null | undefined) =>
     base === "hora" && v != null && Number.isFinite(v) ? totalEstimadoCurto(v, horasPrevistas) : null;
   const eMudanca = servico === "mudanca";
+  /*
+   * O VALOR FINAL — d182. No modelo de 15-11 (o servidor decide: `novoModelo`)
+   * o cliente paga-lhe a ele; cada valor deste ecrã diz o que o cliente lhe
+   * paga e o que fica para si, pela conta do backoffice. Nulo fora dele.
+   */
+  const valorFinal = (v: number | null | undefined, doAcordado = false) =>
+    taxas ? valorFinalDoTrabalho({ noNovoModelo: novoModelo, regimeParaAConta, taxas, reservaCent }, v, doAcordado) : null;
+  /** «≈ 184,50 € em 3 h» das duas linhas do valor final, num pedido por hora. */
+  const estimadoDoFinal = (f: ValorFinalParaOParceiro) =>
+    base === "hora" ? { clientePaga: estimado(f.clientePaga), ficaParaSi: estimado(f.ficaParaSi) } : null;
   const [negociacao, setNegociacao] = useState<Negociacao>({
     estado: estadoInicial as Negociacao["estado"],
     valorAcordado,
@@ -209,6 +231,7 @@ export default function NegociacaoProfissional({
         modo={ofertaClyon}
         estado={negociacao.estado}
         valor={pendente?.valor ?? negociacao.valorAcordado ?? minimoDoCliente}
+        valorFinal={valorFinal(pendente?.valor ?? negociacao.valorAcordado ?? minimoDoCliente, negociacao.estado === "acordada")}
         taxas={taxas}
         cancelada={cancelada}
         aEnviar={aEnviar}
@@ -325,10 +348,20 @@ export default function NegociacaoProfissional({
       <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
         <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" aria-hidden="true" />
         <h2 className="mt-2 text-lg font-bold text-emerald-900">O trabalho é seu</h2>
-        <p className="mt-1 text-sm text-emerald-800">
-          Fechado em {eu(quantoOProfissionalRecebe(negociacao.valorAcordado ?? 0, taxas))},{" "}
-          {promessa.proLegendaDoValor}.
-        </p>
+        {valorFinal(negociacao.valorAcordado, true) ? (
+          /* d182: no modelo de 15-11, o valor final do trabalho — o cliente paga-lhe a ele. */
+          <ValorFinalDoTrabalho
+            className="mt-2 text-left"
+            v={valorFinal(negociacao.valorAcordado, true)!}
+            unidade={sufixo}
+            estimativa={estimadoDoFinal(valorFinal(negociacao.valorAcordado, true)!)}
+          />
+        ) : (
+          <p className="mt-1 text-sm text-emerald-800">
+            Fechado em {eu(quantoOProfissionalRecebe(negociacao.valorAcordado ?? 0, taxas))},{" "}
+            {promessa.proLegendaDoValor}.
+          </p>
+        )}
         <p className="mt-3 text-xs leading-relaxed text-emerald-700">
           {promessa.proAoFechar}
         </p>
@@ -342,9 +375,21 @@ export default function NegociacaoProfissional({
         <Clock className="mx-auto h-8 w-8 text-blue-600" aria-hidden="true" />
         <h2 className="mt-2 text-lg font-bold text-blue-900">À espera do cliente</h2>
         <p className="mt-1 text-sm leading-relaxed text-blue-800">
-          Aceitou {eu(quantoOProfissionalRecebe(negociacao.valorAcordado ?? 0, taxas))}. Falta o
-          cliente confirmar que o contrata — pode estar a falar com mais profissionais.
+          Aceitou{" "}
+          {valorFinal(negociacao.valorAcordado)
+            ? `${eu(negociacao.valorAcordado)} sem IVA`
+            : eu(quantoOProfissionalRecebe(negociacao.valorAcordado ?? 0, taxas))}
+          . Falta o cliente confirmar que o contrata — pode estar a falar com mais profissionais.
         </p>
+        {valorFinal(negociacao.valorAcordado) && (
+          <ValorFinalDoTrabalho
+            className="mt-3 rounded-xl bg-white/80 p-3 text-left"
+            v={valorFinal(negociacao.valorAcordado)!}
+            unidade={sufixo}
+            estimativa={estimadoDoFinal(valorFinal(negociacao.valorAcordado)!)}
+            compacto
+          />
+        )}
       </section>
     );
   }
@@ -519,7 +564,12 @@ export default function NegociacaoProfissional({
             rotuloDosAtalhos="Ou um passo acima da sugestão CLYON"
             aEnviar={aEnviar}
             legendaDoValor={(v) =>
-              `Recebe ${eu(quantoOProfissionalRecebe(v, taxas))}${estimado(quantoOProfissionalRecebe(v, taxas)) ? ` · ${estimado(quantoOProfissionalRecebe(v, taxas))}` : ""}`
+              valorFinal(v)
+                ? `Proposta de ${eu(v)} sem IVA`
+                : `Recebe ${eu(quantoOProfissionalRecebe(v, taxas))}${estimado(quantoOProfissionalRecebe(v, taxas)) ? ` · ${estimado(quantoOProfissionalRecebe(v, taxas))}` : ""}`
+            }
+            detalheDoValor={(v) =>
+              valorFinal(v) ? <ValorFinalDoTrabalho v={valorFinal(v)!} unidade={sufixo} estimativa={estimadoDoFinal(valorFinal(v)!)} compacto /> : null
             }
             onPropor={(v) => agir("propor", v)}
           />
@@ -550,6 +600,12 @@ export default function NegociacaoProfissional({
               <p className="text-[10px] text-slate-400">sem IVA{sugestaoAberta.porCarga ? " · por carga" : sugestaoAberta.porHora ? " · por hora" : ""}</p>
               {estimado(sugestaoAberta.precoSugerido) && (
                 <p className="text-[10px] text-slate-500">total {estimado(sugestaoAberta.precoSugerido)}</p>
+              )}
+              {/* d182: o que o cliente lhe pagaria por este valor (com IVA quando o há). */}
+              {valorFinal(sugestaoAberta.precoSugerido) && (
+                <p className="text-[10px] font-semibold text-slate-700">
+                  o cliente paga-lhe {textosDoValorFinal(valorFinal(sugestaoAberta.precoSugerido)!, sufixo).clientePaga}
+                </p>
               )}
             </div>
             <div className="rounded-lg bg-white/80 p-2.5">
@@ -659,7 +715,17 @@ export default function NegociacaoProfissional({
               {estimado(valorEmCima) && <span className="block text-xs text-slate-500">total {estimado(valorEmCima)}</span>}
             </span>
           </div>
-          {recebeSeFechar != null && (
+          {/* d182: no modelo de 15-11, o valor final do que está em cima da mesa — o que o cliente lhe paga e o que fica para si. */}
+          {valorFinal(valorEmCima) && (
+            <ValorFinalDoTrabalho
+              className="mt-2 border-t border-slate-200 pt-2"
+              v={valorFinal(valorEmCima)!}
+              unidade={sufixo}
+              estimativa={estimadoDoFinal(valorFinal(valorEmCima)!)}
+              compacto
+            />
+          )}
+          {recebeSeFechar != null && !valorFinal(valorEmCima) && (
             <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-slate-200 pt-2">
               <span className="flex items-center gap-1.5 text-sm text-slate-600">
                 <HandCoins className="h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -698,8 +764,9 @@ export default function NegociacaoProfissional({
                 fora do botão. */}
             <span>Aceitar {eu(valorEmCima)}</span>
             <span className="text-sm font-semibold text-emerald-50">
-              recebe {eu(recebeSeFechar)}
-              {emMao ? " em mão" : ""}
+              {valorFinal(valorEmCima)
+                ? `o cliente paga-lhe ${eu(valorFinal(valorEmCima)!.clientePaga)} · fica para si ${eu(valorFinal(valorEmCima)!.ficaParaSi)}`
+                : `recebe ${eu(recebeSeFechar)}${emMao ? " em mão" : ""}`}
             </span>
           </button>
         )}
@@ -715,7 +782,12 @@ export default function NegociacaoProfissional({
               direccao="acima"
               aEnviar={aEnviar}
               legendaDoValor={(v) =>
-                `Recebe ${eu(quantoOProfissionalRecebe(v, taxas))}${estimado(quantoOProfissionalRecebe(v, taxas)) ? ` · ${estimado(quantoOProfissionalRecebe(v, taxas))}` : ""}`
+                valorFinal(v)
+                  ? `Proposta de ${eu(v)} sem IVA`
+                  : `Recebe ${eu(quantoOProfissionalRecebe(v, taxas))}${estimado(quantoOProfissionalRecebe(v, taxas)) ? ` · ${estimado(quantoOProfissionalRecebe(v, taxas))}` : ""}`
+              }
+              detalheDoValor={(v) =>
+                valorFinal(v) ? <ValorFinalDoTrabalho v={valorFinal(v)!} unidade={sufixo} estimativa={estimadoDoFinal(valorFinal(v)!)} compacto /> : null
               }
               onPropor={(v) => agir("propor", v)}
             />
@@ -778,6 +850,7 @@ function OfertaDaClyon({
   modo,
   estado,
   valor,
+  valorFinal = null,
   taxas,
   cancelada,
   aEnviar,
@@ -792,6 +865,8 @@ function OfertaDaClyon({
   estado: string;
   /** O valor do trabalho — desde 08-10-2026, o preço ao cliente sem IVA. */
   valor: number | null;
+  /** d182: no modelo de 15-11, o valor final deste valor (o cliente paga-lhe a ele). Nulo fora dele. */
+  valorFinal?: ValorFinalParaOParceiro | null;
   /** As taxas da negociação: a taxa da CLYON sai do lado dele. Sem elas, zero. */
   taxas?: Taxas;
   cancelada?: boolean;
@@ -817,13 +892,25 @@ function OfertaDaClyon({
       <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
         <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" aria-hidden="true" />
         <h2 className="mt-2 text-lg font-bold text-emerald-900">O trabalho é seu</h2>
-        <p className="mt-1 text-sm text-emerald-800">
-          Ganhos estimados de {ganhos} — trabalho no valor de {v}.
-        </p>
-        <p className="mt-3 text-xs leading-relaxed text-emerald-700">
-          Recebe da CLYON, na sua carteira, depois de a CLYON confirmar o trabalho feito. A
-          morada e o contacto do cliente estão no detalhe do trabalho.
-        </p>
+        {valorFinal ? (
+          <>
+            {/* d182: no modelo de 15-11 o cliente paga-lhe a ele — nunca «recebe da CLYON, na sua carteira». */}
+            <ValorFinalDoTrabalho className="mt-2 text-left" v={valorFinal} />
+            <p className="mt-3 text-xs leading-relaxed text-emerald-700">
+              Trabalho no valor de {v} sem IVA. A morada e o contacto do cliente estão no detalhe do trabalho.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-emerald-800">
+              Ganhos estimados de {ganhos} — trabalho no valor de {v}.
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-emerald-700">
+              Recebe da CLYON, na sua carteira, depois de a CLYON confirmar o trabalho feito. A
+              morada e o contacto do cliente estão no detalhe do trabalho.
+            </p>
+          </>
+        )}
       </section>
     );
   }
@@ -834,9 +921,10 @@ function OfertaDaClyon({
         <Clock className="mx-auto h-8 w-8 text-blue-600" aria-hidden="true" />
         <h2 className="mt-2 text-lg font-bold text-blue-900">Aceitou — a CLYON vai escolher</h2>
         <p className="mt-1 text-sm leading-relaxed text-blue-800">
-          Aceitou o trabalho de {v} (ganhos estimados de {ganhos}). A CLYON escolhe entre os
+          Aceitou o trabalho de {v}{valorFinal ? " sem IVA" : ` (ganhos estimados de ${ganhos})`}. A CLYON escolhe entre os
           profissionais que aceitaram, e avisa-o se for o escolhido.
         </p>
+        {valorFinal && <ValorFinalDoTrabalho className="mt-3 rounded-xl bg-white/80 p-3 text-left" v={valorFinal} compacto />}
       </section>
     );
   }
@@ -863,9 +951,19 @@ function OfertaDaClyon({
         Trabalho oferecido pela CLYON
       </p>
 
-      <p className="mt-4 text-sm text-slate-600">No valor de {v}</p>
-      <p className="mt-2 text-sm text-slate-600">Ganhos estimados</p>
-      <p className="text-3xl font-bold tabular-nums text-emerald-700">{ganhos}</p>
+      {valorFinal ? (
+        <>
+          {/* d182: no modelo de 15-11, o valor final — o que o cliente lhe paga e o que fica para si. */}
+          <p className="mt-4 text-sm text-slate-600">No valor de {v} sem IVA</p>
+          <ValorFinalDoTrabalho className="mt-2" v={valorFinal} />
+        </>
+      ) : (
+        <>
+          <p className="mt-4 text-sm text-slate-600">No valor de {v}</p>
+          <p className="mt-2 text-sm text-slate-600">Ganhos estimados</p>
+          <p className="text-3xl font-bold tabular-nums text-emerald-700">{ganhos}</p>
+        </>
+      )}
       <p className="mt-1 text-xs leading-relaxed text-slate-500">
         Deseja aceitar este trabalho? Não há propostas: só aceitar ou recusar.
       </p>

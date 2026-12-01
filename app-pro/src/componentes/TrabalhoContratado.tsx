@@ -37,7 +37,10 @@ import {
   registoRealParaMostrar,
   SO_NO_ULTIMO_DIA,
   sufixoDoValor,
+  estimativaDoValorFinal,
+  valorFinalDe,
 } from "../lib/trabalhos";
+import { ValorFinal } from "./ValorFinal";
 import { AvaliarOCliente } from "./AvaliarOCliente";
 import { MapaDaMorada } from "./MapaDaMorada";
 import { MapaDoPercurso } from "./MapaDoPercurso";
@@ -215,6 +218,7 @@ function OTrabalhoESeu({ t }: { t: Trabalho }) {
   const c = useCores();
   const ultimo = t.ajuste?.ultimo;
   const ajustado = ultimo && (ultimo.estado === "aprovado" || ultimo.estado === "descida") ? ultimo : null;
+  const final = t.recebeSeFechado != null ? valorFinalDe(t, t.valorAcordado, true) : null;
   return (
     <Caixa estilo={{ backgroundColor: c.bomSuave, borderColor: c.bomSuave }}>
       <TituloDaCaixa>O trabalho é seu</TituloDaCaixa>
@@ -222,7 +226,19 @@ function OTrabalhoESeu({ t }: { t: Trabalho }) {
       {t.ofertaClyon ? (
         <Text style={{ color: c.tinta, fontSize: LETRA.normal, lineHeight: 22 }}>{fraseDoTrabalhoClyon(t)}</Text>
       ) : null}
-      {t.recebeSeFechado != null ? (
+      {/*
+        d182 (CEO e dono, 01-12-2026): no modelo de 15-11 o cliente paga-lhe a ele —
+        o valor final em destaque, o que fica para si a verde e o que passa à CLYON,
+        para conferir o que recebe. Fora dele, a frase de sempre.
+      */}
+      {final ? (
+        <>
+          <ValorFinal v={final} unidade={sufixoDoValor(t, true)} estimativa={estimativaDoValorFinal(t, final, true)} />
+          {t.baseDoPreco === "hora" && t.porHora?.confirmadas ? (
+            <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>Total das horas.</Text>
+          ) : null}
+        </>
+      ) : t.recebeSeFechado != null ? (
         <Text style={{ color: c.tinta, fontSize: LETRA.normal }}>
           Recebe{" "}
           <Text style={{ fontWeight: "800", color: c.bom }}>
@@ -232,7 +248,7 @@ function OTrabalhoESeu({ t }: { t: Trabalho }) {
           , sem IVA{t.baseDoPreco === "hora" && t.porHora?.confirmadas ? " — total das horas" : ""}.
         </Text>
       ) : null}
-      {sufixoDoValor(t, true) === "/hora" && estimativaAoLado(t, t.recebeSeFechado) ? (
+      {!final && sufixoDoValor(t, true) === "/hora" && estimativaAoLado(t, t.recebeSeFechado) ? (
         <Text style={{ color: c.suave }}>Total estimado {estimativaAoLado(t, t.recebeSeFechado)}</Text>
       ) : null}
       {ajustado ? (
@@ -1009,8 +1025,12 @@ function Terminado({ t }: { t: Trabalho }) {
       {registoRealParaMostrar(t) ? (
         <Text style={{ color: c.tinta, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{registoRealParaMostrar(t)}</Text>
       ) : null}
+      {/* d182: no modelo de 15-11, o valor final — o que o cliente lhe pagou, o que fica para si e o que passa à CLYON. */}
+      {t.recebeSeFechado != null && valorFinalDe(t, t.valorAcordado, true) ? (
+        <ValorFinal v={valorFinalDe(t, t.valorAcordado, true)!} unidade={sufixoDoValor(t, true)} estimativa={estimativaDoValorFinal(t, valorFinalDe(t, t.valorAcordado, true), true)} />
+      ) : null}
       {/* Com a linha do dinheiro, o valor já lá está: «Recebe» por baixo repetia-o (e no pago já não é futuro). */}
-      {t.recebeSeFechado != null && !dinheiro ? (
+      {t.recebeSeFechado != null && !dinheiro && !valorFinalDe(t, t.valorAcordado, true) ? (
         <Text style={{ color: c.tinta, fontSize: LETRA.normal }}>
           Recebe{" "}
           <Text style={{ fontWeight: "800", color: c.bom }}>

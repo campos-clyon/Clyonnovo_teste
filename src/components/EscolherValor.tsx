@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PASSOS_DA_CONTRAPROPOSTA_DO_CLIENTE } from "@/lib/pedido-completo-para-a-app";
 import { Loader2 } from "lucide-react";
 
@@ -53,7 +53,10 @@ export default function EscolherValor({
   rotuloDosAtalhos,
   ajustar,
   sufixo = "",
+  detalheDoValor,
 }: {
+  /** d182: um bloco por baixo do valor escolhido (o valor final do parceiro) — em vez de só uma linha. */
+  detalheDoValor?: (valor: number) => ReactNode;
   /** O valor em cima da mesa, sobre o qual os atalhos são calculados. */
   referencia: number | null;
   direccao: DireccaoDaProposta;
@@ -144,6 +147,7 @@ export default function EscolherValor({
         {valorFinal != null && legendaDoValor && (
           <p className="mt-2 text-sm text-slate-600">{legendaDoValor(valorFinal, escritoValido)}</p>
         )}
+        {valorFinal != null && detalheDoValor && <div className="mt-2">{detalheDoValor(valorFinal)}</div>}
         <button
           type="button"
           disabled={aEnviar || valorFinal == null}
@@ -267,6 +271,7 @@ export default function EscolherValor({
       {valorFinal != null && legendaDoValor && (
         <p className="mt-2 text-sm text-slate-600">{legendaDoValor(valorFinal, escritoValido)}</p>
       )}
+      {valorFinal != null && detalheDoValor && <div className="mt-2">{detalheDoValor(valorFinal)}</div>}
 
       <button
         type="button"
