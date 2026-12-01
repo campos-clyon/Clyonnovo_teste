@@ -1,0 +1,44 @@
+# AQUECER A CACHE DEPOIS DE CADA PUBLICAÇÃO — d177 (01-12-2026).
+#
+# A Vercel avisa o GitHub quando uma publicação fica pronta (um «deployment»
+# com o estado «success»). Quando é a da produção, este workflow pede, uma a
+# uma e espaçadas, as páginas do sitemap com prioridade de 0,9 para cima, para
+# o primeiro pedido do Googlebot (e de quem chega) já apanhar a página feita.
+# Ver scripts/aquecer-cache.mjs. Sem segredos: só pede páginas públicas.
+name: Aquecer a cache
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+# Uma publicação nova esvazia a cache outra vez: a corrida anterior deixa de servir.
+concurrency:
+  group: aquecer-cache
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  aquecer:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/aquecer-cache.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # O domínio passa para a publicação nova uns segundos depois do «success».
+      - name: Esperar que o domínio aponte para a publicação nova
+        run: sleep 30
+
+      - name: Aquecer
+        run: node scripts/aquecer-cache.mjs --site https://clyon.pt --minimo 0.9 --intervalo 1200

@@ -21,7 +21,8 @@ import { PRAZO_DE_RESPOSTA, SITE_URL } from "@/lib/seo-data";
 const titulo = "Pequenas Mudanças em Lisboa e Margem Sul";
 // Com o preço desde 14-10-2026; desde 11-11-2026 o preço público (o «desde» dos parceiros, ou a referência).
 const descricaoCom = (preco: PrecoPublicoDasMudancas) => descricaoQueCabe([
-  `Pequenas mudanças em Lisboa, Margem Sul e Setúbal — um quarto, um estúdio, um T0/T1 — à hora, ${precoDaMudancaNaDescricao(preco)}.`,
+  // d177 (01-12-2026): sem «— compare parceiros e escolha» — a descrição tinha 174 caracteres e o Google cortava-a.
+  `Pequenas mudanças em Lisboa, Margem Sul e Setúbal — um quarto, um estúdio, um T0/T1 — à hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
   `Propostas em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
   "Orçamento grátis.",
 ]);
@@ -47,7 +48,8 @@ export default async function PequenasMudancasPage() {
       c={{
         caminho: "/pequenas-mudancas",
         nome: "Pequenas mudanças",
-        h1: "Pequenas mudanças",
+        // d177 (01-12-2026): a terra no H1, como no título.
+        h1: "Pequenas mudanças em Lisboa e na Margem Sul",
         intro: `Um quarto, um estúdio, um T0 ou T1 com pouca coisa: uma mudança pequena não precisa de um camião grande nem de um dia inteiro. Diga o que vai e as duas moradas — o pedido chega a parceiros da zona, e as propostas vêm para o tamanho real da mudança. ${PROMESSA_DO_PRAZO}`,
         quandoFazSentido: {
           titulo: "Quando é uma pequena mudança",

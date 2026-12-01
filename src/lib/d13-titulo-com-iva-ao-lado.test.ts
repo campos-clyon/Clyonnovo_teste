@@ -19,10 +19,15 @@ describe("o título dos móveis com o IVA ao lado", () => {
     for (const t of titulos) expect(cabeNoGoogle(t), t).toBe(true);
   });
 
-  it("onde o par cabe, o valor com IVA está ao lado; nunca o sem IVA sozinho", () => {
-    const par = `${RECOLHA_MINIMA_DOS_MOVEIS} € + IVA = ${euros(comIva(RECOLHA_MINIMA_DOS_MOVEIS))}`;
-    expect(titulos.filter((t) => t.includes(par)).length).toBeGreaterThan(10);
-    for (const t of titulos) if (/\d\s*€/.test(t)) expect(t, t).toMatch(/IVA/);
+  // d177 (01-12-2026): o par com «desde» não cabe ao lado de «Recolha de Móveis em <terra>»; vai o
+  // valor com IVA, com «desde» («desde 73,80 € c/ IVA»). O sem IVA nunca sozinho continua a regra.
+  it("o valor com IVA está no título, com «desde»; nunca o sem IVA sozinho", () => {
+    const comIvaDesde = `desde ${euros(comIva(RECOLHA_MINIMA_DOS_MOVEIS))} c/ IVA`;
+    expect(titulos.filter((t) => t.includes(comIvaDesde)).length).toBeGreaterThan(10);
+    for (const t of titulos) {
+      if (/\d\s*€/.test(t)) expect(t, t).toMatch(/desde .*(c\/ IVA|\+ IVA = \d+,\d{2} €)/);
+      expect(t, t).not.toMatch(/\+ IVA(?! = \d+,\d{2} €)/);
+    }
   });
 
   it("a página de cidade não define um twitter próprio que perca o título", () => {

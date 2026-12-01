@@ -26,10 +26,14 @@ describe("d21) os títulos de /recolha-monos-lisboa e /recolha-de-moveis com o p
   });
 
   for (const p of PAGINAS) {
-    it(`${p.pagina}: o título cabe nos 60 e diz o sem IVA com o com IVA ao lado`, () => {
+    // d177 (01-12-2026): o preço saiu destes dois títulos — voltou a via grátis da Câmara a
+    // /recolha-monos-lisboa e «Lisboa» a /recolha-de-moveis (ver d177-titulos-um-so-padrao.test.ts);
+    // o preço com o IVA ao lado ficou na descrição.
+    it(`${p.pagina}: o título cabe nos 60, diz Lisboa e não tem o sem IVA sozinho`, () => {
       expect(cabeNoGoogle(p.titulo), tituloCompleto(p.titulo)).toBe(true);
-      expect(p.titulo).toContain(`${p.minimo} € + IVA = ${euros(comIva(p.minimo))}`);
       expect(p.titulo).toMatch(/^(Monos em Lisboa|Recolha de Móveis)/);
+      expect(p.titulo).toContain("Lisboa");
+      expect(p.titulo).not.toMatch(/\+ IVA(?! = \d+,\d{2} €)/);
     });
 
     it(`${p.pagina}: a descrição cabe nos 155 e diz o preço com o IVA ao lado`, () => {

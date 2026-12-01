@@ -167,7 +167,8 @@ describe("o sitemap diz quando estas páginas mudaram (d96)", () => {
   it("as páginas de cidade e de mudanças mudadas levam lastmod, e só com a data da lista", async () => {
     const porUrl = new Map((await sitemap()).map((e) => [e.url.slice(SITE_URL.length), e]));
     for (const caminho of [...PAGINAS_DA_D96.map((p) => `/${p}`), ...MUDANCAS_DA_D96.map((s) => `/mudancas/${s}`)]) {
-      expect(ACTUALIZADO_EM[caminho], caminho).toBe("2026-11-23");
+      // A d96 (23-11) ou uma mudança de texto depois dela (d177, 01-12: os títulos).
+      expect(ACTUALIZADO_EM[caminho] >= "2026-11-23", `${caminho}: ${ACTUALIZADO_EM[caminho]}`).toBe(true);
       expect(porUrl.get(caminho)?.lastModified, `${caminho} sem lastmod`).toBeTruthy();
     }
     // Uma página de mudanças sem data na lista continua sem lastmod.

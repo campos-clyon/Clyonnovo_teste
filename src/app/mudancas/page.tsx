@@ -41,7 +41,7 @@ import {
   type PrecoPublicoDasMudancas,
 } from "@/lib/preco-publico-das-mudancas";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
-import { comOPrimeiroQueCabe } from "@/lib/titulos-seo";
+import { cabeNoGoogle, comOPrimeiroQueCabe } from "@/lib/titulos-seo";
 import { descricaoQueCabe } from "@/lib/descricoes-seo";
 import { O_PRECO_DA_MUDANCA_COMBINA_SE } from "@/lib/modelo-da-mudanca";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
@@ -59,8 +59,16 @@ import TrabalheConnosco from "@/components/TrabalheConnosco";
  */
 export const revalidate = 3600;
 
-const tituloCom = (preco: PrecoPublicoDasMudancas) =>
-  comOPrimeiroQueCabe("Mudanças em Lisboa e Setúbal", ...precoDaMudancaNoTitulo(preco));
+// d177 (01-12-2026): o padrão dos títulos — o par «+ IVA = …» se couber, senão só o com IVA, senão
+// «Propostas Grátis». «Mudanças em Lisboa» sozinho é o título de /mudancas/lisboa: aqui fica sempre
+// «Lisboa e Setúbal», e com «:» quando o « — » não deixa caber o preço.
+const BASE_DO_HUB = "Mudanças em Lisboa e Setúbal";
+const tituloCom = (preco: PrecoPublicoDasMudancas) => {
+  for (const extra of precoDaMudancaNoTitulo(preco)) {
+    for (const t of [`${BASE_DO_HUB} — ${extra}`, `${BASE_DO_HUB}: ${extra}`]) if (cabeNoGoogle(t)) return t;
+  }
+  return comOPrimeiroQueCabe(BASE_DO_HUB, "Propostas Grátis");
+};
 const descricaoCom = (preco: PrecoPublicoDasMudancas) =>
   descricaoQueCabe([
     `Mudanças em Lisboa, Margem Sul e Setúbal à hora, ${precoDaMudancaNaDescricao(preco)}.`,

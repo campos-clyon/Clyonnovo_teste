@@ -142,7 +142,9 @@ describe("d7 (1) — a recolha mínima dos móveis, 40 € + IVA", () => {
   });
 
   it("o «desde» dos títulos e da página dos anúncios é a recolha mínima, 60 € + IVA (d60)", () => {
-    expect(tituloDaCidade("Recolha de Móveis", "Monte Abraão", "recolha-moveis", "monte-abraao")).toBe("Recolha de Móveis em Monte Abraão — Desde 60 € + IVA");
+    // d177: o «desde» do título é a recolha mínima com IVA; em Monte Abraão não cabe e fica o benefício.
+    expect(tituloDaCidade("Recolha de Móveis", "Oeiras", "recolha-moveis", "oeiras")).toBe("Recolha de Móveis em Oeiras — desde 73,80 € c/ IVA");
+    expect(tituloDaCidade("Recolha de Móveis", "Monte Abraão", "recolha-moveis", "monte-abraao")).toBe("Recolha de Móveis em Monte Abraão — Propostas Grátis");
     const anuncios = ler("src/app/orcamento-recolha-lisboa/LandingClient.tsx");
     expect(anuncios).toContain('{ tipo: "desde", de: PRECOS.recolha_moveis.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS }');
   });

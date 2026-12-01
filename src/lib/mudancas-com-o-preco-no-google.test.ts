@@ -24,10 +24,13 @@ const COM_PARCEIROS: PrecoPublicoDasMudancas = { tipo: "parceiros", parceiros: 2
 
 describe("o preço das mudanças no título", () => {
   it("com parceiros, o «desde» deles; sem nenhum, a referência — sempre com o IVA", () => {
-    expect(precoDaMudancaNoTitulo(COM_PARCEIROS)[0]).toBe("Desde 42,50 €/h + IVA");
-    expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toBe("Referência desde 40 €/h + IVA");
-    expect(tituloDaMudanca("Moita")).toBe("Mudanças na Moita — Referência desde 40 €/h + IVA");
-    expect(tituloDaMudanca("Moita", COM_PARCEIROS)).toBe("Mudanças na Moita — Desde 42,50 €/h + IVA");
+    // d177 (01-12-2026): o padrão dos títulos — o par «+ IVA = …» quando cabe, senão só o com IVA.
+    expect(precoDaMudancaNoTitulo(COM_PARCEIROS)[0]).toBe("desde 42,50 €/h + IVA = 52,28 €/h");
+    expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toBe("referência desde 49,20 €/h c/ IVA");
+    expect(tituloDaMudanca("Moita")).toBe("Mudanças na Moita — referência 49,20 €/h c/ IVA");
+    // Com cêntimos o par não cabe na Moita: fica só o com IVA.
+    expect(tituloDaMudanca("Moita", COM_PARCEIROS)).toBe("Mudanças na Moita — desde 52,28 €/h c/ IVA");
+    expect(tituloDaMudanca("Almada", { ...COM_PARCEIROS, desde: { semIvaCent: 4500, comIvaCent: 5535 } })).toBe("Mudanças em Almada — desde 45 €/h + IVA = 55,35 €/h");
   });
 
   it("todas as terras cabem nos 60 caracteres, e nenhuma tem o número sem IVA", () => {
@@ -35,7 +38,8 @@ describe("o preço das mudanças no título", () => {
     for (const p of [SEM_PARCEIROS, COM_PARCEIROS]) {
       for (const c of CIDADES_MUDANCAS) {
         const t = tituloDaMudanca(c.nome, p);
-        if (!cabeNoGoogle(t) || !t.includes(c.nome) || (t.includes("€") && !t.includes("+ IVA"))) {
+        // d177: com €, o com IVA está lá («+ IVA = …» ou «c/ IVA»); «+ IVA» nunca sozinho.
+        if (!cabeNoGoogle(t) || !t.includes(c.nome) || (t.includes("€") && !/\+ IVA = \d+(,\d{2})? €\/h|c\/ IVA/.test(t)) || /\+ IVA(?! = )/.test(t)) {
           maus.push(`${tituloCompleto(t).length} ${tituloCompleto(t)}`);
         }
       }
@@ -44,9 +48,12 @@ describe("o preço das mudanças no título", () => {
   });
 
   it("a página geral e as das terras usam-no, pelo preço público", () => {
-    expect(ler("src/app/mudancas/page.tsx")).toContain(
-      'comOPrimeiroQueCabe("Mudanças em Lisboa e Setúbal", ...precoDaMudancaNoTitulo(preco))',
-    );
+    // d177: a página geral fica sempre «Lisboa e Setúbal» («Mudanças em Lisboa» é o de /mudancas/lisboa),
+    // com « — » ou «:» para o preço caber.
+    const geral = ler("src/app/mudancas/page.tsx");
+    expect(geral).toContain("for (const extra of precoDaMudancaNoTitulo(preco))");
+    expect(geral).toContain('const BASE_DO_HUB = "Mudanças em Lisboa e Setúbal";');
+    expect(geral).toContain("[`${BASE_DO_HUB} — ${extra}`, `${BASE_DO_HUB}: ${extra}`]");
     expect(ler("src/app/mudancas/[cidade]/page.tsx")).toContain("const title = tituloDaMudanca(c.nome, preco);");
   });
 });

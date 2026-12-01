@@ -18,7 +18,8 @@ describe("a Amora na página da recolha de móveis do Seixal (d68)", () => {
 
   it("o título diz a Amora e cabe nos 60", () => {
     const titulo = tituloDaCidade("Recolha de Móveis", "Seixal", "recolha-moveis", "seixal");
-    expect(titulo).toBe("Recolha de Móveis Seixal e Amora — Desde 60 € + IVA");
+    // d177: com a Amora, o preço com o IVA não cabe; fica o benefício (nunca «+ IVA» sozinho).
+    expect(titulo).toBe("Recolha de Móveis Seixal e Amora — Propostas Grátis");
     expect(cabeNoGoogle(titulo)).toBe(true);
     expect(tituloCompleto(titulo).length).toBeLessThanOrEqual(60);
   });
@@ -55,6 +56,7 @@ describe("a Amora na página da recolha de móveis do Seixal (d68)", () => {
   });
 
   it("a data da página mudou", () => {
-    expect(ACTUALIZADO_EM["/recolha-moveis-seixal"]).toBe("2026-11-17");
+    // Desde a d68 (17-11); mudanças de texto depois (d177, 01-12) só a podem adiantar.
+    expect(ACTUALIZADO_EM["/recolha-moveis-seixal"] >= "2026-11-17").toBe(true);
   });
 });

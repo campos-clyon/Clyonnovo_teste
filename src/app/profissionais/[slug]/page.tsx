@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { descricaoQueCabe } from "@/lib/descricoes-seo";
 import { comOPrimeiroQueCabe } from "@/lib/titulos-seo";
-import { deTerra, emTerra } from "@/lib/preposicao-da-terra";
+import { deTerra, emTerra, preposicaoDe } from "@/lib/preposicao-da-terra";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Star, MapPin, ShieldCheck, FileText, Truck, CalendarDays, Circle } from "lucide-react";
@@ -359,7 +359,8 @@ export default async function PaginaDoProfissional({ params }: Props) {
           {terraDaBase && (
             <p className="mt-4 text-sm text-slate-600">
               <span className="font-semibold text-tinta">Onde trabalha:</span>{" "}
-              {p.raioKm != null ? `até ${p.raioKm} km de ` : "a partir de "}
+              {/* d177: «do Seixal», «da Amadora» — a preposição da terra, não «de» para todas. */}
+              {p.raioKm != null ? `até ${p.raioKm} km ${preposicaoDe(terraDaBase.nome)} ` : `a partir ${preposicaoDe(terraDaBase.nome)} `}
               {terraDaBase.href ? (
                 <Link
                   href={terraDaBase.href}

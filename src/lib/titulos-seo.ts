@@ -1,5 +1,5 @@
 import { emTerra } from "./preposicao-da-terra";
-import { ENTULHO_ATE_10_SACOS, PRECOS, PRECO_MAXIMO_DA_PECA, PRECO_POR_ITEM, RECOLHA_MINIMA_DOS_MOVEIS, comMaiuscula, maisIva } from "./precos-publicos";
+import { ENTULHO_ATE_10_SACOS, PRECOS, RECOLHA_MINIMA_DOS_MOVEIS } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
 import { SEM_PARCEIROS, precoDaMudancaNoTitulo, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 
@@ -60,25 +60,34 @@ export function comOPrimeiroQueCabe(base: string, ...extras: string[]): string {
  * 23 % a mais na proposta. Onde «+ IVA» não cabe, o título leva outra coisa,
  * e não o número sozinho.
  */
-// Por peça desde 03-11-2026 (d6): «por peça: pequena 15 €, média 30 €, grande 50 € + IVA» não
-// cabe nos 60 caracteres; vai o piso e o tecto de uma peça, com a unidade e «+ IVA» — e, onde
-// nem isso cabe, o piso («Desde 15 € + IVA»), como era «40 – 120 € + IVA».
-// Desde a d60 (16-11-2026) o tecto é a primeira peça grande (65 €): «15–65 €/Peça + IVA».
-const PRECO_MOVEIS = `${PRECO_POR_ITEM.pequeno}–${PRECO_MAXIMO_DA_PECA} €/Peça + IVA`; // "15–65 €/Peça + IVA"
-// O «desde» é a recolha mínima desde 04-11-2026 (d7): «Desde 40 € + IVA» (era a peça pequena, 15 €).
-const MOVEIS_DESDE = `Desde ${RECOLHA_MINIMA_DOS_MOVEIS} € + IVA`;
-// d13 (27-11-2026): o valor com IVA ao lado — o mínimo de uma recolha, sem IVA e com IVA (ex.: "60 € + IVA = 73,80 €"). Cabe nos nomes curtos; nos compridos fica o de cima.
-const MOVEIS_COM_IVA_AO_LADO = `${RECOLHA_MINIMA_DOS_MOVEIS} € + IVA = ${euros(comIva(RECOLHA_MINIMA_DOS_MOVEIS))}`;
+/*
+ * UM SÓ PADRÃO PARA O PREÇO NO TÍTULO — d177 (01-12-2026, o CEO e o dono).
+ *
+ * Entre 27 e 30-11 os títulos de móveis misturavam três formas («15–65 €/Peça + IVA»,
+ * «Desde 60 € + IVA» e «60 € + IVA = 73,80 €» sem «desde», que parecia um preço fixo).
+ * Agora o preço no título diz sempre «desde» e nunca o sem IVA sozinho (d13):
+ *   1. o par, quando cabe — «desde 60 € + IVA = 73,80 €» (d13, d21, d26);
+ *   2. senão, só o com IVA — «desde 73,80 € c/ IVA», a forma do entulho (d9);
+ *   3. senão, o benefício — «Propostas Grátis».
+ * Nas páginas de cidade dos móveis o par com «desde» não cabe ao lado de «Recolha de Móveis
+ * em <terra>»; fica a 2. A peça (desde 15 € + IVA) vai na descrição, com o mínimo.
+ */
+// «desde 73,80 € c/ IVA» — a recolha mínima dos móveis, com IVA (d177).
+const MOVEIS_DESDE_COM_IVA = `desde ${euros(comIva(RECOLHA_MINIMA_DOS_MOVEIS))} c/ IVA`;
 const SEM_PRECO = "Propostas Grátis";
 
 /*
- * d21 (29-11-2026, o CEO e o dono): /recolha-monos-lisboa e /recolha-de-moveis com o preço no
- * título, o sem IVA e o com IVA ao lado — a recolha mínima, das fontes. Tinham impressões e um
- * CTR baixo. «60 € + IVA = 73,80 €» é a forma da d13 (o par entre parênteses não cabe nos 60).
+ * d21 (29-11-2026, o CEO e o dono): o preço no título, o sem IVA e o com IVA ao lado — a recolha
+ * mínima, das fontes. «60 € + IVA = 73,80 €» é a forma da d13 (o par entre parênteses não cabe nos 60).
  */
 const DESDE_COM_IVA_AO_LADO = (v: number) => `desde ${v} € + IVA = ${euros(comIva(v))}`;
-/** «Recolha de Móveis Usados: Desde 60 € + IVA = 73,80 €» — o título de /recolha-de-moveis (d21). */
-export const TITULO_DO_HUB_DOS_MOVEIS = `Recolha de Móveis Usados: ${comMaiuscula(DESDE_COM_IVA_AO_LADO(RECOLHA_MINIMA_DOS_MOVEIS))}`;
+/**
+ * O título de /recolha-de-moveis: «Recolha de Móveis Usados em Lisboa e Setúbal».
+ * d177 (01-12-2026): «Lisboa» volta ao título (a d21 tinha-o trocado pelo preço, e a procura é
+ * «recolha de móveis lisboa»). O preço com o IVA ao lado não cabe nos 60 com Lisboa e «Usados»:
+ * vai na descrição (DESCRICAO_DO_HUB_DOS_MOVEIS).
+ */
+export const TITULO_DO_HUB_DOS_MOVEIS = "Recolha de Móveis Usados em Lisboa e Setúbal";
 
 /*
  * O ENTULHO PELO PREÇO DE ENTRADA — 27-10-2026 (d9). «desde 120 €/m³» assustava
@@ -152,10 +161,12 @@ export const TITULO_PROPRIO: Readonly<Record<string, string>> = {
   "esvaziamento-casas-carnaxide": "Esvaziamento de Casas em Carnaxide e Queijas",
   "esvaziamento-casas-olivais": "Esvaziamento de Casas nos Olivais e na Encarnação",
   "recolha-entulho-loures": "Recolha de Entulho em Loures: SIMAR ou a Saco",
-  // d21 (29-11-2026): com o preço e o IVA ao lado (era «Câmara Grátis ou Parceiro em Casa»).
-  "recolha-monos-lisboa": `Monos em Lisboa: Recolha ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
+  // d177 (01-12-2026): volta a via grátis da Câmara, que é o que mais se procura, e o parceiro como a
+  // outra via (a CLYON não diz que é grátis). A d21 tinha posto o preço; ele fica na descrição.
+  "recolha-monos-lisboa": "Monos em Lisboa: Câmara Grátis ou Parceiro em Casa",
   // d26 (30-11-2026): o serviço e o preço sem IVA com o com IVA ao lado; a Cascais Ambiente só no corpo da página.
-  "recolha-monos-cascais": `Monos em Cascais: ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
+  // d177: com «Recolha», como Loures.
+  "recolha-monos-cascais": `Monos em Cascais: Recolha ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
   "recolha-monos-loures": `Monos em Loures: Recolha ${DESDE_COM_IVA_AO_LADO(PRECOS.recolha_monos.minimo ?? RECOLHA_MINIMA_DOS_MOVEIS)}`,
   "recolha-moveis-lisboa": "Recolha de Móveis em Lisboa: De Casa, Sem Esperar",
 };
@@ -194,7 +205,7 @@ export function tituloDaCidade(
     const terraJunta = TERRA_JUNTA_NO_TITULO[`${serviceSlug}-${citySlug}`];
     if (terraJunta) {
       const curta = `Recolha de Móveis ${cityName} e ${terraJunta}`;
-      for (const extra of [MOVEIS_COM_IVA_AO_LADO, PRECO_MOVEIS, MOVEIS_DESDE]) {
+      for (const extra of [MOVEIS_DESDE_COM_IVA, SEM_PRECO]) {
         for (const b of [`Recolha de Móveis ${emTerraDaPagina(serviceSlug, citySlug, cityName)}`, curta]) {
           if (cabeNoGoogle(`${b} — ${extra}`)) return `${b} — ${extra}`;
         }
@@ -202,7 +213,8 @@ export function tituloDaCidade(
       return `Recolha de Móveis ${emTerraDaPagina(serviceSlug, citySlug, cityName)}`;
     }
     // Lisboa tem título próprio desde a d96 (TITULO_PROPRIO, em cima); a d5 dava «De Casa, Sem Esperar».
-    return comOPrimeiroQueCabe(base, MOVEIS_COM_IVA_AO_LADO, PRECO_MOVEIS, MOVEIS_DESDE, SEM_PRECO);
+    // d177: «desde 73,80 € c/ IVA» ou, nos nomes compridos, «Propostas Grátis» (ver em cima).
+    return comOPrimeiroQueCabe(base, MOVEIS_DESDE_COM_IVA, SEM_PRECO);
   }
 
   // 23-11-2026 (d5, da d7 de 22/11): o Seixal de monos diz as três terras que procuram.
@@ -248,8 +260,9 @@ export function tituloDaCidade(
  * de 3 a 50 €/h + IVA» (14-10-2026). Onde nem o preço curto cabe, fica o
  * prazo — nunca o número sem o IVA.
  *
- * Desde 11-11-2026 o preço é o do preço público (`preco-publico-das-mudancas.ts`):
- * «Desde 40 €/h + IVA» com parceiros na lista; sem eles, «Referência 50 €/h + IVA».
+ * Desde 11-11-2026 o preço é o do preço público (`preco-publico-das-mudancas.ts`).
+ * d177 (01-12-2026): pelo padrão dos títulos — «desde 45 €/h + IVA = 55,35 €/h», ou só o com IVA
+ * («desde 55,35 €/h c/ IVA»), ou «Propostas Grátis»; sem parceiros, a referência com IVA.
  */
 export function tituloDaMudanca(nome: string, preco: PrecoPublicoDasMudancas = SEM_PARCEIROS): string {
   return comOPrimeiroQueCabe(`Mudanças ${emTerra(nome)}`, ...precoDaMudancaNoTitulo(preco), SEM_PRECO);

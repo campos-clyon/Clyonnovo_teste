@@ -20,6 +20,9 @@
  * AQUI (AAAA-MM-DD, hora de Lisboa).
  */
 export const ACTUALIZADO_EM: Record<string, string> = {
+  // 01-12-2026 (d177): os títulos dos móveis com um só padrão («desde 73,80 € c/ IVA»), «Lisboa» no título de
+  // /recolha-de-moveis, a Câmara grátis no de /recolha-monos-lisboa, os títulos das mudanças com o com IVA, a descrição
+  // e o H1 de /pequenas-mudancas.
   // 29-11-2026 (d158): nas mudanças, os km da tarifa de cada parceiro passam a ser «km incluídos» (ida e volta).
   // 27-11-2026 (d9, d13, d15): os passos do «como funciona» em «você» e o «recebe» do parceiro, /quero-ser-parceiro
   // com «parceiro», o aviso da zona e o redirect de /profissionais; os títulos de recolha de móveis com o IVA ao lado.
@@ -64,7 +67,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/blog": "2026-11-18",
   "/servicos": "2026-11-26",
   // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
-  "/recolha-de-moveis": "2026-11-29",
+  "/recolha-de-moveis": "2026-12-01",
   "/recolha-de-sofas": "2026-11-26",
   "/recolha-de-camas": "2026-11-26",
   "/recolha-de-armarios": "2026-11-26",
@@ -101,9 +104,9 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/esvaziamento-de-casas": "2026-11-26",
   "/esvaziamento-de-casas-amadora": "2026-11-17",
   // 11-11-2026: as mudanças ao preço de cada parceiro (o «desde» dos parceiros da lista, ou a referência).
-  "/mudancas": "2026-11-29",
+  "/mudancas": "2026-12-01",
   "/transporte-de-moveis": "2026-11-16",
-  "/pequenas-mudancas": "2026-11-29",
+  "/pequenas-mudancas": "2026-12-01",
   "/mudancas-de-escritorio": "2026-11-29",
   // 31-10-2026 (d6 de 28-10): o primeiro ecrã, o número da semana, a app CLYON Pro.
   // 04-11-2026: as fotografias da carrinha no formulário (d17) e sem entulho na frase de abertura (d18).
@@ -115,7 +118,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 30-11-2026 (d168): o testemunho de um parceiro, por cima do formulário.
   "/quero-ser-parceiro": "2026-11-30",
   // 17-11-2026 (d68): a Amora no título, na descrição e no H1 (a página para onde /recolha-moveis-amora vai).
-  "/recolha-moveis-seixal": "2026-11-17",
+  "/recolha-moveis-seixal": "2026-12-01",
   // 23-11-2026 (d5): o título de Lisboa (móveis) e o do Seixal (monos).
   "/recolha-moveis-lisboa": "2026-11-24",
   "/recolha-monos-seixal": "2026-11-23",
@@ -137,26 +140,26 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/recolha-entulho-loures": "2026-11-23",
   // d96: o título e a descrição dos monos em Lisboa e em Cascais (o de móveis em Lisboa já está em cima).
   // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
-  "/recolha-monos-lisboa": "2026-11-29",
-  "/recolha-monos-cascais": "2026-11-30",
+  "/recolha-monos-lisboa": "2026-12-01",
+  "/recolha-monos-cascais": "2026-12-01",
   // d96: factos corrigidos que estas páginas mostram — o ecocentro de Loures e de Odivelas (é o do Lumiar),
   // os monos de Odivelas pelas juntas, Oeiras grátis até 1 m³, Moscavide fora dos Olivais, o Alto da Loba fora de Carnaxide.
-  "/recolha-moveis-loures": "2026-11-27",
+  "/recolha-moveis-loures": "2026-12-01",
   "/recolha-monos-loures": "2026-11-30",
   "/esvaziamento-casas-loures": "2026-11-23",
-  "/recolha-moveis-odivelas": "2026-11-27",
+  "/recolha-moveis-odivelas": "2026-12-01",
   "/esvaziamento-casas-odivelas": "2026-11-23",
-  "/recolha-moveis-olivais": "2026-11-27",
+  "/recolha-moveis-olivais": "2026-12-01",
   "/recolha-entulho-olivais": "2026-11-23",
   "/recolha-monos-oeiras": "2026-11-23",
-  "/recolha-moveis-oeiras": "2026-11-27",
-  "/recolha-moveis-carnaxide": "2026-11-23",
+  "/recolha-moveis-oeiras": "2026-12-01",
+  "/recolha-moveis-carnaxide": "2026-12-01",
   "/recolha-entulho-carnaxide": "2026-11-23",
   // d96: as mudanças com texto próprio (Seixal, Amadora, Almada) e os Olivais sem Moscavide nas zonas.
-  "/mudancas/seixal": "2026-11-23",
-  "/mudancas/amadora": "2026-11-23",
-  "/mudancas/almada": "2026-11-23",
-  "/mudancas/olivais": "2026-11-23",
+  "/mudancas/seixal": "2026-12-01",
+  "/mudancas/amadora": "2026-12-01",
+  "/mudancas/almada": "2026-12-01",
+  "/mudancas/olivais": "2026-12-01",
 };
 
 /**

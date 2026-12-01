@@ -299,19 +299,28 @@ export function precoDaMudancaPorExtenso(p: PrecoPublicoDasMudancas): string {
 }
 
 /** Para títulos, por ordem de preferência — fica o primeiro que couber nos 60 caracteres. */
+// d177 (01-12-2026): o padrão dos títulos (titulos-seo.ts) — «desde», e nunca o sem IVA sozinho:
+// o par «desde 45 €/h + IVA = 55,35 €/h» quando cabe, senão só o com IVA («desde 55,35 €/h c/ IVA»).
+// Era «Desde 45 €/h + IVA», sem o valor com IVA.
 export function precoDaMudancaNoTitulo(p: PrecoPublicoDasMudancas): string[] {
+  const d = desdeDaMudanca(p);
   if (p.tipo === "parceiros") {
-    return desdeDaMudanca(p).isento ? [`Desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h, ${ivaDoIsento(desdeDaMudanca(p))}`] : [`Desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
+    return d.isento
+      ? [`desde ${numero(d.comIvaCent)} €/h, ${ivaDoIsento(d)}`]
+      : [`desde ${numero(d.semIvaCent)} €/h + IVA = ${numero(d.comIvaCent)} €/h`, `desde ${numero(d.comIvaCent)} €/h c/ IVA`];
   }
   // A referência desde a d60: desde 40 €/h com 2 pessoas (55 € com 3).
-  return [`Referência desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA`];
+  return [`referência desde ${numero(d.comIvaCent)} €/h c/ IVA`, `referência ${numero(d.comIvaCent)} €/h c/ IVA`];
 }
 
 /** Para uma descrição, depois de «Mudanças em X à hora, »: sem ponto final. */
-export function precoDaMudancaNaDescricao(p: PrecoPublicoDasMudancas): string {
+// d177 (01-12-2026): `comparar: false` tira o «— compare parceiros e escolha», para uma descrição
+// que já é comprida (a de /pequenas-mudancas tinha 174 caracteres e o Google cortava-a).
+export function precoDaMudancaNaDescricao(p: PrecoPublicoDasMudancas, { comparar = true }: { comparar?: boolean } = {}): string {
+  const fim = comparar ? " — compare parceiros e escolha" : "";
   if (p.tipo === "parceiros") {
-    if (desdeDaMudanca(p).isento) return `desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h (${ivaDoIsento(desdeDaMudanca(p))}), equipa de 2 — compare parceiros e escolha`;
-    return `desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2 — compare parceiros e escolha`;
+    if (desdeDaMudanca(p).isento) return `desde ${numero(desdeDaMudanca(p).comIvaCent)} €/h (${ivaDoIsento(desdeDaMudanca(p))}), equipa de 2${fim}`;
+    return `desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2${fim}`;
   }
   return `referência desde ${numero(desdeDaMudanca(p).semIvaCent)} €/h + IVA (${numero(desdeDaMudanca(p).comIvaCent)} € com IVA), equipa de 2`;
 }

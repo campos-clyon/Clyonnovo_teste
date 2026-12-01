@@ -49,6 +49,15 @@ export function deTerra(nome: string): string {
   return artigo ? `${DE[artigo]} ${nome}` : `de ${nome}`;
 }
 
+/**
+ * Só a preposição de `deTerra` — «do», «da» ou «de» —, para quando o nome vai à parte (numa
+ * ligação): «até 30 km do <a>Seixal</a>». d177 (01-12-2026): os perfis diziam «de Seixal».
+ */
+export function preposicaoDe(nome: string): string {
+  const artigo = ARTIGO[nome];
+  return artigo ? DE[artigo] : "de";
+}
+
 /** «para a Moita», «para o Barreiro», «para Lisboa». */
 export function paraTerra(nome: string): string {
   const artigo = ARTIGO[nome];

@@ -91,8 +91,9 @@ describe("d5 (24/11): os títulos e as descrições das mudanças, com €/h e o
   };
 
   it("o título diz o «desde» à hora com + IVA, e a referência vem da tabela, sem «3 a 50 €/h»", () => {
-    expect(precoDaMudancaNoTitulo(COM_LISTA)).toEqual(["Desde 45 €/h + IVA"]);
-    expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toMatch(/^Referência desde \d+ €\/h \+ IVA$/);
+    // d177 (01-12-2026): o valor com IVA ao lado também no título; senão, só o com IVA.
+    expect(precoDaMudancaNoTitulo(COM_LISTA)).toEqual(["desde 45 €/h + IVA = 55,35 €/h", "desde 55,35 €/h c/ IVA"]);
+    expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toMatch(/^referência desde \d+,\d{2} €\/h c\/ IVA$/);
   });
 
   it("a descrição diz o de 2 e o de 3 pessoas, cada um com o valor com IVA", () => {

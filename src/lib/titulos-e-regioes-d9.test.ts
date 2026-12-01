@@ -42,7 +42,7 @@ describe("monos e entulho, nas 26 terras", () => {
   it("Lisboa, Almada e Barreiro como a decisão os quer", () => {
     // Lisboa com título próprio desde a d96 (23-11-2026); as outras terras de monos ficam com a regra da d9.
     // d21 (29-11-2026): o título próprio de Lisboa leva o preço e o IVA ao lado.
-    expect(tituloDaCidade("", "Lisboa", "recolha-monos", "lisboa")).toBe("Monos em Lisboa: Recolha desde 60 € + IVA = 73,80 €");
+    expect(tituloDaCidade("", "Lisboa", "recolha-monos", "lisboa")).toBe("Monos em Lisboa: Câmara Grátis ou Parceiro em Casa");
     expect(tituloDaCidade("", "Almada", "recolha-monos", "almada")).toBe("Recolha de Monos em Almada — De Casa, Sem Esperar");
     expect(tituloDaCidade("", "Lisboa", "recolha-entulho", "lisboa")).toBe("Recolha de Entulho em Lisboa — desde 49,20 € c/ IVA");
     expect(ENTULHO_DESDE_COM_IVA).toBe("desde 49,20 € c/ IVA");

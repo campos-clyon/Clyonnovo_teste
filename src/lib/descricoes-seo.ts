@@ -129,9 +129,15 @@ const T2 = ESVAZIAMENTO_POR_TIPOLOGIA.find((t) => t.chave === "T2")!;
 const T2_NA_FRASE = faixaSemEComIva(T2.minimo, T2.maximo!);
 const MONOS_DESDE = desdeSemEComIva(PRECOS.recolha_monos.minimo!);
 
-/** A descrição de /recolha-de-moveis (d21, 29-11-2026): o serviço, as terras e a recolha mínima com o IVA ao lado. */
-export const DESCRICAO_DO_HUB_DOS_MOVEIS =
-  `Recolha de móveis usados na Grande Lisboa e Setúbal: parceiros tiram sofás, camas e armários de casa. Por peça, mínimo ${RECOLHA_MINIMA_COM_IVA}.`;
+/**
+ * A descrição de /recolha-de-moveis (d21, 29-11-2026): o serviço, as terras e a recolha mínima com o IVA ao lado.
+ * d177 (01-12-2026): o preço saiu do título (voltou «Lisboa»), por isso a descrição diz a peça e o mínimo,
+ * cada um com o valor com IVA ao lado.
+ */
+export const DESCRICAO_DO_HUB_DOS_MOVEIS = comOPrimeiroQueCabeNoFim(
+  [`Recolha de móveis usados em Lisboa e Setúbal por parceiros: peça desde ${valorSemEComIva(PRECO_POR_ITEM.pequeno)}, mínimo ${RECOLHA_MINIMA_COM_IVA}.`],
+  [PROPOSTAS_GRATIS_NO_PRAZO, "Propostas grátis."],
+);
 
 export const DESCRICAO_PROPRIA: Readonly<Record<string, string>> = {
   "recolha-monos-odivelas": `Em Odivelas a junta ou os SIMAR levam os monos grátis, com marcação. Para os tirar de dentro de casa, um parceiro: ${MONOS_DESDE}.`,
