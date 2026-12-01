@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-01-2",
+      "nota": "O Natal da app ficou mais bonito: a árvore com presentes e os ramos de abeto com geada, luzes e bolas são agora imagens a sério, iguais às do site.\nTudo sai sozinho a 4 de janeiro.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-01",
       "nota": "Mais Natal na app: ramos de pinheiro com luzes e bolas nos cantos de cima, o topo do Início com neve e uma árvore grande com presentes atrás de «Trabalhos».\nTudo sai sozinho a 4 de janeiro.",
       "updates": [
@@ -167,6 +172,11 @@
     }
   ],
   "cliente": [
+    {
+      "id": "cliente-2026-12-01-2",
+      "nota": "O Natal da app ficou mais bonito: a árvore com presentes e os ramos de abeto com geada, luzes e bolas são agora imagens a sério, iguais às do site.\nTudo sai sozinho a 4 de janeiro.",
+      "updates": []
+    },
     {
       "id": "cliente-2026-12-01",
       "nota": "Mais Natal na app: ramos de pinheiro com luzes e bolas nos cantos de cima, o topo do Início com neve e uma árvore grande com presentes ao lado de «Do que precisa?».\nTudo sai sozinho a 4 de janeiro.",

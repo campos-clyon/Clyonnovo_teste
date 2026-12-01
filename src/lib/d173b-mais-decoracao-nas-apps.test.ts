@@ -41,7 +41,9 @@ describe("a decoração mais cheia, só com o que as apps já têm", () => {
     expect(ler("app-pro/src/app/_layout.tsx")).toContain("<GrinaldaNoTopo escuro={escuro} />");
     expect(INICIO_PRO).toContain("<CenarioDoInicio altura={fimDaNeve} escuro={escuro} />");
     expect(INICIO_PRO).toContain("<NeveNoInicio escuro={escuro} />");
-    expect(INICIO_PRO).toMatch(/<ArvoreDaEpoca altura=\{fimDaNeve - margens\.top - 2\} escuro=\{escuro\} \/>/);
+    // d173c: a árvore (imagem) vai até à neve, mas encolhe se não couber antes do «Olá».
+    expect(INICIO_PRO).toMatch(/<ArvoreDaEpoca altura=\{alturaDaArvore\} escuro=\{escuro\} \/>/);
+    expect(INICIO_PRO).toMatch(/Math\.min\(fimDaNeve - margens\.top - 2, alturaDaArvoreQueCabe\(inicioDaDireita - inicioDaArvore - 4\)\)/);
     expect(FESTA).toContain('const [cima, baixo] = escuro ? ["#1B3A5C", "#122036"] : ["#BDE6F2", "#EAF7FB"];');
   });
 
@@ -65,7 +67,9 @@ describe("a decoração mais cheia, só com o que as apps já têm", () => {
   });
 
   it("a árvore grande fica atrás do título e não apanha toques; «Feliz 2027» ao lado dele na passagem de ano", () => {
-    expect(INICIO_PRO).toMatch(/<View pointerEvents="none" style=\{\{ position: "absolute", top: 0, left: ESPACO\.l \+ larguraDoTitulo/);
+    // d173c: logo a seguir ao fim do título (a imagem nunca fica por baixo das letras).
+    expect(INICIO_PRO).toMatch(/<View pointerEvents="none" style=\{\{ position: "absolute", top: 0, left: inicioDaArvore \}\}>/);
+    expect(INICIO_PRO).toContain('const inicioDaArvore = ESPACO.l + larguraDoTitulo + (epoca === "natal" ? 6 : 4);');
     expect(INICIO_CLIENTE).toMatch(/<View pointerEvents="none" style=\{\{ position: "absolute", right: -10, top: -6 \}\}>/);
     for (const inicio of [INICIO_PRO, INICIO_CLIENTE]) expect(inicio).toMatch(/<SinalDaEpoca altura=\{\d+\}/);
     expect(FESTA).toMatch(/if \(epoca !== "ano-novo"\) return null;/);

@@ -1,30 +1,64 @@
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, AppState, Easing, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, AppState, Easing, Image, type ImageSourcePropType, type ImageStyle, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ANO_QUE_CHEGA, epocaFestiva, type EpocaFestiva } from "../../../src/lib/epoca-das-festas";
 import { Text } from "./Texto";
 
 /*
- * A DECORAÇÃO DA ÉPOCA — d173 (30-11-2026) e d173b (01-12-2026, «quero mais
- * decoração», pedido do dono). O calendário é o do site
- * (src/lib/epoca-das-festas.ts), pelo dia de Lisboa, e volta a ver-se sempre
- * que a app regressa ao ecrã:
- *  - Natal (até 28/12): grinaldas de pinheiro cheias nos dois cantos de cima de
- *    todos os ecrãs, com bolas azuis e prateadas e um cordão de luzes; no
- *    Início, o topo em azul-claro de inverno com neve acumulada na base, a
- *    árvore grande atrás do título (estrela dourada, bolas, luzes, presentes) e
- *    muitos flocos a cair.
- *  - Passagem de ano (29/12 a 3/1): a mesma presença com festões prateados e
+ * A DECORAÇÃO DA ÉPOCA — d173 (30-11-2026), d173b (01-12-2026, «quero mais
+ * decoração») e d173c (01-12-2026: o desenho estava fraco — os ramos e a árvore
+ * passam a ser as MESMAS imagens do site, public/festa). O calendário é o do
+ * site (src/lib/epoca-das-festas.ts), pelo dia de Lisboa, e volta a ver-se
+ * sempre que a app regressa ao ecrã:
+ *  - Natal (até 28/12): ramos de abeto com geada, luzes e bolas azuis e
+ *    prateadas (imagem) a entrar pelos dois cantos de cima de todos os ecrãs;
+ *    no Início, o topo em azul-claro de inverno com neve acumulada, ramos a
+ *    sair da neve nos cantos de baixo, a árvore com presentes (imagem) ao lado
+ *    do título e muitos flocos a cair.
+ *  - Passagem de ano (29/12 a 3/1): como estava — festões prateados e
  *    dourados, fogo de artifício, serpentinas, confetes e «Feliz 2027».
  *  - A partir de 4/1: nada.
  *
- * Só View, Text e Animated (nada nativo de novo: chega por atualização). Tudo
+ * As imagens (assets/festa, obra própria da CLYON — LICENCAS.md lá dentro) vão
+ * com o Image do react-native: nada nativo de novo, chega por atualização. Tudo
  * `pointerEvents="none"` e escondido do leitor de ecrã; as animações correm no
  * motor nativo (useNativeDriver) e, com «reduzir movimento», fica tudo parado e
- * aceso. As grinaldas ficam por baixo da barra do telemóvel e rasas por cima do
- * «voltar» e dos botões do topo. ESTE FICHEIRO É IGUAL NAS DUAS APPS (o teste
- * compara).
+ * aceso; no modo escuro as imagens ficam um pouco apagadas. Os ramos de cima
+ * ficam por baixo da barra do telemóvel e rasos por cima do «voltar» e dos
+ * botões do topo (só fundos colados à beira). ESTE FICHEIRO É IGUAL NAS DUAS
+ * APPS (o teste compara).
  */
+
+/** As imagens do site (public/festa, d173c), com o tamanho original para guardar a proporção. */
+type ImagemDaFesta = { fonte: ImageSourcePropType; w: number; h: number };
+const IMAGENS: Record<"ramoDoCanto" | "ramoDeBaixo" | "arvore", ImagemDaFesta> = {
+  ramoDoCanto: { fonte: require("../../assets/festa/ramo-canto-440.webp"), w: 440, h: 350 },
+  ramoDeBaixo: { fonte: require("../../assets/festa/ramo-baixo-440.webp"), w: 440, h: 350 },
+  arvore: { fonte: require("../../assets/festa/arvore-presentes-400.webp"), w: 400, h: 520 },
+};
+
+/** Opacidade das imagens: no modo escuro um pouco apagadas, para não brilharem sobre o azul-noite. */
+const OPACIDADE_DAS_IMAGENS = { claro: 1, escuro: 0.78 };
+
+/**
+ * Uma imagem da festa com a largura dada (a altura segue a proporção), posta
+ * onde `lugar` disser; `espelho` vira-a (os cantos direitos são os esquerdos ao
+ * espelho, como no site).
+ */
+function Imagem({ imagem, largura, lugar, espelho = false, escuro = false }: { imagem: ImagemDaFesta; largura: number; lugar: ImageStyle; espelho?: boolean; escuro?: boolean }) {
+  return (
+    <Image
+      source={imagem.fonte}
+      fadeDuration={0}
+      resizeMode="contain"
+      style={[
+        { position: "absolute", width: largura, height: (largura * imagem.h) / imagem.w, opacity: OPACIDADE_DAS_IMAGENS[escuro ? "escuro" : "claro"] },
+        lugar,
+        espelho ? { transform: [{ scaleX: -1 }] } : null,
+      ]}
+    />
+  );
+}
 
 export function useEpocaFestiva(): EpocaFestiva | null {
   const [epoca, setEpoca] = useState<EpocaFestiva | null>(() => epocaFestiva());
@@ -103,11 +137,6 @@ const COR = {
   branco: "#FFFFFF",
 };
 
-/** Os ramos de pinheiro (do mais escuro ao mais claro) e as pontas novas. */
-const PINHO = {
-  claro: ["#0B4A3F", "#0E5C4C", "#137260", "#1C8A70"],
-  escuro: ["#11594A", "#167060", "#1D8872", "#2BA286"],
-};
 /** O festão da passagem de ano: prata e ouro. */
 const FESTAO = ["#B8C2CF", "#D5DCE5", "#E2C06A", "#C9A24A", "#EEF2F6"];
 
@@ -302,25 +331,44 @@ function RamoDoCanto({ ramo, comprimento, direita, luzes }: { ramo: Ramo; compri
   );
 }
 
-/** As grinaldas nos dois cantos de cima, em todos os ecrãs, por cima de tudo e sem tocar em nada. */
+/**
+ * Onde fica o ramo do canto de cima (a imagem ramo-canto, 110 × 87): metade
+ * fora do ecrã, para cima e para o lado, de modo que só se vêem as pontas de
+ * baixo do ramo — até 20 px colado à beira e até 15 px por cima do «voltar»
+ * (que começa a 16 px), do título e dos botões; acaba a ~52 px da beira.
+ * Medido na imagem (scratchpad do d173c): nunca passa de ALTURA_DA_GRINALDA.
+ */
+export const RAMO_DE_CIMA = { largura: 110, dx: 14, dy: 54 } as const;
+
+/** Os ramos nos dois cantos de cima, em todos os ecrãs, por cima de tudo e sem tocar em nada. */
 export function GrinaldaNoTopo({ escuro = false }: { escuro?: boolean }) {
   const epoca = useEpocaFestiva();
   const { top } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const luzes = useDuasLuzes(useMenosMovimento());
+  // As luzes a piscar são só as dos festões da passagem de ano (no Natal, as imagens já as trazem).
+  const luzes = useDuasLuzes(useMenosMovimento() || epoca !== "ano-novo");
   const comprimento = Math.round(Math.min(200, Math.max(120, width * 0.4)));
+  // Na passagem de ano, os festões desenhados (como estavam); no Natal, as imagens.
   const ramos = useMemo(() => {
-    if (!epoca) return null;
-    const natal = epoca === "natal";
-    const paleta = natal ? PINHO[escuro ? "escuro" : "claro"] : FESTAO;
-    const bolas = natal ? [COR.azul, COR.prata, COR.marca] : [COR.ouro, COR.prata, COR.azul];
-    return [desenharRamo(comprimento, paleta, natal, bolas, 7), desenharRamo(comprimento, paleta, natal, [...bolas].reverse(), 11)];
-  }, [epoca, escuro, comprimento]);
-  if (!epoca || !ramos) return null;
+    if (epoca !== "ano-novo") return null;
+    const bolas = [COR.ouro, COR.prata, COR.azul];
+    return [desenharRamo(comprimento, FESTAO, false, bolas, 7), desenharRamo(comprimento, FESTAO, false, [...bolas].reverse(), 11)];
+  }, [epoca, comprimento]);
+  if (!epoca) return null;
+  const ramo = RAMO_DE_CIMA;
   return (
     <View pointerEvents="none" {...ESCONDIDO} style={{ position: "absolute", top, left: 0, right: 0, height: ALTURA_DA_GRINALDA, overflow: "hidden" }}>
-      <RamoDoCanto ramo={ramos[0]} comprimento={comprimento} direita={false} luzes={luzes} />
-      <RamoDoCanto ramo={ramos[1]} comprimento={comprimento} direita luzes={luzes} />
+      {epoca === "natal" ? (
+        <>
+          <Imagem imagem={IMAGENS.ramoDoCanto} largura={ramo.largura} lugar={{ left: -ramo.dx, top: -ramo.dy }} escuro={escuro} />
+          <Imagem imagem={IMAGENS.ramoDoCanto} largura={ramo.largura} lugar={{ right: -ramo.dx, top: -ramo.dy }} espelho escuro={escuro} />
+        </>
+      ) : ramos ? (
+        <>
+          <RamoDoCanto ramo={ramos[0]} comprimento={comprimento} direita={false} luzes={luzes} />
+          <RamoDoCanto ramo={ramos[1]} comprimento={comprimento} direita luzes={luzes} />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -329,6 +377,13 @@ export function GrinaldaNoTopo({ escuro = false }: { escuro?: boolean }) {
 
 /** A faixa de neve que o Início ganha por baixo do topo, na época (onde assentam os presentes). */
 export const ALTURA_DA_NEVE = 34;
+
+/**
+ * Os ramos dos cantos de baixo do Início (a imagem ramo-baixo, 110 × 87),
+ * enterrados 30 px abaixo do fim do céu: sobem no máximo 39 px colados à beira
+ * e 32 px a 16 px dela — cabem na neve e no espaço por baixo do título e do sino.
+ */
+export const RAMO_DE_BAIXO = { largura: 110, afundado: 30 } as const;
 
 /** O espaço da neve acumulada, por baixo do topo do Início; diz onde acaba (para o céu). Nada fora da época. */
 export function EspacoDaNeve({ aoMedir }: { aoMedir: (fim: number) => void }) {
@@ -356,7 +411,7 @@ function serpentina(x0: number, y0: number, comprimento: number, amplitude: numb
 export function CenarioDoInicio({ altura, escuro = false }: { altura: number; escuro?: boolean }) {
   const epoca = useEpocaFestiva();
   const { width } = useWindowDimensions();
-  const luzes = useDuasLuzes(useMenosMovimento(), 1500);
+  const luzes = useDuasLuzes(useMenosMovimento() || epoca !== "ano-novo", 1500);
   const desenho = useMemo(() => {
     if (!epoca || altura <= 0) return null;
     const r = semente(Math.round(width) + 17);
@@ -388,14 +443,14 @@ export function CenarioDoInicio({ altura, escuro = false }: { altura: number; es
       fitas.push(...serpentina(width * 0.62, altura * 0.16, width * 0.32, 6, COR.azul));
       fitas.push(...serpentina(width * 0.3, altura * 0.62, width * 0.3, 4, COR.prata));
     }
-    // Os ramos dos cantos de baixo, na neve: galhos a subir de cada canto, sem passar da faixa da neve.
+    // Na passagem de ano, os festões dos cantos de baixo, na neve (como estavam); no Natal são as imagens (mais abaixo).
     const natal = epoca === "natal";
-    const paleta = natal ? PINHO[escuro ? "escuro" : "claro"] : FESTAO;
+    const paleta = FESTAO;
     const ramos: Agulha[] = [];
     const luzesDosRamos: [Ponto[], Ponto[]] = [[], []];
     const bolas: Ponto[] = [];
     const topoDaNeve = altura - ALTURA_DA_NEVE - 2;
-    for (const direita of [false, true]) {
+    for (const direita of natal ? [] : [false, true]) {
       const rr = semente(direita ? 41 : 31);
       const local: Agulha[] = [];
       const eixo: Ponto[] = [];
@@ -452,6 +507,13 @@ export function CenarioDoInicio({ altura, escuro = false }: { altura: number; es
           style={{ position: "absolute", left: p.x, top: p.y, width: p.d * 0.55, height: p.d, borderRadius: 1, backgroundColor: p.cor, opacity: 0.7, transform: [{ rotate: `${p.angulo}deg` }] }}
         />
       ))}
+      {/* No Natal, os ramos dos cantos de baixo (a imagem ramo-baixo) a sair da neve, que lhes tapa o pé. */}
+      {epoca === "natal" ? (
+        <>
+          <Imagem imagem={IMAGENS.ramoDeBaixo} largura={RAMO_DE_BAIXO.largura} lugar={{ left: 0, bottom: -RAMO_DE_BAIXO.afundado }} escuro={escuro} />
+          <Imagem imagem={IMAGENS.ramoDeBaixo} largura={RAMO_DE_BAIXO.largura} lugar={{ right: 0, bottom: -RAMO_DE_BAIXO.afundado }} espelho escuro={escuro} />
+        </>
+      ) : null}
       {/* A neve acumulada: montes (meias-elipses) com uma sombra fina por cima. */}
       {desenho.montes.map((m, i) => (
         <View
@@ -621,174 +683,6 @@ export function NeveNoInicio({ escuro = false }: { escuro?: boolean }) {
 
 /* ── A árvore grande (ou o fogo de artifício), atrás do título ──────────── */
 
-/** Os quatro andares da árvore, numa caixa de 100 × 130: bico, base e altura. */
-const ANDARES = [
-  { bico: 15, base: 36, alto: 24 },
-  { bico: 27, base: 54, alto: 28 },
-  { bico: 42, base: 72, alto: 32 },
-  { bico: 59, base: 92, alto: 38 },
-];
-
-/** Meia largura da árvore à altura y (0 fora dela). */
-function meiaLargura(y: number): number {
-  let m = 0;
-  for (const a of ANDARES) if (y >= a.bico && y <= a.bico + a.alto) m = Math.max(m, ((y - a.bico) / a.alto) * (a.base / 2));
-  return m;
-}
-
-function Andar({ bico, base, alto, cor, sombra }: { bico: number; base: number; alto: number; cor: string; sombra: string }) {
-  const recortes = [];
-  for (let x = 50 - base / 2 + 4.5; x <= 50 + base / 2 - 4.5; x += 8) recortes.push(<Bolinha key={x} x={x} y={bico + alto - 2} d={9} cor={cor} />);
-  return (
-    <>
-      <View
-        style={{
-          position: "absolute",
-          left: 50 - base / 2,
-          top: bico,
-          width: 0,
-          height: 0,
-          borderLeftWidth: base / 2,
-          borderRightWidth: base / 2,
-          borderBottomWidth: alto,
-          borderLeftColor: "transparent",
-          borderRightColor: "transparent",
-          borderBottomColor: cor,
-        }}
-      />
-      {recortes}
-      {/* O lado de lá, um pouco mais escuro. */}
-      <View
-        style={{
-          position: "absolute",
-          left: 50,
-          top: bico,
-          width: 0,
-          height: 0,
-          borderRightWidth: base / 2,
-          borderBottomWidth: alto,
-          borderRightColor: "transparent",
-          borderBottomColor: sombra,
-        }}
-      />
-    </>
-  );
-}
-
-function Presente({ x, y, w, h, cor, fita }: { x: number; y: number; w: number; h: number; cor: string; fita: string }) {
-  return (
-    <>
-      <View style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 1.5, backgroundColor: cor }}>
-        <View style={{ position: "absolute", left: 0, top: 0, width: w, height: 3, backgroundColor: "rgba(0,0,0,0.12)" }} />
-        <View style={{ position: "absolute", left: w / 2 - 1.2, top: 0, width: 2.4, height: h, backgroundColor: fita }} />
-        <View style={{ position: "absolute", left: 0, top: h * 0.42, width: w, height: 2.4, backgroundColor: fita }} />
-      </View>
-      {/* O laço: duas argolas e o nó. */}
-      <View style={{ position: "absolute", left: x + w / 2 - 6.5, top: y - 4.5, width: 6, height: 5, borderRadius: 3, borderWidth: 1.5, borderColor: fita }} />
-      <View style={{ position: "absolute", left: x + w / 2 + 0.5, top: y - 4.5, width: 6, height: 5, borderRadius: 3, borderWidth: 1.5, borderColor: fita }} />
-      <Bolinha x={x + w / 2} y={y - 0.5} d={3} cor={fita} />
-    </>
-  );
-}
-
-const BOLAS_DA_ARVORE: Ponto[] = [
-  { x: 44, y: 31, d: 4.5, cor: COR.azul },
-  { x: 57, y: 35, d: 4, cor: COR.prata },
-  { x: 36, y: 49, d: 5, cor: COR.prata },
-  { x: 52, y: 51, d: 5.5, cor: COR.azul },
-  { x: 66, y: 47, d: 4.5, cor: COR.marca },
-  { x: 25, y: 68, d: 5.5, cor: COR.azul },
-  { x: 43, y: 69, d: 5, cor: COR.marca },
-  { x: 60, y: 66, d: 6, cor: COR.prata },
-  { x: 76, y: 69, d: 5, cor: COR.azul },
-  { x: 17, y: 91, d: 6, cor: COR.prata },
-  { x: 35, y: 89, d: 6.5, cor: COR.azul },
-  { x: 53, y: 86, d: 6, cor: COR.prata },
-  { x: 70, y: 89, d: 6.5, cor: COR.marca },
-  { x: 85, y: 93, d: 5, cor: COR.branco },
-];
-
-function Arvore({ escuro, luzes, brilho }: { escuro: boolean; luzes: [Opacidade, Opacidade]; brilho: Animated.Value }) {
-  const desenho = useMemo(() => {
-    const r = semente(25);
-    // O festão de contas prateadas, aos laços, por dentro da árvore.
-    const contas: Ponto[] = [];
-    for (const [x0, y0, x1, y1] of [
-      [34, 35, 64, 31],
-      [26, 54, 76, 47],
-      [16, 76, 84, 68],
-      [8, 96, 92, 89],
-    ]) {
-      for (let t = 0; t <= 1; t += 0.045) {
-        const x = x0 + (x1 - x0) * t;
-        const y = y0 + (y1 - y0) * t + 3.5 * Math.sin(Math.PI * t);
-        if (Math.abs(x - 50) < meiaLargura(y) - 2) contas.push({ x, y, d: 1.9, cor: COR.prataClara });
-      }
-    }
-    const pontos: [Ponto[], Ponto[]] = [[], []];
-    for (let i = 0; pontos[0].length + pontos[1].length < 22 && i < 400; i++) {
-      const y = 20 + r() * 76;
-      const x = 50 + (r() * 2 - 1) * (meiaLargura(y) - 3);
-      if (meiaLargura(y) < 5) continue;
-      pontos[(pontos[0].length + pontos[1].length) % 2].push({ x, y, d: 2.6, cor: r() < 0.6 ? COR.luz : COR.luzBranca });
-    }
-    const neve: Ponto[] = [];
-    for (const a of ANDARES) for (let i = 0; i < 4; i++) neve.push({ x: 50 + (r() * 2 - 1) * (a.base / 2 - 6), y: a.bico + a.alto - 4.5, d: 2.6 + r() * 1.4, cor: COR.branco });
-    // As pontas dos ramos: agulhas a cair para fora na base e nos lados de cada andar, algumas com geada.
-    const galhos: Agulha[] = [];
-    const tons = escuro ? ["#2FB592", "#22917A", "#1B7E69"] : ["#1C8C72", "#127A61", "#0E5C4C"];
-    for (const a of ANDARES) {
-      for (let x = 50 - a.base / 2 + 3; x <= 50 + a.base / 2 - 3; x += 3.6) {
-        const an = (x < 50 ? 112 : 68) + (r() - 0.5) * 30;
-        galhos.push({ x, y: a.bico + a.alto + 1, c: 7, a: an, cor: r() < 0.3 ? GEADA : tons[Math.floor(r() * 3)] });
-      }
-      for (let t = 0.25; t <= 0.95; t += 0.14) {
-        for (const lado of [-1, 1]) {
-          const an = lado < 0 ? 150 + (r() - 0.5) * 20 : 30 + (r() - 0.5) * 20;
-          galhos.push({ x: 50 + lado * (t * a.base) / 2, y: a.bico + t * a.alto, c: 6.5, a: an, cor: r() < 0.3 ? GEADA : tons[Math.floor(r() * 3)] });
-        }
-      }
-    }
-    return { contas, pontos, neve, galhos };
-  }, [escuro]);
-  const verdes = escuro ? ["#2AA387", "#22917A", "#1B7E69", "#146B59"] : ["#1C8C72", "#16795F", "#116650", "#0C5543"];
-  const halo = brilho.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.9] });
-  return (
-    <>
-      {/* O pinheiro, ligeiramente transparente: o título lê-se sempre por cima. */}
-      <View style={{ position: "absolute", left: 0, top: 0, width: 100, height: 130, opacity: escuro ? 0.6 : 0.52 }}>
-        <View style={{ position: "absolute", left: 45, top: 95, width: 10, height: 14, backgroundColor: escuro ? "#7A5638" : "#6B4A32" }} />
-        {ANDARES.map((a, i) => (
-          <Andar key={i} {...a} cor={verdes[i]} sombra="rgba(0,30,25,0.14)" />
-        ))}
-        <Agulhas lista={desenho.galhos} />
-        {desenho.neve.map((p, i) => (
-          <Bolinha key={i} {...p} opacidade={0.9} />
-        ))}
-      </View>
-      <View style={{ position: "absolute", left: 0, top: 0, width: 100, height: 130, opacity: escuro ? 0.92 : 0.86 }}>
-        {desenho.contas.map((p, i) => (
-          <Bolinha key={i} {...p} />
-        ))}
-        {BOLAS_DA_ARVORE.map((b, i) => (
-          <Bola key={i} {...b} />
-        ))}
-      </View>
-      <Luzes pontos={desenho.pontos[0]} opacidade={luzes[0]} />
-      <Luzes pontos={desenho.pontos[1]} opacidade={luzes[1]} />
-      {/* A estrela dourada, com o brilho a respirar. */}
-      <Animated.View style={{ position: "absolute", left: 37, top: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(255,221,120,0.5)", opacity: halo }} />
-      <Text allowFontScaling={false} style={{ position: "absolute", left: 36, top: -3, width: 28, textAlign: "center", color: COR.ouro, fontSize: 24, lineHeight: 28 }}>
-        ★
-      </Text>
-      <Presente x={8} y={111} w={24} h={19} cor={COR.azul} fita={COR.prataClara} />
-      <Presente x={31} y={118} w={18} h={12} cor={COR.prata} fita={COR.marca} />
-      <Presente x={57} y={107} w={23} h={23} cor={COR.marca} fita={COR.prataClara} />
-      <Presente x={79} y={117} w={16} h={13} cor="#E8F7FB" fita={COR.azul} />
-    </>
-  );
-}
-
 /** Um foguete aberto: raios à volta de um centro vazio (nunca por cima de letras), metade a piscar de cada vez. */
 function Estoiro({ cx, cy, raio, cores, luzes }: { cx: number; cy: number; raio: number; cores: [string, string]; luzes: [Opacidade, Opacidade] }) {
   const raios: [ReactNode[], ReactNode[]] = [[], []];
@@ -855,23 +749,56 @@ function FogoDeArtificio({ luzes, brilho }: { luzes: [Opacidade, Opacidade]; bri
   );
 }
 
+/** A largura da árvore com presentes (a imagem tem 200 × 260) para uma dada altura. */
+export function larguraDaArvore(altura: number): number {
+  return (altura * IMAGENS.arvore.w) / IMAGENS.arvore.h;
+}
+
+/** E a altura da árvore que cabe numa dada largura. */
+export function alturaDaArvoreQueCabe(largura: number): number {
+  return (largura * IMAGENS.arvore.h) / IMAGENS.arvore.w;
+}
+
 /**
- * Atrás do título do Início: no Natal a árvore grande (estrela, bolas, luzes e
- * presentes aos pés), na passagem de ano o fogo de artifício e as serpentinas.
- * Desenhada numa caixa de 100 × 130 e escalada para `altura`; quem a põe decide
- * onde (fica por trás do que vier a seguir).
+ * Ao lado do título do Início: no Natal a árvore com presentes (a imagem do
+ * site: estrela dourada, bolas azuis e prateadas, luzes, presentes aos pés) com
+ * o brilho da estrela a respirar; na passagem de ano o fogo de artifício e as
+ * serpentinas (desenhados numa caixa de 100 × 130, escalada). `altura` é a da
+ * árvore; quem a põe decide onde.
  */
 export function ArvoreDaEpoca({ altura, escuro = false }: { altura: number; escuro?: boolean }) {
   const epoca = useEpocaFestiva();
   const menos = useMenosMovimento();
-  const luzes = useDuasLuzes(menos, 1300);
+  const luzes = useDuasLuzes(menos || epoca !== "ano-novo", 1300);
   const brilho = usePiscar(menos, 1900);
   if (!epoca || altura <= 0) return null;
+  if (epoca === "natal") {
+    const largura = larguraDaArvore(altura);
+    const d = largura * 0.26;
+    return (
+      <View pointerEvents="none" {...ESCONDIDO} style={{ width: largura, height: altura }}>
+        {/* O brilho à volta da estrela (por trás da imagem, que fica nítida). */}
+        <Animated.View
+          style={{
+            position: "absolute",
+            left: largura * 0.5 - d / 2,
+            top: altura * 0.08 - d / 2,
+            width: d,
+            height: d,
+            borderRadius: d / 2,
+            backgroundColor: "rgba(255,221,120,0.5)",
+            opacity: brilho.interpolate({ inputRange: [0, 1], outputRange: escuro ? [0.1, 0.35] : [0.2, 0.75] }),
+          }}
+        />
+        <Imagem imagem={IMAGENS.arvore} largura={largura} lugar={{ left: 0, top: 0 }} escuro={escuro} />
+      </View>
+    );
+  }
   const k = altura / 130;
   return (
     <View pointerEvents="none" {...ESCONDIDO} style={{ width: 100 * k, height: altura }}>
       <View style={{ width: 100, height: 130, transform: [{ scale: k }], transformOrigin: "top left" }}>
-        {epoca === "natal" ? <Arvore escuro={escuro} luzes={luzes} brilho={brilho} /> : <FogoDeArtificio luzes={luzes} brilho={brilho} />}
+        <FogoDeArtificio luzes={luzes} brilho={brilho} />
       </View>
     </View>
   );

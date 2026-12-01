@@ -11,7 +11,7 @@ import { OQueHaDeNovo } from "../../componentes/Novidades";
 import { AvisosDoNovoModelo } from "../../componentes/AvisosDoNovoModelo";
 import { PerguntaDoCliente } from "../../componentes/PerguntaDoCliente";
 import { AceitarOsTermos } from "../../componentes/AceitarOsTermos";
-import { ArvoreDaEpoca, CenarioDoInicio, EspacoDaNeve, NeveNoInicio, SinalDaEpoca, useEpocaFestiva } from "../../componentes/Festa";
+import { alturaDaArvoreQueCabe, ArvoreDaEpoca, CenarioDoInicio, EspacoDaNeve, NeveNoInicio, SinalDaEpoca, useEpocaFestiva } from "../../componentes/Festa";
 import { dataEHora } from "../../../../src/lib/historico-negociacao";
 import { ETIQUETA_DO_FECHO_SEM_RESPOSTA } from "../../../../src/lib/textos-dos-avisos-ao-profissional";
 import { useSessao } from "../../estado/Sessao";
@@ -70,10 +70,17 @@ export default function Trabalhos() {
   const c = useCores();
   const escuro = useEscuro();
   const margens = useSafeAreaInsets();
-  // d173b: onde acaba o título (a árvore fica atrás do fim dele) e onde acaba a neve do topo.
+  // d173b/d173c: onde acaba o título (a árvore fica logo a seguir), onde começa o «Olá» (a árvore nunca lá chega) e onde acaba a neve do topo.
   const epoca = useEpocaFestiva();
   const [larguraDoTitulo, setLarguraDoTitulo] = useState(0);
+  const [inicioDaDireita, setInicioDaDireita] = useState(0);
   const [fimDaNeve, setFimDaNeve] = useState(0);
+  const inicioDaArvore = ESPACO.l + larguraDoTitulo + (epoca === "natal" ? 6 : 4);
+  // No Natal, a árvore (imagem) vai do topo até à neve, mas encolhe se não couber antes do «Olá».
+  const alturaDaArvore =
+    epoca === "natal" && inicioDaDireita > 0
+      ? Math.min(fimDaNeve - margens.top - 2, alturaDaArvoreQueCabe(inicioDaDireita - inicioDaArvore - 4))
+      : fimDaNeve - margens.top - 2;
   const { nome } = useSessao();
   const { trabalhos, carregando, erro, lidaEm, recarregar, porLer, pedidosNovos, verPedidosNovos } = useTrabalhos();
   const { carteira } = useConta();
@@ -114,9 +121,9 @@ export default function Trabalhos() {
       <NeveNoInicio escuro={escuro} />
       <View style={[estilos.cabeca, epoca ? estilos.cabecaDaEpoca : null]}>
         {/* d173b: a árvore grande atrás do fim do título, até à neve (no Natal; fogo de artifício na passagem de ano). */}
-        {epoca && larguraDoTitulo > 0 && fimDaNeve > margens.top + 40 ? (
-          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: ESPACO.l + larguraDoTitulo + (epoca === "natal" ? -34 : 4) }}>
-            <ArvoreDaEpoca altura={fimDaNeve - margens.top - 2} escuro={escuro} />
+        {epoca && larguraDoTitulo > 0 && fimDaNeve > margens.top + 40 && alturaDaArvore > 40 ? (
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: inicioDaArvore }}>
+            <ArvoreDaEpoca altura={alturaDaArvore} escuro={escuro} />
           </View>
         ) : null}
         <View style={estilos.tituloComArvore}>
@@ -125,7 +132,7 @@ export default function Trabalhos() {
           </Text>
           <SinalDaEpoca altura={36} escuro={escuro} />
         </View>
-        <View style={estilos.direita}>
+        <View style={estilos.direita} onLayout={(e) => setInicioDaDireita(e.nativeEvent.layout.x)}>
           <Text style={[estilos.ola, { color: c.suave }]} numberOfLines={1}>
             {nome ? `Olá, ${nome.split(" ")[0]}` : ""}
           </Text>

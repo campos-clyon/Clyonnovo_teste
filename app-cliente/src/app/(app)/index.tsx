@@ -9,7 +9,7 @@ import { Aviso, Botao, Carregando, PrecoDeReferencia, Seccao } from "../../compo
 import { VersaoNova } from "../../componentes/VersaoNova";
 import { OQueHaDeNovo } from "../../componentes/Novidades";
 import { PrimeiroUso } from "../../componentes/PrimeiroUso";
-import { ArvoreDaEpoca, CenarioDoInicio, EspacoDaNeve, NeveNoInicio, SinalDaEpoca, useEpocaFestiva } from "../../componentes/Festa";
+import { ArvoreDaEpoca, CenarioDoInicio, EspacoDaNeve, larguraDaArvore, NeveNoInicio, SinalDaEpoca, useEpocaFestiva } from "../../componentes/Festa";
 import { PedidosEmCurso } from "../../componentes/inicio/PedidoEmCurso";
 import { Intencoes } from "../../componentes/inicio/Intencoes";
 import { AjudaDiscreta, PorquePodeConfiar, TresPassos, VozesDoGoogle } from "../../componentes/inicio/Confianca";
@@ -46,6 +46,10 @@ export const BOTOES_DO_TOPO = [
   { icone: "help-buoy-outline", rotulo: "Ajuda", rota: "/ajuda" },
   { icone: "notifications-outline", rotulo: "Notificações", rota: "/notificacoes" },
 ] as const;
+
+/** d173c: a árvore com presentes ao lado de «Do que precisa?» (no máximo 104 px de alto) e o espaço que o texto lhe deixa. */
+const ALTURA_DA_ARVORE = 104;
+const ESPACO_DA_ARVORE = Math.ceil(larguraDaArvore(ALTURA_DA_ARVORE)) - 10 + 6;
 
 /**
  * A BARRA DE CIMA (dono, 30-10-2026): à esquerda a morada com a setinha (abre
@@ -216,11 +220,11 @@ export default function Inicio() {
         {/* 2. «Do que precisa?»: os grupos (ou, numa R7 antiga, a grelha de antes). */}
         {c ? (
           <View style={{ gap: 18 }}>
-            <View style={{ gap: 8, paddingRight: epoca === "natal" ? 64 : 0 }} onLayout={(e) => setAlturaDoTitulo(e.nativeEvent.layout.height)}>
-              {/* d173b: no Natal, a árvore grande do lado direito, um pouco por trás do fim do texto (que se lê sempre por cima). */}
+            <View style={{ gap: 8, paddingRight: epoca === "natal" ? ESPACO_DA_ARVORE : 0 }} onLayout={(e) => setAlturaDoTitulo(e.nativeEvent.layout.height)}>
+              {/* d173b/d173c: no Natal, a árvore com presentes (a imagem do site) do lado direito, ao lado do texto (nunca por cima dele) e sem descer para os grupos. */}
               {epoca && alturaDoTitulo > 0 ? (
                 <View pointerEvents="none" style={{ position: "absolute", right: -10, top: -6 }}>
-                  <ArvoreDaEpoca altura={Math.min(124, Math.max(96, alturaDoTitulo + 12))} />
+                  <ArvoreDaEpoca altura={epoca === "natal" ? Math.min(ALTURA_DA_ARVORE, alturaDoTitulo + 14) : Math.min(124, Math.max(96, alturaDoTitulo + 12))} />
                 </View>
               ) : null}
               {/* d173: «Feliz 2027» ao lado do título na passagem de ano. */}

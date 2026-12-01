@@ -77,9 +77,9 @@ describe("as duas apps", () => {
   });
 
   it("nada apanha toques nem é lido, e «reduzir movimento» pára tudo", () => {
-    // d173b: grinaldas, céu do Início, neve, árvore e «Feliz 2027».
-    expect(FESTA_PRO.match(/pointerEvents="none" \{\.\.\.ESCONDIDO\}/g)?.length).toBe(5);
-    expect(FESTA_PRO.match(/\{\.\.\.ESCONDIDO\}/g)?.length).toBe(5);
+    // d173b: grinaldas, céu do Início, neve, árvore e «Feliz 2027»; d173c: a árvore do Natal (imagem) e o fogo de artifício, cada um na sua caixa.
+    expect(FESTA_PRO.match(/pointerEvents="none" \{\.\.\.ESCONDIDO\}/g)?.length).toBe(6);
+    expect(FESTA_PRO.match(/\{\.\.\.ESCONDIDO\}/g)?.length).toBe(6);
     expect(FESTA_PRO).toContain("AccessibilityInfo.isReduceMotionEnabled()");
     expect(FESTA_PRO).toMatch(/if \(menos\) \{\s*v\.setValue\(fase\);\s*return;/);
   });
