@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { reservasDe } from "@/lib/reserva-na-base";
+import { ivaDaTaxaAssumidoDe } from "@/lib/iva-da-taxa-assumido-lido";
 import { negociacoesDoProfissional, getPool, custosEBaseDoProfissional, mudancasEscolhidasDoProfissional } from "@/lib/db";
 import { mudancaEscolhida, semDerrubar, taxasDaMudancaEscolhida } from "@/lib/mudanca-escolhida-pelo-cliente";
 import type { MudancaEscolhidaNaBase } from "@/lib/db";
@@ -172,6 +173,8 @@ export async function GET(req: NextRequest) {
     ).catch(() => new Set<number>());
     // d39: a reserva do valor único, nos do modelo de 15-11 — entra no que passa à CLYON.
     const reservas = await reservasDe([...doNovoModelo]).catch(() => new Map<number, number>());
+    // d188: onde a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa.
+    const ivaAssumido = await ivaDaTaxaAssumidoDe([...doNovoModelo]).catch(() => new Set<number>());
 
     const agora = new Date();
 
@@ -522,9 +525,11 @@ export async function GET(req: NextRequest) {
          */
         aPassarAClyon:
           doNovoModelo.has(Number(l.id)) && acordado != null
-            ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0)?.total ?? null)
+            ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0, ivaAssumido.has(Number(l.id)))?.total ?? null)
             : null,
         reservaCent: reservas.get(Number(l.id)) ?? null,
+        // d188: a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa (o painel lê-o em `ondeEstaODinheiro`).
+        ivaDaTaxaAssumido: ivaAssumido.has(Number(l.id)),
         /*
          * A FRASE DO VALOR E O «COMO RECEBE» — d4 (18-11-2026). A app CLYON Pro
          * diz a frase que vem daqui («fica consigo; a taxa da plataforma e o
@@ -540,7 +545,7 @@ export async function GET(req: NextRequest) {
                 const aPassar =
                   v?.total ??
                   (acordado != null
-                    ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0)?.total ?? null)
+                    ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0, ivaAssumido.has(Number(l.id)))?.total ?? null)
                     : null);
                 return comoRecebeNoNovoModelo(
                   { forma: l.pagarAoParceiroPor ?? null, aPassarAClyon: aPassar, fecho: v?.nasceuEm ?? null, paga: v?.paga ?? false, faturaUnica: faturaUnicaDela },

@@ -6,6 +6,7 @@ import {
   type PagamentoQueFecha,
 } from "./pagamentos-na-base";
 import { reservasDe } from "./reserva-na-base";
+import { ivaDaTaxaAssumidoDe } from "./iva-da-taxa-assumido-lido";
 import { transferidoAntesDasFolhasFinais } from "./folha-final-na-base";
 import { verificaOPagamento, type TrabalhoNaCarteira } from "./carteira";
 import { modeloDaNegociacao } from "./iva-incluido";
@@ -246,6 +247,8 @@ export async function trabalhosDaCarteira(
 
   // A reserva do valor único (d39): a parte da CLYON na dívida, ou o crédito se ficar abaixo de zero.
   const reservas = await reservasDe(linhas.map((l) => Number(l.id))).catch(() => new Map<number, number>());
+  // d188: onde a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa.
+  const ivaAssumido = await ivaDaTaxaAssumidoDe(linhas.map((l) => Number(l.id))).catch(() => new Set<number>());
 
   const agora = agoraDoModelo();
   const vale = novoModeloEmVigor(agora);
@@ -344,6 +347,7 @@ export async function trabalhosDaCarteira(
     trabalhoClyon: eTrabalhoClyonDaLinha(l, clyon.has(Number(l.id))),
     pagoAoProfissionalValor: l.pagoEm != null ? (transferidos.get(Number(l.id)) ?? null) : null,
     reservaCent: reservas.get(Number(l.id)) ?? null,
+    ivaDaTaxaAssumido: ivaAssumido.has(Number(l.id)),
     };
   });
 }

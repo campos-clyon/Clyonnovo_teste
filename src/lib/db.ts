@@ -1602,7 +1602,7 @@ async function alargarATaxaDoProfissional(pool: mysql.Pool): Promise<void> {
 // Sobe sempre que a lista de colunas cresce. Sem isto, um processo já quente
 // nunca corria as migrações novas — o guarda booleano sozinho garantia que só
 // arranques frios as viam.
-const VERSAO_DAS_NEGOCIACOES = 29;
+const VERSAO_DAS_NEGOCIACOES = 30;
 let versaoDasNegociacoes = 0;
 
 /**
@@ -1971,6 +1971,15 @@ export async function ensureNegociacoesTable(): Promise<void> {
      * nunca o pôs. Em UTC, como o `dataCombinada`.
      */
     `ALTER TABLE negociacoes ADD COLUMN agendaAdicionadaPara DATETIME NULL DEFAULT NULL`,
+    /*
+     * v30 (01-12-2026, d188) — A CLYON ASSUME O IVA DA TAXA (`iva-da-taxa-assumido.ts`):
+     * num trabalho do modelo de 15-11, o administrador marcou que a CLYON fica com o
+     * IVA da taxa por sua conta; o parceiro passa só a taxa (`taxaAPassarAClyon`).
+     * Quando, por quem e porquê. Nulas = a conta de sempre. Aditivas.
+     */
+    `ALTER TABLE negociacoes ADD COLUMN ivaDaTaxaAssumidoPelaClyonEm DATETIME NULL DEFAULT NULL`,
+    `ALTER TABLE negociacoes ADD COLUMN ivaDaTaxaAssumidoPelaClyonPor VARCHAR(120) NULL DEFAULT NULL`,
+    `ALTER TABLE negociacoes ADD COLUMN ivaDaTaxaAssumidoPelaClyonMotivo VARCHAR(300) NULL DEFAULT NULL`,
   ];
   await correrMigracoes(pool, "negociacoes", colunas, "negociacoes");
   await alargarATaxaDoProfissional(pool);

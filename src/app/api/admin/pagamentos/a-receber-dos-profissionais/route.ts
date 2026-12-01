@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fecharSePagoDosDoisLados } from "@/lib/fecho-automatico";
 import { requireAdmin, requireAdminGeral } from "@/lib/admin-auth-helper";
-import { getPool } from "@/lib/db";
+import { appendOrderHistory, getPool, registarSemFalhar } from "@/lib/db";
 import { dividasDosProfissionais, desfazerParte, marcarPartes } from "@/lib/cobrancas-na-base";
 import { eParteDaDivida, estadoDaCobranca, type ParteDaDivida } from "@/lib/cobrancas-ao-profissional";
 import { eMetodoDoProfissional } from "@/lib/pagamento-da-divida";
@@ -21,6 +21,8 @@ import { anotarSemComprovativo, registosDasNegociacoes } from "@/lib/rasto-do-pa
 import { eValorAPassarAClyon } from "@/lib/carteira";
 import { gerarReferenciaDaDivida } from "@/lib/cobrar-divida-do-profissional";
 import { mensagemDaDividaAoProfissional, referenciaVivaDaDivida } from "@/lib/referencia-da-divida-no-backoffice";
+import { PORQUE_NAO_ASSUME, fraseDoIvaAssumido, podeAssumirOIvaDaTaxa } from "@/lib/iva-da-taxa-assumido";
+import { assumirOIvaDaTaxa } from "@/lib/iva-da-taxa-assumido-na-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,6 +100,26 @@ export async function GET(req: NextRequest) {
             partes: d.partes,
             // d38 v2: «acerto da folha final do pedido #N» (nulo na dívida de sempre).
             rotulo: d.rotulo ?? null,
+            /*
+             * d188: o IVA da taxa — o que a CLYON assumiu (o parceiro passa só a taxa),
+             * e se o administrador ainda o pode assumir: modelo de 15-11, sem a
+             * marca, com a parte do IVA por pagar.
+             */
+            ivaDaTaxa: {
+              assumido: d.ivaAssumidoPelaClyon ?? null,
+              podeAssumir:
+                d.acertoDaFolhaFinal !== true &&
+                podeAssumirOIvaDaTaxa({
+                  novoModelo: d.novoModelo === true,
+                  trabalhoClyonEmMao: d.trabalhoClyonEmMao === true,
+                  assumidoEm: d.ivaAssumidoPelaClyon ? 1 : null,
+                  ivaDaTaxa: d.ivaDaDivida ?? d.iva,
+                  parteDoIva: (() => {
+                    const x = d.partes?.find((y) => y.parte === "iva");
+                    return x ? { paga: x.paga } : null;
+                  })(),
+                }),
+            },
             // d89: um Trabalho CLYON pago ao profissional — o botão «Gerar referência» (só o administrador).
             trabalhoClyonEmMao: d.trabalhoClyonEmMao === true,
             // d66: os registos do dinheiro deste trabalho, com a origem e o comprovativo.
@@ -235,6 +257,42 @@ export async function POST(req: NextRequest) {
         mensagem,
         telefone: (l?.telefone ?? "").trim() || null,
       });
+    }
+
+    /*
+     * A CLYON ASSUME O IVA DA TAXA — d188 (CEO e dono, 01-12-2026). Só o
+     * administrador (o POST todo é `requireAdminGeral`), com motivo. O parceiro
+     * passa a dever só a taxa, em todos os sítios (`taxaAPassarAClyon`); as
+     * Finanças contam o IVA como custo da CLYON. Fica no histórico do pedido e no
+     * registo permanente, com o antes e o depois. Não envia nada a ninguém.
+     */
+    if (corpo.accao === "assumir_iva_da_taxa") {
+      const motivo = typeof corpo.motivo === "string" ? corpo.motivo.trim() : "";
+      const r = await assumirOIvaDaTaxa({ negociacaoId, motivo, quem });
+      if (!r.ok) {
+        if (r.porque === "nao_existe") return NextResponse.json({ error: "Trabalho não encontrado." }, { status: 404 });
+        if (r.porque === "mudou") return NextResponse.json({ error: "O trabalho mudou entretanto — volte a abrir." }, { status: 409 });
+        return NextResponse.json({ error: PORQUE_NAO_ASSUME[r.porque] }, { status: r.porque === "sem_motivo" ? 400 : 409 });
+      }
+      const frase = fraseDoIvaAssumido({ quem, motivo, antes: r.antes, depois: r.depois });
+      const autor = colab ? { id: colab.id, nome: colab.nome, role: colab.papel } : null;
+      if (r.pedidoId != null) {
+        await appendOrderHistory(r.pedidoId, { type: "note", by: autor, message: frase }).catch((e) =>
+          console.error("[a-receber-dos-profissionais] histórico do IVA assumido:", e instanceof Error ? e.message : e),
+        );
+      }
+      await registarSemFalhar({
+        acontecimento: "pagamento_corrigido",
+        pedidoId: r.pedidoId,
+        negociacaoId,
+        providerId: r.providerId,
+        autorTipo: "clyon",
+        autorNome: quem,
+        resumo: frase,
+        valor: r.depois.total,
+        detalhe: { tipo: "iva_da_taxa_assumido", motivo, antes: r.antes, depois: r.depois, ivaAssumido: r.antes.iva },
+      });
+      return NextResponse.json({ ok: true, feito: frase, antes: r.antes, depois: r.depois });
     }
 
     if (corpo.accao === "desfazer") {

@@ -35,6 +35,8 @@ export type Pedido = {
   faturaUnica?: boolean;
   /** A reserva do valor único (d39), em cêntimos: entra no que passa à CLYON. */
   reservaCent?: number | null;
+  /** d188: a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa. */
+  ivaDaTaxaAssumido?: boolean | null;
   /**
    * d182 (01-12-2026): o regime de IVA com que se faz a conta do valor final
    * («O cliente paga-lhe X») — o congelado ao contratar, ou o do perfil. Do

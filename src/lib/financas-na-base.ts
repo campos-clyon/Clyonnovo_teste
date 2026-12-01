@@ -597,8 +597,8 @@ export async function entradasDaPlataforma(): Promise<EntradaDaPlataforma[] | nu
  */
 async function passagensDoNovoModelo(
   linhas: Array<Record<string, unknown>>,
-): Promise<Map<number, { iva: number; comissao: number }> | null> {
-  const mapa = new Map<number, { iva: number; comissao: number }>();
+): Promise<Map<number, { iva: number; comissao: number; ivaAssumido?: number }> | null> {
+  const mapa = new Map<number, { iva: number; comissao: number; ivaAssumido?: number }>();
   const porNegociacao = new Map<number, Record<string, unknown>>();
   for (const l of linhas) {
     const id = Number(l.negociacaoId);
@@ -622,16 +622,26 @@ async function passagensDoNovoModelo(
       pagoEm: l.negociacaoPagaEm,
       formaDePagamento: l.formaDePagamento,
     }));
-    const [novos, reservas] = await Promise.all([
+    const { ivaDaTaxaAssumidoDe } = await import("./iva-da-taxa-assumido-lido");
+    const [novos, reservas, ivaAssumido] = await Promise.all([
       contratadasNoNovoModelo(daLista),
       reservasDe([...porNegociacao.keys()]),
+      // d188: onde a CLYON assumiu o IVA da taxa — o IVA continua a ir ao Estado, e é custo dela.
+      ivaDaTaxaAssumidoDe([...porNegociacao.keys()]),
     ]);
     for (const id of novos) {
       const l = porNegociacao.get(id);
       const acordado = Number(l?.valorAcordado);
       if (!l || !Number.isFinite(acordado)) continue;
-      const t = taxaAPassarAClyon(acordado, taxasDaNegociacao(l), "normal", reservas.get(id) ?? 0);
-      if (t) mapa.set(id, { iva: t.iva, comissao: t.comissao });
+      const t = taxaAPassarAClyon(acordado, taxasDaNegociacao(l), "normal", reservas.get(id) ?? 0, ivaAssumido.has(id));
+      if (!t) continue;
+      /*
+       * d188: com a marca, o parceiro passa só a taxa, mas a fatura da CLYON
+       * continua com o IVA — o IVA a entregar é o de sempre, e o que a CLYON
+       * assumiu conta como custo dela (`dividirEntrada`).
+       */
+      const assumido = t.ivaAssumidoPelaClyon ?? 0;
+      mapa.set(id, assumido > 0 ? { iva: t.iva + assumido, comissao: t.comissao, ivaAssumido: assumido } : { iva: t.iva, comissao: t.comissao });
     }
     return mapa;
   } catch (e) {

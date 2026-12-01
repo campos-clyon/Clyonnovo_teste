@@ -4,6 +4,7 @@ import { taxasDaNegociacao } from "./taxas-plataforma";
 import { eSemFactura, taxasSemFactura } from "./sem-factura";
 import { contaDaLinha, eTrabalhoClyon } from "./conta-do-pagamento";
 import { taxaAPassarAClyon } from "./taxa-a-passar-a-clyon";
+import { ivaDaTaxaAssumidoDaLinha } from "./iva-da-taxa-assumido";
 import { regimeDaNegociacao } from "./total-ao-cliente";
 import { lerBase } from "./base-do-preco";
 import { lerForma } from "./forma-de-pagamento";
@@ -66,6 +67,7 @@ async function lerOTrabalho(conn: Conexao, negociacaoId: number) {
             n.formaDePagamento, n.pagoEm, n.ofertaClyon, n.semFactura, n.motivoSemFactura, n.taxasComFacturaJson,
             n.regimeDoProfissional, n.createdAt AS negociacaoCriadaEm,
             n.clientePagaAClyonEm, n.clientePagaAClyonPor, n.clientePagaAClyonMotivo, n.clientePagaAClyonHistoricoJson,
+            n.ivaDaTaxaAssumidoPelaClyonEm,
             pr.regimeIva, pr.regimeIvaConfirmadoEm
        FROM negociacoes n JOIN providers pr ON pr.id = n.providerId
       WHERE n.id = ? LIMIT 1 FOR UPDATE`,
@@ -117,7 +119,11 @@ async function cancelarPendentes(
 /** O que o cliente pagava ao parceiro e o que o parceiro passava à CLYON, no modelo de 15-11. */
 function contaDoAntes(n: Linha): OAntes {
   const acordado = num(n.valorAcordado);
-  const d = acordado != null ? taxaAPassarAClyon(acordado, taxasDaNegociacao(n), regimeDaNegociacao(n)) : null;
+  // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passava só a taxa.
+  const d =
+    acordado != null
+      ? taxaAPassarAClyon(acordado, taxasDaNegociacao(n), regimeDaNegociacao(n), 0, ivaDaTaxaAssumidoDaLinha(n))
+      : null;
   return {
     clientePagavaAoParceiro: d?.recebidoDoCliente ?? null,
     parceiroPassavaAClyon: d?.total ?? null,

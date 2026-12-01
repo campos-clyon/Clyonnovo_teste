@@ -191,7 +191,7 @@ export async function lerADividaDoTrabalho(negociacaoId: number): Promise<
        * referência por trabalho (`taxa-a-passar-a-clyon.ts`).
        */
       dividaEmDinheiro: t.novoModelo
-        ? taxaAPassarAClyon(t.acordado, t.taxas, "normal", t.reservaCent ?? 0)
+        ? taxaAPassarAClyon(t.acordado, t.taxas, "normal", t.reservaCent ?? 0, t.ivaDaTaxaAssumido === true)
         : temDividaDoProfissional(t.formaDePagamento, t.modelo)
           ? dividaDoProfissional(t.acordado, t.taxas)
           : null,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fecharSePagoDosDoisLados } from "@/lib/fecho-automatico";
 import { reservasDe } from "@/lib/reserva-na-base";
+import { ivaDaTaxaAssumidoDe } from "@/lib/iva-da-taxa-assumido-lido";
 import { transferidoAntesDasFolhasFinais } from "@/lib/folha-final-na-base";
 import { lerForma } from "@/lib/forma-de-pagamento";
 import { requireAdmin, requireAdminGeral } from "@/lib/admin-auth-helper";
@@ -367,6 +368,10 @@ export async function GET(req: NextRequest) {
     const reservas = await reservasDe(linhas.filter((l) => l.negociacaoId != null).map((l) => Number(l.negociacaoId))).catch(
       () => new Map<number, number>(),
     );
+    // d188: onde a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa.
+    const ivaAssumido = await ivaDaTaxaAssumidoDe(linhas.filter((l) => l.negociacaoId != null).map((l) => Number(l.negociacaoId))).catch(
+      () => new Set<number>(),
+    );
 
     for (const l of linhas) {
       const id = Number(l.id);
@@ -412,7 +417,7 @@ export async function GET(req: NextRequest) {
       const divida = daCarteira
         ? daCarteira.total
         : novo
-          ? (taxaAPassarAClyon(acordado, taxas, "normal", reservas.get(Number(l.negociacaoId)) ?? 0)?.total ?? null)
+          ? (taxaAPassarAClyon(acordado, taxas, "normal", reservas.get(Number(l.negociacaoId)) ?? 0, ivaAssumido.has(Number(l.negociacaoId)))?.total ?? null)
           : comDivida
           ? dividaDoProfissional(acordado, taxas).total
           : emMaoRegistado

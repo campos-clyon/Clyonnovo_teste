@@ -929,13 +929,15 @@ export function quantoSePedeNesteTrabalho(
     novoModelo?: boolean;
     /** A reserva do valor único (d39): entra na parte da CLYON. */
     reservaCent?: number;
+    /** d188: a CLYON assume o IVA da taxa — o parceiro passa só a taxa. */
+    ivaDaTaxaAssumido?: boolean;
     /** O acordo final com o cliente (d78): o cliente paga este valor, sem IVA. */
     acordoFinal?: number | null;
   },
   comFactura: boolean,
 ): { valor: number; quemPaga: QuemPaga } {
   if (t.novoModelo === true) {
-    return { valor: taxaAPassarAClyon(t.acordado, t.taxas, "normal", t.reservaCent ?? 0)?.total ?? 0, quemPaga: "profissional" };
+    return { valor: taxaAPassarAClyon(t.acordado, t.taxas, "normal", t.reservaCent ?? 0, t.ivaDaTaxaAssumido === true)?.total ?? 0, quemPaga: "profissional" };
   }
   if (temDividaDoProfissional(t.formaDePagamento, t.modelo)) {
     return { valor: dividaDoProfissional(t.acordado, t.taxas).total, quemPaga: "profissional" };

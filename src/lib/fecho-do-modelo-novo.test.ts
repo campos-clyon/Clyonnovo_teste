@@ -334,7 +334,8 @@ describe("regra 2 — «O trabalho já foi feito?» → «Sim» fecha e a taxa n
     const f = ler("src/lib/avisar-confirmacao.ts");
     expect(f).toContain("lido?.noNovoModelo === true");
     // d39: com a reserva do valor único na parte da CLYON.
-    expect(f).toContain('taxaAPassarAClyon(valor, taxas, "normal", lido.reservaCent ?? 0)');
+    // d188: e com a marca da CLYON que assume o IVA da taxa.
+    expect(f).toContain('taxaAPassarAClyon(valor, taxas, "normal", lido.reservaCent ?? 0, lido.ivaDaTaxaAssumido === true)');
     expect(f).not.toContain("await gerarReferenciaDaDivida(");
   });
 

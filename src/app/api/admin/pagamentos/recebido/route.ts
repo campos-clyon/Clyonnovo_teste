@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fecharSePagoDosDoisLados } from "@/lib/fecho-automatico";
 import { reservasDe } from "@/lib/reserva-na-base";
+import { ivaDaTaxaAssumidoDe } from "@/lib/iva-da-taxa-assumido-lido";
 import { avisarOClienteDoPedido } from "@/lib/avisos-ao-cliente";
 import { avisarProfissionalClientePagouPorPush } from "@/lib/avisar-por-push";
 import { requireAdminGeral } from "@/lib/admin-auth-helper";
@@ -187,7 +188,14 @@ export async function POST(req: NextRequest) {
       );
     }
     const taxaDoNovo = novoModelo
-      ? taxaAPassarAClyon(Number(l.valorAcordado), taxasDaNegociacao(l), "normal", (await reservasDe([negociacaoId])).get(negociacaoId) ?? 0)
+      ? taxaAPassarAClyon(
+          Number(l.valorAcordado),
+          taxasDaNegociacao(l),
+          "normal",
+          (await reservasDe([negociacaoId])).get(negociacaoId) ?? 0,
+          // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passa só a taxa.
+          (await ivaDaTaxaAssumidoDe([negociacaoId])).has(negociacaoId),
+        )
       : null;
     if (novoModelo && !taxaDoNovo) {
       return NextResponse.json({ error: "Não foi possível fazer a conta da taxa deste trabalho." }, { status: 409 });

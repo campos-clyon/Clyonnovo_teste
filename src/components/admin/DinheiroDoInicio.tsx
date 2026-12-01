@@ -53,6 +53,8 @@ function dicaDoLiquido(p: DinheiroDoPeriodo): string {
     `Despesas lançadas ${emEuros(d.lancadas)}`,
     `euPago ${emEuros(d.eupago)}`,
   ];
+  // d188: o IVA da taxa que a CLYON assumiu (custo dela).
+  if ((d.ivaAssumido ?? 0) > 0) partes.push(`IVA da taxa assumido ${emEuros(d.ivaAssumido)}`);
   partes.push(d.assistentes == null ? "Assistentes: só o administrador vê" : `Assistentes ${emEuros(d.assistentes)}`);
   partes.push(`Margem ${escreverMargem(p.margem)}`);
   return partes.join(" · ");

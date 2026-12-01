@@ -730,6 +730,8 @@ export async function avisarQueFoiContratadoSemFalhar(c: {
           regime,
           // d39: a reserva do valor único (a linha vem com n.*).
           (await import("./reserva")).reservaDaLinha(linha as { reservaCent?: unknown }),
+          // d188: a marca da CLYON que assume o IVA da taxa (a linha vem com n.*).
+          (await import("./iva-da-taxa-assumido")).ivaDaTaxaAssumidoDaLinha(linha as { ivaDaTaxaAssumidoPelaClyonEm?: unknown }),
         );
         // d4: o regime vai no email — «com IVA» só a quem tem regime normal.
         return t

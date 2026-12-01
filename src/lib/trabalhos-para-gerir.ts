@@ -2,6 +2,7 @@ import { marcasDasNegociacoes } from "./marcas-da-divida-na-base";
 import { lerAcordoFinal } from "@/lib/acordo-final";
 import { reservasDe } from "@/lib/reserva-na-base";
 import { reservaDaLinha } from "@/lib/reserva";
+import { ivaDaTaxaAssumidoDaLinha } from "@/lib/iva-da-taxa-assumido";
 import type { MarcaDaParte } from "./cobrancas-ao-profissional";
 import { ensureNegociacoesTable, ensureSimulatorOrdersTable, getPool } from "@/lib/db";
 import { taxaAbaixoDoEscalao, taxaPeloValor } from "@/lib/oferta-clyon";
@@ -179,6 +180,8 @@ export async function trabalhosParaGerir(soA?: number): Promise<TrabalhoParaGeri
             n.acordoFinalCliente, n.acordoFinalMotivo,
             -- O cliente paga à CLYON, por decisão do administrador (d82).
             n.clientePagaAClyonEm, n.clientePagaAClyonPor, n.clientePagaAClyonMotivo,
+            -- A CLYON assume o IVA da taxa (d188): o parceiro passa só a taxa.
+            n.ivaDaTaxaAssumidoPelaClyonEm,
             -- Um Trabalho CLYON faz a conta pelo valor e pela taxa do pedido (15-10-2026).
             n.ofertaClyon, o.valorFixoClyon, o.taxaClyon, o.precoClienteClyon, o.motivoTaxaClyon,
             o.contactName, o.contactPhone, o.city, o.serviceType, o.dataAgendada,
@@ -458,7 +461,8 @@ export function noNovoModelo<T extends TrabalhoParaGerir>(
   // A reserva do valor único (d39), lida à parte e posta na linha por quem chama.
   const reserva = reservaDaLinha(l);
   const c = contaDoValorAcordado(acordado, linha.taxas, regime, reserva);
-  const taxa = taxaAPassarAClyon(acordado, linha.taxas, regime, reserva);
+  // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passa só a taxa.
+  const taxa = taxaAPassarAClyon(acordado, linha.taxas, regime, reserva, ivaDaTaxaAssumidoDaLinha(l));
   const divida = taxa ? taxa.total : null;
   const base = {
     formaDePagamento: linha.formaDePagamento,

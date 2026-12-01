@@ -176,6 +176,8 @@ export type TrabalhoParaODinheiro = {
   noNovoModelo?: boolean;
   /** A reserva do valor único (d39), em cêntimos — entra no que passa à CLYON. */
   reservaCent?: number | null;
+  /** d188: a CLYON assume o IVA da taxa — o parceiro passa só a taxa. */
+  ivaDaTaxaAssumido?: boolean | null;
 };
 
 /**
@@ -201,7 +203,7 @@ export function ondeEstaODinheiro(
   if (!caso) return null;
   const liquido = quantoOProfissionalRecebe(acordado, taxas);
   const reserva = noNovoModelo ? (t.reservaCent ?? 0) : 0;
-  const divida = noNovoModelo ? taxaAPassarAClyon(acordado, taxas, "normal", reserva) : comDivida ? dividaDoProfissional(acordado, taxas) : null;
+  const divida = noNovoModelo ? taxaAPassarAClyon(acordado, taxas, "normal", reserva, t.ivaDaTaxaAssumido === true) : comDivida ? dividaDoProfissional(acordado, taxas) : null;
   return { caso, liquido, frase: fraseDoDinheiro(caso, { liquido, divida, pagoEm: t.pagoEm, noNovoModelo, comReserva: reserva !== 0 }) };
 }
 

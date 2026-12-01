@@ -16,6 +16,7 @@ import { diaEmNumeros, proximosDebitos, totalMensalDosRecorrentes, type Gasto } 
 import { trabalhosPagosPorCanal } from "@/lib/canal-do-pedido";
 import { emEuros, mesCurto, mesDoDia, nomeDoMes, somarMeses } from "@/lib/financas";
 import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
+import { nomeDoCustoDoIvaAssumido } from "@/lib/iva-da-taxa-assumido";
 
 /**
  * O RESUMO DO MÊS DAS FINANÇAS — 07-11-2026 (d21, dono).
@@ -242,6 +243,9 @@ function DetalheDoCartao({
             <Linha r="Taxas da plataforma (sem IVA)" v={c.receita.taxas} />
             <Linha r="Parte dos profissionais (a CLYON paga-lha depois)" v={c.parteDosProfissionais} />
             {c.semConta.n > 0 && <Linha r={`Por separar (${c.semConta.n} sem a conta do trabalho)`} v={c.semConta.valor} />}
+            {c.gastos.ivaAssumido > 0 && (
+              <Linha r="IVA da taxa assumido pela CLYON (não entrou: é custo dela)" v={-c.gastos.ivaAssumido} />
+            )}
             <Linha r="Bruto" v={c.bruto} forte />
             {c.pagoPelosProfissionais.n > 0 && (
               <p className="mt-2 text-xs text-slate-400">
@@ -297,7 +301,19 @@ function DetalheDoCartao({
         <Linha r="Ocasionais" v={c.gastos.ocasionais} />
         <Linha r="Despesas lançadas à mão nas Transações" v={c.gastos.lancadas} />
         <Linha r="Comissões do euPago" v={c.gastos.eupago} />
+        {/* d188: o IVA da taxa que a CLYON assumiu — vai ao Estado como sempre, e é custo dela. */}
+        {c.gastos.ivaAssumido > 0 && <Linha r="IVA da taxa assumido pela CLYON" v={c.gastos.ivaAssumido} />}
         <Linha r="Gastos" v={c.gastos.total} forte />
+        {c.gastos.ivaAssumidoLinhas.length > 0 && (
+          <ul className="mt-3 divide-y divide-slate-800 text-sm">
+            {c.gastos.ivaAssumidoLinhas.map((a, i) => (
+              <li key={`${a.pedidoId}-${a.dia}-${i}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                <span className="text-slate-300">{nomeDoCustoDoIvaAssumido(a.pedidoId)}</span>
+                <span className={numero}>{emEuros(a.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {c.gastos.linhas.length > 0 && (
           <ul className="mt-3 divide-y divide-slate-800 text-sm">
             {c.gastos.linhas.map((g) => (

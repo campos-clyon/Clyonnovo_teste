@@ -81,7 +81,7 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
      * valor em atraso — a taxa da plataforma e o IVA dela —, com a referência.
      */
     const contaDaDivida = lido?.noNovoModelo === true
-      ? taxaAPassarAClyon(valor, taxas, "normal", lido.reservaCent ?? 0)
+      ? taxaAPassarAClyon(valor, taxas, "normal", lido.reservaCent ?? 0, lido.ivaDaTaxaAssumido === true)
       : temDividaDoProfissional(n.formaDePagamento, modelo)
       ? dividaDoProfissional(valor, taxas)
       : emMao

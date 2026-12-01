@@ -18,6 +18,7 @@ import { novoModeloEmVigor } from "./novo-modelo";
 import { agoraDoModelo } from "./relogio-do-modelo";
 import { negociacaoNoNovoModelo } from "./taxa-a-passar-a-clyon";
 import { lerAcordoFinal } from "./acordo-final";
+import { ivaDaTaxaAssumidoDaLinha } from "./iva-da-taxa-assumido";
 
 /**
  * QUEM É QUE PODE PAGAR ESTE TRABALHO.
@@ -50,6 +51,8 @@ export type TrabalhoAPagar = {
   acrescimo: number;
   /** A reserva do valor único (d39), em cêntimos; 0 sem valor único. Ver reserva.ts. */
   reservaCent?: number;
+  /** d188: a CLYON assume o IVA da taxa neste trabalho (`iva-da-taxa-assumido.ts`) — o parceiro passa só a taxa. */
+  ivaDaTaxaAssumido?: boolean;
   /**
    * O MODELO DO PREÇO DESTA NEGOCIAÇÃO — 01-10-2026. Com IVA incluído desde
    * `IVA_INCLUIDO_DESDE`: o cliente leu o total com imposto, e é esse que se
@@ -311,6 +314,7 @@ export async function trabalhoQueSePodePagar(
         ? { horasConfirmadas: horasConfirmadas(linha), valorFinal: horasConfirmadas(linha) ? acordado : null }
         : null,
       reservaCent: reservaDaLinha(linha as { reservaCent?: unknown }),
+      ivaDaTaxaAssumido: ivaDaTaxaAssumidoDaLinha(linha as { ivaDaTaxaAssumidoPelaClyonEm?: unknown }),
       acrescimo: (() => {
         const a = Number((linha as { acrescimoPagamento?: unknown }).acrescimoPagamento ?? 0);
         return Number.isFinite(a) && a > 0 ? a : 0;

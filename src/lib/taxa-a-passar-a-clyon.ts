@@ -18,6 +18,12 @@ import { pagoAoProfissionalRegistado } from "./pago-em-mao";
  *
  * O regime só entra no que o cliente paga (`recebidoDoCliente`); quando não se
  * sabe, conta como com IVA (`perfil-fiscal.ts`).
+ *
+ * d188 (CEO e dono, 01-12-2026): com `ivaDaTaxaAssumido` (a marca da negociação,
+ * `iva-da-taxa-assumido.ts`), a CLYON fica com o IVA da taxa por sua conta: o
+ * parceiro passa SÓ a taxa (`iva` = 0, `total` = `comissao`) e o IVA que a CLYON
+ * assumiu sai em `ivaAssumidoPelaClyon` — as Finanças continuam a entregá-lo ao
+ * Estado e contam-no como custo. O que fica ao parceiro sobe o mesmo tanto.
  */
 export function taxaAPassarAClyon(
   acordado: number,
@@ -25,16 +31,20 @@ export function taxaAPassarAClyon(
   regime: "normal" | "isento" = "normal",
   /** A reserva do valor único (d39), em cêntimos: entra na parte da CLYON. */
   reservaCent = 0,
-): DividaDoProfissional | null {
+  /** d188: a CLYON assume o IVA da taxa neste trabalho (`ivaDaTaxaAssumidoPelaClyonEm`). */
+  ivaDaTaxaAssumido = false,
+): (DividaDoProfissional & { ivaAssumidoPelaClyon?: number }) | null {
   const c = contaDoValorAcordado(acordado, taxas, regime, reservaCent);
   if (!c) return null;
+  const assumido = ivaDaTaxaAssumido === true ? c.ivaDaTaxaCent : 0;
   return {
     recebidoDoCliente: c.totalAoClienteCent / 100,
-    liquido: c.ficaAoProfissionalCent / 100,
-    iva: c.ivaDaTaxaCent / 100,
+    liquido: (c.ficaAoProfissionalCent + assumido) / 100,
+    iva: (c.ivaDaTaxaCent - assumido) / 100,
     // A parte da CLYON: a taxa e, com valor único, a reserva (d39).
     comissao: c.baseDaFaturaDaClyonCent / 100,
-    total: c.aPassarAClyonCent / 100,
+    total: (c.aPassarAClyonCent - assumido) / 100,
+    ...(assumido > 0 ? { ivaAssumidoPelaClyon: assumido / 100 } : {}),
   };
 }
 

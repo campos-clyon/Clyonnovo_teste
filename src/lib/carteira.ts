@@ -165,6 +165,8 @@ export type TrabalhoNaCarteira = Trabalho & {
   pagoAoProfissionalValor?: number | null;
   /** A reserva do valor único (d39), em cêntimos — gravada ao fechar (reserva-na-base.ts). */
   reservaCent?: number | null;
+  /** d188: a CLYON assume o IVA da taxa neste trabalho — o parceiro passa só a taxa (`iva-da-taxa-assumido.ts`). */
+  ivaDaTaxaAssumido?: boolean;
   /** O método da linha que fechou a dívida inteira em `pagamentos`, quando fechou. */
   dividaFechadaPor?: string | null;
   /**
@@ -716,6 +718,8 @@ export type DividaNaCarteira = {
   aParte?: boolean;
   /** Do modelo de 15-11 (d10): a taxa e o IVA dela, 4 dias e depois stand-by (`valor-em-atraso.ts`). */
   novoModelo?: boolean;
+  /** d188: o IVA da taxa que a CLYON assumiu neste trabalho (o parceiro passa só a taxa). Ausente = nenhum. */
+  ivaAssumidoPelaClyon?: number;
   /**
    * O ACERTO DA FOLHA FINAL — d38 v2: num trabalho já pago, a folha final deu-
    * -lhe menos do que se lhe transferiu (`acertoContraDe`). Só a parte «taxa»,
@@ -841,11 +845,13 @@ export function dividasDe(trabalhos: TrabalhoNaCarteira[], agora: Date): DividaN
       const v = t.valorAcordado;
       if (v == null || !Number.isFinite(v)) continue;
       // A parte da CLYON leva a reserva do valor único (d39); abaixo de zero, o crédito vai para a carteira.
-      const d = taxaAPassarAClyon(v, taxasDaNegociacao(t), "normal", t.reservaCent ?? 0);
+      // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passa só a taxa.
+      const d = taxaAPassarAClyon(v, taxasDaNegociacao(t), "normal", t.reservaCent ?? 0, t.ivaDaTaxaAssumido === true);
       if (!d || d.total <= 0) continue;
       saida.push({
         negociacaoId: t.negociacaoId,
         recebidoDoCliente: d.recebidoDoCliente,
+        ...(d.ivaAssumidoPelaClyon ? { ivaAssumidoPelaClyon: d.ivaAssumidoPelaClyon } : {}),
         ...comAsPartes(t, d, t.dividaPagaEm != null),
         abatida: t.dividaAbatida != null,
         abatidaNoLevantamento: t.dividaAbatida?.levantamentoId ?? null,

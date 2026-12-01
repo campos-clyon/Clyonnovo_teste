@@ -32,6 +32,7 @@ import type { ContaDeDestino } from "@/lib/contas-de-destino";
 import { linkDoWhatsApp } from "@/lib/mensagem-da-referencia";
 import { combinaComOsCampos, primeiroOPedidoDoTermo } from "@/lib/procurar-pedido";
 import { servicoEmPalavras } from "@/lib/servico-em-palavras";
+import { MOTIVO_MINIMO_DO_IVA_ASSUMIDO } from "@/lib/iva-da-taxa-assumido";
 
 /**
  * PAGAMENTOS › «A RECEBER DOS PROFISSIONAIS» — 11-11-2026 (dono).
@@ -59,6 +60,11 @@ export type TrabalhoAReceber = {
   registos?: RegistoDoDinheiro[];
   /** d89: um Trabalho CLYON que o cliente pagou ao profissional — tem o botão «Gerar referência». */
   trabalhoClyonEmMao?: boolean;
+  /**
+   * d188: o IVA da taxa no modelo de 15-11 — o que a CLYON assumiu (o parceiro
+   * passa só a taxa) e se o administrador ainda o pode assumir.
+   */
+  ivaDaTaxa?: { assumido: number | null; podeAssumir: boolean } | null;
   /** d10: no modelo de 15-11, o valor em atraso (a taxa e o IVA dela; na fatura única, d163, só a taxa), o estado e a referência. */
   valorEmAtraso?: {
     estado: "pago" | "no_prazo" | "stand_by" | "sem_data";
@@ -419,6 +425,9 @@ function LinhaDoTrabalho({
   const [dia, setDia] = useState(() => diaEmLisboa(new Date()));
   const [nota, setNota] = useState("");
   const [motivo, setMotivo] = useState("");
+  // d188: «A CLYON assume o IVA da taxa» — a confirmação e o motivo.
+  const [aAssumir, setAAssumir] = useState(false);
+  const [motivoDoIva, setMotivoDoIva] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const pendentes = t.partes.filter((x) => !x.paga);
@@ -460,6 +469,8 @@ function LinhaDoTrabalho({
       if (j.aviso) setErro(j.aviso);
       setAMarcar(null);
       setADesfazer(null);
+      setAAssumir(false);
+      setMotivoDoIva("");
       setNota("");
       setMotivo("");
       setConta("");
@@ -523,6 +534,13 @@ function LinhaDoTrabalho({
           </li>
         ))}
       </ul>
+
+      {/* d188: a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa. */}
+      {t.ivaDaTaxa?.assumido != null && t.ivaDaTaxa.assumido > 0 && (
+        <p className="mt-0.5 text-[12px] text-slate-400">
+          IVA da taxa {euros(t.ivaDaTaxa.assumido)} · assumido pela CLYON (vai ao Estado; custo da CLYON nas Finanças)
+        </p>
+      )}
 
       {/* De onde veio cada parte paga, e a prova (d66). Quem tem os Pagamentos junta o comprovativo. */}
       {(t.registos ?? []).length > 0 && (
@@ -656,6 +674,45 @@ function LinhaDoTrabalho({
 
       {/* d183: corrigir o valor do trabalho aqui mesmo (o IVA e a taxa refazem-se), sem ir a «Pagos em mão». */}
       {eAdministrador && corrigir?.(t.negociacaoId)}
+
+      {/* d188: ao lado de «Corrigir valor» — só o administrador, só no modelo de 15/11 e com o IVA por pagar. */}
+      {eAdministrador && t.ivaDaTaxa?.podeAssumir === true && !aAssumir && (
+        <div className="mt-2">
+          <button className={botao} onClick={() => setAAssumir(true)}>
+            A CLYON assume o IVA da taxa
+          </button>
+        </div>
+      )}
+      {eAdministrador && aAssumir && (
+        <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-2.5">
+          <p className="text-xs font-semibold text-amber-100">
+            A CLYON fica com o IVA da taxa ({euros(t.partes.find((x) => x.parte === "iva")?.valor ?? 0)}) por sua conta? O parceiro
+            passa a dever só a taxa ({euros(t.partes.find((x) => x.parte === "taxa")?.valor ?? 0)}) — na carteira dele, aqui, nas
+            Carteiras e na referência. O IVA continua a ser entregue ao Estado: conta como custo da CLYON nas Finanças. Fica no
+            histórico do pedido.
+          </p>
+          <input
+            value={motivoDoIva}
+            onChange={(e) => setMotivoDoIva(e.target.value)}
+            maxLength={300}
+            placeholder="Motivo (obrigatório)"
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white"
+          />
+          <div className="mt-2 flex gap-2">
+            <button
+              disabled={ocupado || motivoDoIva.trim().length < MOTIVO_MINIMO_DO_IVA_ASSUMIDO}
+              onClick={() => void enviar({ accao: "assumir_iva_da_taxa", motivo: motivoDoIva })}
+              className="flex items-center gap-1.5 rounded-lg bg-acao px-3 py-1.5 text-xs font-semibold text-white hover:bg-acao-hover disabled:opacity-50"
+            >
+              {ocupado && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+              Confirmar
+            </button>
+            <button onClick={() => setAAssumir(false)} className={botao}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }

@@ -48,6 +48,13 @@ export type EntradaDaPlataforma = {
   /** Sem a conta do trabalho não se separa o IVA da taxa: entra no bruto, e fica dito. */
   semConta: boolean;
   comissaoEupago: number;
+  /**
+   * d188: o IVA da taxa que a CLYON assumiu neste pagamento (o parceiro passou só
+   * a taxa). Está em `iva` — vai ao Estado como sempre — e conta como custo dela
+   * nos gastos. Assim `valor` = `iva` + `receita` + `profissional` − `ivaAssumido`.
+   * Ausente = nenhum.
+   */
+  ivaAssumido?: number;
 };
 
 /** O que é preciso de uma linha de `pagamentos` para a dividir. */
@@ -71,7 +78,7 @@ export type LinhaParaDividir = {
    * única (d163, contratados a partir de 15-12-2026) o IVA é 0: a CLYON fatura a
    * taxa ao parceiro, isenta — entra tudo como receita.
    */
-  passagemDoNovoModelo?: { iva: number; comissao: number } | null;
+  passagemDoNovoModelo?: { iva: number; comissao: number; ivaAssumido?: number } | null;
 };
 
 /**
@@ -106,6 +113,20 @@ export function dividirEntrada(l: LinhaParaDividir): EntradaDaPlataforma {
   if (!entraNaClyon) return { ...base, ...nada, semConta: false };
   const c = l.conta;
   if (daParteDaClyon && passagem) {
+    /*
+     * d188: a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa, mas a
+     * fatura da CLYON leva o IVA, que vai ao Estado. Na proporção do que ele
+     * passa: a receita é o que entrou, o IVA o da taxa, e o que ela assumiu é
+     * custo dela (soma-se aos gastos).
+     */
+    const assumido = Math.max(0, passagem.ivaAssumido ?? 0);
+    if (assumido > 0) {
+      const devido = passagem.iva - assumido + passagem.comissao;
+      if (!(devido > 0)) return { ...base, ...nada, semConta: true };
+      const iva = aosCentimos((valor * passagem.iva) / devido);
+      const ivaAssumido = aosCentimos((valor * assumido) / devido);
+      return { ...base, iva, receita: aosCentimos(valor - iva + ivaAssumido), profissional: 0, semConta: false, ivaAssumido };
+    }
     // A fatura da taxa: o IVA é o da taxa, na proporção da fatura (um pagamento parcial divide-se igual).
     const fatura = passagem.iva + passagem.comissao;
     if (!(fatura > 0)) return { ...base, ...nada, semConta: true };
@@ -123,6 +144,9 @@ export function dividirEntrada(l: LinhaParaDividir): EntradaDaPlataforma {
   const profissional = aosCentimos((valor * c.profissional) / c.total);
   return { ...base, iva, profissional, receita: aosCentimos(valor - iva - profissional), semConta: false };
 }
+
+/** d188: o IVA da taxa que a CLYON assumiu num pagamento — «IVA da taxa assumido — #N» nos gastos. */
+export type IvaAssumidoNoPeriodo = { pedidoId: number; dia: string; valor: number };
 
 /** Uma comissão paga a um assistente (um período marcado como pago). */
 export type PagamentoAAssistente = { dia: string; valor: number; nome: string; periodo: string; assistenteId?: number | null };
@@ -182,7 +206,18 @@ export type ContasDoMes = {
   /** O que saiu da CLYON para os profissionais neste mês (transferências e levantamentos). */
   pagoAosProfissionais: number;
   receita: { taxas: number; lancadas: number; total: number };
-  gastos: { recorrentes: number; ocasionais: number; lancadas: number; eupago: number; total: number; linhas: Gasto[] };
+  gastos: {
+    recorrentes: number;
+    ocasionais: number;
+    lancadas: number;
+    eupago: number;
+    /** d188: o IVA da taxa que a CLYON assumiu (vai ao Estado como sempre; é custo dela). */
+    ivaAssumido: number;
+    /** d188: cada um, «IVA da taxa assumido — #N». */
+    ivaAssumidoLinhas: IvaAssumidoNoPeriodo[];
+    total: number;
+    linhas: Gasto[];
+  };
   assistentes: number | null;
   lucro: number;
   porOnde: Record<Canal, Soma>;
@@ -211,8 +246,15 @@ function entradasEMovimentos(d: DadosDasContas, dentro: (dia: string) => boolean
   let taxas = 0;
   let parteDosProfissionais = 0;
   let eupago = 0;
+  // d188: o IVA da taxa que a CLYON assumiu — um custo dela, pagamento a pagamento.
+  let ivaAssumido = 0;
+  const ivaAssumidoLinhas: IvaAssumidoNoPeriodo[] = [];
   for (const e of doPeriodo) {
     eupago += e.comissaoEupago;
+    if (e.entraNaClyon && (e.ivaAssumido ?? 0) > 0) {
+      ivaAssumido += e.ivaAssumido ?? 0;
+      ivaAssumidoLinhas.push({ pedidoId: e.pedidoId, dia: e.dia, valor: aosCentimos(e.ivaAssumido ?? 0) });
+    }
     if (!e.entraNaClyon) {
       juntar(e.natureza === "em_mao" ? emMao : acertos, e.valor);
       continue;
@@ -253,6 +295,8 @@ function entradasEMovimentos(d: DadosDasContas, dentro: (dia: string) => boolean
     taxas,
     parteDosProfissionais,
     eupago,
+    ivaAssumido: aosCentimos(ivaAssumido),
+    ivaAssumidoLinhas,
     pagoAosProfissionais,
     despesasLancadas,
     receitasLancadas,
@@ -262,11 +306,12 @@ function entradasEMovimentos(d: DadosDasContas, dentro: (dia: string) => boolean
 export function contasDoMes(d: DadosDasContas, mes: string): ContasDoMes {
   const n = entradasEMovimentos(d, (dia) => mesDoDia(dia) === mes);
   const { porOnde, pagoPelosProfissionais, emMao, acertos, semConta, bruto, iva, taxas, parteDosProfissionais, eupago } = n;
+  const { ivaAssumido, ivaAssumidoLinhas } = n;
   const { pagoAosProfissionais, despesasLancadas, receitasLancadas } = n;
   const doMes = n.doPeriodo;
 
   const g = gastosDoMes(d.gastos, mes);
-  const gastosTotal = aosCentimos(g.total + despesasLancadas + eupago);
+  const gastosTotal = aosCentimos(g.total + despesasLancadas + eupago + ivaAssumido);
   const receitaTotal = aosCentimos(taxas + receitasLancadas);
   const pagamentosAosAssistentes = (d.assistentes ?? []).filter((a) => mesDoDia(a.dia) === mes);
   const assistentes = d.assistentes ? aosCentimos(pagamentosAosAssistentes.reduce((s, a) => s + a.valor, 0)) : null;
@@ -283,6 +328,8 @@ export function contasDoMes(d: DadosDasContas, mes: string): ContasDoMes {
       ocasionais: g.ocasionais,
       lancadas: aosCentimos(despesasLancadas),
       eupago: aosCentimos(eupago),
+      ivaAssumido,
+      ivaAssumidoLinhas,
       total: gastosTotal,
       linhas: g.linhas,
     },
@@ -375,7 +422,7 @@ export function lucroNoIntervalo(d: DadosDasContas, de: string, ate: string, o: 
   const dentro = (dia: string) => dia >= de && dia <= ate;
   const n = entradasEMovimentos(d, dentro);
   const g = gastosNoIntervalo(d.gastos, de, ate, o.recorrentes);
-  const gastos = aosCentimos(g.total + n.despesasLancadas + n.eupago);
+  const gastos = aosCentimos(g.total + n.despesasLancadas + n.eupago + n.ivaAssumido);
   const receita = aosCentimos(n.taxas + n.receitasLancadas);
   const periodos = o.socia ?? [];
   const assistentes = d.assistentes
@@ -408,6 +455,8 @@ export type DespesasDoIntervalo = {
   lancadas: number;
   /** Comissões do euPago dos pagamentos do intervalo. */
   eupago: number;
+  /** d188: o IVA da taxa que a CLYON assumiu nos pagamentos do intervalo. */
+  ivaAssumido: number;
   /** Comissões pagas às assistentes e à sócia. `null` para quem não é o administrador. */
   assistentes: number | null;
   total: number;
@@ -435,12 +484,14 @@ export function despesasNoIntervalo(
     : null;
   const lancadas = aosCentimos(n.despesasLancadas);
   const eupago = aosCentimos(n.eupago);
+  const ivaAssumido = aosCentimos(n.ivaAssumido);
   return {
     gastos: g.total,
     lancadas,
     eupago,
+    ivaAssumido,
     assistentes,
-    total: aosCentimos(g.total + lancadas + eupago + (assistentes ?? 0)),
+    total: aosCentimos(g.total + lancadas + eupago + ivaAssumido + (assistentes ?? 0)),
   };
 }
 
