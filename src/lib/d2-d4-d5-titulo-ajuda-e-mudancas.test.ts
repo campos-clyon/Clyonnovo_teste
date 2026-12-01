@@ -30,7 +30,7 @@ describe("d2 (24/11): /recolha-moveis-lisboa com o benefício no título", () =>
   });
 
   it("a data da página mudou, para o sitemap", () => {
-    expect(ACTUALIZADO_EM["/recolha-moveis-lisboa"]).toBe("2026-11-24");
+    expect(ACTUALIZADO_EM["/recolha-moveis-lisboa"]).toBe("2026-12-01"); // d38: o preço no primeiro ecrã
   });
 });
 

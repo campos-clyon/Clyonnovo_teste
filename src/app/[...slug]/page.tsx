@@ -38,7 +38,8 @@ import {
 } from "@/lib/seo-data";
 import { caminhoDoServicoNaCidade } from "@/lib/caminho-da-cidade";
 import { NOTA_DOS_PRECOS } from "@/lib/preco-de-referencia";
-import { referenciasDaCidade } from "@/lib/referencias-da-cidade";
+import { comMaiuscula } from "@/lib/precos-publicos";
+import { precoDoPrimeiroEcra, referenciasDaCidade } from "@/lib/referencias-da-cidade";
 import { PRESTADOR } from "@/lib/dados-estruturados";
 import { descricaoDaCidade } from "@/lib/descricoes-seo";
 import { emTerraDaPagina, monosCamaraOuDeCasa, tituloDaCidade } from "@/lib/titulos-seo";
@@ -359,6 +360,8 @@ export default async function ServiceCityPage({ params }: Props) {
   const includedItems = getIncludedItems(service.name, city.name, service.slug);
   const excludedItems = getExcludedItems(service.slug);
   const referencias = referenciasDaCidade(service.slug, city.name);
+  // d38 (01-12-2026): o preço e o botão no primeiro ecrã do telemóvel.
+  const precoDoEcra = precoDoPrimeiroEcra(service.slug);
   /*
    * A RECOLHA DO MUNICÍPIO — 07-10-2026, nas páginas de monos e de entulho.
    * Como se pede, o que leva e quanto custa, com as fontes oficiais; e, a
@@ -609,15 +612,22 @@ export default async function ServiceCityPage({ params }: Props) {
     <div className="min-h-screen bg-white">
       <section className="sob-o-menu relative overflow-hidden bg-gradient-to-br from-cyan-100 via-cyan-50 to-white">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.22),_transparent_34%),radial-gradient(circle_at_bottom_right,_rgba(6,182,212,0.14),_transparent_30%)]" />
-        <div className="relative mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-18">
-          <div className="grid gap-10 lg:grid-cols-[1fr_0.95fr] lg:items-center">
+        <div className="relative mx-auto max-w-7xl px-6 py-8 sm:py-14 lg:px-8 lg:py-18">
+          <div className="grid gap-8 sm:gap-10 lg:grid-cols-[1fr_0.95fr] lg:items-center">
             <div className="max-w-3xl">
-              <h1 className="mt-5 max-w-[15ch] text-4xl font-bold tracking-tight text-slate-950 md:text-6xl">
+              <h1 className="mt-2 max-w-[15ch] text-4xl sm:mt-5 font-bold tracking-tight text-slate-950 md:text-6xl">
                 {isFurnitureService(service.slug)
                   ? `Recolha de Móveis ${emTerraDaPagina(service.slug, city.slug, city.name)}`
                   : `${service.name} ${emTerra(city.name)}`}
               </h1>
-              <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">{intro}</p>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600 sm:mt-5 sm:text-lg sm:leading-8">{intro}</p>
+              {/* d38 (01-12-2026): o preço — sem IVA com o com IVA ao lado — antes do botão, à vista a 375×812. */}
+              {precoDoEcra && (
+                <p className="mt-4 max-w-xl rounded-2xl border border-cyan-200 bg-white/80 px-4 py-3 text-sm leading-6 text-slate-700">
+                  <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{precoDoEcra.rotulo}</span>
+                  <span className="font-bold text-slate-950">{comMaiuscula(precoDoEcra.preco)}</span>
+                </p>
+              )}
               {/* Lisboa, Cascais e Oeiras têm a página em inglês (14-10-2026). */}
               {service.slug === "recolha-moveis" && enderecoEmIngles(city.slug) ? (
                 <p className="mt-3 text-sm text-slate-500" lang="en">
@@ -640,13 +650,13 @@ export default async function ServiceCityPage({ params }: Props) {
                   .
                 </p>
               ) : null}
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row">
                 <Link
                   href={pedirNoSimulador(service.slug)}
                   className="site-btn-primary min-w-[220px] px-6 py-3.5"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  Pedir orçamento
+                  Pedir propostas
                 </Link>
                 {/* Dizia «Falar connosco», com um telefone desenhado, e levava à
                     página de contactos: mais um clique até ao número. Agora

@@ -2,6 +2,7 @@ import { ESVAZIAMENTO_POR_ESPACO, ESVAZIAMENTO_POR_TIPOLOGIA, PECAS_DE_REFERENCI
 import {
   MOVEIS_POR_PECA_COM_OS_ANDARES,
   PROPOSTA_COM_FOTOGRAFIAS,
+  etiquetaComOIvaAoLado,
   faixaSemEComIva,
   precoDaPecaComOIva,
   valorSemEComIva,
@@ -129,4 +130,28 @@ export function referenciasDaCidade(servicoDaCidade: string, cidade: string): Re
     default:
       return [];
   }
+}
+
+/**
+ * O PREÇO NO PRIMEIRO ECRÃ — 01-12-2026 (d38). Uma linha, por cima do botão,
+ * com o valor sem IVA e o com IVA ao lado: o que quem chega de um anúncio ou
+ * do Google quer ver sem fazer scroll. Lido das fontes únicas, nunca à mão.
+ * `null` para um serviço sem preço publicado (a página não mostra a linha).
+ */
+export function precoDoPrimeiroEcra(servicoDaCidade: string): { rotulo: string; preco: string } | null {
+  const chave: Record<string, string> = {
+    "recolha-moveis": "recolha_moveis",
+    "recolha-monos": "recolha_monos",
+    "recolha-entulho": "recolha_entulho",
+    "esvaziamento-casas": "esvaziamento_casa",
+    mudancas: "mudanca",
+  };
+  const k = chave[servicoDaCidade];
+  const p = k ? PRECOS[k] : undefined;
+  if (!k || !p || p.minimo == null) return null;
+  if (k === "recolha_moveis") {
+    return { rotulo: "Recolha mínima, e depois por peça", preco: `desde ${valorSemEComIva(p.minimo)}` };
+  }
+  const preco = etiquetaComOIvaAoLado(k);
+  return preco ? { rotulo: "Preço de referência", preco } : null;
 }

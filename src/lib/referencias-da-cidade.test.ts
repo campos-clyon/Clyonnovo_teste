@@ -11,7 +11,7 @@ import {
 } from "./precos-publicos";
 import { PROPOSTA_COM_FOTOGRAFIAS, faixaSemEComIva, precoDaPecaComOIva, valorSemEComIva } from "./preco-de-referencia";
 import { comIva, euros } from "./quanto-custa";
-import { referenciasDaCidade } from "./referencias-da-cidade";
+import { precoDoPrimeiroEcra, referenciasDaCidade } from "./referencias-da-cidade";
 import { SERVICES, getAllCityServiceSlugs } from "./seo-data";
 
 /*
@@ -148,5 +148,35 @@ describe("a página de cidade mostra estas referências, e só com elas", () => 
     expect(pagina).not.toContain("Referências úteis {paraTerra(city.name)}, sem IVA");
     expect(pagina.slice(i, i + 1200)).toContain("{r.preco}");
     expect(pagina.slice(i, i + 1200)).toContain("{NOTA_DOS_PRECOS}");
+  });
+});
+
+/*
+ * O PREÇO NO PRIMEIRO ECRÃ — 01-12-2026 (d38). Cada serviço das páginas de
+ * cidade que publica preço diz-o por cima do botão, com o com IVA ao lado, e o
+ * botão diz «Pedir propostas».
+ */
+describe("o preço no primeiro ecrã das páginas de cidade (d38)", () => {
+  it("cada serviço com preço publicado tem a linha, sempre com o com IVA ao lado", () => {
+    for (const s of SERVICES) {
+      const p = precoDoPrimeiroEcra(s.slug);
+      expect(p, s.slug).not.toBeNull();
+      expect(p!.preco, s.slug).toMatch(/IVA \(.+ com IVA\)/);
+    }
+  });
+
+  it("a recolha de móveis diz o mínimo da fonte única, sem e com IVA", () => {
+    const min = PRECOS.recolha_moveis.minimo!;
+    expect(precoDoPrimeiroEcra("recolha-moveis")!.preco).toBe(`desde ${valorSemEComIva(min)}`);
+  });
+
+  it("um serviço sem preço não tem linha", () => {
+    expect(precoDoPrimeiroEcra("montagem-moveis")).toBeNull();
+  });
+
+  it("o modelo mostra a linha e o botão «Pedir propostas»", () => {
+    const src = readFileSync(join(process.cwd(), "src/app/[...slug]/page.tsx"), "utf8");
+    expect(src).toContain("precoDoPrimeiroEcra(service.slug)");
+    expect(src).toMatch(/CheckCircle2 className="h-4 w-4" \/>\s*Pedir propostas/);
   });
 });
