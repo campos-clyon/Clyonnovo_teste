@@ -185,7 +185,8 @@ describe("app Pro — d16: os textos escolhem pelo servidor, nunca pelo relógio
     const carteiraTsx = semComentarios(ler("app-pro/src/app/(app)/carteira.tsx"));
     expect(carteiraTsx).toContain("const noNovoModelo = dados.novoModelo != null;");
     expect(carteiraTsx).toContain("const R = rotulosDaCarteira(noNovoModelo);");
-    expect(carteiraTsx).toContain("noNovoModelo ? PROMESSA_DO_NOVO_MODELO : PROMESSA");
+    // d185: a promessa pelo servidor também na fatura única (promessaDaCarteira, testada em d185-apps-coerencia).
+    expect(carteiraTsx).toContain("promessaDaCarteira(noNovoModelo, perfil?.novoModelo?.faturaUnica === true)");
     expect(semComentarios(ler("app-pro/src/app/conta/como-funciona.tsx"))).toContain("comoRecebeDoModelo(perfil?.novoModelo != null, perfil?.novoModelo?.faturaUnica === true)");
     const banco = semComentarios(ler("app-pro/src/app/conta/banco.tsx"));
     expect(banco).toContain("dica={ajudaDoMbway(Boolean(perfil.novoModelo))}");

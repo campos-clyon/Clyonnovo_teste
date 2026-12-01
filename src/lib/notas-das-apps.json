@@ -187,6 +187,11 @@
   ],
   "cliente": [
     {
+      "id": "cliente-2026-12-01-3",
+      "nota": "Até 28 de dezembro a app veste-se de Natal: neve no Início, ramos com luzes e bolas e uma árvore com presentes.\nAo mudar a palavra-passe no Perfil, continua dentro da app.",
+      "updates": []
+    },
+    {
       "id": "cliente-2026-12-01-2",
       "nota": "O Natal da app ficou mais bonito: a árvore com presentes e os ramos de abeto com geada, luzes e bolas são agora imagens a sério, iguais às do site.\nTudo sai sozinho a 4 de janeiro.",
       "updates": []
@@ -204,7 +209,10 @@
     {
       "id": "cliente-2026-11-30",
       "nota": "Nos trabalhos contratados a partir de 16 de dezembro, o pagamento ao parceiro mostra uma só fatura, do parceiro, pelo valor total.",
-      "updates": []
+      "updates": [
+        "01a22d92-b76a-76dc-9d10-54692d70749a",
+        "01a22d93-18eb-7b71-b75e-5227e7886d3c"
+      ]
     },
     {
       "id": "cliente-2026-11-29-2",

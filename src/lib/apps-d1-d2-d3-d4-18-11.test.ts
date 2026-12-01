@@ -77,7 +77,7 @@ describe("d4 — a frase do valor e o «Como recebe» na app", () => {
 
   it("a frase do Trabalho CLYON diz a taxa E o IVA dela, nunca só «a taxa»", () => {
     const f = fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: 12.3 });
-    expect(f).toContain("a taxa da plataforma e o IVA dela (12,30 €)");
+    expect(f).toContain("A taxa da plataforma e o IVA dela passa-os à CLYON (12,30 €)");
     expect(passaAClyonSemIva(f)).toBeNull();
     expect(passaAClyonSemIva(fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: null }))).toBeNull();
   });

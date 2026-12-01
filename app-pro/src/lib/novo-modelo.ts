@@ -24,6 +24,11 @@ import { perguntasDoProfissional, type PerguntaFrequente } from "../../../src/li
 import type { Taxas } from "../../../src/lib/taxas-plataforma";
 import { PARTE_DA_CLYON_COM_RESERVA } from "../../../src/lib/reserva";
 import {
+  PROMESSA,
+  PROMESSA_DA_FATURA_UNICA,
+  PROMESSA_DO_NOVO_MODELO,
+} from "../../../src/lib/pagamento-na-plataforma";
+import {
   asFaturasDoTrabalhoAoParceiro,
   NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA,
   diaEMesEmLisboa,
@@ -361,4 +366,18 @@ export function respostaDoNadaAPagarAgora(): string {
 export function comONadaAPagarAgora(lista: PerguntaFrequente[]): PerguntaFrequente[] {
   if (lista.some((p) => p.resposta.includes(NADA_A_PAGAR_AGORA_NO_NOVO_MODELO))) return lista;
   return [...lista, { pergunta: PERGUNTA_DO_NADA_A_PAGAR_AGORA, resposta: respostaDoNadaAPagarAgora() }];
+}
+
+/**
+ * A PROMESSA DE «COMO RECEBE» NA CARTEIRA — d185 (CEO e dono, 01-12-2026).
+ *
+ * A mesma do painel (`promessaGeral()` em src/lib/pagamento-na-plataforma.ts),
+ * escolhida pelo que o servidor manda e nunca pelo relógio do telemóvel: o
+ * `novoModelo` da carteira (o modelo de 15-11) e o `faturaUnica` do perfil
+ * (`faturaUnicaEmVigor`, a data de src/lib/taxas-plataforma.ts). Os textos são
+ * os do site, importados — nenhum copiado.
+ */
+export function promessaDaCarteira(noNovoModelo: boolean, faturaUnica: boolean): typeof PROMESSA {
+  if (!noNovoModelo) return PROMESSA;
+  return faturaUnica ? PROMESSA_DA_FATURA_UNICA : PROMESSA_DO_NOVO_MODELO;
 }

@@ -3,7 +3,7 @@ import * as Updates from "expo-updates";
 import { Platform } from "react-native";
 import { versaoDaApp } from "./erro-da-app";
 import { ErroDaApi, mensagemDaResposta, REDE_LENTA, SEM_REDE, type OpcoesDoPedido } from "./erros";
-import { lerToken } from "./sessao";
+import { guardarToken, lerToken } from "./sessao";
 
 export { ErroDaApi, MUITAS_TENTATIVAS, REDE_LENTA, SEM_REDE, SESSAO_TERMINOU, mensagemDe } from "./erros";
 
@@ -87,7 +87,7 @@ async function chamar<T>(caminho: string, opcoes: OpcoesDoPedido, token: string 
   } catch {
     /* resposta sem corpo */
   }
-  if (r.status === 401 && podeFazerSair && token && token === (await lerToken())) aoPerderASessao?.();
+  if (r.status === 401 && podeFazerSair && token && trocasEmCurso === 0 && token === (await lerToken())) aoPerderASessao?.();
   if (!r.ok) throw new ErroDaApi(mensagemDaResposta(r.status, corpo), r.status, corpo);
   return corpo as T;
 }
@@ -96,6 +96,32 @@ async function chamar<T>(caminho: string, opcoes: OpcoesDoPedido, token: string 
 export async function pedir<T>(caminho: string, opcoes: OpcoesDoPedido = {}): Promise<T> {
   const token = opcoes.semSessao ? null : await lerToken();
   return chamar<T>(caminho, opcoes, token, !opcoes.semSessao);
+}
+
+/*
+ * A CHAMADA QUE TROCA A SESSÃO — d185 (CEO e dono, 01-12-2026). Desde a d184,
+ * gravar a palavra-passe (`POST /api/conta/palavra-passe`) corta todas as
+ * sessões da conta, também a deste telemóvel, e devolve no corpo um token novo
+ * (`token`, `expiraEm`). A app guarda-o logo, e a pessoa continua dentro sem
+ * ter de entrar outra vez — como a Pro (`pedirComSessaoNova`, app-pro/src/lib/api.ts).
+ * Enquanto a troca corre, um 401 de outra chamada que ainda levava o token antigo
+ * não faz sair; depois dela, o token antigo já não é o guardado e também não.
+ * Um 401 da própria troca (a sessão já tinha acabado) faz sair, como sempre.
+ */
+let trocasEmCurso = 0;
+export async function pedirComSessaoNova<T>(caminho: string, opcoes: OpcoesDoPedido = {}): Promise<T> {
+  trocasEmCurso += 1;
+  try {
+    const r = await pedir<T>(caminho, opcoes);
+    const token = (r as { token?: unknown } | null)?.token;
+    if (typeof token === "string" && token) await guardarToken(token);
+    return r;
+  } catch (e) {
+    if (e instanceof ErroDaApi && e.estado === 401 && !opcoes.semSessao) aoPerderASessao?.();
+    throw e;
+  } finally {
+    trocasEmCurso -= 1;
+  }
 }
 
 /** Uma chamada com um token dado (tirar o telemóvel da conta antiga ao trocar de conta). Nunca faz sair. */

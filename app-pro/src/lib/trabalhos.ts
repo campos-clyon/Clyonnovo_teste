@@ -52,6 +52,7 @@ import {
 import { legendaDosConfirmados } from "../../../src/lib/fim-do-trabalho";
 import { diaEMes } from "../../../src/lib/historico-negociacao";
 import { valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "../../../src/lib/valor-final-para-o-parceiro";
+import { NO_NOVO_MODELO, NO_NOVO_MODELO_NA_FATURA_UNICA } from "../../../src/lib/pagamento-na-plataforma";
 
 export type { ValorFinalParaOParceiro };
 
@@ -1284,27 +1285,32 @@ export const TRABALHO_COM_PRECO_FECHADO =
 /**
  * O TRABALHO CLYON NO MODELO DE 15-11 — d54 (17-11-2026, CEO e dono). Os
  * Trabalhos CLYON criados a partir do corte seguem o modelo novo: o cliente
- * paga-lhe a ele, e ele passa à CLYON a taxa da plataforma e o IVA dela pela
- * referência que recebe na confirmação — como nas negociações. Quem decide é o
- * servidor (`noNovoModelo`); sem ele, fica a frase de sempre.
+ * paga-lhe a ele, e ele passa à CLYON a taxa da plataforma — como nas
+ * negociações. Quem decide é o servidor (`noNovoModelo`, `faturaUnica`); sem
+ * ele, fica a frase de sempre.
+ *
+ * AS FRASES DO SITE, NÃO UMA CÓPIA — d185 (CEO e dono, 01-12-2026). O que ele
+ * passa à CLYON e onde (na carteira, em «Pagar», quando o trabalho fechar — d32,
+ * d167) é o texto de `NO_NOVO_MODELO` / `NO_NOVO_MODELO_NA_FATURA_UNICA`
+ * (src/lib/pagamento-na-plataforma.ts), o mesmo dos emails e do painel.
  */
-export const TRABALHO_CLYON_NO_NOVO_MODELO =
-  "Trabalho com preço fechado pela CLYON. O trabalho é seu: o cliente paga-lhe diretamente e, quando o trabalho ficar confirmado, passa à CLYON a taxa da plataforma e o IVA dela, com a referência que recebe na confirmação.";
+const PRECO_FECHADO_E_SEU = "Trabalho com preço fechado pela CLYON. O trabalho é seu.";
+export const TRABALHO_CLYON_NO_NOVO_MODELO = `${PRECO_FECHADO_E_SEU} ${NO_NOVO_MODELO.emailProAoContratar}`;
+
+/** d163: o mesmo, nos contratados desde a data da fatura única — só a taxa, sem IVA, e uma só fatura ao cliente. */
+export const TRABALHO_CLYON_NA_FATURA_UNICA =
+  `${PRECO_FECHADO_E_SEU} ${NO_NOVO_MODELO_NA_FATURA_UNICA.emailProAoContratar} Ao cliente passa uma só fatura, a sua, pelo total.`;
+
+/** O valor que a rota manda, logo a seguir a «passa-a/passa-os à CLYON». */
+const ONDE_ENTRA_O_VALOR = /(passa-(?:a|os) à CLYON)/;
 
 /** A frase do Trabalho CLYON pelo modelo que o servidor disse — com o valor a passar à CLYON quando a rota o manda. */
-/** d163: o mesmo, nos contratados a partir de 15-12-2026 — só a taxa, sem IVA. */
-export const TRABALHO_CLYON_NA_FATURA_UNICA =
-  "Trabalho com preço fechado pela CLYON. O trabalho é seu: o cliente paga-lhe diretamente, passa-lhe uma só fatura pelo total e, quando o trabalho ficar confirmado, passa à CLYON só a taxa da plataforma, sem IVA, com a referência que recebe na confirmação.";
-
 export function fraseDoTrabalhoClyon(t: Pick<Trabalho, "noNovoModelo" | "aPassarAClyon" | "faturaUnica">): string {
   if (t.noNovoModelo !== true) return TRABALHO_COM_PRECO_FECHADO;
+  const frase = t.faturaUnica === true ? TRABALHO_CLYON_NA_FATURA_UNICA : TRABALHO_CLYON_NO_NOVO_MODELO;
   const v = t.aPassarAClyon;
-  if (t.faturaUnica === true) {
-    if (v == null || !Number.isFinite(v)) return TRABALHO_CLYON_NA_FATURA_UNICA;
-    return TRABALHO_CLYON_NA_FATURA_UNICA.replace("só a taxa da plataforma, sem IVA,", `só a taxa da plataforma, sem IVA (${euros(v)}),`);
-  }
-  if (v == null || !Number.isFinite(v)) return TRABALHO_CLYON_NO_NOVO_MODELO;
-  return TRABALHO_CLYON_NO_NOVO_MODELO.replace("e o IVA dela,", `e o IVA dela (${euros(v)}),`);
+  if (v == null || !Number.isFinite(v)) return frase;
+  return frase.replace(ONDE_ENTRA_O_VALOR, `$1 (${euros(v)})`);
 }
 
 /**

@@ -130,9 +130,9 @@ describe("d163 — um trabalho concreto, pela flag dele", () => {
     const v = { negociacaoId: 1, pedidoId: 2, total: 10, iva: 0, taxa: 10, nasceuEm: null, prazoAte: null, multibanco: null };
     expect(explicacaoDoValorEmAtraso({ valores: [v] })).toContain("taxa da plataforma de cada trabalho, sem IVA");
     expect(fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: 10, faturaUnica: true })).toContain(
-      "passa à CLYON só a taxa da plataforma, sem IVA (10,00 €)",
+      "A taxa da plataforma, sem IVA, passa-a à CLYON (10,00 €)",
     );
-    expect(fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: 12.3 })).toContain("e o IVA dela (12,30 €)");
+    expect(fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: 12.3 })).toContain("e o IVA dela passa-os à CLYON (12,30 €)");
   });
 
   it("a Vitória aos parceiros: a conta da referência sem IVA, e as duas regras ditas", () => {

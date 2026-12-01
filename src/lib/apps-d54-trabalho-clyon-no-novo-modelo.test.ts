@@ -29,19 +29,19 @@ describe("d54 — a app CLYON Pro: o Trabalho CLYON do modelo novo", () => {
     expect(fraseDoTrabalhoClyon({ noNovoModelo: false, aPassarAClyon: 12 })).toBe(TRABALHO_COM_PRECO_FECHADO);
   });
 
-  it("no modelo novo: o cliente paga-lhe a ele, e passa à CLYON a taxa e o IVA dela pela referência da confirmação", () => {
+  it("no modelo novo: o cliente paga-lhe a ele, e passa à CLYON a taxa e o IVA dela na carteira, em «Pagar» (d185)", () => {
     const f = fraseDoTrabalhoClyon({ noNovoModelo: true });
     expect(f).toBe(TRABALHO_CLYON_NO_NOVO_MODELO);
-    expect(f).toContain("o cliente paga-lhe diretamente");
-    expect(f).toContain("passa à CLYON a taxa da plataforma e o IVA dela");
-    expect(f).toContain("referência que recebe na confirmação");
+    expect(f).toContain("O cliente paga-lhe diretamente");
+    expect(f).toContain("A taxa da plataforma e o IVA dela passa-os à CLYON na sua carteira, em «Pagar»");
+    expect(f).not.toMatch(/refer[eê]ncia que recebe|recebe a refer[eê]ncia/);
     expect(f).not.toMatch(/CLYON (fala com o cliente e )?paga-lhe/);
     expect(falaDoModeloAntigo(f, "todos")).toBeNull();
   });
 
   it("com o valor a passar à CLYON que a rota manda, o número ao lado", () => {
     const f = fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: 24.6 });
-    expect(f).toMatch(/e o IVA dela \(24,60\s€\), com a referência/);
+    expect(f).toMatch(/e o IVA dela passa-os à CLYON \(24,60\s€\) na sua carteira/);
     expect(fraseDoTrabalhoClyon({ noNovoModelo: true, aPassarAClyon: null })).toBe(TRABALHO_CLYON_NO_NOVO_MODELO);
   });
 

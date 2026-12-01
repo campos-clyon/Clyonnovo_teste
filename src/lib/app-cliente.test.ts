@@ -177,7 +177,8 @@ describe("E1 — entrar", () => {
 
   it("qualquer 401 com sessão apaga o token e volta ao Entrar com o aviso", () => {
     // Só o 401 do token que está guardado: o de uma conta que se acabou de trocar não faz sair.
-    expect(API).toContain("if (r.status === 401 && podeFazerSair && token && token === (await lerToken())) aoPerderASessao?.();");
+    // d185: nem o de uma chamada que ainda levava o token antigo enquanto a palavra-passe se troca.
+    expect(API).toContain("if (r.status === 401 && podeFazerSair && token && trocasEmCurso === 0 && token === (await lerToken())) aoPerderASessao?.();");
     expect(API).toContain("return chamar<T>(caminho, opcoes, token, !opcoes.semSessao);");
     expect(SESSAO).toContain('setAviso({ texto: SESSAO_TERMINOU, tom: "mau" });');
     expect(SESSAO).toContain("void largarAConta(false).then(ficarFora);");

@@ -21,7 +21,7 @@ import {
 import { euros } from "../../lib/trabalhos";
 import { FICA_PARA_SI, linhaQueFechaAConta, O_CLIENTE_PAGA_LHE, textosDoValorFinal } from "../../../../src/lib/valor-final-para-o-parceiro";
 import { LinhaDoMovimento } from "../../componentes/LinhaDoMovimento";
-import { PROMESSA, PROMESSA_DO_NOVO_MODELO } from "../../../../src/lib/pagamento-na-plataforma";
+import { promessaDaCarteira } from "../../lib/novo-modelo";
 import { ROTULOS_DA_CARTEIRA as R } from "../../../../src/lib/rotulos-da-carteira";
 import { rotulosDaCarteira } from "../../../../src/lib/rotulos-da-carteira";
 import {
@@ -128,10 +128,16 @@ function Conteudo({
    * carteira, as notas que falavam do dinheiro na CLYON dizem que são dos
    * trabalhos de antes da data, e a promessa de «como recebe» é a nova. Nunca
    * pelo relógio do telemóvel.
+   *
+   * A FATURA ÚNICA TAMBÉM PELO SERVIDOR — d185 (01-12-2026). Desde a data da
+   * fatura única (src/lib/taxas-plataforma.ts) o painel diz «só a taxa, sem
+   * IVA» (`promessaGeral()`); a app diz o mesmo quando o perfil traz
+   * `novoModelo.faturaUnica`, que o site calcula com a mesma data.
    */
+  const { perfil } = useConta();
   const noNovoModelo = dados.novoModelo != null;
   const R = rotulosDaCarteira(noNovoModelo);
-  const promessa = noNovoModelo ? PROMESSA_DO_NOVO_MODELO : PROMESSA;
+  const promessa = promessaDaCarteira(noNovoModelo, perfil?.novoModelo?.faturaUnica === true);
   const porReceber = dados.resumo?.porReceber ?? Math.round((k.disponivel + k.aCaminho) * 100) / 100;
   const porConfirmar = dados.resumo?.porConfirmarOPagamento ?? 0;
   const porCobrar = dados.resumo ? dados.resumo.clienteAindaNaoPagou : k.porCobrar;

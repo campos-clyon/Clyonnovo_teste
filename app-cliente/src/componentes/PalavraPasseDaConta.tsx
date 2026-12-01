@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Linha } from "./Linhas";
 import { Text } from "./Texto";
 import { Aviso, Botao, Campo, Folha, Ligacao } from "./ui";
-import { ErroDaApi, mensagemDe, pedir } from "../lib/api";
+import { ErroDaApi, mensagemDe, pedir, pedirComSessaoNova } from "../lib/api";
 import { gravarPalavraPasse, PALAVRA_PASSE_GRAVADA, temPalavraPasse } from "../lib/entrada";
 import { CORES } from "../tema";
 // O mínimo é o do site (o mesmo do registo e do repor): uma regra só.
@@ -49,7 +49,8 @@ export function PalavraPasseDaConta() {
     setErro(null);
     setAGravar(true);
     try {
-      await gravarPalavraPasse({ pedir, nova, actual: tem ? actual : undefined });
+      // d185: a troca corta as sessões da conta (d184) e o site devolve um token novo — guardado aqui.
+      await gravarPalavraPasse({ pedir: pedirComSessaoNova, nova, actual: tem ? actual : undefined });
       setTem(true);
       setFeito(true);
       setActual("");
