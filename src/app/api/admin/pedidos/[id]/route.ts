@@ -3,6 +3,7 @@ import { avisarDoCancelamento } from "@/lib/avisar-cancelamento";
 import { motivoAoProfissional, motivoLimpo } from "@/lib/fim-do-pedido";
 import { gravarMotivoDoFecho, negociacoesDoPedido } from "@/lib/db";
 import { exigirMotivoDoFecho, fechaOPedido } from "@/lib/motivo-do-fecho";
+import { saidaDoConcluidoRecusada } from "@/lib/desfazer-concluido";
 import { getSimulatorOrderById, updateSimulatorOrder, markOrderAsViewed, deleteSimulatorOrder, TrabalhoEmCurso } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth-helper";
 import { instanteEmLisboa } from "@/lib/hora-de-lisboa";
@@ -86,6 +87,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (emailDoPedido.muda && colab?.papel !== "admin") {
     return NextResponse.json({ ok: false, error: SO_O_ADMINISTRADOR_MUDA_O_EMAIL_DO_PEDIDO, message: SO_O_ADMINISTRADOR_MUDA_O_EMAIL_DO_PEDIDO }, { status: 403 });
   }
+
+  // d176: um concluído só volta a um estado aberto pelo «Ainda não foi feito» (desfazer-concluido.ts).
+  const saidaRecusada = saidaDoConcluidoRecusada(order.status, body.status);
+  if (saidaRecusada) return NextResponse.json({ ok: false, error: saidaRecusada, message: saidaRecusada }, { status: 409 });
 
   // Ao tomar um pedido sem enviar assignedAt, preenche agora
   if (body.assignedToId != null && !body.assignedAt) {

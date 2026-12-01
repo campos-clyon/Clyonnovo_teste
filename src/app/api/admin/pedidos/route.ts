@@ -10,6 +10,7 @@ import {
 } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth-helper";
 import { exigirMotivoDoFecho, fechaOPedido } from "@/lib/motivo-do-fecho";
+import { saidaDoConcluidoRecusada } from "@/lib/desfazer-concluido";
 import { motivoAoProfissional, motivoLimpo } from "@/lib/fim-do-pedido";
 import { gravarMotivoDoFecho } from "@/lib/db";
 import { instanteEmLisboa } from "@/lib/hora-de-lisboa";
@@ -94,6 +95,9 @@ export async function PATCH(req: NextRequest) {
   if (typeof fields.status === "string") {
     const antes = await getSimulatorOrderById(Number(id));
     if (!antes) return NextResponse.json({ error: "Pedido não encontrado" }, { status: 404 });
+    // d176: um concluído só volta a um estado aberto pelo «Ainda não foi feito» (desfazer-concluido.ts).
+    const saidaRecusada = saidaDoConcluidoRecusada(antes.status, fields.status);
+    if (saidaRecusada) return NextResponse.json({ error: saidaRecusada }, { status: 409 });
     if (fechaOPedido(antes.status, fields.status)) {
       motivoDoFecho = exigirMotivoDoFecho(body);
       if (!motivoDoFecho.ok) return NextResponse.json({ error: motivoDoFecho.erro, precisaDeMotivo: true }, { status: 422 });

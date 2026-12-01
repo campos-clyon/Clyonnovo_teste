@@ -74,6 +74,7 @@ import type { CorDoProfissional } from "@/lib/cores-dos-profissionais";
 import EtiquetaDaOrigem from "@/components/admin/EtiquetaDaOrigem";
 import AvaliarPelaClyon from "@/components/admin/AvaliarPelaClyon";
 import PosTrabalhoPorVer from "@/components/admin/PosTrabalhoPorVer";
+import AindaNaoFoiFeito from "@/components/admin/AindaNaoFoiFeito";
 import { oPorVerFechaAoAbrir } from "@/lib/pos-trabalho";
 import TrocarProfissional from "@/components/admin/TrocarProfissional";
 import TirarAEmpresa from "@/components/admin/TirarAEmpresa";
@@ -2094,6 +2095,16 @@ function CartaoDoTrabalho({
       )}
       {fotoAberta != null && a?.prova && (
         <VisorDeFotos fotos={a.prova.fotos} indiceInicial={fotoAberta} onFechar={() => setFotoAberta(null)} />
+      )}
+
+      {/* d176: «Ainda não foi feito» — desfaz um concluído marcado por engano (o servidor confere o dinheiro, as faturas e a nota). */}
+      {a?.confirmadoEm && (
+        <AindaNaoFoiFeito
+          pedidoId={t.pedidoId}
+          parceiro={a.profissional ?? null}
+          bloqueado={a.pagoEm ? "o parceiro já foi pago" : a.estrelas != null ? "já tem nota dada" : null}
+          onDesfeito={onMudou}
+        />
       )}
 
       {/* A nota da CLYON: o cliente de um Trabalho CLYON não tem link para dar estrelas. */}

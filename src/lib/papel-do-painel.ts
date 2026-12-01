@@ -371,6 +371,8 @@ const SECCOES_QUE_ABREM: EntradaDaRota[] = [
   { prefixo: "/api/admin/negociacoes/adjudicacao", seccoes: ["negociacoes_clyon", "trabalhos_clyon"] },
   // d147: a pergunta e a resposta de pós-trabalho nos Concluídos «por ver» — na Mesa e nos Trabalhos CLYON.
   { prefixo: "/api/admin/negociacoes/pos-trabalho", seccoes: ["negociacoes_clyon", "trabalhos_clyon"] },
+  // d176: «Ainda não foi feito» — desfazer um concluído por engano, na Mesa e nos Trabalhos CLYON (quem confirma, desfaz).
+  { prefixo: "/api/admin/negociacoes/desfazer-concluido", seccoes: ["negociacoes_clyon", "trabalhos_clyon"] },
   { prefixo: "/api/admin/negociacoes", seccoes: ["negociacoes_clyon"] },
   // d157: a lista de parceiros de uma mudança — onde o «Registar pedido» e a Mesa a mostram.
   { prefixo: "/api/admin/lista-de-parceiros", seccoes: ["pedidos", "negociacoes_clyon", "agenda", "trabalhos_clyon", "whatsapp"] },

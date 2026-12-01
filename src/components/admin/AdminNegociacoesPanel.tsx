@@ -56,6 +56,7 @@ import PainelDoQueFalta, { BotaoPedirOQueFalta } from "@/components/admin/PedirO
 import type { ChaveDaFalta } from "@/lib/mensagem-do-que-falta";
 import AvaliarPelaClyon from "@/components/admin/AvaliarPelaClyon";
 import PosTrabalhoPorVer from "@/components/admin/PosTrabalhoPorVer";
+import AindaNaoFoiFeito from "@/components/admin/AindaNaoFoiFeito";
 import { oPorVerFechaAoAbrir } from "@/lib/pos-trabalho";
 import TrocarProfissional from "@/components/admin/TrocarProfissional";
 import HorasNaMesa from "@/components/admin/HorasNaMesa";
@@ -3318,6 +3319,16 @@ export default function AdminNegociacoesPanel({
               marcarComoVisto();
               void carregar(true);
             }}
+          />
+        )}
+
+        {/* d176: «Ainda não foi feito» — desfaz um concluído marcado por engano (o servidor confere o dinheiro, as faturas e a nota). */}
+        {concluido && acordada?.confirmadoEm && (
+          <AindaNaoFoiFeito
+            pedidoId={p.id}
+            parceiro={acordada.profissionalNome ?? null}
+            bloqueado={acordada.pagoEm ? "o parceiro já foi pago" : acordada.avaliadoEm ? "já tem nota dada" : null}
+            onDesfeito={() => void carregar(true)}
           />
         )}
 

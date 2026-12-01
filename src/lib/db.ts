@@ -16493,6 +16493,8 @@ export type Acontecimento =
   // O trabalho
   | "execucao_enviada"
   | "execucao_confirmada"
+  /* «Ainda não foi feito»: o concluído desfeito pela equipa — d176, 01-12-2026 (desfazer-concluido.ts). */
+  | "execucao_desfeita"
   | "avaliacao_feita"
   /* O profissional avaliou o cliente (29-10-2026). Só o cliente vê as estrelas. */
   | "cliente_avaliado"

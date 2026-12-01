@@ -23,6 +23,8 @@ import { instanteDaBase } from "./hora-de-lisboa";
 export const ACONTECIMENTOS_DO_DINHEIRO = [
   "negociacao_fechada",
   "execucao_confirmada",
+  // d176 (01-12-2026): o concluído desfeito — a taxa deixa de contar.
+  "execucao_desfeita",
   "pagamento_declarado",
   "pagamento_pedido",
   "pagamento_recebido",
@@ -53,6 +55,7 @@ const NOME_DO_ACONTECIMENTO: Record<string, string> = {
   parceiro_nao_recebeu: "O parceiro diz que ainda não recebeu",
   negociacao_fechada: "Trabalho fechado com o profissional",
   execucao_confirmada: "Trabalho confirmado",
+  execucao_desfeita: "Concluído desfeito — o trabalho ainda não foi feito",
   pagamento_declarado: "Pagamento declarado ao dar o trabalho por feito",
   pagamento_pedido: "Referência de pagamento gerada",
   pagamento_recebido: "Pagamento do cliente recebido",
