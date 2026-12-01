@@ -631,9 +631,16 @@ export async function seguirSozinhoParaOsParceiros(
     if (!(await reservarOEnvio(pool, pedidoId, opcoes.origem))) return { estado: "reservado" };
 
     // A MESMA função do botão «Negociação» da Mesa, com a caixa vazia: a conta da CLYON.
-    const r = todas
-      ? await enviarAosProfissionais(pedidoId, { baseUrl: urlDeAccao(), automaticamente: true })
-      : await enviarAosProfissionais(pedidoId, { baseUrl: urlDeAccao(), pelaVitoria: true });
+    const enviar = async () => {
+      if (todas) return await enviarAosProfissionais(pedidoId, { baseUrl: urlDeAccao(), automaticamente: true });
+      return await enviarAosProfissionais(pedidoId, { baseUrl: urlDeAccao(), pelaVitoria: true });
+    };
+    let r = await enviar();
+    // d34 (01-12-2026): uma nova tentativa antes de «falhou» — só para o erro do servidor (5xx), nunca para uma regra (4xx).
+    if (!r.ok && r.status >= 500) {
+      await new Promise((res) => setTimeout(res, 3_000));
+      r = await enviar();
+    }
     if (!r.ok) {
       console.error(`[envio-automatico] o pedido #${pedidoId} não seguiu: ${r.status} ${r.error}`);
       return await ficar("falhou", enviariaA, true);
@@ -671,7 +678,14 @@ export type ResultadoDaRotinaDoEnvioAutomatico = {
   aEsperar: number;
   /** d88: a segunda chave «Só os da Vitória» está ligada — não se varreu. */
   soDaVitoria: boolean;
+  /** d34: os envios que falharam nesta passagem (motivo «falhou» ou «não chegou») — a passagem fica a vermelho. */
+  falhados?: number;
+  /** d34: a varredura dos «Orçamentos novos» rebentou — o motivo (sem dados de pessoas). */
+  erroDaVarredura?: string;
 };
+
+/** Os motivos que são falha do envio (e não uma decisão): contam como «falhados» (d34). */
+const MOTIVOS_DE_FALHA: ReadonlySet<string> = new Set(["falhou", "nao_chegou"]);
 
 /** Quantos se ENVIAM por passagem (a fila e os «Orçamentos novos» juntos): cada envio fala com o Google e com o email, e a rotina tem 60 s. */
 export const POR_PASSAGEM = 5;
@@ -731,8 +745,8 @@ async function varrerOsOrcamentosNovos(
   pool: Pool,
   agora: Date,
   orcamento: number,
-): Promise<{ vistos: number; enviados: number; aEsperar: number; ficaram: number }> {
-  const r = { vistos: 0, enviados: 0, aEsperar: 0, ficaram: 0 };
+): Promise<{ vistos: number; enviados: number; aEsperar: number; ficaram: number; falhados: number }> {
+  const r = { vistos: 0, enviados: 0, aEsperar: 0, ficaram: 0, falhados: 0 };
   const abertos = await pedidosPorPromover(100);
   const ids = abertos.map((p) => Number(p.id)).filter((n) => Number.isInteger(n) && n > 0);
   if (ids.length === 0) return r;
@@ -768,7 +782,10 @@ async function varrerOsOrcamentosNovos(
     r.vistos++;
     if (e.estado === "enviado") r.enviados++;
     else if (e.estado === "na_fila") r.aEsperar++;
-    else if (e.estado === "ficou") r.ficaram++;
+    else if (e.estado === "ficou") {
+      r.ficaram++;
+      if (MOTIVOS_DE_FALHA.has(e.motivo)) r.falhados++;
+    }
     await pool
       .execute("UPDATE envioAutomaticoAosParceiros SET vistoEm = ? WHERE pedidoId = ?", [agora, id])
       .catch(() => undefined);
@@ -821,8 +838,10 @@ export async function rotinaDoEnvioAutomatico(agora: Date = new Date()): Promise
       r.enviadosDosNovos = v.enviados;
       r.aEsperar = v.aEsperar;
       r.ficaram += v.ficaram;
+      r.falhados = (r.falhados ?? 0) + v.falhados;
     } catch (e) {
       console.error("[envio-automatico] a rotina dos «Orçamentos novos» falhou:", e instanceof Error ? e.message : e);
+      r.erroDaVarredura = e instanceof Error ? e.message.slice(0, 160) : "erro";
     }
   };
   if (!naJanelaDoEnvioAutomatico(agora)) {
@@ -861,7 +880,10 @@ export async function rotinaDoEnvioAutomatico(agora: Date = new Date()): Promise
     }
     tentados++;
     if (e.estado === "enviado") r.enviados++;
-    else if (e.estado === "ficou") r.ficaram++;
+    else if (e.estado === "ficou") {
+      r.ficaram++;
+      if (MOTIVOS_DE_FALHA.has(e.motivo)) r.falhados = (r.falhados ?? 0) + 1;
+    }
   }
   await varrer();
   return r;
@@ -870,6 +892,8 @@ export async function rotinaDoEnvioAutomatico(agora: Date = new Date()): Promise
 export function resumoDaRotinaDoEnvioAutomatico(r: ResultadoDaRotinaDoEnvioAutomatico): string | null {
   const partes: string[] = [];
   if (r.interrompidos > 0) partes.push(`${r.interrompidos} interrompido(s), para a equipa`);
+  if (r.falhados) partes.push(`${r.falhados} envio(s) falhado(s): para a equipa`);
+  if (r.erroDaVarredura) partes.push(`a varredura dos «Orçamentos novos» rebentou: ${r.erroDaVarredura}`);
   if (r.desligado) partes.push(`desligado nas Configs (${r.naFila} na fila)`);
   else {
     if (r.limpas > 0) partes.push(`${r.limpas} linha(s) presa(s) limpa(s) da fila`);

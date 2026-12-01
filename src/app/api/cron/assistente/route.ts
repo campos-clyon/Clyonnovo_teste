@@ -5,6 +5,7 @@ import { correrOAssistente } from "@/lib/assistente-automatico";
 import { correrAsRecolhasParadas } from "@/lib/recolhas-paradas";
 import { correrOsAvisosDaEquipaNaBase } from "@/lib/avisos-a-equipa-na-base";
 import { bearerConfere } from "@/lib/segredo-igual";
+import { LIMITE_DA_VOLTA_MS, passoCarimbado } from "@/lib/passos-do-assistente";
 
 export const runtime = "nodejs";
 
@@ -132,10 +133,13 @@ export async function GET(req: NextRequest) {
      * uma vez por espera, só das 9h às 20h. Ver `avisos-a-equipa.ts`. Uma
      * falha aqui não estraga a passagem.
      */
-    const avisosDaEquipa = await correrOsAvisosDaEquipaNaBase().catch((e) => {
-      console.error("[cron/assistente] avisos à equipa:", e);
-      return null;
-    });
+    const falhasDosPassos: string[] = [];
+    const passo = async <T extends { linhas?: unknown[] } | null>(rotina: string, fazer: () => Promise<T>, vazio: T, limiteMs?: number) => {
+      const { r, falhou } = await passoCarimbado(rotina, fazer, vazio, { limiteMs });
+      if (falhou) falhasDosPassos.push(`${rotina}: ${falhou}`);
+      return r;
+    };
+    const avisosDaEquipa = await passo("assistente-d23", () => correrOsAvisosDaEquipaNaBase(), null);
     if (avisosDaEquipa && avisosDaEquipa.enviados + avisosDaEquipa.entregasEnviadas > 0) {
       await registarSemFalhar({
         acontecimento: "assistente_alerta",
@@ -151,10 +155,7 @@ export async function GET(req: NextRequest) {
      * à sua mensagem no pedido #N») sai nesta janela. Um por pedido e por dia.
      */
     const { enviarOsAvisosDoSuportePendentes } = await import("@/lib/mensagem-no-suporte-na-base");
-    const doSuporte = await enviarOsAvisosDoSuportePendentes().catch((e) => {
-      console.error("[cron/assistente] avisos do suporte:", e);
-      return { enviados: 0, linhas: [] as string[] };
-    });
+    const doSuporte = await passo("assistente-d140", () => enviarOsAvisosDoSuportePendentes(), { enviados: 0, linhas: [] as string[] });
     if (doSuporte.enviados > 0) {
       await registarSemFalhar({
         acontecimento: "assistente_alerta",
@@ -165,36 +166,13 @@ export async function GET(req: NextRequest) {
       });
     }
     /*
-     * A CONVERSA QUE VOLTOU À VITÓRIA — 25-11-2026 (d112). Respondida à mão e
-     * 24 h sem a equipa: se a última mensagem do cliente ficou sem resposta, a
-     * Vitória lê-a e responde (ou passa à equipa pelas regras dela), das 9h às
-     * 20h e com uma mensagem automática por dia. Ver `volta-a-vitoria-na-base.ts`.
-     */
-    const { responderAsQueVoltaramAVitoria } = await import("@/lib/volta-a-vitoria-na-base");
-    const voltas = await responderAsQueVoltaramAVitoria().catch((e) => {
-      console.error("[cron/assistente] conversas que voltaram à Vitória:", e);
-      return { vistas: 0, respondidas: 0, antigas: 0, linhas: [] as string[] };
-    });
-    if (voltas.linhas.length > 0) {
-      await registarSemFalhar({
-        acontecimento: "assistente_alerta",
-        autorTipo: "assistente",
-        autorNome: "conversas que voltaram à Vitória",
-        resumo: `${voltas.respondidas} conversa(s) que voltaram à Vitória respondida(s); ${voltas.antigas} com a última mensagem antiga, deixada(s) na Mesa.`,
-        detalhe: { linhas: voltas.linhas.slice(0, 40) },
-      });
-    }
-    /*
      * A RUA DEPOIS DO ACEITE — 17-11-2026 (d69). Os pedidos só com a zona
      * aceites por outro caminho (o link, a app, a Mesa) levam a pergunta da
      * rua, uma vez; os que ficaram sem resposta há 2 h passam à equipa. Ver
      * `rua-depois-do-aceite.ts`. Uma falha aqui não estraga a passagem.
      */
     const { correrARuaDepoisDoAceite } = await import("@/lib/rua-depois-do-aceite-na-base");
-    const daRua = await correrARuaDepoisDoAceite().catch((e) => {
-      console.error("[cron/assistente] rua depois do aceite:", e);
-      return { linhas: [] as string[] };
-    });
+    const daRua = await passo("assistente-d69", () => correrARuaDepoisDoAceite(), { linhas: [] as string[] });
     if (daRua.linhas.length > 0) {
       await registarSemFalhar({
         acontecimento: "assistente_alerta",
@@ -211,7 +189,7 @@ export async function GET(req: NextRequest) {
      * motivo no cartão. Ver `pergunta-ao-parceiro-na-base.ts`.
      */
     const { correrOsPrazosDasPerguntas } = await import("@/lib/vitoria-agente/pergunta-ao-parceiro-na-base");
-    const semResposta = await correrOsPrazosDasPerguntas().catch(() => ({ linhas: [] as string[] }));
+    const semResposta = await passo("assistente-d97", () => correrOsPrazosDasPerguntas(), { linhas: [] as string[] });
     if (semResposta.linhas.length > 0) {
       await registarSemFalhar({
         acontecimento: "assistente_alerta",
@@ -228,7 +206,7 @@ export async function GET(req: NextRequest) {
      * `trabalho-sem-dia.ts`. Uma falha aqui não estraga a passagem.
      */
     const { correrOsTrabalhosSemDia } = await import("@/lib/trabalho-sem-dia-na-base");
-    const semDia = await correrOsTrabalhosSemDia().catch(() => ({ linhas: [] as string[] }));
+    const semDia = await passo("assistente-d138", () => correrOsTrabalhosSemDia(), { linhas: [] as string[] });
     if (semDia.linhas.length > 0) {
       await registarSemFalhar({
         acontecimento: "assistente_alerta",
@@ -264,7 +242,7 @@ export async function GET(req: NextRequest) {
      * `avisos-do-dia-do-trabalho.ts`. Uma falha aqui não estraga a passagem.
      */
     const { correrOsAvisosDoDiaDoTrabalho } = await import("@/lib/avisos-do-dia-do-trabalho-na-base");
-    const doDia = await correrOsAvisosDoDiaDoTrabalho().catch(() => ({ linhas: [] as string[] }));
+    const doDia = await passo("assistente-d149", () => correrOsAvisosDoDiaDoTrabalho(), { linhas: [] as string[] });
     if (doDia.linhas.length > 0) {
       await registarSemFalhar({
         acontecimento: "assistente_alerta",
@@ -282,9 +260,9 @@ export async function GET(req: NextRequest) {
      * `lembrete-do-dia-ao-cliente.ts`. Uma falha aqui não estraga a passagem.
      */
     const { correrOsAvisosDeSobreposicaoNaBase } = await import("@/lib/trabalhos-sobrepostos-na-base");
-    const sobrepostos = await correrOsAvisosDeSobreposicaoNaBase().catch(() => ({ linhas: [] as string[] }));
+    const sobrepostos = await passo("assistente-d159", () => correrOsAvisosDeSobreposicaoNaBase(), { linhas: [] as string[] });
     const { correrOsLembretesAoClienteNaBase } = await import("@/lib/lembrete-do-dia-ao-cliente-na-base");
-    const aoCliente = await correrOsLembretesAoClienteNaBase().catch(() => ({ linhas: [] as string[] }));
+    const aoCliente = await passo("assistente-d159-cliente", () => correrOsLembretesAoClienteNaBase(), { linhas: [] as string[] });
     const d159 = [...sobrepostos.linhas, ...aoCliente.linhas];
     if (d159.length > 0) {
       await registarSemFalhar({
@@ -295,8 +273,32 @@ export async function GET(req: NextRequest) {
         detalhe: { linhas: d159.slice(0, 40) },
       });
     }
+    /*
+     * A CONVERSA QUE VOLTOU À VITÓRIA — 25-11-2026 (d112). Respondida à mão e
+     * 24 h sem a equipa: se a última mensagem do cliente ficou sem resposta, a
+     * Vitória lê-a e responde (ou passa à equipa pelas regras dela), das 9h às
+     * 20h e com uma mensagem automática por dia. Ver `volta-a-vitoria-na-base.ts`.
+     */
+    const { responderAsQueVoltaramAVitoria } = await import("@/lib/volta-a-vitoria-na-base");
+    /* d34: fala com o modelo — no fim da passagem e com o limite de 45 s. */
+    const voltas = await passo(
+      "assistente-d112",
+      () => responderAsQueVoltaramAVitoria(),
+      { vistas: 0, respondidas: 0, antigas: 0, linhas: [] as string[] },
+      LIMITE_DA_VOLTA_MS,
+    );
+    if (voltas.linhas.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "conversas que voltaram à Vitória",
+        resumo: `${voltas.respondidas} conversa(s) que voltaram à Vitória respondida(s); ${voltas.antigas} com a última mensagem antiga, deixada(s) na Mesa.`,
+        detalhe: { linhas: voltas.linhas.slice(0, 40) },
+      });
+    }
     return NextResponse.json({
-      ok: true,
+      ok: falhasDosPassos.length === 0,
+      passosFalhados: falhasDosPassos,
       avisosDoDiaDoTrabalho: doDia.linhas.length,
       trabalhosSobrepostos: sobrepostos.linhas.length,
       lembretesAoCliente: aoCliente.linhas.length,

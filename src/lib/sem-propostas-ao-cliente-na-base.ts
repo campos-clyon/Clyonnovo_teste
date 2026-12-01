@@ -179,6 +179,9 @@ export type ResultadoSemPropostas = { candidatos: number; enviados: number; falh
 
 /** No máximo três avisos por passagem, 20 s entre cada: nunca uma rajada do mesmo número. */
 export const AVISOS_SEM_PROPOSTAS_POR_PASSAGEM = 3;
+
+/** d34: a pausa entre a 1.ª tentativa e a nova, antes de o envio ficar «falhou». */
+export const PAUSA_ANTES_DA_NOVA_TENTATIVA_MS = 3_000;
 const INTERVALO_MS = 20_000;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -263,13 +266,19 @@ export async function rotinaSemPropostas(agora: Date = new Date()): Promise<Resu
     vistos.add(contacto);
     if (r.enviados + r.falhados > 0) await espera(INTERVALO_MS);
     const texto = textoSemPropostas(c.motivo, c.pedidoId, d.canal);
-    let saiu = false;
-    if (d.canal === "whatsapp") {
-      const { enviarAvisoWhatsApp } = await import("./whatsapp-cloud");
-      saiu = await enviarAvisoWhatsApp(cliente.telemovel!, texto, { semLinguaErrada: true }).catch(() => false);
-    } else {
+    // d34 (01-12-2026): uma nova tentativa antes de «falhou».
+    const tentar = async (): Promise<boolean> => {
+      if (d.canal === "whatsapp") {
+        const { enviarAvisoWhatsApp } = await import("./whatsapp-cloud");
+        return await enviarAvisoWhatsApp(cliente.telemovel!, texto, { semLinguaErrada: true }).catch(() => false);
+      }
       const { enviarEmailDoSeguimento } = await import("./seguimento-da-app-envio");
-      saiu = await enviarEmailDoSeguimento({ para: cliente.email!, assunto: assuntoSemPropostas(c.pedidoId), texto }).catch(() => false);
+      return await enviarEmailDoSeguimento({ para: cliente.email!, assunto: assuntoSemPropostas(c.pedidoId), texto }).catch(() => false);
+    };
+    let saiu = await tentar();
+    if (!saiu) {
+      await espera(PAUSA_ANTES_DA_NOVA_TENTATIVA_MS);
+      saiu = await tentar();
     }
     await pool.execute(
       saiu

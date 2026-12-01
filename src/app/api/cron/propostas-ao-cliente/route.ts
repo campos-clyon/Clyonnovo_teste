@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   );
   try {
     const r = await carimbarPassagem("propostas-ao-cliente", () => rotinaDasPropostas(new Date()), (p) => ({
-      ok: true,
+      ok: !p.falhados, // d34: um envio falhado há pouco é falha, não «ok»
       motivo: resumoDaRotinaDasPropostas(p),
       detalhe: p,
     }));

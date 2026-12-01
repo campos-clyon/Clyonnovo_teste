@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   }
   try {
     const r = await carimbarPassagem("pedidos-sem-propostas", () => rotinaSemPropostas(new Date()), (p) => ({
-      ok: true,
+      ok: p.falhados === 0, // d34: um aviso que não saiu (nem à 2.ª) é falha, não «ok»
       motivo: resumoSemPropostas(p),
       detalhe: p,
     }));

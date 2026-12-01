@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
   }
   try {
     const r = await carimbarPassagem("envio-aos-parceiros", () => rotinaDoEnvioAutomatico(new Date()), (p) => ({
-      ok: true,
+      ok: !p.falhados && p.interrompidos === 0 && !p.erroDaVarredura, // d34: envios falhados/interrompidos ou a varredura rebentada são falha
       motivo: resumoDaRotinaDoEnvioAutomatico(p),
       detalhe: p,
     }));

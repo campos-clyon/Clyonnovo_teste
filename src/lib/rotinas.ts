@@ -25,10 +25,26 @@ export type Rotina = {
   horario: string;
   /** De quanto em quanto tempo corre, em minutos. */
   intervaloMin: number;
+  /**
+   * d34 (01-12-2026): um PASSO de outra rotina, com carimbo próprio (o que
+   * rebenta no fim da passagem do assistente fica a vermelho com o seu nome).
+   * Não tem entrada no `vercel.json` — corre dentro da rotina que nomeia.
+   */
+  passoDe?: string;
 };
 
 export const ROTINAS: readonly Rotina[] = [
   { nome: "assistente", titulo: "Passagem do assistente (avisos e lembretes)", horario: "*/10 * * * *", intervaloMin: 10 },
+  // d34 (01-12-2026): os passos do fim da passagem do assistente, cada um com o seu carimbo.
+  { nome: "assistente-d23", titulo: "Assistente: avisos à equipa do que está parado", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d140", titulo: "Assistente: avisos de resposta no pedido (Suporte)", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d69", titulo: "Assistente: a rua depois do aceite", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d97", titulo: "Assistente: pergunta ao parceiro sem resposta", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d138", titulo: "Assistente: trabalhos sem dia", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d149", titulo: "Assistente: avisos do dia do trabalho", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d159", titulo: "Assistente: trabalhos sobrepostos", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d159-cliente", titulo: "Assistente: lembrete do dia ao cliente", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
+  { nome: "assistente-d112", titulo: "Assistente: conversas que voltaram à Vitória (limite de 45 s)", horario: "*/10 * * * *", intervaloMin: 10, passoDe: "assistente" },
   { nome: "ler-conversas", titulo: "A Vitória lê as conversas paradas", horario: "*/15 * * * *", intervaloMin: 15 },
   { nome: "alcancar-pedidos", titulo: "Pedidos abertos voltam a procurar profissionais", horario: "15 * * * *", intervaloMin: 60 },
   { nome: "conferir-pagamentos", titulo: "Conferência dos pagamentos no euPago", horario: "45 * * * *", intervaloMin: 60 },

@@ -58,6 +58,8 @@ export type SomaDoDia = SomaDoPeriodo & {
 export const ROTINAS_DA_VITORIA: readonly string[] = [
   "envio-aos-parceiros",
   "propostas-ao-cliente",
+  // d34 (01-12-2026): o aviso «sem propostas» também é da Vitória.
+  "pedidos-sem-propostas",
   "lembretes-do-que-falta",
   "seguimento-do-cliente",
   "assistente",
@@ -69,6 +71,7 @@ export const ROTINAS_DA_VITORIA: readonly string[] = [
 const TITULOS_CURTOS: Record<string, string> = {
   "envio-aos-parceiros": "Envio aos parceiros",
   "propostas-ao-cliente": "Propostas ao cliente",
+  "pedidos-sem-propostas": "Pedidos sem propostas",
   "lembretes-do-que-falta": "Pedir o que falta",
   "seguimento-do-cliente": "Seguimento do cliente",
   assistente: "Avisos e lembretes",

@@ -47,9 +47,11 @@ describe("todas as rotas de src/app/api/cron carimbam a passagem", () => {
 
   it("a lista do painel é a do vercel.json, com os mesmos horários", () => {
     const crons = (JSON.parse(ler("vercel.json")) as { crons: Array<{ path: string; schedule: string }> }).crons;
-    expect(crons.map((c) => c.path.replace("/api/cron/", "")).sort()).toEqual(ROTINAS.map((r) => r.nome).sort());
+    // d34: os passos (passoDe) correm dentro de outra rotina e não têm entrada no vercel.json.
+    const proprias = ROTINAS.filter((r) => !r.passoDe);
+    expect(crons.map((c) => c.path.replace("/api/cron/", "")).sort()).toEqual(proprias.map((r) => r.nome).sort());
     for (const c of crons) {
-      const r = ROTINAS.find((x) => `/api/cron/${x.nome}` === c.path);
+      const r = proprias.find((x) => `/api/cron/${x.nome}` === c.path);
       expect(r?.horario).toBe(c.schedule);
     }
   });

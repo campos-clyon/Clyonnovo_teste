@@ -877,7 +877,27 @@ export { MOTIVOS_COM_UMA_PESSOA };
 
 /* ── A rotina: põe na fila os que já podem sair ──────────────────────────── */
 
-export type ResultadoDaRotinaDasPropostas = { ligado: boolean; foraDeHoras?: boolean; naFila: number; ficam: number; esperam: number };
+export type ResultadoDaRotinaDasPropostas = {
+  ligado: boolean;
+  foraDeHoras?: boolean;
+  naFila: number;
+  ficam: number;
+  esperam: number;
+  /** d34: os envios que ficaram «falhou» há pouco (o envio sai pela ponte, não por esta rotina) — a passagem fica a vermelho. */
+  falhados?: number;
+};
+
+/** d34: cada falha aparece numa ou duas passagens (de 15 em 15 min), e não para sempre. */
+export const JANELA_DAS_FALHAS_MIN = 20;
+
+/** Quantos envios falharam há pouco (a reserva grava-se mesmo antes de enviar, por isso `reservadoEm` é o instante da tentativa). */
+export async function falhasRecentesDoEnvio(pool: Pool): Promise<number> {
+  const [rows] = (await pool.execute(
+    "SELECT COUNT(*) AS n FROM envioDasPropostasAoCliente WHERE estado = 'falhou' AND reservadoEm > UTC_TIMESTAMP() - INTERVAL ? MINUTE",
+    [JANELA_DAS_FALHAS_MIN],
+  )) as [Array<{ n: number | string }>, unknown];
+  return Number(rows[0]?.n ?? 0) || 0;
+}
 
 export async function rotinaDasPropostas(agora: Date = new Date()): Promise<ResultadoDaRotinaDasPropostas> {
   const r: ResultadoDaRotinaDasPropostas = { ligado: false, naFila: 0, ficam: 0, esperam: 0 };
@@ -885,9 +905,11 @@ export async function rotinaDasPropostas(agora: Date = new Date()): Promise<Resu
   r.ligado = true;
   if (!naJanelaDasMensagensAutomaticas(agora)) {
     r.foraDeHoras = true;
+    r.falhados = await falhasRecentesDoEnvio(await garantirTabelas()).catch(() => 0);
     return r;
   }
   const pool = await garantirTabelas();
+  r.falhados = await falhasRecentesDoEnvio(pool).catch(() => 0);
   const candidatos = await candidatosAoEnvio(agora);
   // d128: fora da zona, as propostas não saem sozinhas até a morada estar confirmada.
   const { idsForaDaZona } = await import("./fora-da-zona-na-base");
@@ -916,9 +938,10 @@ export async function rotinaDasPropostas(agora: Date = new Date()): Promise<Resu
 
 export function resumoDaRotinaDasPropostas(r: ResultadoDaRotinaDasPropostas): string | null {
   if (!r.ligado) return `desligado (interruptor «${NOME_DO_INTERRUPTOR_DAS_PROPOSTAS}» nas Configs)`;
-  if (r.foraDeHoras) return "fora das 9h–20h de Lisboa";
-  if (r.naFila === 0 && r.ficam === 0 && r.esperam === 0) return null;
-  return `${r.naFila} na fila · ${r.esperam} à espera da hora · ${r.ficam} com uma pessoa`;
+  const falhou = r.falhados ? `${r.falhados} envio(s) falhado(s): enviar à mão` : "";
+  if (r.foraDeHoras) return ["fora das 9h–20h de Lisboa", falhou].filter(Boolean).join(" · ");
+  if (r.naFila === 0 && r.ficam === 0 && r.esperam === 0) return falhou || null;
+  return [`${r.naFila} na fila · ${r.esperam} à espera da hora · ${r.ficam} com uma pessoa`, falhou].filter(Boolean).join(" · ");
 }
 
 /* ── A passagem: um orçamento por vez, às rondas da ponte ────────────────── */
@@ -999,7 +1022,12 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
   const { linguaDaConversa } = await import("./lingua-da-conversa");
   await linguaDaConversa(telefone, { guardar: true }).catch(() => null);
   const { enviarTextoManualWhatsApp } = await import("./whatsapp-cloud");
-  const saiu = await enviarTextoManualWhatsApp(telefone, texto, { semLinguaErrada: true }).catch(() => false);
+  // d34 (01-12-2026): uma nova tentativa antes de «falhou».
+  let saiu = await enviarTextoManualWhatsApp(telefone, texto, { semLinguaErrada: true }).catch(() => false);
+  if (!saiu) {
+    await new Promise((res) => setTimeout(res, 3_000));
+    saiu = await enviarTextoManualWhatsApp(telefone, texto, { semLinguaErrada: true }).catch(() => false);
+  }
   if (!saiu) {
     await pool.execute("UPDATE envioDasPropostasAoCliente SET estado = 'falhou', motivo = ? WHERE pedidoId = ?", [
       "o WhatsApp não saiu",
