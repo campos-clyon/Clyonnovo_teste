@@ -196,7 +196,10 @@
     {
       "id": "cliente-2026-12-01-4",
       "nota": "Um pedido arquivado diz agora «Arquivado», e não «Cancelado». Se ainda precisar, fale connosco e abrimo-lo de novo.",
-      "updates": []
+      "updates": [
+        "01a2339f-2b2f-748d-b854-8f63865b53a3",
+        "01a2339f-96f7-7d88-a677-0e5c7d1aa204"
+      ]
     },
     {
       "id": "cliente-2026-12-01-3",
