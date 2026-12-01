@@ -292,6 +292,8 @@ describe("d186 — parceiro isento de IVA: o valor verdadeiro", () => {
       oParceiroFazPor({ parceiro: "Recolhas Exemplo", semIva: 75, total: 76.73, isento: true }),
       oParceiroFazPor({ parceiro: null, semIva: 75, total: 76.73, isento: true }),
       oParceiroFazPor({ parceiro: "Recolhas Exemplo", semIva: 75, total: 75, isento: true }),
+      // Com ponto no nome (a d180 v2 abriu os moldes a «… Lda.»).
+      oParceiroFazPor({ parceiro: "Recolhas Exemplo, Lda.", semIva: 75, total: 76.73, isento: true }),
     ]) {
       expect(t).not.toMatch(/\+ IVA/);
       for (const l of ["en", "fr", "es"] as const) expect(traducaoFixa(t, l), `${t} ${l}`).toBeTruthy();
