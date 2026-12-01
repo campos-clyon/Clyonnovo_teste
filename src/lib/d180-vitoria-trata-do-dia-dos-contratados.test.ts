@@ -416,7 +416,7 @@ describe("correrODia", () => {
   });
 
   it("no ensaio nada sai e nada se grava — só a linha do que faria", async () => {
-    const m = mundo([naBase(), naBase({ negociacaoId: 40, pedidoId: 595, telemovel: "351912345679", dataCombinada: z("2026-11-30T10:00:00") })], {
+    const m = mundo([naBase(), naBase({ negociacaoId: 40, pedidoId: 595, telemovel: "351910000001", dataCombinada: z("2026-11-30T10:00:00") })], {
       ensaio: true,
       conversa: async (tel) => (tel === TEL ? [{ direccao: "in", texto: "sábado às 10h", em: z("2026-11-30T12:00:00") }] : []),
     });
