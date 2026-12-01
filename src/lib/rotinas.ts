@@ -14,6 +14,8 @@
  * quanto tempo corre.
  */
 
+import { pecasEmLisboa } from "./hora-de-lisboa";
+
 export type Rotina = {
   /** O nome da pasta em `src/app/api/cron` — é com ele que a passagem se carimba. */
   nome: string;
@@ -134,4 +136,44 @@ export function haQuantoTempo(segundos: number): string {
   const h = Math.round(min / 60);
   if (h < 48) return `${h} h`;
   return `${Math.round(h / 24)} dias`;
+}
+
+/* ── A ponte do WhatsApp calada — 01-12-2026 (decisão d33) ───────────────── */
+
+/** A ponte conta como calada passados 5 min sem carimbo (`ponteVistaEm`). */
+export const PONTE_CALADA_SEGUNDOS = 5 * 60;
+/** Só se vigia entre as 8h (inclusive) e as 23h (exclusive) de Lisboa. */
+export const PONTE_JANELA_DE_HORA = 8;
+export const PONTE_JANELA_ATE_HORA = 23;
+/** A ponte «voltou» quando o carimbo tem menos de 1 min — o que re-arma o email. */
+export const PONTE_VOLTOU_SEGUNDOS = 60;
+
+/** Dentro da janela das 8h às 23h de Lisboa? */
+export function dentroDaJanelaDaPonte(agora: Date): boolean {
+  const { hora } = pecasEmLisboa(agora);
+  return hora >= PONTE_JANELA_DE_HORA && hora < PONTE_JANELA_ATE_HORA;
+}
+
+/**
+ * Avaria da ponte: calada há mais de 5 min DENTRO da janela. Sem carimbo
+ * (`null`, nunca veio) não é avaria — não há ponte ainda. Pura.
+ */
+export function ponteEmAvaria(haSegundos: number | null, agora: Date): boolean {
+  return haSegundos != null && haSegundos > PONTE_CALADA_SEGUNDOS && dentroDaJanelaDaPonte(agora);
+}
+
+/**
+ * A RÉGUA DO AVISO. Um email ao dono por avaria, nunca por WhatsApp:
+ *  · avaria e ainda sem aviso nesta avaria → «enviar»;
+ *  · a ponte voltou (carimbo com menos de 1 min) e havia aviso → «rearmar»;
+ *  · o resto (já avisada, fora da janela, a meio caminho) → «nada».
+ */
+export function decidirAvisoDaPonte(p: {
+  haSegundos: number | null;
+  agora: Date;
+  jaAvisada: boolean;
+}): "enviar" | "rearmar" | "nada" {
+  if (ponteEmAvaria(p.haSegundos, p.agora)) return p.jaAvisada ? "nada" : "enviar";
+  if (p.jaAvisada && p.haSegundos != null && p.haSegundos <= PONTE_VOLTOU_SEGUNDOS) return "rearmar";
+  return "nada";
 }

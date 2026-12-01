@@ -13698,6 +13698,8 @@ async function ensureWhatsappEstadoTables() {
      * Ver `ponte-viva.ts`.
      */
     `ALTER TABLE whatsappEstado ADD COLUMN ponteVistaEm DATETIME NULL DEFAULT NULL`,
+    // d33 (01-12-2026): quando o email da ponte calada saiu nesta avaria (NULL = armado).
+    `ALTER TABLE whatsappEstado ADD COLUMN ponteAvisadaEm DATETIME NULL DEFAULT NULL`,
     /*
      * QUEM ENTREGOU, E QUANDO A EQUIPA RESPONDEU — 25-11-2026 (d112). A
      * entrega feita porque uma pessoa respondeu volta à Vitória ao fim de 24 h

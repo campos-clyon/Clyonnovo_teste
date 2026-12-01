@@ -458,7 +458,9 @@ export async function contarRotinasVermelhas(): Promise<number> {
     // d1 (23-11-2026): o volume da base acima dos 85 % também acende o selo.
     const { medirOEspaco } = await import("./espaco-da-base-na-base");
     const espaco = await medirOEspaco().catch(() => null);
-    return rotinas + (espaco?.alarme ? 1 : 0);
+    // d33 (01-12-2026): a ponte do WhatsApp calada (5 min, 8h–23h de Lisboa) também.
+    const { pontePesaNoSelo } = await import("./ponte-calada-na-base");
+    return rotinas + (espaco?.alarme ? 1 : 0) + (await pontePesaNoSelo());
   } catch {
     return 0;
   }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminGeral } from "@/lib/admin-auth-helper";
-import { estadoDasRotinas, contarVermelhas } from "@/lib/rotinas";
+import { estadoDasRotinas, contarVermelhas, ponteEmAvaria } from "@/lib/rotinas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +24,16 @@ export async function GET(req: NextRequest) {
     // d1 (23-11-2026): o espaço da base — o alarme dos 85 % do volume do Railway. Uma falha a medir não derruba as rotinas.
     const { medirOEspaco } = await import("@/lib/espaco-da-base-na-base");
     const espaco = await medirOEspaco().catch(() => null);
-    return NextResponse.json({ estados, vermelhas: contarVermelhas(estados) + (espaco?.alarme ? 1 : 0), espaco });
+    // d33 (01-12-2026): a ponte do WhatsApp calada soma 1.
+    const { haQuantoAPonteVeio } = await import("@/lib/ponte-calada-na-base");
+    const ponteHaS = await haQuantoAPonteVeio().catch(() => null);
+    const ponteCalada = ponteEmAvaria(ponteHaS, new Date());
+    return NextResponse.json({
+      estados,
+      vermelhas: contarVermelhas(estados) + (espaco?.alarme ? 1 : 0) + (ponteCalada ? 1 : 0),
+      espaco,
+      ponte: { calada: ponteCalada, haSegundos: ponteHaS },
+    });
   } catch (e) {
     console.error("[admin/rotinas GET]", e);
     return NextResponse.json({ error: "As rotinas não carregaram." }, { status: 500 });

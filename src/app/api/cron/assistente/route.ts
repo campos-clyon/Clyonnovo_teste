@@ -56,6 +56,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // d33 (01-12-2026): ponte calada → um email ao dono por avaria. Nunca estraga a passagem.
+    await import("@/lib/ponte-calada-na-base").then((m) => m.avisarSeAPonteCalou()).catch(() => {});
     /*
      * CADA PASSAGEM FICA CARIMBADA — 27-10-2026 (d7). Também a que não fez
      * nada e a que rebentou: é o painel «Rotinas» que diz se ela está viva.

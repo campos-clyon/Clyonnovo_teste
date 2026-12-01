@@ -23,6 +23,7 @@ export default function AdminRotinasPanel() {
   const { token, ready } = useAdminAuth();
   const [estados, setEstados] = useState<EstadoDaRotina[] | null>(null);
   const [espaco, setEspaco] = useState<EspacoDaBase | null>(null);
+  const [ponteCalada, setPonteCalada] = useState(false);
   const [vistoEm, setVistoEm] = useState<number>(Date.now());
   const [erro, setErro] = useState("");
 
@@ -32,13 +33,14 @@ export default function AdminRotinasPanel() {
     void silencioso;
     try {
       const res = await fetch("/api/admin/rotinas", { headers: { Authorization: `Bearer ${token}` } });
-      const d = (await res.json()) as { estados?: EstadoDaRotina[]; espaco?: EspacoDaBase | null; error?: string };
+      const d = (await res.json()) as { estados?: EstadoDaRotina[]; espaco?: EspacoDaBase | null; ponte?: { calada: boolean }; error?: string };
       if (!res.ok || !d.estados) {
         setErro(d.error ?? "As rotinas não carregaram.");
         return;
       }
       setEstados(d.estados);
       setEspaco(d.espaco ?? null);
+      setPonteCalada(d.ponte?.calada === true);
       setVistoEm(Date.now());
       setErro("");
     } catch {
@@ -65,6 +67,13 @@ export default function AdminRotinasPanel() {
     {/* d102 (24-11-2026): as somas das passagens nas últimas 24 h e, a pedido, dia a dia nos últimos 7. */}
     <OQueAVitoriaFez />
     {/* d1 (23-11-2026): o espaço da base no Railway; vermelho a partir dos 85 %. */}
+    {/* d33 (01-12-2026): a ponte do WhatsApp calada há mais de 5 min (8h–23h) soma 1 ao selo. */}
+    {ponteCalada && (
+      <p role="alert" className="mb-3 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+        <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-400" aria-hidden="true" />
+        <span>A ponte do WhatsApp está calada há mais de 5 min — a Vitória não lê nem responde. Ver o Railway.</span>
+      </p>
+    )}
     {espaco && (
       <p
         role={espaco.alarme ? "alert" : "status"}
