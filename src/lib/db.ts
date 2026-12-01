@@ -7021,6 +7021,9 @@ export async function contarPorFazer(): Promise<Record<string, number>> {
       "SELECT COUNT(*) AS n FROM licoesDaVitoria WHERE estado = 'por_rever'",
     )) as any[];
     saida.whatsapp = Number((linhas as Array<{ n: number }>)[0]?.n ?? 0);
+    // d35 (01-12-2026): desde 15-12, as aprovadas que falam das duas faturas também contam (deixaram de valer).
+    const { contarLicoesQueDeixaramDeValer } = await import("./licoes-da-vitoria-na-base");
+    saida.whatsapp += await contarLicoesQueDeixaramDeValer();
   } catch (e) {
     if ((e as { code?: string })?.code !== "ER_NO_SUCH_TABLE") {
       console.error("[contarPorFazer:licoesDaVitoria]", e instanceof Error ? e.message : e);

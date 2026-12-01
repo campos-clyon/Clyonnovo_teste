@@ -28,7 +28,7 @@ import { falaDoModeloAntigo } from "./palavras-do-modelo-antigo";
 import { agoraDoModelo } from "./relogio-do-modelo";
 import { eDaEquipa, eFotografiaFalhada, eMarcaDeImagem, semMarcaDeMao } from "./rajada-do-whatsapp";
 import { PROPRIO_DIA, VOCE_SEM_ACENTO } from "./frases-proibidas";
-import { TAXA_IVA } from "./taxas-plataforma";
+import { TAXA_IVA, faturaUnicaEmVigor, FATURA_UNICA_DESDE } from "./taxas-plataforma";
 
 import type { EstadoDaLicao, OrigemDaLicao } from "./licoes-da-vitoria-rotulos";
 
@@ -54,6 +54,8 @@ export type Licao = {
   usos: number;
   /** Porque é que não pode ser usada (preço, promessa) — ou `null`. */
   bloqueadaPor: string | null;
+  /** d35: «Deixou de valer: …» — aprovada, mas desde 15-12 já não é verdade (a fatura única). Só calculado, nunca gravado. */
+  deixouDeValer?: string | null;
 };
 
 /** Uma lição em uso: aprovada ou corrigida, e não bloqueada. */
@@ -161,6 +163,57 @@ export function licaoDoModeloAntigo(texto: string): string | null {
     if (m) return m[0];
   }
   return ivaIncluidoSemCondicao(t);
+}
+
+/*
+ * A FATURA ÚNICA — d35 (01-12-2026), a seguir à d163. Nos trabalhos contratados
+ * a partir de 15-12-2026 há uma só fatura, do parceiro, pelo total. Uma lição
+ * que fale de «duas faturas» ou de uma fatura da CLYON (a da taxa da
+ * plataforma, com IVA) deixa de ser verdade nesse dia: sai do modelo e fica
+ * «por rever». Antes de 15-12 estas frases são certas e não se mexe em nada.
+ */
+const DA_FATURA_ANTIGA: ReadonlyArray<{ nome: string; re: RegExp }> = [
+  { nome: "duas faturas", re: /(?<!\p{L})(duas|dois|2)\s+fa(c)?turas|dupla\s+fa(c)?tura/iu },
+  { nome: "fatura da CLYON", re: /fa(c)?tura\s+(passada\s+|emitida\s+)?(pela|da|de)\s+CLYON/iu },
+  { nome: "a CLYON passa fatura", re: /(?<!\p{L})CLYON\s+(emite|passa|envia|fatura)(\s+\p{L}+){0,2}\s+fa(c)?tura/iu },
+  { nome: "fatura da taxa da plataforma", re: /fa(c)?tura\s+(da|de)\s+(a\s+)?(taxa|comiss[ãa]o)(\s+da\s+plataforma)?|(?<!\p{L})a\s+da\s+taxa\s+da\s+plataforma/iu },
+];
+
+/** A primeira frase de uma lição que fala das faturas como antes de 15-12-2026 — ou `null`. */
+export function licaoDaFaturaAntiga(texto: string): string | null {
+  const t = String(texto ?? "");
+  for (const p of DA_FATURA_ANTIGA) {
+    const m = p.re.exec(t);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+/**
+ * «DEIXOU DE VALER: …» — o motivo de uma lição aprovada já não poder ser dita,
+ * por causa da fatura única, ou `null`. Só a partir de 15-12-2026 (hora de
+ * Lisboa, a mesma da d163). `queDeixariamDeValer` corre o cálculo em seco, antes.
+ */
+export function deixouDeValer(
+  l: Pick<Licao, "estado" | "bloqueadaPor" | "respostaProposta">,
+  agora: Date = agoraDoModelo(),
+): string | null {
+  if (!faturaUnicaEmVigor(agora)) return null;
+  if (!estaEmUso(l)) return null;
+  const f = licaoDaFaturaAntiga(l.respostaProposta);
+  return f ? `Fala das faturas como antes de 15-12 («${f}») — desde essa data é uma só, do parceiro.` : null;
+}
+
+/** O CÁLCULO EM SECO — as lições em uso que sairiam no dia da fatura única. Não muda nada. */
+export function queDeixariamDeValer(
+  licoes: ReadonlyArray<Pick<Licao, "id" | "estado" | "bloqueadaPor" | "respostaProposta">>,
+): Array<{ id: number; motivo: string }> {
+  const out: Array<{ id: number; motivo: string }> = [];
+  for (const l of licoes) {
+    const motivo = deixouDeValer(l, FATURA_UNICA_DESDE);
+    if (motivo) out.push({ id: l.id, motivo });
+  }
+  return out;
 }
 
 /** As frases de um texto — para ver se o que é proibido vem negado. */
@@ -310,7 +363,11 @@ export function licoesQueValem(licoes: readonly LicaoEmUso[], agora: Date = agor
    */
   const novo = novoModeloEmVigor(agora);
   return licoes.filter(
-    (l) => motivoParaBloquear(l.respostaProposta) == null && (!novo || licaoDoModeloAntigo(l.respostaProposta) == null),
+    (l) =>
+      motivoParaBloquear(l.respostaProposta) == null &&
+      (!novo || licaoDoModeloAntigo(l.respostaProposta) == null) &&
+      // d35 (01-12-2026): desde 15-12 também as que falam das duas faturas.
+      (!faturaUnicaEmVigor(agora) || licaoDaFaturaAntiga(l.respostaProposta) == null),
   );
 }
 

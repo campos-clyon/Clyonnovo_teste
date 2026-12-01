@@ -14,11 +14,16 @@
  */
 import { getPool } from "./db";
 import { instanteDaBase } from "./hora-de-lisboa";
+import { agoraDoModelo } from "./relogio-do-modelo";
+import { faturaUnicaEmVigor } from "./taxas-plataforma";
 import {
   ESTADOS_DA_LICAO,
   ORIGENS_DA_LICAO,
+  deixouDeValer,
   estaEmUso,
+  licaoDaFaturaAntiga,
   motivoParaBloquear,
+  queDeixariamDeValer,
   quandoSeUsarUmaLicao,
   usarLicoes,
   type EstadoDaLicao,
@@ -91,6 +96,17 @@ function linhaParaLicao(r: Record<string, unknown>): Licao {
   };
 }
 
+/**
+ * d35 (01-12-2026): a lição aprovada que, desde 15-12, fala das faturas como
+ * antes SAI DO MODELO E FICA «POR REVER» — calculado ao ler, nunca gravado
+ * (a base não se mexe: a equipa corrige-a no painel e a correcção é que grava).
+ * Antes de 15-12 `deixouDeValer` é sempre `null` e nada muda.
+ */
+export function comAFaturaDeHoje(l: Licao, agora: Date = agoraDoModelo()): Licao {
+  const motivo = deixouDeValer(l, agora);
+  return motivo ? { ...l, estado: "por_rever", deixouDeValer: motivo } : l;
+}
+
 /** Todas as lições, as por rever primeiro e as mais novas em cima. */
 export async function listarLicoes(limite = 300): Promise<Licao[]> {
   await garantirTabelas();
@@ -101,7 +117,11 @@ export async function listarLicoes(limite = 300): Promise<Licao[]> {
       ORDER BY (estado = 'por_rever') DESC, id DESC
       LIMIT ${Math.max(1, Math.min(1000, Math.floor(limite)))}`,
   )) as [Array<Record<string, unknown>>, unknown];
-  return rows.map(linhaParaLicao);
+  const agora = agoraDoModelo();
+  return rows
+    .map(linhaParaLicao)
+    .map((l) => comAFaturaDeHoje(l, agora))
+    .sort((a, b) => Number(b.estado === "por_rever") - Number(a.estado === "por_rever") || b.id - a.id);
 }
 
 /** As por rever que se podem rever (as bloqueadas também contam: alguém tem de as ver). */
@@ -112,8 +132,44 @@ export async function contarLicoesPorRever(): Promise<number> {
   const [rows] = (await pool.execute(
     "SELECT COUNT(*) AS n FROM licoesDaVitoria WHERE estado = 'por_rever'",
   )) as [Array<{ n: number }>, unknown];
-  return Number(rows[0]?.n ?? 0);
+  return Number(rows[0]?.n ?? 0) + (await contarLicoesQueDeixaramDeValer());
 }
+
+/**
+ * QUANTAS LIÇÕES APROVADAS DEIXARAM DE VALER (d35) — desde 15-12-2026, as que
+ * falam das duas faturas. Somam ao selo do WhatsApp com as «por rever». Antes
+ * de 15-12 dá 0. Só lê. Nunca atira.
+ */
+export async function contarLicoesQueDeixaramDeValer(agora: Date = agoraDoModelo()): Promise<number> {
+  if (!faturaUnicaEmVigor(agora)) return 0;
+  try {
+    await garantirTabelas();
+    const pool = await getPool();
+    if (!pool) return 0;
+    const [rows] = (await pool.execute(
+      "SELECT * FROM licoesDaVitoria WHERE estado IN ('aprovada','corrigida') AND bloqueadaPor IS NULL LIMIT 1000",
+    )) as [Array<Record<string, unknown>>, unknown];
+    return rows.map(linhaParaLicao).filter((l) => deixouDeValer(l, agora) != null).length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * O CÁLCULO EM SECO, ANTES DE 15-12 (d35): as lições em uso que sairiam no dia
+ * da fatura única, com o motivo — para a equipa as corrigir antes. Só lê.
+ */
+export async function licoesQueDeixariamDeValer(): Promise<Array<{ id: number; motivo: string }>> {
+  await garantirTabelas();
+  const pool = await getPool();
+  if (!pool) return [];
+  const [rows] = (await pool.execute(
+    "SELECT * FROM licoesDaVitoria WHERE estado IN ('aprovada','corrigida') AND bloqueadaPor IS NULL ORDER BY id DESC LIMIT 1000",
+  )) as [Array<Record<string, unknown>>, unknown];
+  return queDeixariamDeValer(rows.map(linhaParaLicao));
+}
+
+/** As por rever que se podem rever
 
 /**
  * GUARDA UMA LIÇÃO NOVA, por rever — ou nada, se a mesma mensagem já deu uma
@@ -130,7 +186,11 @@ export async function guardarLicao(l: {
   await garantirTabelas();
   const pool = await getPool();
   if (!pool) return false;
-  const bloqueio = motivoParaBloquear(l.respostaProposta);
+  const bloqueio =
+    motivoParaBloquear(l.respostaProposta) ??
+    (faturaUnicaEmVigor(agoraDoModelo()) && licaoDaFaturaAntiga(l.respostaProposta)
+      ? "Fala das faturas como antes de 15-12 — desde essa data é uma só, do parceiro."
+      : null);
   const [r] = (await pool.execute(
     `INSERT IGNORE INTO licoesDaVitoria (origem, mensagemId, pergunta, respostaDaEquipa, respostaProposta, bloqueadaPor)
      VALUES (?, ?, ?, ?, ?, ?)`,
@@ -144,6 +204,13 @@ export async function guardarLicao(l: {
     ],
   )) as [{ affectedRows?: number }, unknown];
   return Number(r?.affectedRows ?? 0) > 0;
+}
+
+/** Desde 15-12-2026, uma resposta com as duas faturas não se aprova nem se corrige para isso (d35). */
+function deFaturaAntigaHoje(texto: string): string | null {
+  if (!faturaUnicaEmVigor(agoraDoModelo())) return null;
+  const f = licaoDaFaturaAntiga(texto);
+  return f ? `Fala das faturas como antes de 15-12 («${f}») — desde essa data é uma só, do parceiro.` : null;
 }
 
 export type DecisaoSobreALicao =
@@ -179,7 +246,8 @@ export async function decidirLicao(
       [por, id],
     );
   } else if (decisao.accao === "aprovar") {
-    const motivo = actual.bloqueadaPor ?? motivoParaBloquear(actual.respostaProposta);
+    const motivo =
+      actual.bloqueadaPor ?? motivoParaBloquear(actual.respostaProposta) ?? deFaturaAntigaHoje(actual.respostaProposta);
     if (motivo) return { ok: false, motivo: `Não se pode aprovar: ${motivo} Corrija a resposta.` };
     if (!actual.respostaProposta.trim()) return { ok: false, motivo: "A resposta está vazia — escreva-a em «Corrigir»." };
     await pool.execute(
@@ -190,7 +258,7 @@ export async function decidirLicao(
     const resposta = decisao.resposta.trim();
     const pergunta = (decisao.pergunta ?? actual.pergunta).trim();
     if (resposta.length < 3) return { ok: false, motivo: "Escreva a resposta que a Vitória deve dar." };
-    const motivo = motivoParaBloquear(resposta);
+    const motivo = motivoParaBloquear(resposta) ?? deFaturaAntigaHoje(resposta);
     if (motivo) return { ok: false, motivo };
     await pool.execute(
       `UPDATE licoesDaVitoria
@@ -237,6 +305,7 @@ export async function licoesEmUsoNaBase(agora = Date.now()): Promise<LicaoEmUso[
   const licoes = rows
     .map(linhaParaLicao)
     .filter(estaEmUso)
+    .filter((l) => deixouDeValer(l) == null)
     .map((l) => ({ id: l.id, pergunta: l.pergunta, respostaProposta: l.respostaProposta }));
   emCache = { em: agora, licoes };
   return licoes;

@@ -34,6 +34,8 @@ type Licao = {
   revistaEm: string | null;
   usos: number;
   bloqueadaPor: string | null;
+  /** d35: «Deixou de valer: …» — aprovada, mas já não é verdade (a fatura única, desde 15-12). */
+  deixouDeValer?: string | null;
 };
 
 type Numeros = {
@@ -48,6 +50,8 @@ type Numeros = {
 type Dados = {
   licoes: Licao[];
   porRever: number;
+  deixaramDeValer?: number;
+  deixariamDeValer?: Array<{ id: number; motivo: string }>;
   painel: { actual: Numeros; anterior: Numeros; desde: string };
   passagens: Array<{ comecouEm: string; ok: boolean; motivo: string | null }>;
 };
@@ -297,6 +301,16 @@ export default function AdminLicoesDaVitoriaPanel({ onPorRever }: { onPorRever?:
                 <span className="font-semibold text-cyan-300">A Vitória dirá:</span>{" "}
                 {l.respostaProposta || <em className="text-slate-500">(sem resposta — escreva-a em «Corrigir»)</em>}
               </p>
+              {l.deixouDeValer && (
+                <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs text-amber-300">
+                  Deixou de valer: {l.deixouDeValer} Já não é dita à Vitória — corrija a resposta.
+                </p>
+              )}
+              {!l.deixouDeValer && dados?.deixariamDeValer?.some((d) => d.id === l.id) && (
+                <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-xs text-amber-300">
+                  Vai deixar de valer a 15-12: {dados.deixariamDeValer.find((d) => d.id === l.id)?.motivo} Corrija-a antes.
+                </p>
+              )}
               {l.bloqueadaPor && (
                 <p className="mt-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs text-red-300">
                   Bloqueada: {l.bloqueadaPor}

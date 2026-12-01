@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
  *
  * GET: as lições (as por rever primeiro), quantas estão por rever, o painel
  * da semana (esta contra a anterior, em hora de Lisboa) e as últimas
- * passagens da rotina. POST: aprovar, corrigir ou recusar uma lição.
+ * passagens da rotina; desde a d35 também as que «deixaram de valer» com a
+ * fatura única (e, antes de 15-12, as que vão deixar). POST: aprovar, corrigir ou recusar uma lição.
  *
  * Só para quem tem a secção WhatsApp: a rota fica debaixo de
  * `/api/admin/whatsapp`, que `papel-do-painel.ts` só abre a essa secção.
@@ -20,17 +21,26 @@ export async function GET(req: NextRequest) {
   if (err) return err;
   try {
     const base = await import("@/lib/licoes-da-vitoria-na-base");
-    const [licoes, mensagens, passagens] = await Promise.all([
+    const [licoes, mensagens, passagens, deixariam] = await Promise.all([
       base.listarLicoes(300),
       base.mensagensParaOPainel().catch(() => []),
       base.ultimasPassagens("licoes-da-vitoria", 3),
+      base.licoesQueDeixariamDeValer().catch(() => []),
     ]);
     const painel = painelDaSemana(
       mensagens,
       licoes.map((l) => ({ estado: l.estado, revistaEm: l.revistaEm ? new Date(l.revistaEm) : null })),
     );
     const porRever = licoes.filter((l) => l.estado === "por_rever").length;
-    return NextResponse.json({ licoes, porRever, painel, passagens });
+    // d35: `deixariam` é o cálculo em seco do dia da fatura única (15-12-2026) — só lê; antes dessa data é o aviso à equipa.
+    return NextResponse.json({
+      licoes,
+      porRever,
+      painel,
+      passagens,
+      deixaramDeValer: licoes.filter((l) => l.deixouDeValer).length,
+      deixariamDeValer: deixariam,
+    });
   } catch (e) {
     console.error("[admin/whatsapp/licoes GET]", e);
     return NextResponse.json({ error: "As lições não carregaram." }, { status: 500 });
