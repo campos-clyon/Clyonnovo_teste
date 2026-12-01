@@ -10,6 +10,7 @@ import {
   tokenDoCabecalho,
 } from "@/lib/sessoes-do-backoffice";
 import { fecharSeparador, registarBatimento } from "@/lib/sessoes-do-backoffice-na-base";
+import { assinarSessaoDoPainel, duracaoARenovar, porCookieDaSessao } from "@/lib/emitir-sessao-do-painel";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +69,19 @@ export async function POST(req: NextRequest) {
       cidade,
       pais,
     });
+    /*
+     * RENOVAR ENQUANTO HÁ USO — d184, 01-12-2026. Com uma janela aberta, a
+     * sessão não caduca a meio do dia: passada uma hora, sai um token novo
+     * com a mesma duração (8 h, ou 12 h com «manter sessão»), no corpo e no
+     * cookie. Ver `duracaoARenovar`.
+     */
+    const duracao = duracaoARenovar(iat, exp);
+    if (duracao) {
+      const novo = await assinarSessaoDoPainel({ id: colab.id, nome: colab.nome, papel: colab.papel }, duracao);
+      const resposta = NextResponse.json({ ok: true, token: novo });
+      porCookieDaSessao(resposta, novo, duracao);
+      return resposta;
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     // Um batimento perdido não é motivo para pôr ninguém fora.

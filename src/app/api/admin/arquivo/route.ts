@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth-helper";
+import { requireAdminGeral } from "@/lib/admin-auth-helper";
 import { arquivosDePedidos } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
  * num Blob público como as fotografias.
  */
 export async function GET(req: NextRequest) {
-  const { err } = await requireAdmin(req);
+  const { err } = await requireAdminGeral(req); // d184: só o administrador (nome e email de clientes)
   if (err) return err;
 
   try {

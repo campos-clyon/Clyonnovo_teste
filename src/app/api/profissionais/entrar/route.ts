@@ -3,6 +3,7 @@ import { CABECALHOS_DA_VERSAO, registarAppAberta, versaoDoCabecalho } from "@/li
 import { profissionalParaEntrar, registarAcessoDoProfissional } from "@/lib/db";
 import {
   palavraPasseConfere,
+  hashDaPalavraPasse,
   assinarSessaoDoProfissional,
   COOKIE_SESSAO_PROFISSIONAL,
   porSessaoNaResposta,
@@ -11,8 +12,16 @@ import {
 } from "@/lib/profissional-auth";
 import { lerLembrar } from "@/lib/manter-sessao";
 import { limitarPorConta, limitarRotaPublica } from "@/lib/limite-rota-publica";
+import { getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
+
+/* Um hash a fingir (d184), para o caminho sem conta gastar o mesmo tempo que o com conta. */
+let hashAFingir: Promise<string> | null = null;
+async function compararAFingir(valor: string): Promise<void> {
+  hashAFingir ??= hashDaPalavraPasse("clyon-sem-conta-" + Date.now());
+  await palavraPasseConfere(valor, await hashAFingir).catch(() => false);
+}
 
 /**
  * Entrada do profissional.
@@ -52,8 +61,14 @@ export async function POST(req: NextRequest) {
    * de muitas máquinas. Este trava — e vale para qualquer email, exista ou
    * não, por isso não diz a ninguém quais estão inscritos.
    */
-  const porEmail = await limitarPorConta("profissional-entrar-email", email, 5, 900);
+  //
+  // d184 (01-12-2026): o tecto apertado é por email E máquina — só por email,
+  // cinco tentativas de qualquer pessoa trancavam a entrada de um parceiro. O
+  // da conta sozinha fica largo, só contra quem tenta de muitas máquinas.
+  const porEmail = await limitarPorConta("profissional-entrar-email", `${email}|${getClientIp(req)}`, 5, 900);
   if (porEmail.erro) return porEmail.erro;
+  const porEmailDeTodasAsMaquinas = await limitarPorConta("profissional-entrar-email-todas", email, 50, 900);
+  if (porEmailDeTodasAsMaquinas.erro) return porEmailDeTodasAsMaquinas.erro;
 
   if (!process.env.JWT_SECRET) {
     console.error("[profissionais/entrar] JWT_SECRET não está definido neste ambiente");
@@ -86,7 +101,9 @@ export async function POST(req: NextRequest) {
      * (`sessaoActivaDoProfissional`), e duas cópias acabavam por divergir.
      */
     const p = await profissionalParaEntrar(email);
-    if (!p || !contaPodeEntrarNoPainel(p)) {
+    if (!p || !contaPodeEntrarNoPainel(p) || !p.passwordHash) {
+      // d184: o mesmo bcrypt que uma palavra-passe errada — a demora não diz que contas existem.
+      await compararAFingir(palavraPasse);
       return NextResponse.json({ error: GENERICO }, { status: 401 });
     }
 

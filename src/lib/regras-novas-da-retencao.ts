@@ -284,6 +284,7 @@ export const COMO_SE_ANONIMIZA_O_PEDIDO: Record<string, ComoSeAnonimiza> = {
   acessoTokenHash: "nulo",
   acessoTokenExpiraEm: "nulo",
   orcamentoToken: "nulo",
+  orcamentoTokenExpiraEm: "nulo",
   // O resto é estado, datas, valores, taxas, quem tratou — fica.
   urgency: "fica",
   estimateMin: "fica",

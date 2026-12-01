@@ -32,6 +32,26 @@ const CREDENCIAIS_INVALIDAS = "Nome ou palavra-passe incorretos.";
 const JANELA_SEGUNDOS = 15 * 60;
 const TENTATIVAS_POR_IP = 10;
 const TENTATIVAS_POR_CONTA = 5;
+const TENTATIVAS_POR_CONTA_DE_TODAS_AS_MAQUINAS = 50;
+
+/*
+ * UM HASH A FINGIR — d184, 01-12-2026. Sem conta, a resposta saía sem bcrypt
+ * e a demora dizia que nomes existem. Agora os dois caminhos gastam o mesmo.
+ */
+let hashAFingir: Promise<string> | null = null;
+async function compararAFingir(senha: string): Promise<void> {
+  hashAFingir ??= bcrypt.hash("clyon-sem-conta-" + Date.now(), 10);
+  await bcrypt.compare(senha, await hashAFingir).catch(() => false);
+}
+
+/*
+ * QUANTO DURA A SESSÃO — d184, 01-12-2026. Era 8 h, ou 30 DIAS com «manter
+ * sessão». Agora: 8 h, ou 12 h com «manter sessão» — e enquanto uma janela do
+ * backoffice estiver aberta, o batimento renova-a (`renovarSeFaltaPouco`),
+ * por isso ninguém sai a meio do dia. Fechado mais de 12 h (de um dia para o
+ * outro), entra-se outra vez.
+ */
+const DURACAO_COM_MANTER_SESSAO_SEGUNDOS = 12 * 60 * 60;
 
 function demasiadasTentativas() {
   return NextResponse.json(
@@ -60,13 +80,25 @@ export async function POST(req: NextRequest) {
 
     // Por conta: vale para nomes que existem e para os que não existem, e por
     // isso não diz a ninguém quais são os verdadeiros.
+    //
+    // d184 (01-12-2026): POR CONTA E POR MÁQUINA. Só por conta, cinco
+    // tentativas de qualquer pessoa trancavam a entrada do administrador (ou de
+    // um assistente) durante 15 minutos. O tecto apertado é por conta+IP; o da
+    // conta sozinha fica largo, só contra quem tenta de muitas máquinas.
     const porConta = await limitarPorConta(
       "colaborador-login-conta",
-      nomeNormalizado,
+      `${nomeNormalizado}|${getClientIp(req)}`,
       TENTATIVAS_POR_CONTA,
       JANELA_SEGUNDOS,
     );
     if (porConta.erro) return demasiadasTentativas();
+    const porContaDeTodasAsMaquinas = await limitarPorConta(
+      "colaborador-login-conta-todas",
+      nomeNormalizado,
+      TENTATIVAS_POR_CONTA_DE_TODAS_AS_MAQUINAS,
+      JANELA_SEGUNDOS,
+    );
+    if (porContaDeTodasAsMaquinas.erro) return demasiadasTentativas();
 
     const db = await getDb();
     if (!db) {
@@ -99,6 +131,7 @@ export async function POST(req: NextRequest) {
 
     const colaborador = await getColaboradorByNome(nomeNormalizado);
     if (!colaborador) {
+      await compararAFingir(senhaNormalizada);
       return NextResponse.json({ error: CREDENCIAIS_INVALIDAS }, { status: 401 });
     }
 
@@ -199,6 +232,7 @@ export async function POST(req: NextRequest) {
      * as rotas recusarem os tokens emitidos ANTES de uma troca de
      * palavra-passe — ver `tokenAnteriorATrocaDeSenha`.
      */
+    const duracaoSegundos = manterSessao ? DURACAO_COM_MANTER_SESSAO_SEGUNDOS : DURACAO_SESSAO_ADMIN_SEGUNDOS;
     const token = await new jose.SignJWT({
       id: colaborador.id,
       nome: colaborador.nome,
@@ -207,7 +241,7 @@ export async function POST(req: NextRequest) {
     })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
-      .setExpirationTime(manterSessao ? "30d" : "8h")
+      .setExpirationTime(`${duracaoSegundos}s`)
       .sign(getColaboradorSecretKey());
 
     /*
@@ -247,7 +281,7 @@ export async function POST(req: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: DURACAO_SESSAO_ADMIN_SEGUNDOS,
+      maxAge: duracaoSegundos,
     });
 
     return resposta;

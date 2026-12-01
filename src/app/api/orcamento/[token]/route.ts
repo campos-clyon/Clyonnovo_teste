@@ -7,13 +7,10 @@ import { limitarRotaPublica } from "@/lib/limite-rota-publica";
 export const runtime = "nodejs";
 
 /*
- * O TOKEN ANTIGO DO ORÇAMENTO — o que ainda não passou para o modelo novo.
- *
- * Ao contrário do acesso ao pedido (/pedido/<token>, guardado só em hash e com
- * prazo — ver pedido-acesso.ts), este vive EM CLARO na coluna `orcamentoToken`
- * e não caduca. Ainda é gerado: a aprovação no backoffice
- * (/api/admin/pedidos/[id]/approve) chama `setOrcamentoToken` e manda-o por
- * email. Mudá-lo para hash e prazo é trabalho à parte; até lá, duas travas:
+ * O TOKEN DO ORÇAMENTO — em hash e com prazo desde a d184 (01-12-2026), como
+ * o acesso ao pedido (ver `setOrcamentoToken` e `getOrderByToken` em db.ts).
+ * A aprovação no backoffice (/api/admin/pedidos/[id]/approve) gera-o e
+ * manda-o por email; vale `DIAS_DO_LINK_DE_ORCAMENTO` dias. E as travas:
  *
  *   · limite por IP, aqui, para ninguém varrer tokens a partir de uma máquina;
  *   · `getOrderByToken` só pergunta à base por um token com a forma dos que se

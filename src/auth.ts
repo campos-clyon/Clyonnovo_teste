@@ -103,9 +103,24 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
 
+    /*
+     * QUANDO ENTROU — d184, 01-12-2026. O `iat` do NextAuth renova-se a cada
+     * volta do cookie, por isso não diz quando a pessoa entrou. `entrouEm`
+     * grava-se uma vez, ao entrar, e segue no cookie: é ele que se compara com
+     * o corte da conta (`users.sessoesClienteDesde`, posto por «Sair de todos»
+     * e pela troca da palavra-passe) em `clienteDaSessao` e em /conta.
+     */
+    async jwt({ token, user }) {
+      if (user) token.entrouEm = Math.floor(Date.now() / 1000);
+      return token;
+    },
+
     async session({ session, token }) {
       if (session.user && token.sub) {
         (session.user as { id?: string }).id = token.sub;
+      }
+      if (typeof token.entrouEm === "number") {
+        (session as { entrouEm?: number }).entrouEm = token.entrouEm;
       }
       return session;
     },

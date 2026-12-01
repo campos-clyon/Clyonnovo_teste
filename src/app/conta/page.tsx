@@ -5,6 +5,7 @@ import { authOptions } from "@/auth";
 import ContaCliente from "./ContaCliente";
 import SessaoTerminou from "./SessaoTerminou";
 import { loadContaData } from "@/lib/conta-server";
+import { sessaoDoSiteAindaVale } from "@/lib/cliente-auth";
 
 export const metadata: Metadata = {
   title: "A minha conta",
@@ -17,6 +18,23 @@ export const dynamic = "force-dynamic";
 export default async function ContaPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) redirect("/entrar");
+
+  /*
+   * UMA SESSÃO CORTADA NÃO ABRE A CONTA — d184, 01-12-2026. Depois de «Sair
+   * de todos» ou da troca da palavra-passe, um cookie de antes do corte já não
+   * vale (`sessaoDoSiteAindaVale`). Se a base falhar aqui, segue: as rotas da
+   * conta voltam a verificar e recusam.
+   */
+  let cortada = false;
+  try {
+    cortada = !(await sessaoDoSiteAindaVale(
+      session.user.email.trim().toLowerCase(),
+      (session as { entrouEm?: unknown }).entrouEm,
+    ));
+  } catch {
+    cortada = false;
+  }
+  if (cortada) return <SessaoTerminou />;
 
   // Pre-carregar em SSR — evita o estado vazio de ~7s no cliente
   let initial: Awaited<ReturnType<typeof loadContaData>> | null = null;

@@ -640,6 +640,20 @@ const nextConfig: NextConfig = {
       },
     ];
 
+    /*
+     * A MEDIDA DO 'unsafe-eval' — d184, 01-12-2026. Antes de o tirar da
+     * política que vale, a mesma política SEM ele vai em «Report-Only»: o
+     * browser não bloqueia nada, só diz na consola o que partiria (o Maps, o
+     * gtag). Visto o site no ar sem avisos, sai da política que vale.
+     */
+    const politica = securityHeaders.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    if (politica.includes(" 'unsafe-eval'")) {
+      securityHeaders.push({
+        key: "Content-Security-Policy-Report-Only",
+        value: politica.replace(" 'unsafe-eval'", ""),
+      });
+    }
+
     return [
       {
         // Aplicar cabeçalhos de segurança a todas as páginas e rotas

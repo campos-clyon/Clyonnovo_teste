@@ -3,6 +3,7 @@ import { sessaoDoCliente } from "@/lib/cliente-auth";
 import { getPool, ensureSimulatorOrdersTable } from "@/lib/db";
 import { pedidoDaContaParaOEcra, porPedido, sqlDasNegociacoesDaConta } from "@/lib/pedidos-da-conta";
 import { marcarVistasPeloCliente } from "@/lib/pedidos-do-cliente";
+import { ESTADOS_DE_PEDIDO_FECHADO_SQL } from "@/lib/pedido-arrumado";
 
 /**
  * Constrói a condição SQL que liga os pedidos ao cliente autenticado.
@@ -134,7 +135,8 @@ export async function GET(request: NextRequest) {
          -- respondeu sobre factura decide o valor que se lhe pede, e o
          -- telemóvel poupa-lhe escrevê-lo outra vez no MB WAY.
          o.precisaFatura, o.contactPhone,
-         o.providerId, o.assignedToId, o.assignedToName,
+         -- d184: o nome do assistente interno não sai para o cliente.
+         o.providerId, o.assignedToId, NULL AS assignedToName,
          -- Um trabalho CLYON de valor fixo (02-10-2026): só a marca, e nunca o
          -- valor, que é o que a CLYON paga ao profissional.
          (o.valorFixoClyon IS NOT NULL) AS trabalhoClyon,
@@ -144,7 +146,11 @@ export async function GET(request: NextRequest) {
          o.baseDoPreco,
          -- Num Trabalho CLYON, se o preço foi ao cliente e se ele o aceitou (S9).
          o.propostaEnviadaEm, o.precoAceiteEm,
-         p.name AS providerName, p.phone AS providerPhone
+         p.name AS providerName,
+         -- d184: o telefone do parceiro só enquanto o pedido está em curso —
+         -- cancelado, arquivado, rejeitado ou concluído, já não sai.
+         CASE WHEN o.status IS NULL OR o.status NOT IN ${ESTADOS_DE_PEDIDO_FECHADO_SQL}
+              THEN p.phone ELSE NULL END AS providerPhone
        FROM simulatorOrders o
        LEFT JOIN providers p ON p.id = o.providerId
        WHERE ${where}

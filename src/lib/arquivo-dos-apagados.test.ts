@@ -114,9 +114,9 @@ describe("e sai por uma porta com chave", () => {
   const LISTA = ler("src/app/api/admin/arquivo/route.ts");
   const UM = ler("src/app/api/admin/arquivo/[id]/route.ts");
 
-  it("as duas rotas exigem sessão de administração", () => {
-    expect(LISTA).toContain("await requireAdmin(req)");
-    expect(UM).toContain("await requireAdmin(req)");
+  it("as duas rotas exigem sessão de administração — e desde a d184 só o administrador", () => {
+    expect(LISTA).toContain("await requireAdminGeral(req)");
+    expect(UM).toContain("await requireAdminGeral(req)");
   });
 
   it("descarrega com um nome que diz o que é", () => {

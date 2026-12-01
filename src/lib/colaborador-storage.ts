@@ -30,6 +30,44 @@ export function getColaboradorItem(key: keyof typeof KEYS): string | null {
 }
 
 /**
+ * O TOKEN RENOVADO — d184, 01-12-2026. O batimento devolve um token novo
+ * quando falta pouco para o antigo caducar; guarda-se onde o antigo estava
+ * (localStorage com «manter sessão», sessionStorage sem ele).
+ */
+export function trocarTokenGuardado(novo: string) {
+  if (!isBrowser() || !novo) return;
+  if (localStorage.getItem(KEYS.token) != null) localStorage.setItem(KEYS.token, novo);
+  else if (sessionStorage.getItem(KEYS.token) != null) sessionStorage.setItem(KEYS.token, novo);
+  else return;
+  window.dispatchEvent(new CustomEvent(EVENTO_TOKEN_RENOVADO, { detail: novo }));
+}
+
+/** O evento desta janela quando o token muda (as outras recebem o `storage`). */
+export const EVENTO_TOKEN_RENOVADO = "clyon:token-renovado";
+
+/**
+ * Quem guarda o token em estado (`useAdminAuth`, o painel antigo) ouve aqui a
+ * renovação — nesta janela e nas outras —, para não continuar a usar o token
+ * velho até ele caducar. Devolve a função que deixa de ouvir.
+ */
+export function aoRenovarOToken(fazer: (novo: string) => void): () => void {
+  if (!isBrowser()) return () => {};
+  const nesta = (e: Event) => {
+    const novo = (e as CustomEvent<unknown>).detail;
+    if (typeof novo === "string" && novo) fazer(novo);
+  };
+  const noutra = (e: StorageEvent) => {
+    if (e.key === KEYS.token && e.newValue) fazer(e.newValue);
+  };
+  window.addEventListener(EVENTO_TOKEN_RENOVADO, nesta);
+  window.addEventListener("storage", noutra);
+  return () => {
+    window.removeEventListener(EVENTO_TOKEN_RENOVADO, nesta);
+    window.removeEventListener("storage", noutra);
+  };
+}
+
+/**
  * Termina a sessão: os dois storages e o cookie.
  *
  * O cookie de sessão é httpOnly, portanto não se apaga daqui — pede-se ao
@@ -40,10 +78,17 @@ export function getColaboradorItem(key: keyof typeof KEYS): string | null {
  */
 export function clearColaboradorStorage() {
   if (!isBrowser()) return;
+  // O token que sai, lido ANTES de limpar: o servidor anula-o (d184) — e é
+  // este, não o que o cookie tiver nesse instante, que se anula.
+  const token = getColaboradorItem("token");
   Object.values(KEYS).forEach((k) => {
     localStorage.removeItem(k);
     sessionStorage.removeItem(k);
   });
   // keepalive: o pedido chega mesmo que a navegação a seguir seja imediata
-  void fetch("/api/admin/sessao/sair", { method: "POST", keepalive: true }).catch(() => {});
+  void fetch("/api/admin/sessao/sair", {
+    method: "POST",
+    keepalive: true,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  }).catch(() => {});
 }

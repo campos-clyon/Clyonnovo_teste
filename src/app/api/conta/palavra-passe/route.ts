@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { emailDoCliente } from "@/lib/cliente-auth";
+import { assinarSessaoDoCliente, clienteDaSessao, emailDoCliente } from "@/lib/cliente-auth";
+import { cortarSessoesDoCliente } from "@/lib/db";
+import { porSessaoDoClienteNoSite } from "@/lib/sessao-do-cliente-no-site";
 import { hashDaPalavraPasse, palavraPasseConfere, validarPalavraPasse } from "@/lib/profissional-auth";
 import { limitarPorConta, limitarRotaPublica } from "@/lib/limite-rota-publica";
 import { contaDoClientePorEmail, gravarPalavraPasseDoCliente } from "@/lib/conta-com-palavra-passe";
@@ -37,7 +39,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const limite = await limitarRotaPublica(req, "conta-palavra-passe", 60, 300);
   if (limite.erro) return limite.erro;
-  const email = await emailDoCliente(req);
+  const sessao = await clienteDaSessao(req);
+  const email = sessao?.email ?? null;
   if (!email) return NextResponse.json({ ok: false, error: "Não autenticado." }, { status: 401 });
 
   const porConta = await limitarPorConta("conta-palavra-passe-gravar", email, 5, 900);
@@ -71,7 +74,20 @@ export async function POST(req: NextRequest) {
       }
     }
     await gravarPalavraPasseDoCliente(conta.id, await hashDaPalavraPasse(corpo.nova as string));
-    return NextResponse.json({ ok: true, temPalavraPasse: true });
+    /*
+     * A TROCA DA PALAVRA-PASSE CORTA AS OUTRAS SESSÕES — d184, 01-12-2026.
+     * Quem a troca porque alguém lhe levou a sessão tem de ver esse alguém
+     * sair: corta-se tudo (site e app) e este aparelho recebe uma sessão nova —
+     * no site o cookie, na app o token no corpo (como em `respostaComSessaoNova`).
+     */
+    await cortarSessoesDoCliente(email);
+    if (sessao?.viaApp) {
+      const { token, expiraEm } = await assinarSessaoDoCliente(email, "palavra-passe");
+      return NextResponse.json({ ok: true, temPalavraPasse: true, token, expiraEm: expiraEm.toISOString() });
+    }
+    const resposta = NextResponse.json({ ok: true, temPalavraPasse: true });
+    await porSessaoDoClienteNoSite(resposta, { email, nome: conta.nome ?? null });
+    return resposta;
   } catch (err) {
     console.error("[conta/palavra-passe] POST:", err instanceof Error ? err.message : err);
     return NextResponse.json({ ok: false, error: "Não foi possível gravar agora. Tente outra vez." }, { status: 500 });

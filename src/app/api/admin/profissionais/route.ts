@@ -9,6 +9,7 @@ import {
 } from "@/lib/db";
 import { DIAS_DA_MEDIDA, temposDeResposta, type TempoDeResposta } from "@/lib/tempo-de-resposta";
 import { ibanEncurtado } from "@/lib/iban";
+import { mbwayEncurtado } from "@/lib/mbway";
 import { ONDE_PROFISSIONAIS_DO_PAINEL } from "@/lib/profissionais-do-painel";
 import { textoDaApp } from "@/lib/app-pro-no-telemovel";
 import { resumoDaMigracao } from "@/lib/categorias-em-grupos";
@@ -32,8 +33,9 @@ export const runtime = "nodejs";
  * exigir sessão de administrador.
  */
 export async function GET(req: NextRequest) {
-  const { err } = await requireAdmin(req);
+  const { err, colab } = await requireAdmin(req);
   if (err) return err;
+  const eAdministrador = colab?.papel === "admin";
 
   try {
     await ensureProvidersSchema();
@@ -118,6 +120,12 @@ export async function GET(req: NextRequest) {
          * browser só vai o número e o que falta.
          */
         dadosParaReceber: resumoDosDadosParaReceber(p),
+        /*
+         * O MB WAY inteiro só ao administrador — d184, 01-12-2026. Esta lista
+         * abre-se também a quem tem a Mesa; só o administrador muda e paga,
+         * e o assistente vê-o encurtado (`9·· ··· 678`), como o IBAN.
+         */
+        mbway: eAdministrador ? p.mbway ?? null : mbwayEncurtado(p.mbway) || null,
         temPalavraPasse: Number(p.temPalavraPasse) === 1,
         contaDeTeste: Number(p.contaDeTeste) === 1,
         // «App: sim, aberta a … · versão», ou «sem app» — em hora de Lisboa, no servidor.

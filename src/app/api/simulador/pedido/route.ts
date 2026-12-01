@@ -41,7 +41,7 @@ import { urlDeAccaoDoPedido } from "@/lib/url-do-site";
 import { moradaCompleta } from "@/lib/morada";
 import { problemaDoTelefone } from "@/lib/telefone-do-cliente";
 import { completarContaComOPedido, guardarDadosDoCliente } from "@/lib/conta-server";
-import { urlDeAnexoPermitido } from "@/lib/url-externo-seguro";
+import { urlDoNossoBlob } from "@/lib/url-externo-seguro";
 import { camposDaCategoriaParaGravar, comAsLinhasDaCategoria } from "@/lib/pedido-por-categoria";
 import { enviarAosEscolhidos, linhaDoEnvioFalhado, prepararEscolhaDaMudanca } from "@/lib/mudanca-com-parceiros-escolhidos";
 import { passosDaMudancaComEscolha } from "@/lib/textos-do-pedido";
@@ -419,17 +419,17 @@ export async function POST(req: NextRequest) {
      * Gravava-se o `url` que viesse, sem olhar — e esse endereço é aberto no
      * backoffice, no email e no painel do profissional como «a fotografia do
      * cliente». Só passa um https do armazenamento público onde os envios do
-     * site ficam (`urlDeAnexoPermitido`); o resto deita-se fora, e uma linha
+     * site ficam, e só do NOSSO store desde a d184 (`urlDoNossoBlob`); o resto deita-se fora, e uma linha
      * sem endereço não fica a fingir que há um anexo.
      */
     const anexos: Array<Record<string, unknown>> = Array.isArray(order.files)
       ? (order.files as unknown[]).flatMap((f) => {
           if (typeof f === "string") {
-            const url = urlDeAnexoPermitido(f);
+            const url = urlDoNossoBlob(f);
             return url ? [{ url }] : [];
           }
           const rec = (f ?? {}) as Record<string, unknown>;
-          const url = urlDeAnexoPermitido(rec.url ?? rec.path);
+          const url = urlDoNossoBlob(rec.url ?? rec.path);
           if (!url) return [];
           return [
             {

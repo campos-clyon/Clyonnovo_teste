@@ -79,7 +79,20 @@ export async function GET(req: NextRequest) {
       },
       (l) => ({ ok: true, motivo: l.length > 0 ? `${l.length} trabalho(s) libertado(s)` : null }),
     );
-    return NextResponse.json({ ok: true, libertados: libertados.length });
+
+    /*
+     * AS ORIGENS DOS CLIENTES — d184, 01-12-2026. O ecrã dos Leads deixou de
+     * gravar ao ler; o que a leitura descobre guarda-se aqui, uma vez por dia,
+     * antes da purga das 04h30. Uma falha não estraga a rotina de cima.
+     */
+    let origens: number | null = null;
+    try {
+      const { guardarAsOrigens } = await import("@/lib/origens-dos-clientes-na-base");
+      origens = await guardarAsOrigens();
+    } catch (e) {
+      console.error("[cron/libertar-por-prazo] origens dos clientes:", e instanceof Error ? e.message : e);
+    }
+    return NextResponse.json({ ok: true, libertados: libertados.length, origens });
   } catch (error) {
     console.error("[cron/libertar-por-prazo]", error);
     return NextResponse.json({ error: "Erro ao libertar" }, { status: 500 });

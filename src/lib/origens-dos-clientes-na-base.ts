@@ -47,8 +47,21 @@ import { instanteDaBase } from "./hora-de-lisboa";
 
 type Linha = Record<string, unknown>;
 
+/**
+ * O SEGREDO DAS CHAVES — d184, 01-12-2026. Era o `JWT_SECRET`, o das sessões:
+ * trocá-lo depois de uma fuga partia esta tabela sem aviso (todas as chaves
+ * mudavam). Agora é um segredo só para isto, `ORIGENS_HMAC_SEGREDO`; enquanto
+ * não existir no ambiente, vale o `JWT_SECRET` (as chaves de hoje). No dia em
+ * que se puser, as chaves mudam uma vez — e a tabela volta a encher-se pelas
+ * mensagens, pedidos e formulários que ainda existam.
+ */
+export function segredoDasOrigens(env: Record<string, string | undefined> = process.env): string | undefined {
+  const proprio = env.ORIGENS_HMAC_SEGREDO?.trim();
+  return proprio ? proprio : env.JWT_SECRET;
+}
+
 /** A chave de uma pessoa: o HMAC dos últimos 9 dígitos. Sem segredo, null — e a tabela não se usa. */
-export function chaveDoContacto(telefone: string | null | undefined, segredo = process.env.JWT_SECRET): string | null {
+export function chaveDoContacto(telefone: string | null | undefined, segredo = segredoDasOrigens()): string | null {
   const nove = String(telefone ?? "").replace(/\D/g, "").slice(-9);
   if (nove.length < 9 || !segredo) return null;
   const chave = createHmac("sha256", segredo).update("clyon:origem-do-contacto:v1").digest();
@@ -305,14 +318,23 @@ async function guardarOQueFalta(
 export type BalancoNaBase = { balanco: Balanco; falhas: string[]; guardadas: number };
 
 /** O balanço de um período, com tudo o que a base sabe hoje. Um caminho que falhe fica vazio e não cala os outros. */
-export async function balancoDasOrigensNaBase(periodo: Periodo, agora: Date = new Date()): Promise<BalancoNaBase> {
+export async function balancoDasOrigensNaBase(
+  periodo: Periodo,
+  agora: Date = new Date(),
+  /*
+   * d184 (01-12-2026): LER NÃO ESCREVE. O ecrã dos Leads lê o balanço e não
+   * grava nada; o que a leitura descobre guarda-se na rotina da noite
+   * (`guardarAsOrigens`, antes da purga), com `gravar: true`.
+   */
+  opcoes: { gravar?: boolean } = {},
+): Promise<BalancoNaBase> {
   const falhas: string[] = [];
   const falhou = (onde: string) => (e: unknown) => {
     falhas.push(onde);
     console.error(`[origens-dos-clientes] ${onde}:`, e instanceof Error ? e.message : e);
     return null;
   };
-  const segredo = process.env.JWT_SECRET;
+  const segredo = segredoDasOrigens();
   const [whatsapp, pedidos, formularios, fora, guardadas] = await Promise.all([
     lerOWhatsApp().catch(falhou("WhatsApp")),
     lerOsPedidos().catch(falhou("pedidos")),
@@ -354,7 +376,7 @@ export async function balancoDasOrigensNaBase(periodo: Periodo, agora: Date = ne
   const antes = guardadas ?? new Map<string, OrigemDoContacto>();
   const contactos = origensDosContactos(toques, antes);
   let gravadas = 0;
-  if (segredo && guardadas) {
+  if (opcoes.gravar === true && segredo && guardadas) {
     gravadas = await guardarOQueFalta(antes, contactos).catch((e) => {
       falhou("guardar as origens")(e);
       return 0;
@@ -368,4 +390,15 @@ export async function balancoDasOrigensNaBase(periodo: Periodo, agora: Date = ne
     nomeDoServico: (id) => nomeDoServico(id),
   });
   return { balanco, falhas, guardadas: gravadas };
+}
+
+/**
+ * GUARDAR AS ORIGENS NA ROTINA DA NOITE — d184, 01-12-2026. O que a leitura
+ * encontra nas mensagens, pedidos e formulários e a tabela ainda não tem,
+ * gravado uma vez por dia (às 04h00, antes da purga das 04h30), e não a cada
+ * abertura do ecrã. Devolve quantas linhas mudaram.
+ */
+export async function guardarAsOrigens(agora: Date = new Date()): Promise<number> {
+  const r = await balancoDasOrigensNaBase("30d", agora, { gravar: true });
+  return r.guardadas;
 }

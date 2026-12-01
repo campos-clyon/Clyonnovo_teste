@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth-helper";
+import { requireAdminGeral } from "@/lib/admin-auth-helper";
 import { deleteSimulatorOrder, TrabalhoEmCurso } from "@/lib/db";
 import { motivoLimpo } from "@/lib/fim-do-pedido";
 
@@ -37,7 +37,7 @@ export const runtime = "nodejs";
 const MAXIMO_POR_CHAMADA = 50;
 
 export async function POST(req: NextRequest) {
-  const { err, colab } = await requireAdmin(req);
+  const { err, colab } = await requireAdminGeral(req); // d184: apagar é do administrador, na própria rota
   if (err) return err;
 
   let corpo: { ids?: unknown; motivo?: unknown };

@@ -21,3 +21,14 @@ export function lerMbway(bruto: string): LeituraDoMbway {
   }
   return { ok: true, valor: digitos };
 }
+
+/**
+ * O MB WAY ENCURTADO (`9·· ··· 678`) — d184, 01-12-2026. A lista dos
+ * profissionais no backoffice abre-se a quem tem a Mesa, e um assistente não
+ * precisa do número inteiro (só o administrador o muda e paga). Vazio fica vazio.
+ */
+export function mbwayEncurtado(valor: unknown): string {
+  const digitos = typeof valor === "string" ? valor.replace(/[^0-9]/g, "") : "";
+  if (digitos.length < 6) return digitos ? "···" : "";
+  return `${digitos[0]}·· ··· ${digitos.slice(-3)}`;
+}

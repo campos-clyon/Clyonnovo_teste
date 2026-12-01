@@ -9,7 +9,7 @@ import {
 } from "@/lib/db";
 import { ajustesDe, cancelarAjuste, pedirAjuste, vistaDoAjuste } from "@/lib/ajuste-no-local";
 import { faseDoTrabalho } from "@/lib/trabalho";
-import { urlDeAnexoPermitido } from "@/lib/url-externo-seguro";
+import { urlDoNossoBlob } from "@/lib/url-externo-seguro";
 import { lerForma, excedeONumerario, MAXIMO_EM_NUMERARIO } from "@/lib/forma-de-pagamento";
 import { valorEmNumerario } from "@/lib/divida-do-profissional";
 import { modeloDaNegociacao } from "@/lib/iva-incluido";
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
   const valorNovo = typeof corpo.valorNovo === "string" ? Number(corpo.valorNovo.replace(",", ".")) : Number(corpo.valorNovo);
   const motivo = typeof corpo.motivo === "string" ? corpo.motivo : "";
   const fotos = Array.isArray(corpo.fotos)
-    ? corpo.fotos.map((u) => urlDeAnexoPermitido(u)).filter((u): u is string => !!u)
+    ? corpo.fotos.map((u) => urlDoNossoBlob(u)).filter((u): u is string => !!u)
     : [];
 
   try {

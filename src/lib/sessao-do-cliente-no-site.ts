@@ -34,7 +34,8 @@ export async function porSessaoDoClienteNoSite(
   if (!segredo) throw new Error("[sessao-do-cliente-no-site] NEXTAUTH_SECRET em falta");
   const email = cliente.email.trim().toLowerCase();
   const token = await encode({
-    token: { sub: email, email, name: cliente.nome ?? null },
+    // `entrouEm` (d184): o instante da entrada, que o corte das sessões compara.
+    token: { sub: email, email, name: cliente.nome ?? null, entrouEm: Math.floor(Date.now() / 1000) },
     secret: segredo,
     maxAge: TRINTA_DIAS,
   });

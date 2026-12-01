@@ -3,6 +3,7 @@ import * as bcrypt from "bcryptjs";
 
 import { ensureColaboradoresSchema, withConnection } from "@/lib/db";
 import { requireAdminGeral } from "@/lib/admin-auth-helper";
+import { limitarPorConta } from "@/lib/limite-rota-publica";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,11 @@ export async function POST(request: NextRequest) {
     // recusado por uma troca anterior não pode fazer outra.
     const { err, colab: colaborador } = await requireAdminGeral(request);
     if (err) return err;
+
+    // d184 (01-12-2026): um limite — com uma sessão apanhada, isto era um
+    // adivinhador da palavra-passe actual sem travão. 5 em 15 min por conta.
+    const porConta = await limitarPorConta("admin-alterar-senha", String(colaborador.id), 5, 900);
+    if (porConta.erro) return porConta.erro;
 
     const body = await request.json();
     const senhaAtual = typeof body.senhaAtual === "string" ? body.senhaAtual : "";

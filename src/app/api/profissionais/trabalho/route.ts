@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { urlDoNossoBlob } from "@/lib/url-externo-seguro";
 import { diasDoTrabalho, diasPorExtenso, podeDarPorFeitoNoDia } from "@/lib/varios-dias";
 import { podeMostrarConcluir } from "@/lib/viagem-ate-ao-cliente";
 import {
@@ -78,13 +79,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Trabalho não indicado." }, { status: 400 });
   }
 
-  // Só URLs do nosso armazenamento. Sem isto, a "prova" podia apontar para
-  // qualquer sítio da internet — e o cliente confirmava a partir de uma imagem
+  // Só URLs do NOSSO store (d184: não de um Vercel Blob qualquer, que o
+  // parceiro controlaria e podia trocar depois). Sem isto, a "prova" podia
+  // apontar para qualquer sítio — e o cliente confirmava a partir de uma imagem
   // que nós não guardamos e que pode desaparecer amanhã.
   const fotos = Array.isArray(corpo.fotos)
     ? corpo.fotos
-        .filter((f): f is string => typeof f === "string")
-        .filter((u) => /^https:\/\/[a-z0-9.-]*\.(?:public\.)?blob\.vercel-storage\.com\//i.test(u))
+        .map((u) => urlDoNossoBlob(u))
+        .filter((u): u is string => !!u)
         .slice(0, MAX_FOTOS)
     : [];
   // Já não se pedem (30-10-2026): o profissional carrega em «Está feito» e o

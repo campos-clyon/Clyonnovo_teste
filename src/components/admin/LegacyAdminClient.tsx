@@ -3,7 +3,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearColaboradorStorage, getColaboradorItem } from "@/lib/colaborador-storage";
+import { aoRenovarOToken, clearColaboradorStorage, getColaboradorItem } from "@/lib/colaborador-storage";
 import { corDaDataDeCriacao } from "@/lib/idade-do-pedido";
 import { diaEHoraCurtosEmLisboa, instanteDaBase } from "@/lib/hora-de-lisboa";
 import { papelGuardadoNoBrowser } from "@/hooks/useAdminAuth";
@@ -699,6 +699,8 @@ export default function ColaboradorAdminClient({
   const paginaBase = paginaInicialDoPapel(papel);
 
   const [token, setToken] = useState("");
+  // d184: a sessão renova-se pelo batimento — o token em estado segue-a.
+  useEffect(() => aoRenovarOToken((novo) => setToken((antes) => (antes ? novo : antes))), []);
   const [adminNome, setAdminNome] = useState("");
   const [colabId, setColabId] = useState<number | null>(null);
   const [isAdminGeral, setIsAdminGeral] = useState(false);

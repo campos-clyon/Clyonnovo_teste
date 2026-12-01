@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { ORIGEM_DO_CONTACTO_A_MEIO } from "@/lib/contacto-a-meio";
 import { guiaMudouDeFacto } from "@/lib/guia-mudou";
 import mysql from "mysql2/promise";
+import { createHash as createHashDoNode } from "node:crypto";
 import type { ExecuteValues } from "mysql2";
 import type { AppDoAparelho } from "@/lib/push-nativo";
 import { inicioDoSegundo } from "@/lib/inicio-do-segundo";
@@ -7351,13 +7352,44 @@ export async function marcarConviteUsado(id: number, providerId: number): Promis
   await ensureConvitesTable();
   const pool = await getPool();
   if (!pool) throw new Error("DB not available");
+  // d184: o convite já vem reservado (`reservarConvite`); aqui liga-se à conta criada.
   const [res] = await pool.execute(
     `UPDATE convitesProfissionais
-        SET usadoEm = NOW(), providerId = ?
-      WHERE id = ? AND usadoEm IS NULL AND revogadoEm IS NULL`,
+        SET usadoEm = COALESCE(usadoEm, NOW()), providerId = ?
+      WHERE id = ? AND providerId IS NULL AND revogadoEm IS NULL`,
     [providerId, id],
   ) as any[];
   return Number(res.affectedRows ?? 0) > 0;
+}
+
+/**
+ * O CONVITE GASTA-SE ANTES DE A CONTA NASCER — d184, 01-12-2026. Marcava-se
+ * depois de criar a conta, e dois envios ao mesmo tempo criavam DUAS contas
+ * com o mesmo convite (só o segundo UPDATE falhava, já tarde). Agora a
+ * inscrição reserva-o primeiro, num UPDATE só com `usadoEm IS NULL`: o segundo
+ * envio fica com 0 linhas e recebe «já foi usado». Se a conta não chegar a
+ * nascer, `libertarConvite` devolve-o.
+ */
+export async function reservarConvite(id: number): Promise<boolean> {
+  await ensureConvitesTable();
+  const pool = await getPool();
+  if (!pool) throw new Error("DB not available");
+  const [res] = await pool.execute(
+    `UPDATE convitesProfissionais SET usadoEm = NOW()
+      WHERE id = ? AND usadoEm IS NULL AND revogadoEm IS NULL`,
+    [id],
+  ) as any[];
+  return Number(res.affectedRows ?? 0) > 0;
+}
+
+export async function libertarConvite(id: number): Promise<void> {
+  await ensureConvitesTable();
+  const pool = await getPool();
+  if (!pool) return;
+  await pool.execute(
+    "UPDATE convitesProfissionais SET usadoEm = NULL WHERE id = ? AND providerId IS NULL",
+    [id],
+  );
 }
 
 /**
@@ -10185,7 +10217,8 @@ let _simulatorOrdersEnsured = false;
 // 36 — `descricaoComContactos` (23-11-2026, d2), a descrição como o cliente a escreveu, com o telefone ou o email que tapámos — só a equipa a vê.
 // 31 — `descricaoOriginal`, `linguaDaDescricao` e `descricaoPorTraduzir` (15-11-2026, d46), a descrição sempre em português.
 // 37 — `viaturaDaCarga` (30-11-2026, d164), a viatura de uma proposta por carga.
-const MIGRATION_VERSION = 37;
+// 38 — `orcamentoTokenExpiraEm` (01-12-2026, d184), o prazo do link de orçamento.
+const MIGRATION_VERSION = 38;
 let _migrationVersion = 0;
 
 export async function ensureSimulatorOrdersTable() {
@@ -10471,6 +10504,10 @@ export async function ensureSimulatorOrdersTable() {
     // viatura que a equipa escolheu (`viaturas.ts`: carrinha_10m3,
     // carrinha_16m3, camiao_19_22m3). Nula nos de antes: aí vale a do valor.
     `ALTER TABLE simulatorOrders ADD COLUMN viaturaDaCarga VARCHAR(20) NULL DEFAULT NULL`,
+    // v38 — O LINK DE ORÇAMENTO COM PRAZO (01-12-2026, d184). Com prazo, a
+    // coluna `orcamentoToken` guarda o resumo sha-256 do token, não o token.
+    // Nulo = um token antigo, em claro (ver `migrarTokensDeOrcamentoAntigos`).
+    `ALTER TABLE simulatorOrders ADD COLUMN orcamentoTokenExpiraEm DATETIME NULL DEFAULT NULL`,
     // Os pedidos que já existem passam a ter o valor desejado igual ao que
     // pediram como mínimo — era esse o número que o profissional via.
     `UPDATE simulatorOrders SET valorDesejadoCliente = valorMinimoCliente
@@ -16066,24 +16103,48 @@ export function canManageUsers(user: { isAdmin: number }): boolean {
 // ─── Orçamento token ─────────────────────────────────────────────────────────
 
 /**
- * Gera (ou reutiliza) um token único para a página de orçamento do cliente.
- * Retorna o token criado/existente.
+ * O LINK DE ORÇAMENTO, EM HASH E COM PRAZO — d184, 01-12-2026.
+ *
+ * Era guardado em claro e não caducava: quem lesse a base (ou uma cópia dela)
+ * abria a página de orçamento de qualquer cliente, com morada e descrição,
+ * para sempre. Agora a coluna guarda o resumo sha-256 e o link vale
+ * `DIAS_DO_LINK_DE_ORCAMENTO` dias. Como o token já não se pode reler, cada
+ * aprovação gera um novo (o email dessa aprovação leva-o).
+ *
+ * Os links já enviados não se partem: `migrarTokensDeOrcamentoAntigos` passa
+ * os antigos a hash com o prazo contado de hoje.
  */
+export const DIAS_DO_LINK_DE_ORCAMENTO = 30;
+
+export function hashDoTokenDeOrcamento(token: string): string {
+  return createHashDoNode("sha256").update(token).digest("hex");
+}
+
+function prazoDoLinkDeOrcamento(agora: Date = new Date()): Date {
+  return new Date(agora.getTime() + DIAS_DO_LINK_DE_ORCAMENTO * 86_400_000);
+}
+
+let _tokensDeOrcamentoMigrados = false;
+/** Os tokens em claro (sem prazo) passam a hash, com o prazo a contar de agora. Uma vez por instância. */
+export async function migrarTokensDeOrcamentoAntigos(pool: mysql.Pool): Promise<void> {
+  if (_tokensDeOrcamentoMigrados) return;
+  await pool.execute(
+    `UPDATE simulatorOrders SET orcamentoToken = SHA2(orcamentoToken, 256), orcamentoTokenExpiraEm = ?
+      WHERE orcamentoToken IS NOT NULL AND orcamentoTokenExpiraEm IS NULL`,
+    [prazoDoLinkDeOrcamento()],
+  );
+  _tokensDeOrcamentoMigrados = true;
+}
+
 export async function setOrcamentoToken(orderId: number): Promise<string> {
   await ensureSimulatorOrdersTable();
   const pool = await getPool();
   if (!pool) throw new Error("Database not available");
-  // Reutilizar token existente se já houver
-  const [[existing]] = await pool.execute(
-    "SELECT orcamentoToken FROM simulatorOrders WHERE id = ? LIMIT 1",
-    [orderId]
-  ) as any[];
-  if (existing?.orcamentoToken) return existing.orcamentoToken as string;
   const { randomBytes } = await import("crypto");
   const token = randomBytes(32).toString("hex");
   await pool.execute(
-    "UPDATE simulatorOrders SET orcamentoToken = ? WHERE id = ?",
-    [token, orderId]
+    "UPDATE simulatorOrders SET orcamentoToken = ?, orcamentoTokenExpiraEm = ? WHERE id = ?",
+    [hashDoTokenDeOrcamento(token), prazoDoLinkDeOrcamento(), orderId]
   );
   return token;
 }
@@ -16100,9 +16161,20 @@ export async function getOrderByToken(token: string): Promise<SimulatorOrder | n
   await ensureSimulatorOrdersTable();
   const pool = await getPool();
   if (!pool) return null;
+  await migrarTokensDeOrcamentoAntigos(pool).catch((e) =>
+    console.error("[getOrderByToken] migração dos tokens:", e instanceof Error ? e.message : e),
+  );
+  /*
+   * d184: pelo resumo e dentro do prazo. A segunda condição é para um token em
+   * claro que um servidor antigo tenha gravado depois da migração (sem prazo):
+   * aí a coluna tem o próprio token, e a migração seguinte passa-o a hash.
+   */
   const [rows] = await pool.execute(
-    "SELECT * FROM simulatorOrders WHERE orcamentoToken = ? LIMIT 1",
-    [token]
+    `SELECT * FROM simulatorOrders
+      WHERE (orcamentoToken = ? AND orcamentoTokenExpiraEm > ?)
+         OR (orcamentoToken = ? AND orcamentoTokenExpiraEm IS NULL)
+      LIMIT 1`,
+    [hashDoTokenDeOrcamento(token), new Date(), token]
   ) as any[];
   return (rows as SimulatorOrder[])[0] ?? null;
 }
@@ -16129,7 +16201,8 @@ export async function confirmarOrcamento(token: string): Promise<{ ok: boolean; 
     `UPDATE simulatorOrders SET confirmadoPeloCliente = 1, confirmadoEm = NOW(), status = 'confirmado', updatedAt = NOW()
       WHERE orcamentoToken = ? AND COALESCE(canceladoPeloCliente, 0) = 0
         AND (status IS NULL OR status NOT IN ${ESTADOS_DE_PEDIDO_FECHADO_SQL})`,
-    [token]
+    // d184: o que a coluna tem (o resumo), lido por `getOrderByToken`.
+    [(order as any).orcamentoToken]
   )) as any[];
   if (Number(r?.affectedRows ?? 0) === 0) return { ok: false, error: "Este pedido já foi cancelado." };
   await appendOrderHistory(order.id, {
@@ -16150,7 +16223,8 @@ export async function cancelarOrcamentoPeloCliente(token: string): Promise<{ ok:
   if ((order as any).confirmadoPeloCliente) return { ok: false, error: "O pedido já foi confirmado e não pode ser cancelado aqui. Por favor contacte a CLYON diretamente." };
   await pool.execute(
     "UPDATE simulatorOrders SET canceladoPeloCliente = 1, canceladoPeloClienteEm = NOW(), status = 'cancelado', updatedAt = NOW() WHERE orcamentoToken = ?",
-    [token]
+    // d184: o que a coluna tem (o resumo), lido por `getOrderByToken`.
+    [(order as any).orcamentoToken]
   );
   // Os profissionais deixam de o ter em mão (08-10-2026, `pedido-arrumado.ts`) —
   // pela função única do fim do pedido, que também os avisa (d94, 23-11-2026).

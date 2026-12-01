@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { obterTokenDoBlob } from "@/lib/blob-token";
@@ -149,11 +150,15 @@ export async function POST(req: NextRequest) {
   }
 
   /*
-   * O id do profissional no nome, e a hora a seguir. O id diz de quem é sem
-   * abrir a base; a hora faz de cada envio um ficheiro novo, para a
+   * O id do profissional no nome, e um UUID a seguir. O id diz de quem é sem
+   * abrir a base; o UUID faz de cada envio um ficheiro novo, para a
    * fotografia antiga não ficar em cache no telemóvel de ninguém.
+   *
+   * d184 (01-12-2026): era a hora (`Date.now()`), que se adivinhava numa
+   * janela de tempo — e a fotografia mostra a matrícula, num armazenamento
+   * público. Os ficheiros antigos ficam com o nome que têm.
    */
-  const chave = `viaturas/${sessao.providerId}-${Date.now()}.${veredicto.tipo.split("/")[1] ?? "jpg"}`;
+  const chave = `viaturas/${sessao.providerId}-${randomUUID()}.${veredicto.tipo.split("/")[1] ?? "jpg"}`;
 
   try {
     const blob = await put(chave, ficheiro, {

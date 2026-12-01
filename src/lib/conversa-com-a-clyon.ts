@@ -1,5 +1,5 @@
 import { appendOrderHistory, getSimulatorOrderById, updateSimulatorOrder } from "./db";
-import { urlDeAnexoDaConversa, urlDeAnexoPermitido } from "./url-externo-seguro";
+import { urlDeAnexoDaConversa, urlDoNossoBlob } from "./url-externo-seguro";
 import { avisarOClienteDoPedido } from "./avisos-ao-cliente";
 import { avisarContactoDoPedido } from "./avisar-contacto-do-pedido";
 import { PREFIXO_DO_PEDIDO_DE_DETALHES } from "./historico-para-o-cliente";
@@ -93,7 +93,7 @@ export function fotografiasDaResposta(v: unknown): string[] | null {
   if (!Array.isArray(v) || v.length > MAXIMO_DE_FOTOGRAFIAS_NUMA_RESPOSTA) return null;
   const urls: string[] = [];
   for (const x of v) {
-    const url = urlDeAnexoPermitido(typeof x === "string" ? x : (x as { url?: unknown } | null)?.url);
+    const url = urlDoNossoBlob(typeof x === "string" ? x : (x as { url?: unknown } | null)?.url);
     if (!url) return null;
     urls.push(url);
   }

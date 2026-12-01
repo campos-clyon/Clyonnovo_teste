@@ -80,7 +80,8 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("[setup] Erro:", err);
     return NextResponse.json(
-      { error: "Erro interno ao executar setup.", detail: String(err) },
+      // d184: o pormenor do erro fica no registo, nunca na resposta.
+      { error: "Erro interno ao executar setup." },
       { status: 500 }
     );
   }

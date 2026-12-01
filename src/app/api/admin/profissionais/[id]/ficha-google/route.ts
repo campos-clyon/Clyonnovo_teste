@@ -102,7 +102,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     } else {
       return NextResponse.json({ error: "Ação desconhecida." }, { status: 400 });
     }
-    console.info(`[admin/ficha-google] #${providerId}: ${String(accao)} por ${colab.nome}`);
+    console.info(`[admin/ficha-google] #${providerId}: ${String(accao)} pelo colaborador #${colab.id}`);
     return NextResponse.json({ ok: true, mudou, ...(await resposta(providerId)) });
   } catch (e) {
     console.error("[admin/ficha-google] POST", e instanceof Error ? e.message : e);

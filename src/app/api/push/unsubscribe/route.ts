@@ -29,7 +29,7 @@ async function emailDeQuemPede(req: NextRequest): Promise<string | null> {
   const perfil = await perfilDoProfissional(sessaoDoPro.providerId);
   return typeof perfil?.email === "string" && perfil.email ? perfil.email : null;
 }
-import { deletePushSubscription } from "@/lib/db";
+import { deletePushSubscription, getPushSubscriptionsByEmail } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -51,7 +51,14 @@ export async function POST(req: NextRequest) {
   if (!endpoint) return NextResponse.json({ error: "Endpoint em falta." }, { status: 400 });
 
   try {
-    await deletePushSubscription(endpoint);
+    /*
+     * SÓ A DO PRÓPRIO — d184, 01-12-2026. Apagava-se pelo endpoint, viesse de
+     * quem viesse: qualquer sessão desligava os avisos de outra pessoa. Como
+     * em `cliente/dispositivo`, só se apaga se o endpoint for desta conta (a
+     * resposta é a mesma nos dois casos).
+     */
+    const meus = await getPushSubscriptionsByEmail(email);
+    if (meus.some((s) => s.endpoint === endpoint)) await deletePushSubscription(endpoint);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[api/push/unsubscribe]", err);

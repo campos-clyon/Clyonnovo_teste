@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { clearColaboradorStorage, getColaboradorItem } from "@/lib/colaborador-storage";
+import { clearColaboradorStorage, getColaboradorItem, trocarTokenGuardado } from "@/lib/colaborador-storage";
 import {
   CHAVE_DO_NAVEGADOR,
   CHAVE_DO_SEPARADOR,
@@ -53,6 +53,14 @@ export default function BatimentoDoBackoffice() {
           parado = true;
           clearColaboradorStorage();
           window.location.replace("/admin/login");
+          return;
+        }
+        // d184: a sessão renovada (o cookie já veio na resposta).
+        if (r.ok && !fechar) {
+          const d = (await r.json().catch(() => null)) as { token?: unknown } | null;
+          if (typeof d?.token === "string" && d.token && getColaboradorItem("token") === token) {
+            trocarTokenGuardado(d.token);
+          }
         }
       } catch {
         /* sem rede: o próximo batimento tenta outra vez */

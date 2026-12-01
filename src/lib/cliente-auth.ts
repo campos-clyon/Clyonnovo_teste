@@ -214,23 +214,44 @@ export async function clienteDaSessao(req: {
   const s = await getServerSession(authOptions);
   const email = normalizarEmailDoCliente(s?.user?.email);
   if (!email) return null;
-  if (!(await contaDoClienteExiste(email))) return null;
+  if (!(await sessaoDoSiteAindaVale(email, (s as { entrouEm?: unknown } | null)?.entrouEm))) return null;
   return { email, nome: s?.user?.name ?? null, viaApp: false };
 }
 
 /**
- * A conta deste email existe e não foi apagada. Se a base falhar, LANÇA (500,
- * e tenta-se outra vez) — como `sessaoActivaDoCliente`.
+ * A SESSÃO DO SITE AINDA VALE — a conta existe, não foi apagada, e a entrada
+ * (`entrouEm`, no cookie desde a d184) não é de antes do corte da conta
+ * (`users.sessoesClienteDesde`). Até 01-12-2026 o site só confirmava que a
+ * conta existia: «Sair de todos» e a troca da palavra-passe cortavam a app e
+ * deixavam o cookie de 30 dias a valer. Um cookie sem `entrouEm` (de antes
+ * disto) passa enquanto a conta nunca tiver tido um corte.
+ *
+ * Se a base falhar, LANÇA (500, e tenta-se outra vez) — como
+ * `sessaoActivaDoCliente`.
  */
-async function contaDoClienteExiste(email: string): Promise<boolean> {
+export async function sessaoDoSiteAindaVale(email: string, entrouEm: unknown): Promise<boolean> {
   await ensureUsersSchema();
   const pool = await getPool();
   if (!pool) throw new Error("[cliente-auth] base de dados indisponível");
-  const [linhas] = (await pool.execute(
-    "SELECT id FROM users WHERE email = ? AND deletedAt IS NULL LIMIT 1",
-    [email],
-  )) as [unknown[], unknown];
-  return linhas.length > 0;
+  type Conta = { sessoesClienteDesde?: Date | string | null };
+  let linhas: Conta[];
+  try {
+    [linhas] = (await pool.execute(
+      "SELECT sessoesClienteDesde FROM users WHERE email = ? AND deletedAt IS NULL LIMIT 1",
+      [email],
+    )) as [Conta[], unknown];
+  } catch (e) {
+    // Sem a coluna (a migração ainda não correu): só a existência da conta.
+    if ((e as { code?: string })?.code !== "ER_BAD_FIELD_ERROR") throw e;
+    [linhas] = (await pool.execute(
+      "SELECT id FROM users WHERE email = ? AND deletedAt IS NULL LIMIT 1",
+      [email],
+    )) as [Conta[], unknown];
+  }
+  const conta = linhas[0];
+  if (!conta) return false;
+  const quando = typeof entrouEm === "number" && Number.isFinite(entrouEm) ? entrouEm : null;
+  return !emitidoAntesDoCorte(quando, conta.sessoesClienteDesde);
 }
 
 /**

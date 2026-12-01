@@ -7,6 +7,8 @@ import {
   slugLivreParaProfissional,
   convitePorTokenHash,
   marcarConviteUsado,
+  reservarConvite,
+  libertarConvite,
 } from "@/lib/db";
 import { hashDeToken, verificarTokenDeAcesso } from "@/lib/pedido-acesso";
 import { limitarRotaPublica } from "@/lib/limite-rota-publica";
@@ -113,7 +115,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const id = await criarProfissional({
+    /*
+     * O CONVITE GASTA-SE ANTES — d184, 01-12-2026. Dois envios ao mesmo tempo
+     * criavam duas contas com o mesmo convite; agora só um reserva o convite,
+     * e o outro recebe «já foi usado» antes de criar o que quer que seja.
+     */
+    if (!(await reservarConvite(convite.id))) {
+      return NextResponse.json({ ok: false, error: "Este convite já foi usado." }, { status: 409 });
+    }
+
+    let id: number;
+    try {
+      id = await criarProfissional({
       name: d.nome,
       slug: await slugLivreParaProfissional(d.nome),
       email: d.email,
@@ -139,10 +152,14 @@ export async function POST(req: NextRequest) {
       regimeConfirmado: d.regimeConfirmado,
       baseLat: base?.lat ?? null,
       baseLng: base?.lng ?? null,
-    });
+      });
+    } catch (e) {
+      // A conta não nasceu: o convite volta a servir.
+      await libertarConvite(convite.id).catch(() => {});
+      throw e;
+    }
 
-    // O convite gasta-se. A condição está no UPDATE — dois envios do formulário
-    // ao mesmo tempo, que é o duplo toque no botão, só gravam o primeiro.
+    // O convite liga-se à conta que nasceu dele (já estava reservado).
     await marcarConviteUsado(convite.id, id);
 
     return NextResponse.json({

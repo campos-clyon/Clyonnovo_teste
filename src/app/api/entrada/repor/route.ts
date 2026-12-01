@@ -9,6 +9,7 @@ import {
   registarEntradaDoCliente,
 } from "@/lib/conta-com-palavra-passe";
 import { porSessaoDoClienteNoSite } from "@/lib/sessao-do-cliente-no-site";
+import { cortarSessoesDoCliente } from "@/lib/db";
 import { MENSAGEM_DO_LINK, type TipoDoLink } from "@/lib/palavra-passe-do-cliente";
 
 export const runtime = "nodejs";
@@ -56,6 +57,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, motivo: "sem-conta", error: MENSAGEM_DO_LINK["sem-conta"] }, { status: 410 });
     }
     await gravarPalavraPasseDoCliente(conta.id, await hashDaPalavraPasse(corpo.palavraPasse as string));
+    // d184 (01-12-2026): repor a palavra-passe corta as sessões que havia
+    // (site e app); a sessão nova deste browser abre-se a seguir.
+    await cortarSessoesDoCliente(r.link.email);
     await registarEntradaDoCliente(conta.id);
 
     const resposta = NextResponse.json({ ok: true, email: r.link.email });

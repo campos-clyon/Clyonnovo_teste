@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { put } from "@vercel/blob";
+import { envioComSessao } from "@/lib/envio-com-sessao";
+import { recusaDoEnvioSemSessao } from "@/lib/tipo-ficheiro";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { limitarPorContaDoCliente } from "@/lib/cliente-auth";
 import { colaboradorComSessaoValida } from "@/lib/admin-auth-helper";
@@ -83,15 +86,18 @@ export async function POST(request: NextRequest) {
         {
           error: "UPLOAD_DISABLED",
           message: "O armazenamento de fotos não está configurado neste ambiente.",
-          motivoTecnico: tokenBlob.motivo,
+          // d184: o motivo técnico (nomes de variáveis, store) fica só no registo.
           falhados: [], recebidos: 0, files: [], urls: [],
         },
         { status: 501 }
       );
     }
 
+    // Com sessão (equipa ou cliente com conta), os tectos de sempre.
+    const comSessao = daEquipa ? true : await envioComSessao(request);
+
     const form = await request.formData();
-    const raw = [...form.getAll("fotos"), ...form.getAll("file")];
+    const raw =[...form.getAll("fotos"), ...form.getAll("file")];
     const files = raw.filter((v): v is File => v instanceof File);
 
     if (files.length === 0) {
@@ -126,8 +132,25 @@ export async function POST(request: NextRequest) {
       }
       const tipo = veredicto.tipo;
 
+      /*
+       * SEM SESSÃO, OS TECTOS DO ENVIO DIRECTO — d184, 01-12-2026. Esta rota é
+       * aberta (quem pede ainda não tem conta), e aceitava até PDF de 30 MB a
+       * qualquer pessoa: o domínio da CLYON servia para alojar ficheiros. Sem
+       * sessão passa o que os ecrãs abertos deixam escolher — fotografias e
+       * vídeos, com os tectos de `TAMANHO_MAXIMO_SEM_SESSAO`; o PDF não.
+       */
+      if (!comSessao) {
+        const recusa = recusaDoEnvioSemSessao(tipo, file.size);
+        if (recusa) {
+          falhados.push({ name: file.name, motivo: recusa });
+          continue;
+        }
+      }
+
       const safeName = file.name.replace(/[^\w.\-]/g, "_").slice(-80);
-      const key = `simulador/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+      // d184: um UUID à frente, como no envio directo — a hora e 6 letras de
+      // Math.random() adivinhavam-se num armazenamento público.
+      const key = `simulador/${randomUUID()}-${safeName}`;
 
       try {
         // Duas formas de autenticar, conforme o que existe no ambiente:
@@ -160,16 +183,18 @@ export async function POST(request: NextRequest) {
         //
         // `vercel_blob_rw_` é um prefixo público e constante — não é segredo.
         // O resto do valor nunca sai daqui.
+        //
+        // d184 (01-12-2026): a forma do token e o store vão SÓ para o registo;
+        // a resposta pública leva a frase do SDK, sem nomes de variáveis.
+        console.error(
+          "[upload-fotos] credencial:",
+          tokenBlob.modo === "token"
+            ? `[token: ${tokenBlob.variavel}, prefixo "${tokenBlob.token.slice(0, 15)}", ${tokenBlob.token.length} caracteres]`
+            : `[autenticação por OIDC, store ${tokenBlob.storeId}]`,
+        );
         falhados.push({
           name: file.name,
-          motivo:
-            `erro ao guardar: ${limparSegredos(err)} ` +
-            (tokenBlob.modo === "token"
-              // A forma do token distingue casos que dão todos "Access
-              // denied": um token de leitura tem outro prefixo, um cortado a
-              // meio tem outro comprimento. `vercel_blob_rw_` é público.
-              ? `[token: ${tokenBlob.variavel}, prefixo "${tokenBlob.token.slice(0, 15)}", ${tokenBlob.token.length} caracteres]`
-              : `[autenticação por OIDC, store ${tokenBlob.storeId}]`),
+          motivo: `erro ao guardar: ${limparSegredos(err)}`,
         });
       }
     }

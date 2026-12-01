@@ -189,7 +189,9 @@ describe("os limites contam a conta, e não só a máquina", () => {
   it("a entrada do profissional junta o limite por email ao do IP", () => {
     const ENTRAR = lerNu("src/app/api/profissionais/entrar/route.ts");
     expect(ENTRAR).toContain("limitarRotaPublica(");
-    expect(ENTRAR).toContain('limitarPorConta("profissional-entrar-email", email, 5, 900)');
+    // d184: o apertado por email+máquina (não tranca a conta de outro), e um largo só por email.
+    expect(ENTRAR).toContain('limitarPorConta("profissional-entrar-email", `${email}|${getClientIp(req)}`, 5, 900)');
+    expect(ENTRAR).toContain('limitarPorConta("profissional-entrar-email-todas", email, 50, 900)');
   });
 });
 

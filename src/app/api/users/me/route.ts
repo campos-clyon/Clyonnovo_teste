@@ -20,12 +20,18 @@ async function getSchemaReady() {
   _schemaReady = true;
 }
 
+/** O que sai para a conta (d184): as colunas de `UserRow`, e nenhuma outra. */
+const COLUNAS_DA_CONTA = [
+  "id", "name", "email", "phone", "addressLine", "addressNumber", "postalCode", "addressCity",
+  "nif", "billingName", "billingNif", "billingAddress", "billingPostalCode", "billingCity",
+  "avatarUrl", "notifOrderStatus", "notifWeeklyDigest", "notifWhatsapp", "createdAt",
+] as const;
+
 // Row returned from DB
 interface UserRow {
   id: number;
   name: string | null;
   email: string;
-  openId: string | null;
   phone: string | null;
   addressLine: string | null;
   addressNumber: string | null;
@@ -67,8 +73,13 @@ async function getOrCreateUser(email: string, name: string | null): Promise<User
       [normalizedEmail, displayName],
     );
 
+    /*
+     * AS COLUNAS À MÃO — d184, 01-12-2026. Era `SELECT *`: tudo o que a tabela
+     * tivesse (hashes de palavra-passe, cortes de sessão, o que viesse a nascer
+     * nela) saía para o browser e para a app. Só o que o ecrã da conta usa.
+     */
     const [rows] = await conn.execute(
-      "SELECT * FROM users WHERE email = ? AND deletedAt IS NULL LIMIT 1",
+      `SELECT ${COLUNAS_DA_CONTA.join(", ")} FROM users WHERE email = ? AND deletedAt IS NULL LIMIT 1`,
       [normalizedEmail],
     ) as [UserRow[], unknown];
 

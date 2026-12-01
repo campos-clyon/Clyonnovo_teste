@@ -119,8 +119,9 @@ vi.mock("mysql2/promise", () => {
     }
 
     // ── 3 e 5: o pedido ────────────────────────────────────────────────────
-    if (/SELECT \* FROM simulatorOrders WHERE orcamentoToken = \?/.test(sql)) {
-      return [base.pedidos.filter((p) => p.orcamentoToken === params[0]).map((p) => ({ ...p })), []];
+    // d184: pelo resumo (com prazo) ou, num token antigo ainda em claro, pelo próprio token.
+    if (/SELECT \* FROM simulatorOrders\s+WHERE \(orcamentoToken = \?/.test(sql)) {
+      return [base.pedidos.filter((p) => p.orcamentoToken === params[0] || p.orcamentoToken === params[2]).map((p) => ({ ...p })), []];
     }
     if (/UPDATE simulatorOrders SET confirmadoPeloCliente = 1/.test(sql)) {
       const fora = excluidos(sql);

@@ -144,10 +144,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const credencial = obterTokenDoBlob();
   if (!credencial.ok) {
-    return NextResponse.json(
-      { error: "O armazenamento não está configurado.", detalhe: credencial.motivo },
-      { status: 501 },
-    );
+    // d184: o motivo técnico só no registo — a rota é aberta.
+    console.error("[api/blob/presign] sem credencial:", credencial.motivo);
+    return NextResponse.json({ error: "O armazenamento não está configurado." }, { status: 501 });
   }
 
   try {
@@ -207,12 +206,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ url: presignedUrl, caminho, tipo: veredicto.tipo });
   } catch (e) {
     console.error("[api/blob/presign]", e);
-    return NextResponse.json(
-      {
-        error: "Não foi possível autorizar o envio.",
-        detalhe: e instanceof Error ? e.message : String(e),
-      },
-      { status: 500 },
-    );
+    // d184: a mensagem do SDK fica no registo, não na resposta pública.
+    return NextResponse.json({ error: "Não foi possível autorizar o envio." }, { status: 500 });
   }
 }

@@ -120,7 +120,8 @@ describe("os anexos de um pedido só podem ser nossos", () => {
 
   it("as duas rotas públicas que gravam pedidos passam por ele", () => {
     const PEDIDO = lerNu("src/app/api/simulador/pedido/route.ts");
-    expect(PEDIDO).toContain("urlDeAnexoPermitido(rec.url ?? rec.path)");
+    // d184: o simulador só aceita o NOSSO store (urlDoNossoBlob passa por ele).
+    expect(PEDIDO).toContain("urlDoNossoBlob(rec.url ?? rec.path)");
     expect(PEDIDO).not.toContain("url: rec.url ?? rec.path ?? null");
     expect(lerNu("src/app/api/hero-quote/route.ts")).toContain("urlDeAnexoPermitido(f.url)");
   });

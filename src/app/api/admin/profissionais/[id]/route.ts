@@ -140,7 +140,7 @@ export async function PATCH(
     if (!actual) return NextResponse.json({ error: `O profissional #${providerId} não foi encontrado.` }, { status: 404 });
     const recusa = porqueNaoPodeAprovar(actual, { nome: colab.nome, papel: colab.papel });
     if (recusa) {
-      console.warn(`[admin/profissionais] #${providerId}: aprovar recusado a ${colab.nome}`);
+      console.warn(`[admin/profissionais] #${providerId}: aprovar recusado ao colaborador #${colab.id}`);
       return NextResponse.json({ error: recusa }, { status: 409 });
     }
     mesmaPessoaConfirmouEAprova = confirmouAlgumaDasTres(actual, colab.nome);
@@ -226,7 +226,7 @@ export async function PATCH(
       if (dadosValidados.email !== undefined) {
         const mudanca = await mudarEmailDoProfissional(providerId, dadosValidados.email);
         feito.push("email mudado");
-        console.info(`[admin/profissionais] email de #${providerId} mudado por ${colab.nome}`);
+        console.info(`[admin/profissionais] email de #${providerId} mudado pelo colaborador #${colab.id}`);
         /*
          * d24, 10-11-2026: um email novo fecha as sessões abertas da conta
          * (painel e app) e fica no registo permanente, com quem o mudou e o
@@ -304,7 +304,7 @@ export async function PATCH(
       await definirEstadoDoProfissional(providerId, corpo.estado, colab.nome);
       feito.push(`estado: ${corpo.estado}`);
       if (corpo.estado === "aprovado") {
-        console.info(`[admin/profissionais] #${providerId} aprovado por ${colab.nome}`);
+        console.info(`[admin/profissionais] #${providerId} aprovado pelo colaborador #${colab.id}`);
         /*
          * O registo da aprovação, no histórico do profissional (registo
          * permanente, por providerId) — d68, 18-11-2026. Quando quem aprova
@@ -364,7 +364,7 @@ export async function PATCH(
         /* fora de um pedido do Next (testes) */
       }
       console.info(
-        `[admin/profissionais] #${providerId} ${corpo.contaDeTeste ? "marcado" : "desmarcado"} como teste por ${colab.nome}`,
+        `[admin/profissionais] #${providerId} ${corpo.contaDeTeste ? "marcado" : "desmarcado"} como teste pelo colaborador #${colab.id}`,
       );
     }
 
@@ -373,7 +373,7 @@ export async function PATCH(
     if (corpo.verificarGuia === true) {
       await verificarGuiaDeTransporte(providerId, colab.nome);
       feito.push("guia verificada");
-      console.info(`[admin/profissionais] #${providerId}: guia verificada por ${colab.nome}`);
+      console.info(`[admin/profissionais] #${providerId}: guia verificada pelo colaborador #${colab.id}`);
     }
 
     // ── As três confirmações do «verificado» (01-11-2026) ─────────────────────
@@ -400,7 +400,7 @@ export async function PATCH(
           return NextResponse.json({ error: `O profissional #${providerId} não foi encontrado.` }, { status: 404 });
         }
         feito.push(`${rotulo} ${pedidas[c] ? "confirmado" : "por confirmar"}`);
-        console.info(`[admin/profissionais] #${providerId}: ${rotulo} ${pedidas[c] ? "confirmado" : "desmarcado"} por ${colab.nome}`);
+        console.info(`[admin/profissionais] #${providerId}: ${rotulo} ${pedidas[c] ? "confirmado" : "desmarcado"} pelo colaborador #${colab.id}`);
       }
     }
 

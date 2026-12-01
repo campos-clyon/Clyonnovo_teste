@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth-helper";
+import { requireAdminGeral } from "@/lib/admin-auth-helper";
 import { arquivoDoPedido } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * mostrar sem obrigar a gravar primeiro.
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const { err } = await requireAdmin(req);
+  const { err } = await requireAdminGeral(req); // d184: só o administrador (nome e email de clientes)
   if (err) return err;
 
   const id = Number((await ctx.params).id);

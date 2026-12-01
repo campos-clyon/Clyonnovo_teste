@@ -315,3 +315,36 @@ export async function terminarSessaoDoNavegador(
   );
   return linhas.length;
 }
+
+/**
+ * «SAIR» ANULA A SESSÃO NO SERVIDOR — d184, 01-12-2026. Até aqui «Sair» só
+ * limpava o cookie e o localStorage: o token continuava a valer até caducar,
+ * nas mãos de quem o tivesse apanhado. Agora o token que sai fica em
+ * `sessoesTerminadas` (que `requireAdmin` consulta), e com ele os tokens
+ * anteriores do mesmo navegador (os que o batimento renovou). Devolve quantos.
+ */
+export async function terminarAoSair(
+  tokenHash: string,
+  colaboradorId: number,
+  expiraEm: Date | null,
+  agora: Date = new Date(),
+): Promise<number> {
+  if (!(await garantirTabelasDasSessoes())) throw new Error("Base de dados indisponível");
+  const pool = await getPool();
+  if (!pool) throw new Error("Base de dados indisponível");
+  const por = "a própria pessoa, ao sair";
+  await pool.execute(
+    `INSERT IGNORE INTO sessoesTerminadas (tokenHash, colaboradorId, terminadaEm, terminadaPor, expiraEm)
+     VALUES (?, ?, ?, ?, ?)`,
+    [tokenHash, colaboradorId, agora, por, expiraEm],
+  );
+  const [navegadores] = (await pool.execute(
+    `SELECT DISTINCT navegadorId FROM sessoesDoBackoffice WHERE tokenHash = ? AND colaboradorId = ?`,
+    [tokenHash, colaboradorId],
+  )) as [Array<Record<string, unknown>>, unknown];
+  let n = 1;
+  for (const l of navegadores) {
+    n += await terminarSessaoDoNavegador(colaboradorId, String(l.navegadorId), por, agora);
+  }
+  return n;
+}

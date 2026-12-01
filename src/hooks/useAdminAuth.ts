@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   getColaboradorItem,
   clearColaboradorStorage,
+  aoRenovarOToken,
 } from "@/lib/colaborador-storage";
 import { papelMexeNoDinheiro, type PapelDoPainel } from "@/lib/papel-do-painel";
 
@@ -81,6 +82,12 @@ export function useAdminAuth({ skip = false }: { skip?: boolean } = {}) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AdminUser | null>(null);
   const [ready, setReady] = useState(skip);
+
+  // d184: a sessão renova-se pelo batimento — o token em estado segue-a.
+  useEffect(() => {
+    if (skip) return;
+    return aoRenovarOToken((novo) => setToken((antes) => (antes ? novo : antes)));
+  }, [skip]);
 
   useEffect(() => {
     if (skip) return;
