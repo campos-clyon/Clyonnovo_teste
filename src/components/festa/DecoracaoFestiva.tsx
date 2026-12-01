@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EpocaFestiva } from "@/lib/epoca-das-festas";
 import { ANO_QUE_CHEGA } from "@/lib/epoca-das-festas";
@@ -27,9 +27,18 @@ import { ANO_QUE_CHEGA } from "@/lib/epoca-das-festas";
  *   4. na passagem de ano, em vez da árvore, o «Feliz 2027» com fogo de
  *      artifício, brilhos e confettis.
  *
- * Tudo em SVG desenhado aqui e CSS, sem imagens: este ficheiro é carregado à
- * parte, depois de a página aparecer (SiteChrome, `dynamic`), e só na época —
- * o primeiro ecrã e o LCP não mudam, e nada empurra o conteúdo (é tudo
+ * d173c (01-12-2026, o dono: os ramos e a árvore desenhados à mão pareciam
+ * «centopeias» e um desenho infantil): no Natal, os ramos dos cantos e a
+ * árvore com os presentes passam a ser IMAGENS realistas (public/festa/, um
+ * desenho próprio feito por código em scripts/festa/desenhar-natal.html — ver
+ * public/festa/LICENCAS.md). Pintam-se num <canvas> depois de a página
+ * carregar (e com o navegador desocupado), em prioridade baixa: um canvas não
+ * conta para o LCP, e a imagem só se descarrega no tamanho que o ecrã pede.
+ * A passagem de ano continua em SVG.
+ *
+ * O resto é SVG desenhado aqui e CSS: este ficheiro é carregado à parte,
+ * depois de a página aparecer (SiteChrome, `dynamic`), e só na época — o
+ * primeiro ecrã e o LCP não mudam, e nada empurra o conteúdo (é tudo
  * `position: absolute`). Com «reduzir movimento» fica a decoração parada. Ao
  * imprimir, não sai.
  */
@@ -53,6 +62,9 @@ const ESTILO = `
 .festa-luz.b{animation-delay:-1.4s}
 .festa-luz.c{animation-delay:-.7s;animation-duration:3.4s}
 .festa-estrela{transform-box:fill-box;transform-origin:center;animation:festa-estrela 3.6s ease-in-out infinite}
+.festa-pintura{position:absolute;display:block;pointer-events:none;opacity:0;transition:opacity .9s ease}
+.festa-pintura.pronta{opacity:1}
+html[data-tema="escuro"] .festa-pintura{filter:brightness(.78) saturate(.92)}
 @keyframes festa-cair{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,calc(100vh + 56px),0)}}
 @keyframes festa-balanco{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 @keyframes festa-piscar{0%,100%{opacity:1}50%{opacity:.3}}
@@ -62,9 +74,10 @@ const ESTILO = `
 @media (prefers-reduced-motion:reduce){
   .festa-queda{animation:none;transform:translate3d(0,var(--festa-y),0)}
   .festa-balanco,.festa-luz,.festa-estrela,.festa-papel{animation:none}
+  .festa-pintura{transition:none}
 }
 html[data-tema="escuro"] .festa-ponto{box-shadow:0 0 4px rgba(255,255,255,.35)}
-@media print{.festa-camada,.festa-grinalda,.festa-arvore,.festa-canto,.festa-heroi{display:none!important}}
+@media print{.festa-camada,.festa-grinalda,.festa-arvore,.festa-canto,.festa-heroi,.festa-pintura{display:none!important}}
 `;
 
 /** Números «ao acaso» mas sempre os mesmos (a neve não salta de sítio entre páginas). */
@@ -776,173 +789,132 @@ function Grinalda({ epoca, onde, caminho, soTelemovel = false }: { epoca: EpocaF
 
 /* ── 3. O cenário do primeiro ecrã: inverno, neve acumulada e a árvore ── */
 
-/** A árvore desenha-se numa caixa de 200 × 260. */
+/** A árvore desenha-se numa caixa de 200 × 260 (a imagem tem 800 × 1040, a mesma proporção). */
 const W_ARVORE = 200;
 const H_ARVORE = 260;
 
-type Paleta = {
-  copa: [string, string, string];
-  tronco: string;
-  fio: string;
-  ouropel: string;
-  bolas: [string, string, string];
-  estrela: string;
-  contorno: string;
-  presentes: Array<[string, string]>;
-};
+/* ── As imagens do Natal (d173c) ──────────────────────────────────────── */
 
-const PALETA: Paleta = {
-  copa: ["#21A07D", "#12755D", "#0A4C3E"],
-  tronco: "#7A5535",
-  fio: "#E2BC5A",
-  ouropel: "#E6ECF2",
-  bolas: ["url(#festa-bola-azul)", "url(#festa-bola-prata)", "url(#festa-bola-marca)"],
-  estrela: "url(#festa-ouro)",
-  contorno: "#B8860B",
-  presentes: [
-    ["#C9D4DF", "#007A8C"],
-    ["#00B4CC", "#F1F5F9"],
-    ["#007A8C", "#CBD5E1"],
-    ["#F1F5F9", "#00A3BA"],
-  ],
-};
+type ImagemDaFesta = { nome: string; w: number; h: number; larguras: number[] };
 
-/*
- * A árvore «clara», para ficar por trás do título no telemóvel: tons pastel e
- * nada escuro — o mais escuro (≈ L 0,53) a 80 % sobre o fundo claro dá um
- * fundo de L ≥ 0,6, onde o azul do título (#007A8C) ainda tem 3:1 (texto
- * grande, AA) e o azul-escuro mais de 10:1.
- */
-const PALETA_CLARA: Paleta = {
-  copa: ["#CDEEE4", "#B3E2D4", "#8DCDBB"],
-  tronco: "#E3D3C4",
-  fio: "#F3E2A9",
-  ouropel: "#FFFFFF",
-  bolas: ["#BDEFF6", "#EEF2F6", "#A9DFE8"],
-  estrela: "#F6DF94",
-  contorno: "#EBCB6B",
-  presentes: [
-    ["#E6EDF3", "#A9DFE8"],
-    ["#C8EFF5", "#FFFFFF"],
-    ["#B5E2EA", "#EEF2F6"],
-    ["#F4F8FB", "#BDEFF6"],
-  ],
-};
+/** Em public/festa/<nome>-<largura>.webp — a maior para o computador, a menor para o telemóvel. As apps usam as mesmas. */
+export const IMAGENS_DO_NATAL = {
+  ramoCanto: { nome: "ramo-canto", w: 880, h: 700, larguras: [440, 880] },
+  ramoCantoAlto: { nome: "ramo-canto-alto", w: 400, h: 860, larguras: [200, 400] },
+  ramoBaixo: { nome: "ramo-baixo", w: 880, h: 700, larguras: [440, 880] },
+  ramoBaixoAlto: { nome: "ramo-baixo-alto", w: 400, h: 860, larguras: [200, 400] },
+  arvore: { nome: "arvore-presentes", w: 800, h: 1040, larguras: [400, 800] },
+} satisfies Record<string, ImagemDaFesta>;
 
-function Presente({ x, y, w, h, cor, fita }: { x: number; y: number; w: number; h: number; cor: string; fita: string }) {
-  const cx = x + w / 2;
-  return (
-    <g>
-      <rect x={x} y={y} width={w} height={h} rx="2.5" fill={cor} />
-      <rect x={x} y={y} width={w} height={h * 0.26} rx="2.5" fill="#000" opacity=".07" />
-      <rect x={cx - 2.6} y={y} width="5.2" height={h} fill={fita} />
-      <rect x={x} y={y + h * 0.34} width={w} height="4.4" fill={fita} />
-      <path d={`M${cx} ${y} c -8 -9 -14 -2 -8 1.5 Z M${cx} ${y} c 8 -9 14 -2 8 1.5 Z`} fill={fita} />
-    </g>
-  );
+/** O ficheiro mais pequeno que chega para o tamanho no ecrã (densidade até 2). */
+export function ficheiroDaImagem(img: ImagemDaFesta, larguraNoEcra: number, densidade: number): string {
+  const precisa = larguraNoEcra * Math.min(2, Math.max(1, densidade));
+  const l = img.larguras.find((x) => x >= precisa) ?? img.larguras[img.larguras.length - 1];
+  return `/festa/${img.nome}-${l}.webp`;
 }
 
-function Arvore({ clara }: { clara?: boolean }) {
-  const p = clara ? PALETA_CLARA : PALETA;
-  const idCopa = clara ? "festa-copa-clara" : "festa-copa";
-  // As camadas da copa, de baixo para cima, com o fundo em ondas (os ramos).
-  const camadas = [
-    "M100 96 L22 206 Q41 217 61 211 Q80 221 100 213 Q120 221 139 211 Q159 217 178 206 Z",
-    "M100 70 L36 166 Q53 176 70 170 Q85 178 100 172 Q115 178 130 170 Q147 176 164 166 Z",
-    "M100 46 L50 128 Q63 136 77 131 Q89 137 100 132 Q111 137 123 131 Q137 136 150 128 Z",
-    "M100 26 L64 90 Q75 97 86 93 Q93 98 100 94 Q107 98 114 93 Q125 97 136 90 Z",
-  ];
-  const neve: Array<[number, number, number]> = [
-    [24, 206, 9], [61, 211, 8], [100, 213, 9], [139, 211, 8], [176, 206, 9],
-    [38, 166, 7], [70, 170, 6], [100, 172, 7], [130, 170, 6], [162, 166, 7],
-    [52, 128, 6], [77, 131, 5], [100, 132, 6], [123, 131, 5], [148, 128, 6],
-    [66, 90, 5], [100, 94, 5], [134, 90, 5],
-  ];
-  const ouropel = ["M68 84 Q100 104 132 80", "M50 122 Q100 148 152 118", "M36 160 Q100 192 166 156", "M28 198 Q100 232 174 196"];
-  const fios = ["M64 76 Q100 96 136 72", "M46 112 Q100 136 154 108", "M34 150 Q100 180 166 146", "M26 190 Q100 222 176 186"];
-  const luzes: Array<[number, number]> = [];
-  fios.forEach((_, j) => {
-    const [x0, x1, yb, yc, ye] = [
-      [64, 136, 76, 96, 72],
-      [46, 154, 112, 136, 108],
-      [34, 166, 150, 180, 146],
-      [26, 176, 190, 222, 186],
-    ][j];
-    const n = 4 + j;
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      luzes.push([quad(t, x0, 100, x1), quad(t, yb, yc, ye)]);
-    }
-  });
-  const bolas: Array<[number, number, number]> = [
-    [86, 64, 5], [114, 60, 4.5], [74, 104, 6], [104, 110, 6.5], [128, 100, 5.5],
-    [60, 142, 7], [92, 150, 7.5], [124, 146, 7], [146, 136, 6], [46, 184, 7.5],
-    [78, 192, 8], [112, 196, 8], [146, 186, 7.5], [166, 176, 6], [32, 178, 6],
-  ];
-  return (
-    <svg width="100%" height="100%" viewBox={`0 0 ${W_ARVORE} ${H_ARVORE}`}>
-      <Definicoes />
-      <defs>
-        <linearGradient id={idCopa} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={p.copa[0]} />
-          <stop offset=".55" stopColor={p.copa[1]} />
-          <stop offset="1" stopColor={p.copa[2]} />
-        </linearGradient>
-      </defs>
-      <ellipse cx="100" cy="250" rx="92" ry="7" fill="#9AD8E6" opacity={clara ? 0.2 : 0.35} />
-      <rect x="91" y="204" width="18" height="24" rx="2" fill={p.tronco} />
-      {camadas.map((d) => (
-        <path key={d} d={d} fill={`url(#${idCopa})`} />
-      ))}
-      {neve.map(([x, y, r], i) => (
-        <ellipse key={i} cx={x} cy={y - 1} rx={r} ry={r * 0.42} fill="#FFFFFF" opacity=".95" />
-      ))}
-      <g stroke={p.ouropel} strokeWidth="2.6" fill="none" strokeDasharray="0.6 3.2" strokeLinecap="round" opacity=".95">
-        {ouropel.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </g>
-      <g stroke={p.fio} strokeWidth="1" fill="none" opacity=".85">
-        {fios.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </g>
-      {luzes.map(([x, y], i) => (
-        <g key={i} className={i % 3 === 0 ? "festa-luz" : i % 3 === 1 ? "festa-luz b" : "festa-luz c"}>
-          <circle cx={x} cy={y} r="5.6" fill={i % 2 ? "url(#festa-brilho-gelo)" : "url(#festa-brilho)"} />
-          <circle cx={x} cy={y} r="1.8" fill={i % 2 ? "#E6FBFF" : "#FFF1C2"} />
-        </g>
-      ))}
-      {bolas.map(([x, y, r], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r={r} fill={p.bolas[i % 3]} />
-          <circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.28} fill="#fff" opacity=".75" />
-        </g>
-      ))}
-      {/* A estrela, dourada, com raios e um brilho que respira. */}
-      <g className="festa-estrela">
-        <circle cx="100" cy="22" r="26" fill="url(#festa-brilho)" opacity={clara ? 0.6 : 1} />
-        <g stroke={clara ? "#F3E2A9" : "#F2C45A"} strokeWidth="1.4" strokeLinecap="round" opacity=".8">
-          <line x1="100" y1="-2" x2="100" y2="4" />
-          <line x1="78" y1="10" x2="72" y2="6" />
-          <line x1="122" y1="10" x2="128" y2="6" />
-          <line x1="76" y1="30" x2="70" y2="33" />
-          <line x1="124" y1="30" x2="130" y2="33" />
-        </g>
-        <path
-          d="M100 6 L104.8 16.6 L116.4 17.6 L107.6 25.2 L110.3 36.6 L100 30.6 L89.7 36.6 L92.4 25.2 L83.6 17.6 L95.2 16.6 Z"
-          fill={p.estrela}
-          stroke={p.contorno}
-          strokeWidth=".8"
-        />
-      </g>
-      {/* Os presentes, azuis e prata. */}
-      <Presente x={14} y={214} w={42} h={34} cor={p.presentes[0][0]} fita={p.presentes[0][1]} />
-      <Presente x={52} y={226} w={32} h={24} cor={p.presentes[1][0]} fita={p.presentes[1][1]} />
-      <Presente x={120} y={220} w={40} h={30} cor={p.presentes[2][0]} fita={p.presentes[2][1]} />
-      <Presente x={156} y={232} w={32} h={18} cor={p.presentes[3][0]} fita={p.presentes[3][1]} />
-    </svg>
-  );
+/** Só depois de a página carregar e de o navegador ficar desocupado: a decoração nunca disputa a rede com o primeiro ecrã. */
+let depoisDaPaginaP: Promise<void> | null = null;
+function depoisDaPagina(): Promise<void> {
+  if (!depoisDaPaginaP) {
+    depoisDaPaginaP = new Promise((ok) => {
+      const ocioso = () => {
+        // O Safari antigo não tem requestIdleCallback.
+        const w = window as Window & { requestIdleCallback?: Window["requestIdleCallback"] };
+        if (typeof w.requestIdleCallback === "function") w.requestIdleCallback(() => ok(), { timeout: 2000 });
+        else setTimeout(ok, 400);
+      };
+      if (document.readyState === "complete") ocioso();
+      else window.addEventListener("load", ocioso, { once: true });
+    });
+  }
+  return depoisDaPaginaP;
+}
+
+const imagensCarregadas = new Map<string, Promise<HTMLImageElement>>();
+function carregarImagem(src: string): Promise<HTMLImageElement> {
+  let p = imagensCarregadas.get(src);
+  if (!p) {
+    p = depoisDaPagina().then(
+      () =>
+        new Promise<HTMLImageElement>((ok, falha) => {
+          const im = new Image();
+          im.decoding = "async";
+          im.setAttribute("fetchpriority", "low");
+          im.onload = () => ok(im);
+          im.onerror = () => {
+            imagensCarregadas.delete(src);
+            falha(new Error(src));
+          };
+          im.src = src;
+        }),
+    );
+    imagensCarregadas.set(src, p);
+  }
+  return p;
+}
+
+/*
+ * A árvore «clara» (por trás do título, no telemóvel): cada ponto da imagem
+ * levado para perto do branco — o mais escuro fica com ~1/4 da cor — e a 90 %.
+ * Sobre o fundo azul-gelo, o fundo por trás das letras não desce de L ≈ 0,6:
+ * o azul do título (#007A8C) mantém 3:1 (texto grande, AA).
+ */
+const CLARA_RESTO = 0.24;
+function aclarar(c: CanvasRenderingContext2D, w: number, h: number) {
+  const d = c.getImageData(0, 0, w, h);
+  const p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    p[i] = 255 - (255 - p[i]) * CLARA_RESTO;
+    p[i + 1] = 255 - (255 - p[i + 1]) * CLARA_RESTO;
+    p[i + 2] = 255 - (255 - p[i + 2]) * CLARA_RESTO;
+    p[i + 3] = p[i + 3] * 0.9;
+  }
+  c.putImageData(d, 0, 0);
+}
+
+/** Uma imagem da festa pintada num <canvas> (não conta para o LCP), ao espelho se for do lado direito. */
+function Pintura({
+  img,
+  w,
+  h,
+  espelho = false,
+  clara = false,
+  style,
+}: {
+  img: ImagemDaFesta;
+  w: number;
+  h: number;
+  espelho?: boolean;
+  clara?: boolean;
+  style?: React.CSSProperties;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [pronta, setPronta] = useState(false);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv || w < 2 || h < 2) return;
+    let vivo = true;
+    const densidade = Math.min(2, window.devicePixelRatio || 1);
+    carregarImagem(ficheiroDaImagem(img, w, densidade))
+      .then((im) => {
+        if (!vivo) return;
+        cv.width = Math.round(w * densidade);
+        cv.height = Math.round(h * densidade);
+        const c = cv.getContext("2d");
+        if (!c) return;
+        c.setTransform(espelho ? -1 : 1, 0, 0, 1, espelho ? cv.width : 0, 0);
+        c.drawImage(im, 0, 0, cv.width, cv.height);
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        if (clara) aclarar(c, cv.width, cv.height);
+        setPronta(true);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [img, w, h, espelho, clara]);
+  return <canvas ref={ref} className={pronta ? "festa-pintura pronta" : "festa-pintura"} style={{ width: w, height: h, ...style }} aria-hidden />;
 }
 
 /** Um foguete de artifício: raios à volta de um centro, com pontas a brilhar. */
@@ -1060,7 +1032,24 @@ type Enfeite = { x: number; y: number; t: number };
 type QualCanto = "ce" | "cd" | "be" | "bd";
 type Galho = { x0: number; y0: number; cx: number; cy: number; x1: number; y1: number; agulha: number };
 type BolaDoRamo = { x: number; y0: number; yc: number; r: number; cor: number };
-type Ramalhete = { canto: QualCanto; w: number; h: number; oy: number; bolas: BolaDoRamo[] };
+type Ramalhete = { canto: QualCanto; w: number; h: number; oy: number; bolas: BolaDoRamo[]; variante?: "larga" | "alta" };
+
+/** No Natal (d173c): a imagem do ramo, do tamanho medido. As da direita são as da esquerda ao espelho. */
+function RamoPintado({ r }: { r: Ramalhete }) {
+  const emBaixo = r.canto[0] === "b";
+  const aDireita = r.canto[1] === "d";
+  const alta = r.variante === "alta";
+  const img = emBaixo ? (alta ? IMAGENS_DO_NATAL.ramoBaixoAlto : IMAGENS_DO_NATAL.ramoBaixo) : alta ? IMAGENS_DO_NATAL.ramoCantoAlto : IMAGENS_DO_NATAL.ramoCanto;
+  return (
+    <Pintura
+      img={img}
+      w={r.w}
+      h={r.h}
+      espelho={aDireita}
+      style={{ [aDireita ? "right" : "left"]: 0, [emBaixo ? "bottom" : "top"]: emBaixo ? 0 : r.oy }}
+    />
+  );
+}
 
 const ANGULOS_DOS_GALHOS = [4, 20, 36, 52, 68, 84];
 
@@ -1098,63 +1087,6 @@ function bolasCandidatas(w: number, h: number, emBaixo: boolean): BolaDoRamo[] {
   });
 }
 
-/** As agulhas de um galho (e dos seus raminhos), juntas num caminho por cor — poucos elementos, muitos traços. */
-function agulhasDoGalho(g: Galho, saida: { verdes: string[]; geada: string[]; neve: string[]; pe: string[] }, raminhos: boolean, semente0: number) {
-  const r = semente(semente0);
-  const comprimento = Math.hypot(g.x1 - g.x0, g.y1 - g.y0);
-  const passos = Math.max(8, Math.round(comprimento / 4.2));
-  saida.pe.push(`M${g.x0.toFixed(1)} ${g.y0.toFixed(1)}Q${g.cx.toFixed(1)} ${g.cy.toFixed(1)} ${g.x1.toFixed(1)} ${g.y1.toFixed(1)}`);
-  for (let s = 0; s <= passos; s++) {
-    const t = s / passos;
-    const p = pontoDoGalho(g, t);
-    const dx = 2 * (1 - t) * (g.cx - g.x0) + 2 * t * (g.x1 - g.cx);
-    const dy = 2 * (1 - t) * (g.cy - g.y0) + 2 * t * (g.y1 - g.cy);
-    const n = Math.hypot(dx, dy) || 1;
-    const tx = dx / n;
-    const ty = dy / n;
-    const base = g.agulha * (1 - 0.5 * t);
-    for (const lado of [1, -1]) {
-      for (const [ao, an, f] of [
-        [0.5, 0.86, 1],
-        [0.82, 0.5, 0.78],
-        [0.2, 0.98, 0.62],
-      ] as const) {
-        const l = base * f * (0.85 + r() * 0.3);
-        const ex = p.x + (tx * ao - ty * lado * an) * l;
-        const ey = p.y + (ty * ao + tx * lado * an) * l;
-        const seg = `M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-        saida.verdes[Math.floor(r() * saida.verdes.length)] += seg;
-        // A geada nas pontas de metade das agulhas.
-        if (r() < 0.5) saida.geada.push(`M${(p.x + (ex - p.x) * 0.5).toFixed(1)} ${(p.y + (ey - p.y) * 0.5).toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`);
-      }
-    }
-    // Montinhos de neve pousados por cima do galho.
-    if (s % 4 === 2 && t < 0.9) {
-      const k = g.agulha * 0.28 * (1 - 0.4 * t);
-      const nx2 = p.x + ty * g.agulha * 0.15;
-      const ny2 = p.y - Math.abs(tx) * g.agulha * 0.2;
-      saida.neve.push(`M${(nx2 - k).toFixed(1)} ${ny2.toFixed(1)}a${k.toFixed(1)} ${(k * 0.7).toFixed(1)} 0 1 1 ${(2 * k).toFixed(1)} 0a${k.toFixed(1)} ${(k * 0.5).toFixed(1)} 0 1 1 ${(-2 * k).toFixed(1)} 0`);
-    }
-  }
-  if (!raminhos) return;
-  // Dois raminhos de cada lado, a meio e a dois terços.
-  [0.32, 0.5, 0.66, 0.82].forEach((t, i) => {
-    const p = pontoDoGalho(g, t);
-    const dx = 2 * (1 - t) * (g.cx - g.x0) + 2 * t * (g.x1 - g.cx);
-    const dy = 2 * (1 - t) * (g.cy - g.y0) + 2 * t * (g.y1 - g.cy);
-    const a = Math.atan2(dy, dx) + (i % 2 ? 0.6 : -0.6);
-    const l = comprimento * (0.34 - t * 0.12);
-    const x1 = p.x + Math.cos(a) * l;
-    const y1 = p.y + Math.sin(a) * l;
-    agulhasDoGalho(
-      { x0: p.x, y0: p.y, cx: (p.x + x1) / 2, cy: (p.y + y1) / 2 + l * 0.06, x1, y1, agulha: g.agulha * 0.78 },
-      saida,
-      false,
-      semente0 * 7 + i,
-    );
-  });
-}
-
 function GalhosDoRamalhete({ galhos, anoNovo }: { galhos: Galho[]; anoNovo: boolean }) {
   if (anoNovo) {
     // Na passagem de ano, os galhos são serpentinas onduladas, em ouro, ciano e prata.
@@ -1178,20 +1110,8 @@ function GalhosDoRamalhete({ galhos, anoNovo }: { galhos: Galho[]; anoNovo: bool
       </g>
     );
   }
-  const saida = { verdes: ["", "", "", ""], geada: [] as string[], neve: [] as string[], pe: [] as string[] };
-  galhos.forEach((g, k) => agulhasDoGalho(g, saida, true, 101 + k));
-  const espessura = Math.max(1.5, galhos[0].agulha * 0.12);
-  const tons = ["#134F3F", "#1C6A53", "#2A8467", "#3F9E7E"];
-  return (
-    <g strokeLinecap="round" fill="none">
-      <path d={saida.pe.join("")} stroke="#123F33" strokeWidth={galhos[0].agulha * 0.9} opacity=".85" />
-      {saida.verdes.map((d, i) => (
-        <path key={i} d={d} stroke={tons[i]} strokeWidth={espessura} />
-      ))}
-      <path d={saida.geada.join("")} stroke="#F2FAFD" strokeWidth={espessura * 0.95} opacity=".85" />
-      <path d={saida.neve.join("")} fill="#FFFFFF" stroke="none" opacity=".95" />
-    </g>
-  );
+  // No Natal, os ramos são as imagens (RamoPintado, d173c).
+  return null;
 }
 
 function RamalheteDoCanto({ r, anoNovo }: { r: Ramalhete; anoNovo: boolean }) {
@@ -1289,12 +1209,13 @@ function zDaCamada(heroi: HTMLElement, h1: HTMLElement) {
 
 /** As bandas da silhueta (em unidades da caixa 200 × 260): a estrela, a copa em camadas, os presentes. */
 const SILHUETA_ARVORE: Array<[number, number, number, number]> = [
-  [0, 42, 76, 124],
-  [42, 92, 62, 138],
-  [92, 132, 48, 152],
-  [132, 172, 34, 166],
-  [172, 214, 20, 180],
-  [206, 252, 12, 190],
+  // Medida na imagem (d173c): o opaco de cada banda.
+  [0, 42, 80, 120],
+  [42, 92, 58, 142],
+  [92, 132, 48, 154],
+  [132, 172, 30, 166],
+  [172, 210, 18, 178],
+  [206, 260, 0, 200],
 ];
 const SILHUETA_ANO_NOVO: Array<[number, number, number, number]> = [
   [10, 100, 16, 192],
@@ -1398,6 +1319,8 @@ function medirCena(heroi: HTMLElement, h1: HTMLElement, epoca: EpocaFestiva): Om
             if (soma(proibido, ia, ja, ib, jb) > 0) ok = false;
             const e = soma(escondido, ia, ja, ib, jb);
             if (b === 0 && e > 0) ok = false;
+            // Os presentes (a banda de baixo) vêem-se: no máximo 45 % por trás do cartão ou fora do ecrã (d173c).
+            if (b === sil.length - 1 && epoca === "natal" && e + (ibSem - ib) * (jb - ja) > (ibSem - ia) * (jb - ja) * 0.45) ok = false;
             area += (ibSem - ia) * (jb - ja);
             esc += e + (ibSem - ib) * (jb - ja);
           }
@@ -1448,13 +1371,20 @@ function medirCena(heroi: HTMLElement, h1: HTMLElement, epoca: EpocaFestiva): Om
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * c + c / 2;
       const y = y0 + j * c + c / 2;
-      const naArvore = achado && x > achado.x - 6 && x < achado.x + achado.w + 6 && y > achado.y - 6 && y < achado.y + achado.h + 6;
+      // No telemóvel a árvore é clara e o ramo de cima, pequeno, pode passar à frente dela — menos da estrela (d173c).
+      const naArvore =
+        achado &&
+        (telemovel
+          ? x > achado.x + achado.w * 0.36 && x < achado.x + achado.w * 0.64 && y > achado.y - 4 && y < achado.y + achado.h * 0.18
+          : x > achado.x - 6 && x < achado.x + achado.w + 6 && y > achado.y - 6 && y < achado.y + achado.h + 6);
       if (naArvore || perto(i, j, (e) => e === 1 || e === 3)) bloqueadas.push([x - hr.left, y - hr.top]);
     }
   const W = hr.width;
   const H = hr.height;
   const ramos: Ramalhete[] = [];
-  const cantos: QualCanto[] = telemovel ? [] : ["ce", "cd", "be", "bd"];
+  const natal = epoca === "natal";
+  // No telemóvel, no Natal, só os dois de cima, pequenos, por baixo do menu (d173c).
+  const cantos: QualCanto[] = telemovel ? (natal ? ["ce", "cd"] : []) : ["ce", "cd", "be", "bd"];
   // No telemóvel os de cima começam por baixo do menu (o logótipo e a conta ocupam os cantos).
   const oyCima = telemovel ? Math.max(0, menu - hr.top) : 0;
   const fundoVisivel = hr.bottom <= window.innerHeight - 2;
@@ -1462,7 +1392,33 @@ function medirCena(heroi: HTMLElement, h1: HTMLElement, epoca: EpocaFestiva): Om
     const emBaixo = canto[0] === "b";
     if (emBaixo && !fundoVisivel) continue;
     const local = (x: number, y: number): [number, number] => [canto[1] === "d" ? W - x : x, emBaixo ? H - y : y - oyCima];
-    const pontos = bloqueadas.map(([x, y]) => local(x, y)).filter(([x, y]) => x >= -2 && y >= -2);
+    // Quando o ramo começa por baixo do menu (telemóvel), a folga de uma célula à volta do logótipo e da conta não conta.
+    const yMin = !emBaixo && oyCima > 0 ? c : -2;
+    const pontos = bloqueadas.map(([x, y]) => local(x, y)).filter(([x, y]) => x >= -2 && y >= yMin);
+    if (natal) {
+      // A imagem (larga ou alta) com a sua proporção: a maior que cabe no quarto de elipse livre.
+      const cabe = (w: number, h: number) => pontos.every(([x, y]) => (x / w) ** 2 + (y / h) ** 2 >= 1);
+      const variantes = [
+        ["larga", emBaixo ? IMAGENS_DO_NATAL.ramoBaixo : IMAGENS_DO_NATAL.ramoCanto],
+        ["alta", emBaixo ? IMAGENS_DO_NATAL.ramoBaixoAlto : IMAGENS_DO_NATAL.ramoCantoAlto],
+      ] as const;
+      let escolhido: { w: number; h: number; variante: "larga" | "alta" } | null = null;
+      for (const [variante, img] of variantes) {
+        const proporcao = img.w / img.h;
+        const maxW = telemovel ? 170 : 440;
+        const maxH = telemovel ? 150 : 560;
+        const minimo = telemovel ? 26 : 64;
+        for (let w = Math.min(maxW, maxH * proporcao); Math.min(w, w / proporcao) >= minimo; w -= 4) {
+          const h = w / proporcao;
+          if (cabe(w, h)) {
+            if (!escolhido || w * h > escolhido.w * escolhido.h) escolhido = { w: Math.round(w), h: Math.round(h), variante };
+            break;
+          }
+        }
+      }
+      if (escolhido) ramos.push({ canto, ...escolhido, oy: oyCima, bolas: [] });
+      continue;
+    }
     let melhor: { w: number; h: number } | null = null;
     const maxW = telemovel ? 150 : 380;
     const maxH = telemovel ? 120 : 360;
@@ -1589,8 +1545,9 @@ function CenaDoHeroi({ epoca, caminho }: { epoca: EpocaFestiva; caminho: string 
       <div
         className="festa-tinta"
         style={{
+          // No Natal, a geada a esbranquiçar as margens e os cantos (só aclara: nunca tira contraste ao texto).
           background: natal
-            ? "linear-gradient(180deg, rgba(206,236,248,.5) 0%, rgba(222,242,251,.3) 35%, rgba(230,245,252,.22) 70%, rgba(255,255,255,.5) 100%)"
+            ? "radial-gradient(60% 55% at 0% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%), radial-gradient(60% 55% at 100% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%), radial-gradient(50% 50% at 0% 100%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%), radial-gradient(50% 50% at 100% 100%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%), linear-gradient(180deg, rgba(198,232,247,.55) 0%, rgba(218,240,251,.36) 35%, rgba(228,244,252,.26) 70%, rgba(255,255,255,.5) 100%)"
             : "linear-gradient(180deg, rgba(222,228,242,.55) 0%, rgba(236,240,248,.3) 35%, rgba(244,246,251,.2) 100%)",
         }}
       />
@@ -1609,13 +1566,11 @@ function CenaDoHeroi({ epoca, caminho }: { epoca: EpocaFestiva; caminho: string 
       ))}
       {natal ? <MonteDeNeve altura={telemovel ? 40 : 70} /> : <ChaoDeConfettis altura={telemovel ? 30 : 46} />}
       {l ? (
-        <div className="festa-arvore" style={{ left: l.left, top: l.top, width: l.w, height: l.h, opacity: l.clara ? 0.8 : 1 }}>
-          {natal ? <Arvore clara={l.clara} /> : <FelizAnoNovo clara={l.clara} />}
+        <div className="festa-arvore" style={{ left: l.left, top: l.top, width: l.w, height: l.h, opacity: l.clara && !natal ? 0.8 : 1 }}>
+          {natal ? <Pintura img={IMAGENS_DO_NATAL.arvore} w={l.w} h={l.h} clara={l.clara} style={{ left: 0, top: 0 }} /> : <FelizAnoNovo clara={l.clara} />}
         </div>
       ) : null}
-      {cena.ramos.map((r) => (
-        <RamalheteDoCanto key={r.canto} r={r} anoNovo={!natal} />
-      ))}
+      {cena.ramos.map((r) => (natal ? <RamoPintado key={r.canto} r={r} /> : <RamalheteDoCanto key={r.canto} r={r} anoNovo />))}
     </div>,
     heroi,
   );
@@ -1657,7 +1612,8 @@ export default function DecoracaoFestiva({
         <>
           <style dangerouslySetInnerHTML={{ __html: ESTILO }} />
           {cenario ? (
-            <Grinalda epoca={epoca} onde="cantos" caminho={caminho} soTelemovel />
+            // No Natal, os cantos do telemóvel são os ramos do bloco do título (d173c); na passagem de ano, os pendurados.
+            epoca === "natal" ? null : <Grinalda epoca={epoca} onde="cantos" caminho={caminho} soTelemovel />
           ) : (
             <Grinalda epoca={epoca} onde={grinalda} caminho={caminho} />
           )}

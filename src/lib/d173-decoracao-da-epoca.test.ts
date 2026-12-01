@@ -28,17 +28,18 @@ describe("o site", () => {
   });
 
   it("nada da decoração apanha toques nem é lido; pára com «reduzir movimento»; não se imprime", () => {
-    for (const classe of ["festa-camada", "festa-grinalda", "festa-arvore"]) {
+    for (const classe of ["festa-camada", "festa-grinalda", "festa-arvore", "festa-pintura"]) {
       const regra = SITE.match(new RegExp(`\\.${classe}\\{[^}]*\\}`));
       expect(regra?.[0], classe).toContain("pointer-events:none");
     }
     expect(SITE).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.festa-queda\{animation:none/);
-    expect(SITE).toMatch(/@media print\{\.festa-camada,\.festa-grinalda,\.festa-arvore,\.festa-canto,\.festa-heroi\{display:none!important\}\}/);
+    expect(SITE).toMatch(/@media print\{\.festa-camada,\.festa-grinalda,\.festa-arvore,\.festa-canto,\.festa-heroi,\.festa-pintura\{display:none!important\}\}/);
     expect(SITE.match(/aria-hidden/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("é desenhada à mão (SVG e CSS), sem imagens", () => {
-    expect(SITE).not.toMatch(/<img|next\/image|\.png|\.jpg|\.webp|\.gif/);
+  it("sem <img> nem next/image: as imagens do Natal (d173c) pintam-se num canvas, que não conta para o LCP", () => {
+    expect(SITE).not.toMatch(/<img|next\/image|\.png|\.jpg|\.gif/);
+    expect(SITE).toMatch(/<canvas ref=\{ref\} className=\{pronta \? "festa-pintura pronta" : "festa-pintura"\}/);
   });
 
   it("a árvore só se põe num sítio vazio (nunca por cima de texto, de um botão ou de um cartão)", () => {

@@ -28,21 +28,25 @@ describe("d173b — o cenário do primeiro ecrã", () => {
     // Estado 1 = texto pequeno, botão, campo, imagem; 3 = letra grande do título.
     expect(SITE).toMatch(/const grande = tamanho >= 24 \|\| \(tamanho >= 18\.66 && peso >= 700\);/);
     expect(SITE).toMatch(/const proibidoClara = integral\(\(i, j\) => perto\(i, j, \(e\) => e === 1\)\)/);
-    // A paleta clara não tem nada escuro (o mais escuro, #8DCDBB, a 80 %).
-    expect(SITE).toMatch(/copa: \["#CDEEE4", "#B3E2D4", "#8DCDBB"\]/);
-    expect(SITE).toMatch(/opacity: l\.clara \? 0\.8 : 1/);
+    // d173c: a imagem clara leva cada ponto para perto do branco (fica ~1/4 da cor) e a 90 %.
+    expect(SITE).toMatch(/const CLARA_RESTO = 0\.24;/);
+    expect(SITE).toMatch(/p\[i\] = 255 - \(255 - p\[i\]\) \* CLARA_RESTO;/);
+    expect(SITE).toMatch(/p\[i \+ 3\] = p\[i \+ 3\] \* 0\.9;/);
+    expect(SITE).toMatch(/clara=\{l\.clara\}/);
   });
 
   it("os ramos dos cantos medem-se: nada da página dentro do quarto de elipse", () => {
     expect(SITE).toMatch(/const livre = pontos\.every\(\(\[x, y\]\) => \(x \/ w\) \*\* 2 \+ \(y \/ h\) \*\* 2 >= 1\);/);
+    // d173c: no Natal, a imagem (larga ou alta) com a sua proporção, pela mesma regra.
+    expect(SITE).toMatch(/const cabe = \(w: number, h: number\) => pontos\.every\(\(\[x, y\]\) => \(x \/ w\) \*\* 2 \+ \(y \/ h\) \*\* 2 >= 1\);/);
     // No menu, só um botão de fundo opaco pode ter um ramo por trás.
     expect(SITE).toMatch(/if \(a\.matches\(CONTROLOS\) && opaco\(getComputedStyle\(a\)\.backgroundColor\)\) esconde = true;/);
   });
 
-  it("leve: SVG e CSS, os galhos num só caminho por cor e numa camada que não se volta a pintar", () => {
-    expect(SITE).not.toMatch(/<img|next\/image|\.png|\.jpg|\.webp|\.gif/);
+  it("leve: os ramos do Natal são imagens num canvas (d173c); os da passagem de ano, SVG numa camada que não se volta a pintar", () => {
+    expect(SITE).not.toMatch(/<img|next\/image|\.png|\.jpg|\.gif/);
     expect(SITE).toMatch(/willChange: "transform"/);
-    expect(SITE).toMatch(/saida\.verdes\[Math\.floor\(r\(\) \* saida\.verdes\.length\)\] \+= seg;/);
+    expect(SITE).toMatch(/natal \? <RamoPintado key=\{r\.canto\} r=\{r\} \/> : <RamalheteDoCanto key=\{r\.canto\} r=\{r\} anoNovo \/>/);
     // 64 flocos no computador, metade no telemóvel.
     expect(SITE).toMatch(/flocos\(anoNovo \? 26 : 64, anoNovo\)/);
     expect(SITE).toMatch(/@media \(max-width:639px\)\{\.festa-queda:nth-child\(even\)\{display:none\}\}/);

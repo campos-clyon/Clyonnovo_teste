@@ -1,0 +1,686 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Desenho das imagens do Natal (d173c)</title>
+<body style="margin:0;background:#d9eef7">
+<script>
+/*
+ * AS IMAGENS DO NATAL DO SITE E DAS APPS — d173c (01-12-2026).
+ *
+ * Desenho próprio da CLYON, feito por código (sem fotografias de terceiros):
+ * ramos de abeto com geada e neve, um cordão de luzes quentes, bolas azuis e
+ * prateadas com reflexos, a árvore com a estrela dourada e os presentes azuis
+ * e prateados com laços. Cada imagem sai com fundo transparente, em PNG, e o
+ * `desenhar-natal.mjs` converte-as em WebP para public/festa/.
+ *
+ * Tudo com números «ao acaso» de semente fixa: volta a sair igual.
+ */
+function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+const hsl = (h, s, l, a = 1) => `hsla(${h.toFixed(1)},${s.toFixed(1)}%,${l.toFixed(1)}%,${a})`;
+const novoCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+
+function pontosQuad(p0, p1, p2, n) {
+  const a = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    const x = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x;
+    const y = u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y;
+    const dx = 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+    const dy = 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+    const m = Math.hypot(dx, dy) || 1;
+    a.push({ x, y, tx: dx / m, ty: dy / m, t });
+  }
+  return a;
+}
+
+/* Uma agulha: um fuso fino, largo na base e em bico na ponta. */
+function agulha(ctx, x, y, ang, len, lar) {
+  const c = Math.cos(ang), s = Math.sin(ang), nx = (-s * lar) / 2, ny = (c * lar) / 2;
+  const ex = x + c * len, ey = y + s * len;
+  ctx.beginPath();
+  ctx.moveTo(x + nx, y + ny);
+  ctx.quadraticCurveTo(x + c * len * 0.55 + nx * 1.15, y + s * len * 0.55 + ny * 1.15, ex, ey);
+  ctx.quadraticCurveTo(x + c * len * 0.55 - nx * 1.15, y + s * len * 0.55 - ny * 1.15, x - nx, y - ny);
+  ctx.fill();
+}
+
+/* Um montinho de neve pousado: vários tufos irregulares, brancos em cima e azulados por baixo. */
+function neve(ctx, x, y, rx, ry, ang = 0, r = Math.random) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  const tufos = [];
+  const n = 3 + ((r() * 4) | 0);
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1 || 1)) * 2 - 1;
+    tufos.push([t * rx * 0.75 + (r() - 0.5) * rx * 0.2, -Math.abs(1 - t * t) * ry * 0.35 + (r() - 0.5) * ry * 0.3, rx * (0.32 + r() * 0.22), ry * (0.6 + r() * 0.35)]);
+  }
+  ctx.filter = `blur(${Math.max(0.4, ry * 0.12)}px)`;
+  ctx.fillStyle = "rgba(40,70,90,0.18)";
+  for (const [tx, ty, a, b] of tufos) { ctx.beginPath(); ctx.ellipse(tx + a * 0.1, ty + b * 0.45, a, b * 0.8, 0, 0, Math.PI * 2); ctx.fill(); }
+  for (const [tx, ty, a, b] of tufos) {
+    const g = ctx.createRadialGradient(tx - a * 0.3, ty - b * 0.5, 0, tx, ty, Math.max(a, b) * 1.1);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, "#f7fbfd"); g.addColorStop(0.85, "#dfeaf2"); g.addColorStop(1, "#c9dae6");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(tx, ty, a, b, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* Um raminho com as suas agulhas (dos dois lados e por cima), a geada nas pontas e o brilho dos cristais. */
+function raminho(ctx, p0, p1, p2, o) {
+  const r = o.r;
+  const L = Math.hypot(p2.x - p0.x, p2.y - p0.y);
+  const n = Math.max(3, Math.round(L / o.passo));
+  const pts = pontosQuad(p0, p1, p2, n);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = o.corHaste || "#46382a";
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineWidth = Math.max(0.8, o.larg * (1 - 0.65 * pts[i].t));
+    ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+  }
+  const geadas = [];
+  for (const p of pts) {
+    const ponta = Math.min(1, (1 - p.t) * 3.2);
+    const base = o.agulha * (0.45 + 0.55 * ponta) * (p.t < 0.08 ? 0.7 : 1);
+    const dir = Math.atan2(p.ty, p.tx);
+    for (const lado of [-1, 1]) {
+      for (let k = 0; k < o.porLado; k++) {
+        const ang = dir + lado * (0.7 + r() * 0.8) * (k ? 0.72 : 1);
+        const len = base * (0.72 + r() * 0.42) * (k ? 0.82 : 1);
+        const cima = -Math.sin(ang);
+        // Mais escuro junto à haste e por baixo; mais claro nas pontas viradas para cima (a luz vem de cima).
+        const l = Math.max(6, Math.min(60, o.claro + cima * 10 + (p.t - 0.45) * 12 + (r() - 0.5) * 10));
+        ctx.fillStyle = hsl(148 + r() * 16, 24 + r() * 20, l);
+        agulha(ctx, p.x, p.y, ang, len, o.lar * (0.85 + r() * 0.3));
+        if (r() < o.geada) geadas.push([p.x + Math.cos(ang) * len * 0.56, p.y + Math.sin(ang) * len * 0.56, ang, len * 0.46, cima]);
+      }
+    }
+  }
+  // Por cima da haste, agulhas mais claras viradas para a frente (o galho não fica «careca»).
+  for (const p of pts) {
+    if (r() < 0.75) {
+      const dir = Math.atan2(p.ty, p.tx) + (r() - 0.5) * 1.1;
+      ctx.fillStyle = hsl(148 + r() * 14, 32 + r() * 18, o.claro + 5 + r() * 9);
+      agulha(ctx, p.x, p.y, dir, o.agulha * 0.62 * (0.7 + r() * 0.5), o.lar * 0.95);
+    }
+  }
+  for (const [x, y, ang, len, cima] of geadas) {
+    ctx.fillStyle = `rgba(${236 + r() * 14 | 0},${244 + r() * 9 | 0},250,${0.5 + r() * 0.45 + Math.max(0, cima) * 0.1})`;
+    agulha(ctx, x, y, ang, len, o.lar * 0.8);
+  }
+  // Cristais de gelo: pontinhos brancos nas pontas.
+  for (let i = 0; i < geadas.length * 0.12; i++) {
+    const [x, y, ang, len] = geadas[(r() * geadas.length) | 0];
+    const px = x + Math.cos(ang) * len * (0.5 + r() * 0.5), py = y + Math.sin(ang) * len * (0.5 + r() * 0.5);
+    ctx.fillStyle = `rgba(255,255,255,${0.7 + r() * 0.3})`;
+    ctx.beginPath(); ctx.arc(px, py, o.lar * (0.35 + r() * 0.5), 0, Math.PI * 2); ctx.fill();
+  }
+  return pts;
+}
+
+/*
+ * Um ramo: a haste principal, raminhos dos dois lados (os de baixo primeiro,
+ * os de cima por cima), sub-raminhos nos compridos, e neve pousada por cima.
+ */
+function ramo(ctx, x0, y0, ang, comp, o) {
+  const r = o.r;
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const p0 = { x: x0, y: y0 };
+  const p2 = { x: x0 + c * comp, y: y0 + s * comp + o.cair * comp };
+  const p1 = { x: x0 + c * comp * 0.5 - s * o.dobrar * comp, y: y0 + s * comp * 0.5 + c * o.dobrar * comp - 0.03 * comp };
+  const N = 60;
+  const pts = pontosQuad(p0, p1, p2, N);
+  const galhos = [];
+  for (let t = o.inicio ?? 0.05; t < 0.9; t += o.espaco * (0.75 + r() * 0.5)) {
+    const p = pts[Math.round(t * N)];
+    const dir = Math.atan2(p.ty, p.tx);
+    for (const lado of [-1, 1]) {
+      if (r() < (o.falhas ?? 0.06)) continue;
+      const a = dir + lado * (0.55 + r() * 0.45);
+      const l = comp * (o.lateral ?? 0.3) * (Math.pow(1 - t, 0.7) * 0.85 + 0.15) * (0.78 + r() * 0.44);
+      const q2 = { x: p.x + Math.cos(a) * l, y: p.y + Math.sin(a) * l + o.cair * l * 0.8 };
+      const q1 = { x: p.x + Math.cos(a) * l * 0.5, y: p.y + Math.sin(a) * l * 0.5 + o.cair * l * 0.12 };
+      galhos.push({ p0: p, p1: q1, p2: q2, l, t, desce: q2.y - p.y });
+    }
+  }
+  galhos.sort((a, b) => b.desce - a.desce);
+  const topos = [];
+  const opR = { ...o, larg: o.larg * 0.45 };
+  for (const g of galhos) {
+    const pts2 = raminho(ctx, g.p0, g.p1, g.p2, opR);
+    if (g.l > o.agulha * 4.5) {
+      for (const tt of [0.3, 0.55, 0.78]) {
+        const p = pts2[Math.round(tt * (pts2.length - 1))];
+        const dir = Math.atan2(p.ty, p.tx);
+        for (const lado of [-1, 1]) {
+          if (r() < 0.25) continue;
+          const a = dir + lado * (0.6 + r() * 0.4);
+          const l = g.l * (0.42 - tt * 0.25) * (0.8 + r() * 0.4);
+          raminho(ctx, p, { x: p.x + Math.cos(a) * l * 0.5, y: p.y + Math.sin(a) * l * 0.5 }, { x: p.x + Math.cos(a) * l, y: p.y + Math.sin(a) * l + o.cair * l * 0.5 }, { ...opR, larg: opR.larg * 0.6 });
+        }
+      }
+    }
+    topos.push(...pts2.filter((_, i) => i % 3 === 1));
+  }
+  raminho(ctx, p0, p1, p2, o);
+  topos.push(...pts.filter((_, i) => i % 4 === 2 && i < N * 0.92));
+  // Neve: só onde o galho está quase deitado (a neve não fica numa encosta a pique).
+  for (const p of topos) {
+    if (Math.abs(p.ty) > 0.6 || r() > o.neve) continue;
+    const rx = o.agulha * (0.35 + r() * 0.45);
+    neve(ctx, p.x - p.ty * o.agulha * 0.2, p.y - Math.abs(p.tx) * o.agulha * 0.22, rx, rx * (0.3 + r() * 0.12), Math.atan2(p.ty, p.tx) * 0.6, r);
+  }
+  return pts;
+}
+
+/* Desenha numa camada à parte e põe-na com sombra (profundidade) e tom. */
+function camada(ctx, w, h, desenho, { sombra = 0.28, brilho = 1, desfoque = 0, deslocar = [5, 9], raioSombra = 7 } = {}) {
+  const off = novoCanvas(w, h);
+  const c2 = off.getContext("2d");
+  desenho(c2);
+  if (sombra > 0) {
+    ctx.save();
+    ctx.filter = `blur(${raioSombra}px) brightness(0)`;
+    ctx.globalAlpha = sombra;
+    ctx.drawImage(off, deslocar[0], deslocar[1]);
+    ctx.restore();
+  }
+  ctx.save();
+  const f = [];
+  if (brilho !== 1) f.push(`brightness(${brilho})`);
+  if (desfoque) f.push(`blur(${desfoque}px)`);
+  if (f.length) ctx.filter = f.join(" ");
+  ctx.drawImage(off, 0, 0);
+  ctx.restore();
+}
+
+/* Uma luz: o halo quente e o miolo quase branco. */
+function luz(ctx, x, y, s, quente = true) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, s * 3.6);
+  g.addColorStop(0, quente ? "rgba(255,224,150,0.7)" : "rgba(255,246,222,0.65)");
+  g.addColorStop(0.35, quente ? "rgba(255,196,96,0.26)" : "rgba(255,236,200,0.22)");
+  g.addColorStop(1, "rgba(255,180,80,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, s * 3.6, 0, Math.PI * 2); ctx.fill();
+  const m = ctx.createRadialGradient(x - s * 0.2, y - s * 0.2, 0, x, y, s);
+  m.addColorStop(0, "#fffef6"); m.addColorStop(0.6, quente ? "#ffe7a8" : "#fff4da"); m.addColorStop(1, quente ? "#f4b860" : "#f2dcb0");
+  ctx.fillStyle = m;
+  ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+}
+
+/* Um cordão de luzes ao longo de uma linha suave (Catmull-Rom). */
+function cordao(ctx, pontos, { passo = 26, s = 4, fio = 1.6, r }) {
+  const curva = [];
+  for (let i = 0; i < pontos.length - 1; i++) {
+    const p0 = pontos[Math.max(0, i - 1)], p1 = pontos[i], p2 = pontos[i + 1], p3 = pontos[Math.min(pontos.length - 1, i + 2)];
+    for (let k = 0; k < 24; k++) {
+      const t = k / 24, t2 = t * t, t3 = t2 * t;
+      curva.push({
+        x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      });
+    }
+  }
+  curva.push(pontos[pontos.length - 1]);
+  ctx.save();
+  ctx.strokeStyle = "rgba(38,52,40,0.75)"; ctx.lineWidth = fio; ctx.lineCap = "round";
+  ctx.beginPath(); curva.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+  let acc = 0;
+  for (let i = 1; i < curva.length; i++) {
+    acc += Math.hypot(curva[i].x - curva[i - 1].x, curva[i].y - curva[i - 1].y);
+    if (acc >= passo) {
+      acc = 0;
+      luz(ctx, curva[i].x, curva[i].y + s * 0.6, s * (0.85 + r() * 0.35), r() < 0.8);
+    }
+  }
+  ctx.restore();
+}
+
+/* Uma bola de vidro: azul, prata ou azul-gelo, com o reflexo da janela e o da neve. */
+const BOLAS = {
+  azul: ["#e6f1ff", "#79a8e6", "#2459a8", "#0c2c63", "#061a3d"],
+  marinho: ["#dbe8fb", "#5b84c8", "#1b3f84", "#0b2253", "#04122e"],
+  prata: ["#ffffff", "#eef2f6", "#b9c3ce", "#6f7c8b", "#3c4653"],
+  gelo: ["#ffffff", "#d9effa", "#8cc4e2", "#3f86b4", "#1d5274"],
+};
+function bola(ctx, x, y, raio, tipo, { fio = null, brilhos = false, r = Math.random } = {}) {
+  const c = BOLAS[tipo];
+  if (fio) {
+    ctx.strokeStyle = "rgba(205,212,220,0.9)"; ctx.lineWidth = Math.max(1, raio * 0.05);
+    ctx.beginPath(); ctx.moveTo(fio[0], fio[1]); ctx.lineTo(x, y - raio * 1.15); ctx.stroke();
+  }
+  // Sombra suave por baixo.
+  ctx.save();
+  ctx.filter = `blur(${raio * 0.25}px)`;
+  ctx.fillStyle = "rgba(10,30,50,0.28)";
+  ctx.beginPath(); ctx.ellipse(x + raio * 0.18, y + raio * 0.3, raio * 0.95, raio * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  const g = ctx.createRadialGradient(x - raio * 0.38, y - raio * 0.42, raio * 0.05, x, y, raio * 1.05);
+  g.addColorStop(0, c[0]); g.addColorStop(0.18, c[1]); g.addColorStop(0.55, c[2]); g.addColorStop(0.85, c[3]); g.addColorStop(1, c[4]);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, raio, 0, Math.PI * 2); ctx.fill();
+  // O reflexo da neve, em baixo.
+  const b = ctx.createRadialGradient(x + raio * 0.2, y + raio * 0.75, 0, x + raio * 0.2, y + raio * 0.75, raio * 0.7);
+  b.addColorStop(0, "rgba(220,238,250,0.55)"); b.addColorStop(1, "rgba(220,238,250,0)");
+  ctx.fillStyle = b;
+  ctx.beginPath(); ctx.arc(x, y, raio, 0, Math.PI * 2); ctx.fill();
+  if (brilhos) {
+    for (let i = 0; i < raio * 2.2; i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * raio * 0.95;
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`;
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(0.6, raio * 0.025), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // O reflexo da janela, em cima à esquerda.
+  ctx.save();
+  ctx.translate(x - raio * 0.36, y - raio * 0.4);
+  ctx.rotate(-0.6);
+  const j = ctx.createRadialGradient(0, 0, 0, 0, 0, raio * 0.42);
+  j.addColorStop(0, "rgba(255,255,255,0.95)"); j.addColorStop(0.5, "rgba(255,255,255,0.45)"); j.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = j;
+  ctx.beginPath(); ctx.ellipse(0, 0, raio * 0.42, raio * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = "rgba(255,255,255,0.95)";
+  ctx.beginPath(); ctx.arc(x - raio * 0.42, y - raio * 0.45, raio * 0.07, 0, Math.PI * 2); ctx.fill();
+  // A tampa de metal e a argola.
+  const tw = raio * 0.36, th = raio * 0.26, ty = y - raio * 0.98 - th * 0.7;
+  const m = ctx.createLinearGradient(x - tw / 2, 0, x + tw / 2, 0);
+  m.addColorStop(0, "#7d8794"); m.addColorStop(0.35, "#f4f6f8"); m.addColorStop(0.6, "#c2cad3"); m.addColorStop(1, "#6b7480");
+  ctx.fillStyle = m;
+  ctx.beginPath(); ctx.roundRect(x - tw / 2, ty, tw, th, Math.max(1, th * 0.25)); ctx.fill();
+  ctx.strokeStyle = "#9aa4b0"; ctx.lineWidth = Math.max(1, raio * 0.04);
+  ctx.beginPath(); ctx.arc(x, ty - raio * 0.06, raio * 0.09, Math.PI, 0); ctx.stroke();
+}
+
+/* Estrela dourada facetada (dez faces, umas à luz e outras à sombra), com halo. */
+function estrela(ctx, x, y, R) {
+  const h = ctx.createRadialGradient(x, y, 0, x, y, R * 2.4);
+  h.addColorStop(0, "rgba(255,226,140,0.7)"); h.addColorStop(0.35, "rgba(255,210,110,0.3)"); h.addColorStop(1, "rgba(255,200,90,0)");
+  ctx.fillStyle = h;
+  ctx.beginPath(); ctx.arc(x, y, R * 2.4, 0, Math.PI * 2); ctx.fill();
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? R * 0.42 : R;
+    pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+  }
+  for (let i = 0; i < 10; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % 10];
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const luzF = Math.cos(Math.atan2(my - y, mx - x) + 2.3);
+    const g = ctx.createLinearGradient(x, y, mx, my);
+    const claro = luzF > 0;
+    g.addColorStop(0, claro ? "#fff6c8" : "#e8b53c");
+    g.addColorStop(1, claro ? "#f6cf55" : "#a8741a");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ax, ay); ctx.lineTo(bx, by); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = "rgba(150,100,20,0.5)"; ctx.lineWidth = R * 0.025;
+  ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); ctx.stroke();
+  // Raios de brilho.
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  for (const [a, l] of [[-0.3, 1.9], [Math.PI - 0.3, 1.6], [1.25, 1.5]]) {
+    const g = ctx.createLinearGradient(x, y, x + Math.cos(a) * R * l, y + Math.sin(a) * R * l);
+    g.addColorStop(0, "rgba(255,250,220,0.9)"); g.addColorStop(1, "rgba(255,250,220,0)");
+    ctx.strokeStyle = g; ctx.lineWidth = R * 0.05;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * R * l, y + Math.sin(a) * R * l); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = "rgba(255,255,240,0.95)";
+  ctx.beginPath(); ctx.arc(x - R * 0.15, y - R * 0.2, R * 0.08, 0, Math.PI * 2); ctx.fill();
+}
+
+/* Um presente em perspectiva (frente, lado e tampa), com fita e laço. */
+const PAPEIS = {
+  azul: { frente: ["#2e66b8", "#163d7a"], lado: ["#123264", "#0b2248"], tampa: ["#5d8fd6", "#3a6fbd"] },
+  prata: { frente: ["#f3f6f9", "#c4ccd6"], lado: ["#aeb8c4", "#8792a0"], tampa: ["#ffffff", "#e4e9ef"] },
+  gelo: { frente: ["#d7ecf8", "#9ccbe6"], lado: ["#86b6d2", "#6a9cbb"], tampa: ["#f2f9fd", "#cfe6f4"] },
+  marinho: { frente: ["#1f3f78", "#0f2550"], lado: ["#0c1d40", "#08142e"], tampa: ["#3d64a8", "#284d8f"] },
+};
+const FITAS = {
+  prata: ["#ffffff", "#c6ced8", "#7d8896"],
+  azul: ["#8fb6ec", "#2f68b8", "#123a75"],
+  branca: ["#ffffff", "#e9eef3", "#b3bfcc"],
+};
+function presente(ctx, x, y, w, h, d, papel, fita, r) {
+  const P = PAPEIS[papel], F = FITAS[fita];
+  const dx = d * 0.62, dy = d * 0.42; // a profundidade vai para a direita e para cima
+  // Sombra no chão.
+  ctx.save(); ctx.filter = `blur(${w * 0.06}px)`; ctx.fillStyle = "rgba(20,40,60,0.35)";
+  ctx.beginPath(); ctx.ellipse(x + w * 0.55 + dx * 0.4, y + h, w * 0.68, w * 0.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  const grad = (x0, y0, x1, y1, c) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); return g; };
+  // Lado.
+  ctx.fillStyle = grad(x + w, y, x + w + dx, y, P.lado);
+  ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w + dx, y - dy); ctx.lineTo(x + w + dx, y + h - dy); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+  // Frente.
+  ctx.fillStyle = grad(x, y, x + w * 0.3, y + h, P.frente);
+  ctx.fillRect(x, y, w, h);
+  // Tampa.
+  ctx.fillStyle = grad(x, y - dy, x + w, y, P.tampa);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y - dy); ctx.lineTo(x + w + dx, y - dy); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+  // Aresta clara da tampa.
+  ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = Math.max(1, w * 0.01);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w + dx, y - dy); ctx.stroke();
+  // A fita: frente, tampa e lado.
+  const fl = w * 0.13;
+  const gf = ctx.createLinearGradient(x + w / 2 - fl / 2, 0, x + w / 2 + fl / 2, 0);
+  gf.addColorStop(0, F[2]); gf.addColorStop(0.35, F[0]); gf.addColorStop(0.7, F[1]); gf.addColorStop(1, F[2]);
+  ctx.fillStyle = gf; ctx.fillRect(x + w / 2 - fl / 2, y, fl, h);
+  ctx.fillStyle = F[1];
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2 - fl / 2, y); ctx.lineTo(x + w / 2 - fl / 2 + dx, y - dy); ctx.lineTo(x + w / 2 + fl / 2 + dx, y - dy); ctx.lineTo(x + w / 2 + fl / 2, y); ctx.closePath(); ctx.fill();
+  const fl2 = fl * 0.8;
+  ctx.fillStyle = F[0];
+  ctx.beginPath();
+  ctx.moveTo(x + dx / 2, y - dy / 2 - fl2 / 2); ctx.lineTo(x + w + dx / 2, y - dy / 2 - fl2 / 2); ctx.lineTo(x + w + dx / 2, y - dy / 2 + fl2 / 2); ctx.lineTo(x + dx / 2, y - dy / 2 + fl2 / 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = F[2];
+  ctx.beginPath();
+  ctx.moveTo(x + w, y + h * 0.5 - fl2 / 2); ctx.lineTo(x + w + dx, y + h * 0.5 - dy - fl2 / 2); ctx.lineTo(x + w + dx, y + h * 0.5 - dy + fl2 / 2); ctx.lineTo(x + w, y + h * 0.5 + fl2 / 2); ctx.closePath(); ctx.fill();
+  // O laço: duas voltas, duas pontas e o nó.
+  const cx = x + w / 2 + dx / 2, cy = y - dy / 2;
+  const L = w * 0.32;
+  const volta = (ang) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    const g = ctx.createRadialGradient(L * 0.55, -L * 0.1, 0, L * 0.5, 0, L * 0.6);
+    g.addColorStop(0, F[0]); g.addColorStop(0.6, F[1]); g.addColorStop(1, F[2]);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(L * 0.3, -L * 0.62, L * 1.05, -L * 0.5, L * 0.95, 0); ctx.bezierCurveTo(L * 0.9, L * 0.38, L * 0.3, L * 0.28, 0, 0); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.beginPath(); ctx.ellipse(L * 0.55, -L * 0.05, L * 0.18, L * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  ctx.fillStyle = F[1];
+  for (const a of [0.5, Math.PI - 0.5]) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + 0.15);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L * 0.75, L * 0.05); ctx.lineTo(L * 0.68, L * 0.2); ctx.lineTo(L * 0.8, L * 0.32); ctx.lineTo(0, L * 0.12); ctx.fill();
+    ctx.restore();
+  }
+  volta(-0.25); volta(Math.PI + 0.25);
+  const n = ctx.createRadialGradient(cx - L * 0.05, cy - L * 0.06, 0, cx, cy, L * 0.18);
+  n.addColorStop(0, F[0]); n.addColorStop(1, F[2]);
+  ctx.fillStyle = n; ctx.beginPath(); ctx.ellipse(cx, cy, L * 0.17, L * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  // Um pouco de neve na aresta de trás da tampa.
+  for (let i = 0; i < 4; i++) {
+    const t = 0.1 + r() * 0.8;
+    neve(ctx, x + dx * 0.9 + w * t, y - dy * 0.92, w * (0.06 + r() * 0.05), w * 0.028, 0, r);
+  }
+}
+
+/* Os cristais de geada soltos (brilho fino), só sobre o que já está desenhado. */
+function cintilar(ctx, w, h, n, r) {
+  ctx.save();
+  ctx.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < n; i++) {
+    const x = r() * w, y = r() * h, s = 0.8 + r() * 1.8;
+    ctx.fillStyle = `rgba(255,255,255,${0.55 + r() * 0.45})`;
+    ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+    if (r() < 0.12) {
+      ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(x - s * 3, y); ctx.lineTo(x + s * 3, y); ctx.moveTo(x, y - s * 3); ctx.lineTo(x, y + s * 3); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* Tudo o que passar do quarto de elipse do canto esbate-se (o site mede esse quarto de elipse). */
+function mascaraDoCanto(ctx, w, h, emBaixo) {
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.translate(0, emBaixo ? h : 0);
+  ctx.scale(w, h);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.84, "rgba(0,0,0,1)"); g.addColorStop(0.99, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, emBaixo ? -1 : 0, 1, 1);
+  ctx.restore();
+}
+
+const raioDaElipse = (a, W, H) => 1 / Math.sqrt((Math.cos(a) / W) ** 2 + (Math.sin(a) / H) ** 2);
+
+/*
+ * O CANTO DE CIMA (o esquerdo; o direito é o mesmo ao espelho). `W × H` é a
+ * caixa; os ramos saem do canto e vão até ~85 % do quarto de elipse.
+ */
+function cantoDeCima(W, H, semente, { angulos, bolas, cordoes, agulha }) {
+  const cv = novoCanvas(W, H), ctx = cv.getContext("2d");
+  const r = rng(semente);
+  const o = (claro, geada, nv) => ({ r, agulha, lar: agulha * 0.18, larg: agulha * 0.28, passo: agulha * 0.19, porLado: 2, claro, geada, neve: nv, cair: 0.1, dobrar: 0.05, espaco: 0.05, lateral: 0.34 });
+  // Atrás: ramos mais escuros e um pouco desfocados (dá fundo).
+  camada(ctx, W, H, (c) => {
+    for (const a of angulos.atras) {
+      const ang = (a * Math.PI) / 180;
+      ramo(c, -agulha, -agulha, ang, raioDaElipse(ang, W, H) * 0.74, { ...o(17, 0.3, 0.03), cair: 0.12 });
+    }
+  }, { sombra: 0.2, brilho: 0.72, desfoque: 1.6 });
+  angulos.frente.forEach((grupo, i) => {
+    camada(ctx, W, H, (c) => {
+      for (const a of grupo) {
+        const ang = (a * Math.PI) / 180;
+        ramo(c, -agulha * 0.8, -agulha * 0.8, ang, raioDaElipse(ang, W, H) * (0.78 + r() * 0.1), o(19 + i * 3, 0.3 + i * 0.08, 0.05));
+      }
+    }, { sombra: 0.38 });
+  });
+  for (const pontos of cordoes) cordao(ctx, pontos.map(([x, y]) => ({ x: x * W, y: y * H })), { passo: agulha * 1.2, s: agulha * 0.21, fio: agulha * 0.06, r });
+  cintilar(ctx, W, H, (W * H) / 900, r);
+  for (const [x, y, raio, tipo, fio] of bolas) bola(ctx, x * W, y * H + fio * agulha, raio * agulha, tipo, { fio: [x * W, y * H - agulha * 0.3], brilhos: tipo === "gelo", r });
+  mascaraDoCanto(ctx, W, H, false);
+  return cv;
+}
+
+function cantoDeBaixo(W, H, semente, { angulos, bolas, cordoes, agulha }) {
+  const cv = novoCanvas(W, H), ctx = cv.getContext("2d");
+  const r = rng(semente);
+  const o = (claro, geada, nv) => ({ r, agulha, lar: agulha * 0.18, larg: agulha * 0.28, passo: agulha * 0.19, porLado: 2, claro, geada, neve: nv, cair: 0.06, dobrar: -0.04, espaco: 0.05, lateral: 0.34 });
+  camada(ctx, W, H, (c) => {
+    for (const a of angulos.atras) {
+      const ang = (-a * Math.PI) / 180;
+      ramo(c, -agulha, H + agulha, ang, raioDaElipse(ang, W, H) * 0.74, o(17, 0.3, 0.04));
+    }
+  }, { sombra: 0.2, brilho: 0.72, desfoque: 1.6 });
+  angulos.frente.forEach((grupo, i) => {
+    camada(ctx, W, H, (c) => {
+      for (const a of grupo) {
+        const ang = (-a * Math.PI) / 180;
+        ramo(c, -agulha * 0.8, H + agulha * 0.8, ang, raioDaElipse(ang, W, H) * (0.78 + r() * 0.1), o(19 + i * 3, 0.3 + i * 0.08, 0.1));
+      }
+    }, { sombra: 0.38 });
+  });
+  for (const pontos of cordoes) cordao(ctx, pontos.map(([x, y]) => ({ x: x * W, y: y * H })), { passo: agulha * 1.2, s: agulha * 0.21, fio: agulha * 0.06, r });
+  // Bolas pousadas (a última por cima).
+  cintilar(ctx, W, H, (W * H) / 900, r);
+  for (const [x, y, raio, tipo] of bolas) bola(ctx, x * W, y * H, raio * agulha, tipo, { brilhos: tipo === "gelo", r });
+  mascaraDoCanto(ctx, W, H, true);
+  return cv;
+}
+
+/*
+ * A ÁRVORE COM OS PRESENTES, numa caixa 800 × 1040 (a mesma proporção 200 × 260
+ * do site). Estrela no topo, copa em andares de ramos à volta do tronco (os de
+ * trás mais escuros), bolas azuis e prateadas, luzes em espiral, um fio de
+ * contas prateadas, e os presentes aos pés, na neve.
+ */
+function arvore(semente) {
+  const W = 800, H = 1040;
+  const cv = novoCanvas(W, H), ctx = cv.getContext("2d");
+  const r = rng(semente);
+  const cx = 400, topo = 118, base = 842, larguraBase = 318;
+  const meia = (y) => 16 + larguraBase * Math.pow(Math.max(0, (y - topo) / (base - topo)), 0.92);
+  // O miolo escuro (por entre os ramos vê-se o escuro do interior, como numa árvore verdadeira).
+  ctx.save();
+  ctx.filter = "blur(10px)";
+  ctx.fillStyle = "#0c2a20";
+  ctx.beginPath(); ctx.moveTo(cx, topo + 20);
+  for (let y = topo + 20; y <= base - 10; y += 10) ctx.lineTo(cx + meia(y) * 0.78, y + 20);
+  for (let y = base - 10; y >= topo + 20; y -= 10) ctx.lineTo(cx - meia(y) * 0.78, y + 20);
+  ctx.fill();
+  ctx.restore();
+  // O tronco (vê-se pouco, por baixo da copa).
+  const gt = ctx.createLinearGradient(cx - 22, 0, cx + 22, 0);
+  gt.addColorStop(0, "#3a2717"); gt.addColorStop(0.5, "#6b4a2c"); gt.addColorStop(1, "#2d1d10");
+  ctx.fillStyle = gt; ctx.fillRect(cx - 22, base - 40, 44, 110);
+  // Os ramos, por andares.
+  const ramos = [];
+  const andares = 17;
+  for (let k = 0; k < andares; k++) {
+    const f = k / (andares - 1);
+    const y = topo + 6 + (base - topo - 60) * Math.pow(f, 1.02);
+    const hw = meia(y + 50);
+    const n = Math.round(7 + f * 10);
+    const fase = r() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      const th = fase + (i / n) * Math.PI * 2 + (r() - 0.5) * 0.3;
+      ramos.push({ y, hw, th, z: Math.cos(th), f });
+    }
+  }
+  // Pontas de cima: a guia.
+  const comum = { r, passo: 2.9, porLado: 2, cair: 0.08, dobrar: 0, espaco: 0.07, falhas: 0.1, lateral: 0.34 };
+  const desenharRamo = (c, b) => {
+    const sx = Math.sin(b.th);
+    const comp2D = Math.max(b.hw * 0.42, Math.abs(sx) * b.hw * 1.02);
+    const ang = Math.atan2(b.hw * (0.42 + 0.12 * b.z), sx * b.hw * 1.02 + (Math.abs(sx) < 0.3 ? (r() - 0.5) * b.hw * 0.6 : 0));
+    const ag = 12 + b.f * 5;
+    const claro = 17 + (b.z + 1) * 6 + (1 - b.f) * 3;
+    ramo(c, cx + sx * 8, b.y, ang, comp2D, { ...comum, agulha: ag, lar: ag * 0.19, larg: ag * 0.3, claro: claro - 2, geada: 0.05 + Math.max(0, b.z) * 0.2, neve: 0.01 + Math.max(0, b.z) * 0.04 });
+  };
+  const fatias = [[-1.01, -0.55], [-0.55, -0.1], [-0.1, 0.3], [0.3, 0.65], [0.65, 1.01]];
+  // Bolas espalhadas pela copa, cada uma com a sua profundidade.
+  const bolas = [];
+  const tipos = ["azul", "prata", "marinho", "prata", "gelo", "azul"];
+  for (let tent = 0; tent < 4000 && bolas.length < 34; tent++) {
+    const y = topo + 70 + r() * (base - topo - 110);
+    const hw = meia(y) * 0.92;
+    const x = cx + (r() * 2 - 1) * hw;
+    const raio = 13 + r() * 13 + ((y - topo) / (base - topo)) * 8;
+    if (bolas.some((b) => Math.hypot(b.x - x, b.y - y) < (b.raio + raio) * 1.45)) continue;
+    const zz = Math.sqrt(Math.max(0, 1 - ((x - cx) / (meia(y) + 1)) ** 2));
+    bolas.push({ x, y, raio, tipo: tipos[bolas.length % tipos.length], z: zz * (0.55 + r() * 0.45) });
+  }
+  fatias.forEach(([z0, z1], i) => {
+    camada(ctx, W, H, (c) => {
+      for (const b of ramos.filter((b) => b.z >= z0 && b.z < z1)) desenharRamo(c, b);
+      if (i >= 2) {
+        for (const b of bolas.filter((b) => b.z >= z0 && b.z < z1)) bola(c, b.x, b.y, b.raio, b.tipo, { fio: [b.x, b.y - b.raio * 1.6], brilhos: b.tipo === "gelo", r });
+      }
+    }, { sombra: i < 2 ? 0.15 : 0.3, brilho: i === 0 ? 0.62 : i === 1 ? 0.8 : 1, desfoque: i === 0 ? 1.4 : 0, raioSombra: 8 });
+  });
+  // As contas prateadas, em arcos à frente.
+  for (const [ya, yb, sag] of [[250, 300, 34], [400, 460, 44], [560, 620, 52], [700, 760, 56]]) {
+    const xa = cx - meia(ya) * 0.86, xb = cx + meia(yb) * 0.86;
+    for (let t = 0; t <= 1; t += 0.012) {
+      const x = xa + (xb - xa) * t;
+      const y = ya + (yb - ya) * t + Math.sin(t * Math.PI) * sag;
+      if (Math.abs(x - cx) > meia(y) * 0.93) continue;
+      const g = ctx.createRadialGradient(x - 1.4, y - 1.4, 0, x, y, 4.2);
+      g.addColorStop(0, "#ffffff"); g.addColorStop(0.6, "#d8dee6"); g.addColorStop(1, "#8893a1");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // As luzes, em espiral (as de trás não se vêem).
+  for (let t = 0; t < 1; t += 0.006) {
+    const y = topo + 40 + t * (base - topo - 50);
+    const th = t * Math.PI * 2 * 7.5;
+    const z = Math.cos(th);
+    if (z < -0.1) continue;
+    const x = cx + Math.sin(th) * meia(y) * 0.9;
+    luz(ctx, x, y + 8, 3.4 + z * 1.1, r() < 0.82);
+  }
+  // A estrela.
+  estrela(ctx, cx, topo - 34, 58);
+  // A neve no chão e os presentes.
+  const gn = ctx.createRadialGradient(cx, 1000, 10, cx, 1000, 420);
+  gn.addColorStop(0, "#ffffff"); gn.addColorStop(0.6, "#f1f7fb"); gn.addColorStop(0.85, "rgba(225,238,246,0.8)"); gn.addColorStop(1, "rgba(225,238,246,0)");
+  ctx.fillStyle = gn; ctx.beginPath(); ctx.ellipse(cx, 1000, 400, 44, 0, 0, Math.PI * 2); ctx.fill();
+  presente(ctx, 80, 840, 210, 160, 120, "azul", "prata", r);
+  presente(ctx, 470, 858, 170, 140, 100, "prata", "azul", r);
+  presente(ctx, 610, 920, 110, 86, 70, "marinho", "prata", r);
+  presente(ctx, 268, 912, 170, 100, 80, "gelo", "branca", r);
+  presente(ctx, 30, 958, 92, 64, 56, "prata", "azul", r);
+  // Neve à frente dos presentes.
+  for (let i = 0; i < 22; i++) neve(ctx, 40 + r() * 720, 1014 + r() * 14, 24 + r() * 34, 8 + r() * 5, 0, r);
+  return cv;
+}
+
+/* ── O que se desenha ─────────────────────────────────────────────── */
+const saidas = {};
+const t0 = performance.now();
+saidas["ramo-canto"] = cantoDeCima(880, 700, 11, {
+  agulha: 26,
+  angulos: { atras: [8, 24, 40, 58, 76], frente: [[3, 28, 54, 80], [14, 40, 66, 88], [7, 21, 47]] },
+  cordoes: [
+    [[-0.02, 0.1], [0.2, 0.2], [0.4, 0.13], [0.6, 0.1], [0.78, 0.04]],
+    [[0.05, 0.15], [0.12, 0.38], [0.1, 0.58], [0.05, 0.78]],
+  ],
+  bolas: [
+    [0.44, 0.16, 1.25, "azul", 1.4],
+    [0.63, 0.09, 0.95, "prata", 0.9],
+    [0.27, 0.27, 1.1, "prata", 1.2],
+    [0.13, 0.5, 1.05, "azul", 1.0],
+    [0.33, 0.12, 0.7, "gelo", 0.7],
+    [0.2, 0.08, 0.75, "marinho", 0.5],
+  ],
+});
+saidas["ramo-canto-alto"] = cantoDeCima(400, 860, 23, {
+  agulha: 24,
+  angulos: { atras: [30, 55, 74, 86], frente: [[6, 48, 72, 86], [24, 62, 80, 89], [14, 38]] },
+  cordoes: [[[0.02, 0.05], [0.3, 0.12], [0.35, 0.3], [0.25, 0.5], [0.12, 0.7], [0.04, 0.82]]],
+  bolas: [
+    [0.42, 0.2, 1.15, "azul", 1.2],
+    [0.28, 0.4, 1.0, "prata", 1.0],
+    [0.18, 0.6, 1.1, "azul", 1.0],
+    [0.6, 0.06, 0.8, "prata", 0.6],
+    [0.1, 0.78, 0.8, "gelo", 0.6],
+  ],
+});
+saidas["ramo-baixo"] = cantoDeBaixo(880, 700, 37, {
+  agulha: 26,
+  angulos: { atras: [8, 26, 44, 62, 78], frente: [[3, 30, 56, 82], [15, 42, 70, 88], [8, 22, 48]] },
+  cordoes: [[[-0.02, 0.88], [0.2, 0.8], [0.42, 0.86], [0.62, 0.9], [0.8, 0.96]], [[0.06, 0.82], [0.14, 0.6], [0.1, 0.4], [0.04, 0.22]]],
+  bolas: [
+    [0.08, 0.66, 1.0, "prata"],
+    [0.3, 0.72, 1.05, "gelo"],
+    [0.52, 0.9, 1.1, "prata"],
+    [0.12, 0.88, 1.6, "azul"],
+    [0.34, 0.93, 1.25, "marinho"],
+  ],
+});
+saidas["ramo-baixo-alto"] = cantoDeBaixo(400, 860, 41, {
+  agulha: 24,
+  angulos: { atras: [30, 55, 74, 86], frente: [[6, 48, 72, 86], [24, 62, 80, 89], [14, 38]] },
+  cordoes: [[[0.02, 0.95], [0.3, 0.88], [0.34, 0.7], [0.22, 0.5], [0.1, 0.3], [0.04, 0.18]]],
+  bolas: [
+    [0.16, 0.56, 1.0, "prata"],
+    [0.3, 0.8, 1.0, "gelo"],
+    [0.12, 0.92, 1.5, "azul"],
+    [0.42, 0.95, 1.1, "prata"],
+  ],
+});
+saidas["arvore-presentes"] = arvore(7);
+const tempo = Math.round(performance.now() - t0);
+
+// Uma pré-visualização num fundo azul-gelo (só para quem verifica).
+const prev = novoCanvas(1800, 900);
+const pc = prev.getContext("2d");
+const gb = pc.createLinearGradient(0, 0, 0, 900);
+gb.addColorStop(0, "#d4ecf7"); gb.addColorStop(1, "#eef7fb");
+pc.fillStyle = gb; pc.fillRect(0, 0, 1800, 900);
+pc.drawImage(saidas["ramo-canto"], 0, 0, 440, 350);
+pc.save(); pc.translate(1800, 0); pc.scale(-1, 1); pc.drawImage(saidas["ramo-canto"], 0, 0, 440, 350); pc.restore();
+pc.drawImage(saidas["ramo-baixo"], 0, 900 - 350, 440, 350);
+pc.save(); pc.translate(1800, 0); pc.scale(-1, 1); pc.drawImage(saidas["ramo-baixo"], 0, 900 - 350, 440, 350); pc.restore();
+pc.drawImage(saidas["arvore-presentes"], 1150, 140, 440, 572);
+pc.drawImage(saidas["ramo-canto-alto"], 520, 0, 200, 430);
+pc.drawImage(saidas["ramo-baixo-alto"], 760, 470, 200, 430);
+saidas["previsualizacao"] = prev;
+
+window.__saidas = Object.fromEntries(Object.entries(saidas).map(([k, c]) => [k, c.toDataURL("image/png")]));
+window.__tempo = tempo;
+document.title = "pronto";
+</script>
+</body>
