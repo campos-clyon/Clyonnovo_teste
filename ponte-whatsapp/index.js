@@ -699,11 +699,38 @@ const IMAGEM_MAXIMA_BYTES = 5_000_000;
  */
 let imagensSemLegendaAEnviar = 0;
 
+/*
+ * DE ONDE PODE VIR UMA IMAGEM — d189 (02-12-2026): só dos sítios da CLYON (o
+ * site e o Vercel Blob público). A MESMA lista de src/lib/imagens-do-whatsapp.ts
+ * (o teste d189 prende as duas iguais). Sem seguir redireccionamentos: um 302
+ * para outro sítio anulava a lista.
+ */
+const ANFITRIOES_DAS_IMAGENS = ["clyon.pt", "www.clyon.pt"];
+const SUFIXOS_DAS_IMAGENS = [".public.blob.vercel-storage.com"];
+
+function imagemDeSitioPermitido(valor) {
+  let u;
+  try {
+    u = new URL(String(valor ?? "").trim());
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:") return false;
+  if (u.port && u.port !== "443") return false;
+  if (u.username || u.password) return false;
+  const host = u.hostname.toLowerCase();
+  return (
+    ANFITRIOES_DAS_IMAGENS.includes(host) ||
+    SUFIXOS_DAS_IMAGENS.some((s) => host.endsWith(s) && host.length > s.length)
+  );
+}
+
 async function buscarImagem(url) {
   if (!/^https:\/\//.test(String(url ?? ""))) throw new ImagemQueNaoAbriu("o endereço não é https");
+  if (!imagemDeSitioPermitido(url)) throw new ImagemQueNaoAbriu("o endereço não é de um sítio da CLYON");
   let res;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(PRAZO_DO_PEDIDO_MS) });
+    res = await fetch(url, { signal: AbortSignal.timeout(PRAZO_DO_PEDIDO_MS), redirect: "error" });
   } catch (e) {
     throw new ImagemQueNaoAbriu(`não descarregou (${e.message})`);
   }
