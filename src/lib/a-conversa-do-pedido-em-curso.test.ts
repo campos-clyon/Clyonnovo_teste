@@ -297,10 +297,11 @@ describe("nunca repetir — a mesma mensagem, ou quase, não sai duas vezes segu
 
   it("na porta do cérebro, a responder ao cliente, a repetição passa à equipa — antes da guarda que a engolia calada", () => {
     const porta = corpoDe(CLOUD, "export async function enviarTextoWhatsApp(", "export async function enviarTextoManualWhatsApp(");
-    const d73 = porta.indexOf("d73.repeteAUltima(paraTeclado(texto), ultimas)");
+    // d194: a decisão passa por oQueFazerAoRepetir — à equipa à primeira só fora das perguntas da recolha.
+    const d73 = porta.indexOf("d73.oQueFazerAoRepetir(paraTeclado(texto), ultimas, passoDaPergunta)");
     expect(d73).toBeGreaterThan(-1);
     expect(d73).toBeLessThan(porta.indexOf("jaFoiDito(paraTeclado(texto)"));
-    const bloco = porta.slice(d73, d73 + 700);
+    const bloco = porta.slice(d73, d73 + 2500);
     expect(bloco).toContain("enviarTextoPorCanal(para, d73.PASSEI_A_EQUIPA");
     expect(bloco).toContain("interromperNumeroWhatsApp(telefoneParaWhatsApp(para), d73.MOTIVO_DE_NAO_REPETIR)");
     expect(porta.slice(porta.indexOf("NUNCA REPETIR"), d73)).toContain("mesmoNumero(rajada.telefone, para)");

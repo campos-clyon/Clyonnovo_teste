@@ -839,6 +839,41 @@ async function passarAUmaPessoa(
 }
 
 /**
+ * O SIM À PROPOSTA DE UM TRABALHO CLYON, CUMPRIDO — 02-12-2026 (d194). A
+ * adjudicação sai como a resposta ao SIM dele (pelo envio da conversa, não
+ * pelo das rotinas); só depois de sair se escreve no histórico. Se não sair,
+ * a conversa passa à equipa, com o motivo — nunca em silêncio. Devolve `true`
+ * quando tratou a mensagem.
+ */
+async function responderAoSimDaPropostaClyon(telefone: string, pedidoId: number, texto: string): Promise<boolean> {
+  const sim = await import("@/lib/sim-a-proposta-clyon-na-base");
+  const { saidasDoNumeroWhatsApp, appendOrderHistory, interromperNumeroWhatsApp } = await import("@/lib/db");
+  const saidas = await saidasDoNumeroWhatsApp(telefone, 1).catch(() => []);
+  const ultimaSaida = saidas.length > 0 ? String(saidas[saidas.length - 1].texto ?? "") : null;
+  const r = await sim.responderAoSimDaPropostaClyon(pedidoId, texto, ultimaSaida).catch((err) => {
+    console.error("[whatsapp] o SIM à proposta CLYON falhou:", err instanceof Error ? err.message : err);
+    const { motivoDoSimAPropostaClyon, SIM_REGISTADO_A_EQUIPA_SEGUE } = sim.FRASES;
+    return { tipo: "equipa" as const, motivo: motivoDoSimAPropostaClyon(pedidoId, "erro ao tratar o sim: ver o pedido"), mensagem: SIM_REGISTADO_A_EQUIPA_SEGUE };
+  });
+  if (r.tipo === "seguir") return false;
+  if (r.tipo === "equipa") {
+    await passarAUmaPessoa(telefone, r.motivo, r.mensagem);
+    return true;
+  }
+  const saiu = await enviarTextoWhatsApp(telefone, r.texto).catch(() => false);
+  if (saiu) {
+    await appendOrderHistory(pedidoId, { type: "note", by: null, message: sim.HISTORICO_DO_SIM.adjudicacao }).catch(() => {});
+    return true;
+  }
+  await appendOrderHistory(pedidoId, { type: "note", by: null, message: sim.HISTORICO_DO_SIM.adjudicacaoNaoSaiu("o WhatsApp não a enviou") }).catch(() => {});
+  await interromperNumeroWhatsApp(
+    telefone,
+    sim.FRASES.motivoDoSimAPropostaClyon(pedidoId, "ficou atribuído, mas a adjudicação não saiu: enviá-la à mão"),
+  ).catch(() => {});
+  return true;
+}
+
+/**
  * A DECISÃO SOBRE O PEDIDO EM CURSO, CUMPRIDA — 21-11-2026 (decisão d73). A
  * resposta pelo estado do pedido, o ecrã das propostas, ou a equipa com a
  * frase curta. Devolve `true` quando tratou a mensagem; «seguir» e «pedido
@@ -3414,6 +3449,16 @@ export async function tratarMensagemDoCliente(
     const doTrabalhoClyon = await pedidoClyonActivoDoTelefone(telefone);
     if (doTrabalhoClyon) {
       if (soImagens) return;
+      /*
+       * O SIM À PROPOSTA — 02-12-2026 (d194, o #717). Antes do obrigado: o
+       * `eSoUmObrigado` conta «sim» como obrigado, e o SIM à proposta ficava
+       * em silêncio. Com a proposta enviada e por responder, o SIM regista o
+       * sim, atribui ao parceiro reservado (d130) e a Vitória envia logo a
+       * adjudicação — o texto do «Enviar adjudicação», como resposta ao SIM
+       * (não é rotina). Sem parceiro, ou com o valor a não bater, à equipa
+       * com o motivo. Ver `sim-a-proposta-clyon.ts`.
+       */
+      if (await responderAoSimDaPropostaClyon(telefone, doTrabalhoClyon, conteudo.texto)) return;
       if (eSoUmObrigado(conteudo.texto)) return;
       /*
        * A PERGUNTA QUE O SITE JÁ RESPONDE leva a resposta à frente — «o que é

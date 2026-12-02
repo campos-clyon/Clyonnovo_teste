@@ -472,9 +472,36 @@ export async function enviarTextoWhatsApp(para: string, texto: string): Promise<
       const d73 = await import("@/lib/pedido-em-curso");
       const { saidasDoNumeroWhatsApp, interromperNumeroWhatsApp } = await import("@/lib/db");
       const ultimas = await saidasDoNumeroWhatsApp(para, 5);
-      if (d73.repeteAUltima(paraTeclado(texto), ultimas)) {
+      /*
+       * d194 (02-12-2026, o #718): uma pergunta da recolha repetida sai à
+       * primeira POR OUTRAS PALAVRAS, com o que ele disse guardado nas notas do
+       * rascunho, e a conversa segue; só à segunda repetição seguida passa à
+       * equipa. Ver `oQueFazerAoRepetir`.
+       */
+      const { passoDaPergunta } = await import("@/lib/reler-a-conversa");
+      const repeticao = d73.oQueFazerAoRepetir(paraTeclado(texto), ultimas, passoDaPergunta);
+      if (repeticao.tipo === "calar") {
         console.warn(`[whatsapp] não repeti a última mensagem para …${para.slice(-3)} (d73)`);
-        if (d73.eSoCortesia(texto)) return true;
+        return true;
+      }
+      if (repeticao.tipo === "reformular") {
+        console.warn(`[whatsapp] a pergunta repetida saiu por outras palavras para …${para.slice(-3)} (d194)`);
+        try {
+          const { mensagensComIdDoNumeroWhatsApp, recolhaWhatsApp, guardarRecolhaWhatsApp } = await import("@/lib/db");
+          const recolha = await recolhaWhatsApp(para);
+          if (recolha && recolha.pedidoId == null) {
+            const disse = d73.oQueEleDisseDepoisDaUltima(await mensagensComIdDoNumeroWhatsApp(para, 20));
+            if (d73.guardarOQueEleDisse(recolha.dados, disse)) {
+              await guardarRecolhaWhatsApp(para, recolha.passo, recolha.dados);
+            }
+          }
+        } catch {
+          /* a pergunta sai na mesma */
+        }
+        return enviarTextoPorCanal(para, repeticao.texto, { semLinguaErrada: true });
+      }
+      if (repeticao.tipo === "equipa") {
+        console.warn(`[whatsapp] não repeti a última mensagem para …${para.slice(-3)} (d73)`);
         if (!d73.repeteAUltima(paraTeclado(d73.PASSEI_A_EQUIPA), ultimas)) {
           await enviarTextoPorCanal(para, d73.PASSEI_A_EQUIPA, { semLinguaErrada: true });
         }

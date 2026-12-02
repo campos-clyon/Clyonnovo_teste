@@ -39,7 +39,7 @@ import { semAcentos } from "./leitor-da-recolha";
 import { querOutroPedido } from "./pedido-aberto-na-conversa";
 import { eDaEquipa, semMarcaDeMao } from "./rajada-do-whatsapp";
 import { eEnvioDeModelo } from "./envio-de-modelo";
-import { servicoPorPalavras } from "./whatsapp-recolha";
+import { juntarNota, servicoPorPalavras, type DadosDaRecolha, type PassoDaRecolha } from "./whatsapp-recolha";
 // As listas do «contratado» vivem num sítio só, que também a arrumação do WhatsApp lê (d124).
 import { NEGOCIACOES_CONTRATADAS, PEDIDOS_CONTRATADOS } from "./pedidos-contratados";
 
@@ -432,3 +432,138 @@ export function eSoCortesia(texto: string): boolean {
 
 /** O motivo no painel quando a Vitória ia repetir a última mensagem. */
 export const MOTIVO_DE_NAO_REPETIR = "A Vitória ia repetir a última mensagem — responder";
+
+/*
+ * ── 3b. A pergunta repetida, por outras palavras — 02-12-2026 (d194) ──────
+ *
+ * O #718: a meio da recolha, a Vitória perguntou «E o código postal?», o
+ * cliente respondeu outra coisa, e a guarda «nunca repetir», ao ver a mesma
+ * pergunta outra vez, passou a conversa à equipa. Os códigos postais que ele
+ * mandou a seguir ficaram sem resposta. Desde hoje, numa pergunta da recolha:
+ *
+ *   · à primeira repetição, a pergunta sai POR OUTRAS PALAVRAS (a mesma
+ *     pergunta, que o `passoDaPergunta` lê como do mesmo passo — a resposta
+ *     dele cai no sítio certo), o que ele disse fica nas notas do rascunho, e
+ *     a conversa segue com a Vitória;
+ *   · se a seguir ela ia perguntar o mesmo outra vez (a segunda repetição
+ *     seguida), aí sim passa à equipa, como antes.
+ *
+ * Fora das perguntas da recolha (o resumo, o serviço, as outras mensagens)
+ * fica tudo como estava: passa à equipa à primeira.
+ */
+
+/** A pergunta da recolha por outras palavras — lida pelo `passoDaPergunta` como do mesmo passo. */
+export function outraFormaDaPergunta(passo: PassoDaRecolha, texto: string): string | null {
+  const t = semAcentos(texto);
+  switch (passo) {
+    case "codigoPostal": {
+      const cp = /codigo postal/.test(t);
+      const loc = /localidade/.test(t);
+      if (cp && !loc) return "Para eu situar a morada, falta só o código postal (por exemplo, 2840-123). Qual é?";
+      if (loc && !cp) return "Para eu situar a morada, falta só isto: qual é a localidade?";
+      return "Para eu situar a morada: qual é o código postal (por exemplo, 2840-123)? Se não o souber, basta a localidade.";
+    }
+    case "codigoPostalDestino":
+      return "E no destino: qual é o código postal do destino, ou a localidade do destino?";
+    case "morada":
+      return "Para o parceiro saber onde ir, preciso da rua e do número da porta. Pode escrevê-los?";
+    case "moradaDestino":
+      return "E para onde é a mudança? Basta a rua e o número do destino.";
+    case "andar":
+      return "Só mais isto: em que andar fica? Se for rés-do-chão, diga-me também.";
+    case "andarDestino":
+      return "E no destino, em que andar fica?";
+    case "elevador":
+      return "E há elevador no prédio?";
+    case "elevadorDestino":
+      return "E no destino há elevador?";
+    case "estacionamento":
+      return "A carrinha consegue estacionar perto da porta, ou fica mais longe?";
+    case "nome":
+      return "Com quem tenho o gosto de falar?";
+    case "quando":
+      return "Para que dia lhe dava jeito? Pode ser uma data, ou só «na próxima semana».";
+    default:
+      return null;
+  }
+}
+
+/** Todas as outras formas de um passo — para saber se a última que saiu já foi a da guarda. */
+function asOutrasFormas(passo: PassoDaRecolha): string[] {
+  const exemplos =
+    passo === "codigoPostal" ? ["E o código postal?", "E a localidade?", "E o código postal, com a localidade?"] : [""];
+  return exemplos.map((t) => outraFormaDaPergunta(passo, t)).filter((t): t is string => t != null);
+}
+
+function paraComparar(t: string): string {
+  return palavras(t).join(" ");
+}
+
+export type RepeticaoDaPergunta =
+  | { tipo: "seguir" }
+  | { tipo: "calar" }
+  | { tipo: "reformular"; texto: string }
+  | { tipo: "equipa" };
+
+/**
+ * O QUE FAZER COM A MENSAGEM QUE IA SAIR — `passoDe` é o `passoDaPergunta`
+ * (passa-se de fora, para esta folha não ler a conversa toda).
+ */
+export function oQueFazerAoRepetir(
+  texto: string,
+  saidas: ReadonlyArray<MensagemDoFio> | null | undefined,
+  passoDe: (t: string) => PassoDaRecolha | null,
+): RepeticaoDaPergunta {
+  const lista = (Array.isArray(saidas) ? saidas : []).filter((m) => m?.direccao === "out" && typeof m.texto === "string");
+  const ultima = lista[lista.length - 1]?.texto as string | undefined;
+  const passo = passoDe(texto);
+  const daRecolha = passo != null && passo !== "servico" && passo !== "confirmar";
+  // A última que saiu já foi a pergunta por outras palavras (a guarda disparou), e vem a mesma outra vez.
+  const segundaVez =
+    daRecolha &&
+    ultima != null &&
+    !eDaEquipa(ultima) &&
+    passoDe(ultima) === passo &&
+    asOutrasFormas(passo).some((f) => paraComparar(f) === paraComparar(ultima) || quaseIgual(f, ultima));
+  if (!repeteAUltima(texto, saidas)) return segundaVez ? { tipo: "equipa" } : { tipo: "seguir" };
+  if (eSoCortesia(texto)) return { tipo: "calar" };
+  if (!daRecolha || segundaVez) return { tipo: "equipa" };
+  const nova = outraFormaDaPergunta(passo, texto);
+  if (!nova || repeteAUltima(nova, saidas)) return { tipo: "equipa" };
+  return { tipo: "reformular", texto: nova };
+}
+
+/**
+ * O QUE ELE DISSE DEPOIS DA ÚLTIMA MENSAGEM QUE LHE SAIU — as mensagens dele
+ * (as `in`) depois da última `out`, pela ordem. O fio vem do mais antigo para
+ * o mais recente.
+ */
+export function oQueEleDisseDepoisDaUltima(fio: ReadonlyArray<MensagemDoFio> | null | undefined): string[] {
+  const l = Array.isArray(fio) ? fio : [];
+  const ditas: string[] = [];
+  for (let i = l.length - 1; i >= 0; i--) {
+    const m = l[i];
+    if (m?.direccao === "out") break;
+    if (m?.direccao === "in" && typeof m.texto === "string" && m.texto.trim()) ditas.unshift(m.texto.trim());
+  }
+  return ditas;
+}
+
+/**
+ * GUARDAR O QUE ELE DISSE — nas notas do rascunho, tal e qual, o que ainda
+ * não está no que se sabe (a descrição, a morada, as notas…). Devolve se
+ * mudou alguma coisa.
+ */
+export function guardarOQueEleDisse(dados: Record<string, unknown>, textos: readonly string[]): boolean {
+  const d = dados as DadosDaRecolha;
+  const sabido = semAcentos(JSON.stringify(dados));
+  const antes = JSON.stringify(d.notas ?? []);
+  for (const t of textos) {
+    const n = t.replace(/\s+/g, " ").trim();
+    // As fotografias e os vídeos vêm como marcas; um «ok» não é uma nota.
+    if (n.length < 3 || /^\[(imagem|video|vídeo|audio|áudio|documento)/i.test(n)) continue;
+    if (sabido.includes(semAcentos(n))) continue;
+    juntarNota(d, n);
+  }
+  return JSON.stringify(d.notas ?? []) !== antes;
+}

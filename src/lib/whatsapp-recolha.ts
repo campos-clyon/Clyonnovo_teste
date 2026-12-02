@@ -509,8 +509,32 @@ const EMBALAGENS_SEM_MOVEIS = new RegExp(
   `^(?![\\s\\S]*(${MOVEIS}))[\\s\\S]*\\b(embalage(m|ns)|cart[aã]o|cart[oõ]es|caixas|caixotes|pl[aá]stico|pel[ií]cula|esferovite|isopor)`,
 );
 
+/*
+ * DUAS MORADAS SÃO UMA MUDANÇA — 02-12-2026 (d194, o caso #717). «Recolha de
+ * móveis — morada de recolha: …, morada de entrega: …» ficava «recolha de
+ * móveis», pela palavra «recolha». Uma morada de onde sai e outra para onde
+ * vai (destino, entrega, descarga), ou «da Rua X para a Avenida Y», é levar as
+ * coisas de um sítio para outro: uma mudança. Só com as duas: «recolha na Rua
+ * X» continua a ser uma recolha. O texto chega já sem acentos e em minúsculas.
+ */
+const SITIO = String.raw`(?:rua|r\.|av\.?|avenida|travessa|tv\.?|largo|praca|estrada|calcada|alameda|beco|bairro|urbanizacao|urb\.|\d{4}\s*-\s*\d{3})(?![a-z])`;
+const MORADA = String.raw`(?:morada|local|endereco|sitio)\s+(?:de|da|do)`;
+const ONDE_SAI = String.raw`(?:recolha|carga|origem|saida|levantamento)`;
+const ONDE_CHEGA = String.raw`(?:entrega|destino|descarga|chegada)`;
+export const DUAS_MORADAS = new RegExp(
+  [
+    // «morada de recolha … morada de entrega», nas duas ordens.
+    String.raw`\b${MORADA}\s+${ONDE_SAI}\b[\s\S]{0,300}\b${MORADA}\s+${ONDE_CHEGA}\b`,
+    String.raw`\b${MORADA}\s+${ONDE_CHEGA}\b[\s\S]{0,300}\b${MORADA}\s+${ONDE_SAI}\b`,
+    // «Recolha: Rua X» numa linha e «Entrega: Rua Y» noutra.
+    String.raw`(?:^|\n)\s*${ONDE_SAI}\s*:[\s\S]{0,300}\n\s*${ONDE_CHEGA}\s*:`,
+    // «da Rua X para a Avenida Y», «do 2840-123 para o 1000-001».
+    String.raw`\b(?:de|da|do|desde)\s+(?:a\s+|o\s+)?${SITIO}[^\n]{0,120}?\s(?:para|ate)\s+(?:a\s+|o\s+)?${SITIO}`,
+  ].join("|"),
+);
+
 const PISTAS: Array<[string, RegExp]> = [
-  ["mudanca", /\bmudan[cç]a|mudar\s+de\s+casa|mudar-me\b/],
+  ["mudanca", new RegExp(String.raw`\bmudan[cç]a|mudar\s+de\s+casa|mudar-me\b|` + DUAS_MORADAS.source)],
   /*
    * A GARAGEM, O SÓTÃO E A CAVE — 29-10-2026. Antes do entulho e dos monos:
    * «esvaziar a garagem, tem uns frigoríficos e entulho» é um esvaziamento de
