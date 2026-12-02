@@ -542,6 +542,12 @@ export type OpcoesDaComposicao = {
    */
   modo?: "sugestao" | "notas";
   agora?: Date;
+  /**
+   * ATÉ QUANDO SE PODE ESPERAR (epoch, ms) — d191, 02-12-2026. O botão corre
+   * numa função de 60 s: a rota diz até quando, e nenhuma tentativa passa
+   * dali (uma que já não caiba nem começa).
+   */
+  ate?: number;
 };
 
 /** O que a conversa diz do dia e do estacionamento — do modelo e do que a Vitória apurou. */
@@ -717,7 +723,30 @@ export function sugestoesDaDescricao(
 
 export type DescricaoEscrita =
   | { ok: true; texto: string; modelo: string; sugestoes: SugestaoDoCampo[] }
-  | { ok: false; motivo: string };
+  /** `travada`: o modelo respondeu, mas a guarda não a deixou passar (d191: o ecrã di-lo assim, e não «não respondeu»). */
+  | { ok: false; motivo: string; travada?: boolean };
+
+/**
+ * QUANTO TEMPO SE ESPERA PELO MODELO — d191, 02-12-2026. No botão (modo
+ * «sugestao») 30 s na primeira; depois de um tempo esgotado, uma segunda
+ * curta, de 12 s. Sozinha (a Vitória, depois da resposta) fica como estava:
+ * 20 s e 12 s, e um tempo esgotado não se repete.
+ */
+export const PRAZO_DA_DESCRICAO = { botao: 30, sozinha: 20, segunda: 12 } as const;
+/** Uma tentativa com menos do que isto já não começa. */
+const PRAZO_MINIMO = 6;
+
+/**
+ * MENOS PENSAMENTO — d191. A descrição é arrumar o que já está dito, não um
+ * problema para pensar: na família 3 o pensamento vai ao nível «low» (por
+ * omissão é o mais alto, e era aí que o tempo se gastava). Nos outros não se
+ * manda nada — um campo que o modelo não conhece seria um erro 400.
+ */
+export function pensamentoDaDescricao(modelo: string): Record<string, unknown> | null {
+  return /^gemini-3/.test(modelo) ? { thinkingLevel: "low" } : null;
+}
+
+const eTempoEsgotado = (msg: string) => /demorou mais de/.test(msg);
 
 /** O termómetro deste uso — ver `saude-da-ia.ts`. Nunca atira. */
 async function anotar(motivo: string | null): Promise<void> {
@@ -774,10 +803,21 @@ export async function escreverADescricao(
      * Um erro (tempo, quota) não se repete no mesmo modelo — ver o `catch`.
      */
     const tentativas = modelos.length === 1 ? [modelos[0], modelos[0]] : modelos;
-    for (const [i, nome] of tentativas.entries()) {
-      const segundos = i === 0 ? 20 : 12;
+    const noBotao = opcoes.modo === "sugestao";
+    // Depois de um tempo esgotado, no botão, há UMA segunda curta (d191).
+    let jaRepetiuOTempo = false;
+    for (let i = 0; i < tentativas.length; i++) {
+      const nome = tentativas[i];
+      const planeados = i === 0 ? (noBotao ? PRAZO_DA_DESCRICAO.botao : PRAZO_DA_DESCRICAO.sozinha) : PRAZO_DA_DESCRICAO.segunda;
+      const restam = opcoes.ate != null ? Math.floor((opcoes.ate - Date.now()) / 1000) : Infinity;
+      const segundos = Math.min(planeados, restam);
+      if (segundos < PRAZO_MINIMO) {
+        if (i === 0) motivo = "não havia tempo para o modelo";
+        break;
+      }
       const comecou = Date.now();
       try {
+        const pensamento = pensamentoDaDescricao(nome);
         const model = client.getGenerativeModel({
           model: nome,
           systemInstruction: INSTRUCAO_DA_DESCRICAO,
@@ -786,7 +826,8 @@ export async function escreverADescricao(
             responseMimeType: "application/json",
             responseSchema: ESQUEMA_DA_RESPOSTA as never,
             temperature: 0,
-          },
+            ...(pensamento ? { thinkingConfig: pensamento } : {}),
+          } as never,
         });
         const resposta = await Promise.race([
           model.generateContent(entrada),
@@ -828,6 +869,12 @@ export async function escreverADescricao(
         motivo = `${nome}: ${msg}`;
         console.error(`[descricao] ${nome} falhou aos ${Date.now() - comecou} ms:`, msg);
         await porDeCastigo(nome, msg);
+        if (noBotao && eTempoEsgotado(msg) && !jaRepetiuOTempo) {
+          // O botão: o tempo esgotou-se — mais uma, curta, ao mesmo (d191).
+          jaRepetiuOTempo = true;
+          if (tentativas[i + 1] !== nome) tentativas.splice(i + 1, 0, nome);
+          continue;
+        }
         if (tentativas[i + 1] === nome) break;
       }
     }
@@ -836,5 +883,5 @@ export async function escreverADescricao(
   }
   if (travada) await anotarTravada(`${motivo.slice(0, 300)} — ficou a descrição das regras`);
   else await anotar(`${motivo.slice(0, 300)} — ficou a descrição das regras`);
-  return { ok: false, motivo };
+  return travada ? { ok: false, motivo, travada: true } : { ok: false, motivo };
 }

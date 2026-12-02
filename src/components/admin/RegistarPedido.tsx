@@ -544,30 +544,55 @@ export default function RegistarPedido({
         traduzida?: boolean;
         porTraduzir?: boolean;
         sugestoes?: SugestaoDoCampo[];
+        travada?: boolean;
+        propostasQueAcabam?: number | null;
       };
       if (!res.ok || typeof d.texto !== "string") {
         setNotaDaArrumacao({ ok: false, texto: d.error ?? "Não foi possível arrumar a descrição." });
         return;
       }
       setSugestoesDaArrumacao(Array.isArray(d.sugestoes) ? d.sugestoes : []);
-      const recomeca = idEmEdicao != null && valorFixo == null;
+      /*
+       * AS PROPOSTAS QUE O GRAVAR ACABA — d191, 02-12-2026. Quem sabe é a rota,
+       * pela regra do recomeço (`oQueORecomecoFaz`, em recomecar-do-zero.ts):
+       * o aviso só aparece quando há propostas abertas e o gravar as acaba, e
+       * diz quantas. Sem se saber (null), diz-se com cuidado.
+       */
+      const acabam = d.propostasQueAcabam;
+      const avisoDasPropostas =
+        acabam == null
+          ? idEmEdicao != null
+            ? " Se o pedido tiver propostas abertas, ao gravar recomeça e elas acabam."
+            : ""
+          : acabam === 1
+            ? " Ao gravar, o pedido recomeça e a proposta aberta acaba."
+            : acabam > 1
+              ? ` Ao gravar, o pedido recomeça e as ${acabam} propostas abertas acabam.`
+              : "";
       // A tradução (d46): diz-se se veio traduzida, ou se ficou noutra língua.
       const aviso =
         (d.traduzida ? " O que estava noutra língua foi traduzido para português." : "") +
         (d.porTraduzir ? " Atenção: há texto noutra língua que o tradutor não traduziu — traduza-o à mão antes de gravar." : "") +
-        (recomeca ? " Ao gravar, o pedido recomeça e as propostas atuais acabam." : "");
+        avisoDasPropostas;
+      /*
+       * TRAVADA NÃO É «NÃO RESPONDEU» — d191. O modelo pode ter respondido e a
+       * guarda não ter deixado passar (inventou, falou de preços…): diz-se assim.
+       */
+      const porqueNaoFoiOModelo = d.travada
+        ? `A resposta do modelo foi travada pela verificação (${d.motivo ?? "sem motivo"})`
+        : `O modelo não respondeu (${d.motivo ?? "sem motivo"})`;
       if (d.por === "modelo") {
         setTextoAntesDeArrumar(f.description);
         muda("description", d.texto);
         setNotaDaArrumacao({ ok: true, texto: `Descrição arrumada no campo — ainda não está gravada. Leia antes de gravar.${aviso}` });
       } else if (d.igual) {
-        setNotaDaArrumacao({ ok: false, texto: `O modelo não respondeu (${d.motivo ?? "sem motivo"}). O texto ficou como estava.` });
+        setNotaDaArrumacao({ ok: false, texto: `${porqueNaoFoiOModelo}. O texto ficou como estava.` });
       } else {
         setTextoAntesDeArrumar(f.description);
         muda("description", d.texto);
         setNotaDaArrumacao({
           ok: false,
-          texto: `O modelo não respondeu (${d.motivo ?? "sem motivo"}): ficou a descrição arrumada pelas regras, ainda por gravar.${aviso}`,
+          texto: `${porqueNaoFoiOModelo}: ficou a descrição arrumada pelas regras, ainda por gravar.${aviso}`,
         });
       }
     } catch {

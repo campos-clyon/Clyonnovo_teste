@@ -607,17 +607,20 @@ describe("6. o botão «Arrumar a descrição» só preenche o campo — quem gr
     expect(corpo).toContain('muda("description", d.texto)');
     // Não grava: nem a rota de editar, nem a de criar, nem o «calcular».
     expect(corpo).not.toMatch(/\/editar|pedidos\/criar|calcular\(|enviar\(/);
-    // E diz que gravar recomeça o pedido e acaba com as propostas.
-    expect(corpo).toContain("Ao gravar, o pedido recomeça e as propostas atuais acabam.");
+    // E diz que gravar recomeça o pedido e acaba com as propostas — só quando há, e quantas (d191).
+    expect(corpo).toContain("propostas abertas acabam.");
+    expect(corpo).toContain("d.propostasQueAcabam");
     expect(FORM).toContain("Repor o texto anterior");
   });
 
   it("a rota é só para a equipa, usa o mesmo gerador, e não grava nada", () => {
     expect(ROTA).toContain("await requireAdmin(req)");
     expect(ROTA).toContain("const pedido = pedidoParaADescricao(doFormulario);");
-    expect(ROTA).toContain('escreverADescricao(fontes, pedido, { modo: "sugestao", agora })');
+    expect(ROTA).toContain('escreverADescricao(fontes, pedido, { modo: "sugestao", agora, ate })');
     expect(ROTA).toContain('descricaoPelasRegras(fontes, doFormulario.serviceType, camposQueOProfissionalVe(pedido), { modo: "sugestao", agora })');
     expect(ROTA).not.toMatch(/updateSimulatorOrder|gravarDescricaoEFontes|appendOrderHistory|guardarOTextoDaEquipa/);
+    // Só o que se viu nas fotografias fica no pedido (d191) — por quem não toca na descrição.
+    expect(ROTA).toContain("guardarAsFotografiasVistas(doBanco, doFormulario.filesJson, agora)");
   });
 
   it("gravar no «Editar pedido» faz do texto gravado a fonte da equipa", () => {

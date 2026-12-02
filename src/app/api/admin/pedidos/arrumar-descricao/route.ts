@@ -5,14 +5,18 @@ import { descricaoPelasRegras, textoNormal } from "@/lib/fontes-da-descricao";
 import { camposQueOProfissionalVe, escreverADescricao, sugestoesDaDescricao } from "@/lib/descricao-pelo-modelo";
 import {
   fontesDoPedido,
+  guardarAsFotografiasVistas,
   pedidoParaADescricao,
   verAsFotografiasNovas,
   type PedidoComDescricao,
 } from "@/lib/descricao-do-pedido-na-base";
+import { oQueORecomecoFaz, type OQueORecomecoFaz } from "@/lib/recomecar-do-zero";
 import { descricaoEmPortugues } from "@/lib/descricao-em-portugues";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+/** Até onde se espera pelo modelo, dentro dos 60 s (d191): o resto é para as regras e a tradução. */
+const ESPERA_MAXIMA_MS = 50_000;
 
 /**
  * «ARRUMAR A DESCRIÇÃO» — o botão do «Editar pedido». 29-10-2026 (ordem do
@@ -32,6 +36,13 @@ export const maxDuration = 60;
  * campo não tem vem em `sugestoes` — o formulário mostra-as por baixo, com um
  * «Preencher» que só muda o campo (grava-se com o «Gravar» de sempre); o que
  * a conversa diz ao contrário do campo vem como aviso, sem mudar nada.
+ *
+ * AS FOTOGRAFIAS VÊEM-SE UMA VEZ (d191, 02-12-2026): o que se viu fica nas
+ * fontes do pedido (`guardarAsFotografiasVistas` — só isso: nem a descrição,
+ * nem nada que recomece o pedido). Um segundo clique não as volta a mandar ao
+ * modelo, e a frase do que se viu é a mesma — antes, a guarda travava a
+ * descrição como «inventada». E a resposta diz se o gravar acaba propostas
+ * abertas, e quantas (`oQueORecomecoFaz`, a regra do recomeço).
  */
 export async function POST(req: NextRequest) {
   const { err } = await requireAdmin(req);
@@ -50,13 +61,22 @@ export async function POST(req: NextRequest) {
   };
 
   const agora = new Date();
+  const ate = Date.now() + ESPERA_MAXIMA_MS;
   const pedidoId = Number(corpo.pedidoId);
   let guardadas: string | null = null;
+  let doBanco: PedidoComDescricao | undefined;
+  let propostas: OQueORecomecoFaz | null = null;
   if (Number.isInteger(pedidoId) && pedidoId > 0) {
-    const { getSimulatorOrderById } = await import("@/lib/db");
-    const doBanco = (await getSimulatorOrderById(pedidoId)) as unknown as PedidoComDescricao | undefined;
-    if (!doBanco) return NextResponse.json({ error: "Pedido não encontrado" }, { status: 404 });
+    const { getSimulatorOrderById, negociacoesDoPedido } = await import("@/lib/db");
+    const lido = await getSimulatorOrderById(pedidoId);
+    doBanco = lido as unknown as PedidoComDescricao | undefined;
+    if (!lido || !doBanco) return NextResponse.json({ error: "Pedido não encontrado" }, { status: 404 });
     guardadas = doBanco.fontesDaDescricao ?? null;
+    try {
+      propostas = oQueORecomecoFaz(lido, await negociacoesDoPedido(pedidoId));
+    } catch {
+      propostas = null;
+    }
   }
 
   const ficheiros = Array.isArray(corpo.files) ? (corpo.files as Array<Record<string, unknown>>) : [];
@@ -94,16 +114,29 @@ export async function POST(req: NextRequest) {
   };
   if (doFormulario.serviceType !== "mudanca") doFormulario.rawOrderJson = null;
 
+  /*
+   * Quantas propostas abertas o gravar acaba: 0 quando não há, ou quando gravar não recomeça o pedido;
+   * null quando não se conseguiu saber. Só o número — nada de nomes.
+   */
+  const propostasQueAcabam: number | null = propostas ? (propostas.recomeca ? propostas.abertas : 0) : doBanco ? null : 0;
+
   try {
-    let fontes = fontesDoPedido(doFormulario, agora);
-    fontes = await verAsFotografiasNovas(fontes, doFormulario, agora);
+    let fontes: ReturnType<typeof fontesDoPedido>;
+    if (doBanco) {
+      // Vistas uma vez, ficam no pedido (d191); depois, o texto do formulário por cima, como sempre.
+      const vistas = await guardarAsFotografiasVistas(doBanco, doFormulario.filesJson, agora);
+      fontes = fontesDoPedido({ ...doFormulario, fontesDaDescricao: JSON.stringify(vistas) }, agora);
+    } else {
+      fontes = fontesDoPedido(doFormulario, agora);
+      fontes = await verAsFotografiasNovas(fontes, doFormulario, agora);
+    }
     /*
      * SEMPRE EM PORTUGUÊS (d46): o que vier noutra língua traduz-se aqui também
      * — e diz-se, para quem lê antes de gravar. Se o tradutor falhar, fica o
      * texto como está e a nota diz que falta traduzir.
      */
     const pedido = pedidoParaADescricao(doFormulario);
-    const r = await escreverADescricao(fontes, pedido, { modo: "sugestao", agora });
+    const r = await escreverADescricao(fontes, pedido, { modo: "sugestao", agora, ate });
     if (r.ok) {
       const t = await descricaoEmPortugues(r.texto);
       return NextResponse.json({
@@ -113,6 +146,7 @@ export async function POST(req: NextRequest) {
         sugestoes: r.sugestoes,
         traduzida: t.original != null && !t.porTraduzir,
         porTraduzir: t.porTraduzir,
+        propostasQueAcabam,
       });
     }
     const t = await descricaoEmPortugues(
@@ -126,8 +160,10 @@ export async function POST(req: NextRequest) {
       igual: textoNormal(regras) === textoNormal(doFormulario.description),
       sugestoes: sugestoesDaDescricao(null, fontes, pedido, agora),
       motivo: r.motivo.slice(0, 200),
+      travada: r.travada === true,
       traduzida: t.original != null && !t.porTraduzir,
       porTraduzir: t.porTraduzir,
+      propostasQueAcabam,
     });
   } catch (e) {
     console.error("[admin/pedidos/arrumar-descricao]", e);

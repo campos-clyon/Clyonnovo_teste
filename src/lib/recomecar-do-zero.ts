@@ -182,6 +182,41 @@ export type ResultadoDoRecomeco =
     };
 
 /**
+ * O QUE O RECOMEÇO FARIA A ESTE PEDIDO, AGORA — a regra, num sítio só. Pura.
+ * `recomecarDoZero` decide por ela; o «Arrumar a descrição» (d191,
+ * 02-12-2026) pergunta-lhe para dizer a verdade a quem vai gravar: «as N
+ * propostas abertas acabam» só quando há propostas abertas e o gravar as
+ * acaba mesmo. `abertas` são as que o recomeço encerraria (as não mortas).
+ */
+export type OQueORecomecoFaz =
+  | { recomeca: true; abertas: number }
+  | { recomeca: false; porque: "sem_negociacoes" | "trabalho_fechado" | "sem_valor" | "trabalho_clyon"; detalhe?: string };
+
+export function oQueORecomecoFaz(
+  pedido: { valorFixoClyon?: unknown; valorDesejadoCliente?: unknown },
+  existentes: ReadonlyArray<{
+    estado?: string | null;
+    confirmadoEm?: unknown;
+    pagoEm?: unknown;
+    execucaoEnviadaEm?: unknown;
+    profissionalNome?: string | null;
+  }>,
+): OQueORecomecoFaz {
+  if (pedido.valorFixoClyon != null) return { recomeca: false, porque: "trabalho_clyon" };
+  if (existentes.length === 0) return { recomeca: false, porque: "sem_negociacoes" };
+  const fechada = existentes.find(
+    (n) =>
+      n.estado === "acordada" ||
+      n.confirmadoEm != null ||
+      n.pagoEm != null ||
+      n.execucaoEnviadaEm != null,
+  );
+  if (fechada) return { recomeca: false, porque: "trabalho_fechado", detalhe: fechada.profissionalNome ?? undefined };
+  if (pedido.valorDesejadoCliente == null) return { recomeca: false, porque: "sem_valor" };
+  return { recomeca: true, abertas: existentes.filter((n) => n.estado !== "morta").length };
+}
+
+/**
  * Mata as negociações do pedido e distribui-o outra vez, como novo.
  *
  * NÃO MEXE EM TRABALHO FECHADO. Se alguém já foi contratado, já executou ou já
@@ -206,24 +241,13 @@ export async function recomecarDoZero(
   if (pedido.valorFixoClyon != null) return { recomecou: false, porque: "trabalho_clyon" };
 
   const existentes = await negociacoesDoPedido(pedido.id);
-  if (existentes.length === 0) return { recomecou: false, porque: "sem_negociacoes" };
-
-  const fechada = existentes.find(
-    (n) =>
-      n.estado === "acordada" ||
-      n.confirmadoEm != null ||
-      n.pagoEm != null ||
-      n.execucaoEnviadaEm != null,
-  );
-  if (fechada) {
-    return {
-      recomecou: false,
-      porque: "trabalho_fechado",
-      detalhe: fechada.profissionalNome,
-    };
+  // A regra (sem negociações, trabalho fechado com alguém, sem valor) vive em `oQueORecomecoFaz`.
+  const decisao = oQueORecomecoFaz(pedido, existentes);
+  if (!decisao.recomeca) {
+    return decisao.detalhe != null
+      ? { recomecou: false, porque: decisao.porque, detalhe: decisao.detalhe }
+      : { recomecou: false, porque: decisao.porque };
   }
-
-  if (pedido.valorDesejadoCliente == null) return { recomecou: false, porque: "sem_valor" };
 
   const encerradas = await matarNegociacoesDoPedido(pedido.id);
 

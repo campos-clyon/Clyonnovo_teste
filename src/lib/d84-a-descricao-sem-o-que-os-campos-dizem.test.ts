@@ -268,7 +268,7 @@ describe("6. a mesma regra em todo o lado", () => {
 
   it("o «Arrumar» pede o modo das sugestões, e as regras e o modelo levam os campos do pedido", () => {
     const ROTA = ler("src/app/api/admin/pedidos/arrumar-descricao/route.ts");
-    expect(ROTA).toContain('escreverADescricao(fontes, pedido, { modo: "sugestao", agora })');
+    expect(ROTA).toContain('escreverADescricao(fontes, pedido, { modo: "sugestao", agora, ate })');
     expect(ROTA).toContain('descricaoPelasRegras(fontes, doFormulario.serviceType, camposQueOProfissionalVe(pedido), { modo: "sugestao", agora })');
     expect(ROTA).toContain("sugestoes: sugestoesDaDescricao(null, fontes, pedido, agora)");
     const BASE = ler("src/lib/descricao-do-pedido-na-base.ts");

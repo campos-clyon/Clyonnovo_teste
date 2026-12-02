@@ -169,6 +169,21 @@ export async function juntarAConversaNaDescricao(
 }
 
 /**
+ * O QUE SE VIU EM CADA FOTOGRAFIA, À MÃO — d191, 02-12-2026. Uma fotografia
+ * vista outra vez dava outra frase, e a guarda da descrição travava a
+ * resposta como «inventada». Na base fica pelas fontes
+ * (`guardarAsFotografiasVistas`); isto é para quando ainda não há pedido (o
+ * «Registar pedido» novo) e para dois cliques seguidos na mesma instância.
+ * Só o que se viu bem; as que falharam vêem-se outra vez.
+ */
+const JA_VISTAS = new Map<string, string>();
+const MAXIMO_LEMBRADAS = 200;
+function lembrar(url: string, visto: string): void {
+  if (JA_VISTAS.size >= MAXIMO_LEMBRADAS) JA_VISTAS.delete(JA_VISTAS.keys().next().value as string);
+  JA_VISTAS.set(url, visto);
+}
+
+/**
  * AS FOTOGRAFIAS QUE O MODELO AINDA NÃO VIU — no máximo `maximo` de cada
  * vez, só imagens, e só do nosso armazenamento (`buscarImagemExterna`: lista
  * branca de anfitriões, sem redireccionamentos, com tamanho máximo). Cada uma
@@ -192,10 +207,15 @@ export async function verAsFotografiasNovas(
   const { verAImagem } = await import("./whatsapp-imagem");
   const vistas = await Promise.all(
     novas.map(async (f) => {
+      // Já vista há pouco nesta instância (d191): a mesma frase, sem voltar ao modelo.
+      const lembrada = JA_VISTAS.get(f.url);
+      if (lembrada) return { url: f.url, visto: lembrada as string | null };
       try {
         const img = await buscarImagemExterna(f.url, 5000);
         if (!img) return { url: f.url, visto: null as string | null };
-        return { url: f.url, visto: await verAImagem(img.buffer.toString("base64"), img.mimeType) };
+        const visto = await verAImagem(img.buffer.toString("base64"), img.mimeType);
+        if (visto) lembrar(f.url, visto);
+        return { url: f.url, visto };
       } catch {
         return { url: f.url, visto: null as string | null };
       }
@@ -203,6 +223,40 @@ export async function verAsFotografiasNovas(
   );
   let f = fontes;
   for (const v of vistas) f = juntarOQueSeViu(f, v.url, v.visto, agora);
+  return f;
+}
+
+/**
+ * O «ARRUMAR A DESCRIÇÃO» VÊ AS FOTOGRAFIAS UMA VEZ SÓ — d191, 02-12-2026.
+ * Antes, cada clique voltava a mandá-las ao modelo, com frases diferentes, e
+ * a guarda travava a descrição como «inventada». Agora o que se viu fica nas
+ * fontes do pedido: SÓ `fotosVistas` e `visto` — nem a descrição, nem o texto
+ * da equipa, nem nada que recomece o pedido. Grava só se a descrição ainda
+ * for a que se leu (quem escreveu entretanto, ganha; vê-se outra vez no
+ * clique seguinte).
+ *
+ * `doBanco` é o pedido como está na base; `fotografias` as do formulário
+ * agora (as que ainda não foram gravadas também — vistas uma vez, contam
+ * quando o pedido as gravar). Devolve as fontes da base com o que se viu.
+ * Nunca atira: sem base, segue com o que viu.
+ */
+export async function guardarAsFotografiasVistas(
+  doBanco: PedidoComDescricao,
+  fotografias: string | null | undefined,
+  agora: Date,
+): Promise<FontesDaDescricao> {
+  let f = lerFontes(doBanco.fontesDaDescricao) ?? fontesDeUmaDescricao(doBanco.description);
+  const antes = JSON.stringify(f);
+  // «*» (vistas na conversa) vale para as que a BASE tem, não para as que o formulário acrescentou.
+  if (f.fotosVistas.includes(TODAS_VISTAS)) f = await verAsFotografiasNovas(f, doBanco, agora);
+  f = await verAsFotografiasNovas(f, { ...doBanco, filesJson: fotografias }, agora);
+  if (JSON.stringify(f) === antes) return f;
+  try {
+    const { gravarDescricaoEFontes } = await import("./db");
+    await gravarDescricaoEFontes(doBanco.id, undefined, JSON.stringify(f), doBanco.description ?? "");
+  } catch (e) {
+    console.error("[descricao] não guardei as fotografias vistas", doBanco.id, e instanceof Error ? e.message : e);
+  }
   return f;
 }
 
