@@ -3,6 +3,7 @@ import { numeroParaWhatsApp } from "./link-de-whatsapp";
 import { TELEFONE_DA_CLYON_DIGITOS } from "./telefone-da-clyon";
 import type { Lingua } from "./lingua-do-cliente";
 import { enviarPelaMeta, registarErroDaMeta } from "./whatsapp-pela-meta";
+import { urlDeImagemDoWhatsApp } from "./imagens-do-whatsapp";
 
 /**
  * O WhatsApp como ecrã do cliente — o transporte, e só ele.
@@ -679,7 +680,13 @@ export async function enviarBotoesWhatsApp(
  */
 export async function enviarImagemManualWhatsApp(para: string, url: string, legenda = ""): Promise<boolean> {
   try {
-    if (!/^https:\/\//.test(url)) return false;
+    // d189: só imagens de sítios nossos (o site e o Vercel Blob público).
+    const daClyon = urlDeImagemDoWhatsApp(url);
+    if (!daClyon) {
+      console.error("[whatsapp] a imagem não saiu (endereço fora dos sítios permitidos)");
+      return false;
+    }
+    url = daClyon;
     const emPortugues = paraTeclado(legenda.trim());
     const traduzida = emPortugues ? paraTeclado(await naLinguaDoCliente(para, emPortugues)) : "";
     let saiu = false;
