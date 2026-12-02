@@ -87,3 +87,35 @@ export function mensagemDaDividaAoProfissional(o: {
         : `a taxa da plataforma${pedido}, que o cliente lhe pagou diretamente`,
   });
 }
+
+/**
+ * SEM REFERÊNCIA POR TRABALHO — d195 (CEO e dono, 02-12-2026). O parceiro paga o
+ * que deve à CLYON na carteira, em «Pagar»: gera-se lá, na hora, uma referência
+ * pelo total (`pagar-na-carteira.ts`). O backoffice já não gera nem manda uma
+ * referência de um trabalho; o «Gerar referência» da dívida passou a dar à
+ * equipa esta mensagem, que o manda à carteira.
+ */
+export const DIVIDA_PAGA_NA_CARTEIRA =
+  "O parceiro paga o que deve à CLYON na carteira dele, em «Pagar» (uma referência pelo total, gerada na hora). " +
+  "Já não se geram referências por trabalho: nos Pagamentos, na dívida deste trabalho, há a mensagem pronta para lho dizer.";
+
+/** A mensagem para o parceiro pagar na carteira — sem entidade nem referência. Puro. */
+export function mensagemParaPagarNaCarteira(o: {
+  pedidoId: number | null;
+  total: number;
+  divida: { iva: number };
+  nome: string | null;
+}): string {
+  const nome = (o.nome ?? "").trim().split(/\s+/)[0] || "";
+  const pedido = o.pedidoId != null ? ` do pedido #${o.pedidoId}` : "";
+  const oQue = o.divida.iva > 0 ? `o IVA e a taxa da plataforma${pedido}` : `a taxa da plataforma${pedido}`;
+  return [
+    nome ? `Boa tarde, ${nome}!` : "Boa tarde!",
+    "",
+    `Falta passar à CLYON ${o.total.toFixed(2).replace(".", ",")} € — ${oQue}, que o cliente lhe pagou diretamente.`,
+    "",
+    "Pague na sua carteira (app CLYON Pro ou painel do parceiro): carregue em «Pagar» e aparece logo a referência Multibanco, ou o pedido MB WAY, pelo total do que tem em aberto.",
+    "",
+    "As referências antigas, de um trabalho só, já não valem. Obrigado!",
+  ].join("\n");
+}

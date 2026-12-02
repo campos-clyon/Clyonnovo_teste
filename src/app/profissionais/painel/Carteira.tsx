@@ -499,7 +499,6 @@ function Divida({
   valorEmAtraso?: { prazoAte: string | null; estado?: string; linha?: string } | null;
 }) {
   void onMudou;
-  const ref = d.referencia?.metodo === "multibanco" ? d.referencia : null;
   return (
     <article className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -554,33 +553,10 @@ function Divida({
         <span className="shrink-0 text-base font-bold text-amber-900">{euros(d.total)}</span>
       </div>
 
-      {ref ? (
-        <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
-          <div>
-            <dt className="text-[11px] text-slate-500">Entidade</dt>
-            <dd className="font-mono text-sm font-semibold text-slate-800">{ref.entidade ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-slate-500">Referência</dt>
-            <dd className="font-mono text-sm font-semibold text-slate-800">{ref.referencia ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-slate-500">Valor</dt>
-            <dd className="font-mono text-sm font-semibold text-slate-800">{euros(d.total)}</dd>
-          </div>
-          {diaDe(ref.expiraEm) && (
-            <p className="col-span-3 text-[11px] text-slate-500">
-              Válida até {diaDe(ref.expiraEm)}. Pague no homebanking ou numa caixa Multibanco, pelo
-              valor exato.
-            </p>
-          )}
-        </dl>
-      ) : (
-        <p className="mt-3 text-xs text-slate-500">
-          {/* d167 (30-11-2026): a referência gera-se na hora, no «Pagar» de cima (este trabalho e os outros, ou só alguns). */}
-          Pague em «Pagar», no topo da carteira.
-        </p>
-      )}
+      <p className="mt-3 text-xs text-slate-500">
+        {/* d167 (30-11-2026): a referência gera-se na hora, no «Pagar» de cima. d195: nunca uma por trabalho. */}
+        Pague em «Pagar», no topo da carteira.
+      </p>
     </article>
   );
 }

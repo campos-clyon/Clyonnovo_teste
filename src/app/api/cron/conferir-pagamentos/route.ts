@@ -245,6 +245,12 @@ export async function GET(req: NextRequest) {
           // Não pára a conferência: fica para a passagem seguinte.
           console.error("[cron/conferir-pagamentos] pedidos fechados:", e);
         }
+        /*
+         * O ACERTO DA d195 (02-12-2026), UMA VEZ: as referências antigas, por
+         * trabalho, da dívida do parceiro passam a anuladas — paga-se tudo em
+         * «Pagar», na carteira. Nunca lança; depois da primeira vez não faz nada.
+         */
+        await (await import("@/lib/acerto-d195-na-base")).acertarAsReferenciasD195SemFalhar();
         const multibanco = await pendentesParaSondar(
           MINUTOS_ANTES_DE_PERGUNTAR,
           POR_PASSAGEM,

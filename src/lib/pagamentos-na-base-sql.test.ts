@@ -103,12 +103,13 @@ describe("R1 — guardar como recebido, marcar aplicado só depois de aplicar, n
 describe("R3 — a rotina pergunta pelas mais recentes, numa janela de dias", () => {
   it("ordena das mais recentes para as mais antigas, com janela e método", async () => {
     await lib.pendentesParaSondar(30, 30, "mbway", 2);
-    const [c] = sqlCom(/FROM pagamentos\s+WHERE estado = 'pendente'/);
+    const [c] = sqlCom(/FROM pagamentos\s+WHERE \(estado = 'pendente'/);
     expect(c.sql).toMatch(/ORDER BY criadoEm DESC/);
     expect(c.sql).not.toMatch(/ORDER BY criadoEm ASC/);
     expect(c.sql).toMatch(/criadoEm >= DATE_SUB\(NOW\(\), INTERVAL 2 DAY\)/);
     expect(c.sql).toMatch(/metodo = \?/);
-    expect(c.args).toEqual(["mbway"]);
+    // d195: e as anuladas pelo acerto, que ainda podem ser pagas pelo parceiro.
+    expect(c.args).toEqual(["Referência anulada%(d195)%", "mbway"]);
   });
 });
 

@@ -14,6 +14,7 @@
  */
 
 import { eReferenciaAnulada } from "./anular-a-referencia";
+import { eAnuladaPelaD195 } from "./acerto-d195-referencias-por-trabalho";
 
 /** Um cêntimo de folga: o valor viaja em vírgula flutuante. */
 const CENTIMO = 0.011;
@@ -69,6 +70,13 @@ export function pagamentoForaDeVigor(pago: Linha, todos: Linha[]): string | null
    * («Anular a referência»), deixou de valer na plataforma; o euPago não sabe
    * disso. Paga na mesma, não fecha o pedido: fica à vista, para devolver.
    */
+  /*
+   * UMA REFERÊNCIA POR TRABALHO ANULADA PELO ACERTO DA d195 (02-12-2026). Era a
+   * dívida do parceiro à CLYON, substituída pelo «Pagar» da carteira. Paga na
+   * mesma, é dinheiro dessa dívida: aplica-se, nunca se perde. Se a dívida já
+   * estava paga por outro caminho, o índice único di-lo «em duplicado», à vista.
+   */
+  if (eAnuladaPelaD195(pago)) return null;
   if (eReferenciaAnulada(pago)) {
     return "Esta referência foi anulada no backoffice antes de ser paga. Não fecha nada — valor a devolver ao cliente.";
   }

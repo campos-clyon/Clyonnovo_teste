@@ -111,14 +111,9 @@ export function explicacaoDoBloqueio(dividas: DividaParaDizer[]): string {
 function explicacaoDoBloqueioNoModeloAntigo(dividas: DividaParaDizer[]): string {
   if (dividas.length === 0) return "";
   const total = Math.round(dividas.reduce((s, d) => s + d.total, 0) * 100) / 100;
+  // d195 (02-12-2026): sem referência por trabalho — paga-se tudo em «Pagar», na carteira.
   const cada = dividas
-    .map((d) => {
-      const de = d.pedidoId != null ? `${euros(d.total)} do pedido #${d.pedidoId}` : euros(d.total);
-      const mb = d.multibanco;
-      return mb?.referencia
-        ? `${de} (Multibanco: entidade ${mb.entidade ?? "—"}, referência ${mb.referencia})`
-        : de;
-    })
+    .map((d) => (d.pedidoId != null ? `${euros(d.total)} do pedido #${d.pedidoId}` : euros(d.total)))
     .join("; ");
   return (
     `Tem ${euros(total)} por pagar à CLYON há mais de ${DIAS_PARA_PAGAR_A_DIVIDA} dias — ` +

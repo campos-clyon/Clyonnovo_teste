@@ -1,6 +1,5 @@
 import { getPool, ensureNegociacoesTable, negociacoesDoProfissional } from "./db";
 import { trabalhosDaCarteira } from "./carteira-do-profissional";
-import { pagamentosDaNegociacao } from "./pagamentos-na-base";
 import { explicacaoDoStandBy, type StandBy, type ValorEmAtraso } from "./valor-em-atraso";
 import { novoModeloEmVigor } from "./novo-modelo";
 import { agoraDoModelo } from "./relogio-do-modelo";
@@ -40,20 +39,12 @@ export async function bloqueioDoProfissional(
   const paraDizer = await Promise.all(
     b.dividas.map(async (d) => {
       const pedidoId = linhas.find((l) => l.id === d.negociacaoId)?.pedidoId ?? null;
-      // A referência que ele ainda pode pagar — a mesma escolha da carteira.
-      const viva = (await pagamentosDaNegociacao(d.negociacaoId).catch(() => [])).find(
-        (p) =>
-          p.estado === "pendente" &&
-          p.metodo === "multibanco" &&
-          p.valor === d.total &&
-          p.referencia != null &&
-          (!p.expiraEm || new Date(p.expiraEm).getTime() > agora.getTime()),
-      );
       return {
         negociacaoId: d.negociacaoId,
         total: d.total,
         pedidoId: pedidoId != null ? Number(pedidoId) : null,
-        multibanco: viva ? { entidade: viva.entidade, referencia: viva.referencia } : null,
+        // d195 (02-12-2026): sem referência por trabalho — paga-se em «Pagar», na carteira.
+        multibanco: null,
       };
     }),
   );
@@ -144,18 +135,11 @@ export async function standByDoProfissional(
   const paraDizer = await Promise.all(
     s.valores.map(async (v) => {
       const pedidoId = linhas.find((l) => l.id === v.negociacaoId)?.pedidoId ?? null;
-      const viva = (await pagamentosDaNegociacao(v.negociacaoId).catch(() => [])).find(
-        (p) =>
-          p.estado === "pendente" &&
-          p.metodo === "multibanco" &&
-          p.valor === v.total &&
-          p.referencia != null &&
-          (!p.expiraEm || new Date(p.expiraEm).getTime() > agora.getTime()),
-      );
       return {
         ...v,
         pedidoId: pedidoId != null ? Number(pedidoId) : null,
-        multibanco: viva ? { entidade: viva.entidade, referencia: viva.referencia } : null,
+        // d195 (02-12-2026): sem referência por trabalho — paga-se em «Pagar», na carteira.
+        multibanco: null,
       };
     }),
   );

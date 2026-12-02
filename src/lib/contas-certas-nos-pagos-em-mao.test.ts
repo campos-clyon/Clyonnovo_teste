@@ -399,8 +399,8 @@ describe("4. na plataforma, pago em mão: a dívida na Carteira, com referência
     expect(aviso).not.toContain("gerarReferenciaDaDivida(");
     const recebido = semComentarios(ler("src/app/api/admin/pagamentos/recebido/route.ts"));
     expect(recebido).toMatch(/if \(emMao\) \{\s*await acompanharOValorNaReferencia\(negociacaoId/);
-    // A carteira do parceiro mostra a referência viva da dívida dele, e os botões (não «só no saldo»).
-    expect(ler("src/app/api/profissionais/carteira/route.ts")).toContain('(!d.aParte || p.parte === "divida")');
+    // d195 (02-12-2026): a carteira já não mostra referência por trabalho — paga-se tudo em «Pagar».
+    expect(semComentarios(ler("src/app/api/profissionais/carteira/route.ts"))).not.toContain("pagamentosDaNegociacao");
   });
 });
 

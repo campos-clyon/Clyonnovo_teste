@@ -238,7 +238,9 @@ describe("d89 — a referência: a mesma porta, nunca duas vivas", () => {
     const post = rota.slice(rota.indexOf("export async function POST"));
     expect(post).toContain("const { err, colab } = await requireAdminGeral(req);");
     expect(post).toContain('if (corpo.accao === "gerar_referencia") {');
-    expect(post).toContain('await gerarReferenciaDaDivida(negociacaoId, { metodo, autor: { tipo: "clyon", nome: quem } });');
+    // d195 (02-12-2026): já não gera referência por trabalho — dá a mensagem para pagar na carteira.
+    expect(post).not.toContain("gerarReferenciaDaDivida");
+    expect(post).toContain("const mensagem = mensagemParaPagarNaCarteira({");
     // O GET mostra a referência viva destas dívidas, e o estado do prazo com o deploy.
     expect(rota).toContain("if (!eValorAPassarAClyon(d)) continue;");
     expect(rota).toContain("prazoDesde: d.prazoDesde ?? null");

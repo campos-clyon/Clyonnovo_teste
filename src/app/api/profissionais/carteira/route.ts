@@ -23,7 +23,6 @@ import { prontoParaReceber } from "@/lib/pronto-para-receber";
 import { aceitacaoDoProfissional, aceitouOsTermosAtuais } from "@/lib/aceitacao-dos-termos-na-base";
 import { explicacaoDoStandBy, PAGAR_O_VALOR_EM_ATRASO, prazoDoValorEmAtraso } from "@/lib/valor-em-atraso";
 import { faixaDoValorAPassar, linhaDoValorAPassar } from "@/lib/como-recebe-no-novo-modelo";
-import { pagamentosDaNegociacao } from "@/lib/pagamentos-na-base";
 import { trabalhosDaCarteira } from "@/lib/carteira-do-profissional";
 import { faseDoTrabalho } from "@/lib/trabalho";
 import { quantoOProfissionalRecebe, taxasDaNegociacao } from "@/lib/taxas-plataforma";
@@ -144,15 +143,6 @@ export async function GET(req: NextRequest) {
         .filter((d) => !d.paga)
         .map(async (d) => {
           const l = linhas.find((x) => x.id === d.negociacaoId);
-          const viva = (await pagamentosDaNegociacao(d.negociacaoId)).find(
-            (p) =>
-              p.estado === "pendente" &&
-              // Num pago em mão, só a referência da dívida dele (04-11-2026, d9).
-              (!d.aParte || p.parte === "divida") &&
-              p.valor === d.total &&
-              p.referencia != null &&
-              (!p.expiraEm || new Date(p.expiraEm).getTime() > agora.getTime()),
-          );
           return {
             ...d,
             // d39: com valor único, a parte da CLYON leva a reserva — o painel diz-lho numa só linha.
@@ -172,14 +162,13 @@ export async function GET(req: NextRequest) {
               SERVICE_CATEGORIES.find((c) => c.id === l?.serviceType)?.label ??
               l?.serviceType ??
               "Trabalho",
-            referencia: viva
-              ? {
-                  metodo: viva.metodo,
-                  entidade: viva.entidade,
-                  referencia: viva.referencia,
-                  expiraEm: viva.expiraEm,
-                }
-              : null,
+            /*
+             * SEM REFERÊNCIA POR TRABALHO — d195 (CEO e dono, 02-12-2026). As
+             * antigas, uma por trabalho, foram anuladas (`acerto-d195-na-base.ts`):
+             * paga-se tudo em «Pagar», na carteira, pela referência do total. O
+             * campo fica, nulo, para as apps que já o lêem.
+             */
+            referencia: null as null | { metodo: string; entidade: string | null; referencia: string | null; expiraEm: Date | null },
           };
         }),
     );

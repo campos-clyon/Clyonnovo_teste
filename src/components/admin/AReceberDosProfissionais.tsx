@@ -339,7 +339,7 @@ function GerarReferenciaDaDivida({
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErro(j.error ?? "Não foi possível gerar a referência.");
+        setErro(j.error ?? "Não foi possível preparar a mensagem.");
         return;
       }
       setFeito({ mensagem: String(j.mensagem ?? ""), telefone: j.telefone ?? null, reaproveitada: j.reaproveitada === true });
@@ -359,11 +359,9 @@ function GerarReferenciaDaDivida({
     <div className="mt-2">
       {!feito && (
         <div className="flex flex-wrap gap-2">
+          {/* d195: sem referência por trabalho — a mensagem manda o parceiro ao «Pagar» da carteira. */}
           <button className={botao} disabled={aGerar != null} onClick={() => void gerar("multibanco")}>
-            {aGerar === "multibanco" ? "A gerar…" : "Gerar referência"}
-          </button>
-          <button className={botao} disabled={aGerar != null} onClick={() => void gerar("mbway")}>
-            {aGerar === "mbway" ? "A pedir…" : "Pedir por MB WAY"}
+            {aGerar != null ? "A preparar…" : "Mensagem para pagar na carteira"}
           </button>
         </div>
       )}

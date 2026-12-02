@@ -19,8 +19,8 @@ import { contasDeDestino } from "@/lib/contas-de-destino-na-base";
 import { ficheiroDoComprovativo, juntarComprovativo } from "@/lib/comprovativo-no-servidor";
 import { anotarSemComprovativo, registosDasNegociacoes } from "@/lib/rasto-do-pagamento-na-base";
 import { eValorAPassarAClyon } from "@/lib/carteira";
-import { gerarReferenciaDaDivida } from "@/lib/cobrar-divida-do-profissional";
-import { mensagemDaDividaAoProfissional, referenciaVivaDaDivida } from "@/lib/referencia-da-divida-no-backoffice";
+import { lerADividaDoTrabalho } from "@/lib/cobrar-divida-do-profissional";
+import { mensagemParaPagarNaCarteira, referenciaVivaDaDivida } from "@/lib/referencia-da-divida-no-backoffice";
 import { PORQUE_NAO_ASSUME, fraseDoIvaAssumido, podeAssumirOIvaDaTaxa } from "@/lib/iva-da-taxa-assumido";
 import { assumirOIvaDaTaxa } from "@/lib/iva-da-taxa-assumido-na-base";
 
@@ -221,13 +221,18 @@ export async function POST(req: NextRequest) {
      * Multibanco viva é reaproveitada (nunca duas para a mesma dívida). Devolve o
      * texto pronto a copiar ou a mandar pelo WhatsApp; não manda nada.
      */
+    /*
+     * d195 (CEO e dono, 02-12-2026): JÁ NÃO SE GERA REFERÊNCIA POR TRABALHO. O
+     * parceiro paga tudo na carteira, em «Pagar» (uma referência pelo total). O
+     * botão dá à equipa a mensagem que o manda lá — com o valor que falta, sem
+     * entidade nem referência. Não manda nada sozinho.
+     */
     if (corpo.accao === "gerar_referencia") {
-      const metodo = corpo.metodo === "mbway" ? "mbway" : "multibanco";
-      const r = await gerarReferenciaDaDivida(negociacaoId, { metodo, autor: { tipo: "clyon", nome: quem } });
-      if (!r.ok) {
-        return NextResponse.json({ error: r.jaPaga ? "Esta dívida já está paga." : r.porque }, { status: r.jaPaga ? 409 : 400 });
+      const lida = await lerADividaDoTrabalho(negociacaoId);
+      if (!lida.ok) return NextResponse.json({ error: lida.porque }, { status: 400 });
+      if (lida.aCobrar.jaPaga || !(lida.divida.total > 0)) {
+        return NextResponse.json({ error: "Esta dívida já está paga." }, { status: 409 });
       }
-      const p = r.pagamento;
       const pool = await getPool();
       const [neg] = pool
         ? ((await pool.execute(
@@ -238,22 +243,16 @@ export async function POST(req: NextRequest) {
           )) as [Array<{ pedidoId: number | null; nome: string | null; telefone: string | null }>, unknown])
         : [[]];
       const l = neg[0];
-      const mensagem = mensagemDaDividaAoProfissional({
+      const mensagem = mensagemParaPagarNaCarteira({
         pedidoId: l?.pedidoId != null ? Number(l.pedidoId) : null,
-        pagamento: p,
-        divida: r.divida,
+        total: lida.divida.total,
+        divida: lida.divida,
         nome: l?.nome ?? null,
       });
       return NextResponse.json({
         ok: true,
-        reaproveitada: r.reaproveitada,
-        referencia: {
-          metodo: p.metodo,
-          entidade: p.entidade,
-          referencia: p.referencia,
-          valor: p.valor,
-          expiraEm: p.expiraEm,
-        },
+        reaproveitada: false,
+        referencia: null,
         mensagem,
         telefone: (l?.telefone ?? "").trim() || null,
       });

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { DIVIDA_PAGA_NA_CARTEIRA } from "@/lib/referencia-da-divida-no-backoffice";
 import { porqueNaoHaReferenciaNoNovoModelo } from "@/lib/referencia-no-novo-modelo";
 import { dividaDoProfissional } from "@/lib/divida-do-profissional";
 import { taxaAPassarAClyon } from "@/lib/taxa-a-passar-a-clyon";
@@ -242,6 +243,12 @@ export async function POST(req: NextRequest) {
   const semReferencia = porqueNaoHaReferenciaNoNovoModelo(t, corpo.origem, quemPaga);
   if (semReferencia) return NextResponse.json({ error: semReferencia }, { status: 409 });
   const doProfissional = quemPaga === "profissional";
+  /*
+   * d195 (CEO e dono, 02-12-2026): A DÍVIDA DO PARCEIRO NÃO TEM REFERÊNCIA POR
+   * TRABALHO. Paga-se na carteira dele, em «Pagar», pelo total
+   * (`pagar-na-carteira.ts`); o backoffice só lhe manda a mensagem para lá.
+   */
+  if (doProfissional) return NextResponse.json({ error: DIVIDA_PAGA_NA_CARTEIRA }, { status: 409 });
   /*
    * SÓ O QUE FALTA DA DÍVIDA — 11-11-2026 (dono). Com o IVA (ou a taxa) já
    * marcado nos Pagamentos › A receber dos profissionais, pede-se só a outra

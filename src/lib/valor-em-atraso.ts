@@ -88,22 +88,19 @@ function euros(v: number): string {
   return `${v.toFixed(2).replace(".", ",")} €`;
 }
 
-/** A frase do stand-by, com o valor, o pedido e a referência. */
+/** A frase do stand-by, com o valor e o pedido — e «Pagar», na carteira (d195: sem referência por trabalho). */
 export function explicacaoDoStandBy(valores: Array<Pick<ValorEmAtraso, "total" | "pedidoId" | "multibanco" | "iva">>): string {
   if (valores.length === 0) return "";
   const total = Math.round(valores.reduce((s, v) => s + v.total, 0) * 100) / 100;
+  // d195 (02-12-2026): sem referência por trabalho — paga-se tudo em «Pagar», na carteira.
   const cada = valores
-    .map((v) => {
-      const de = v.pedidoId != null ? `${euros(v.total)} do pedido #${v.pedidoId}` : euros(v.total);
-      return v.multibanco?.referencia
-        ? `${de} (Multibanco: entidade ${v.multibanco.entidade ?? "—"}, referência ${v.multibanco.referencia})`
-        : de;
-    })
+    .map((v) => (v.pedidoId != null ? `${euros(v.total)} do pedido #${v.pedidoId}` : euros(v.total)))
     .join("; ");
   return (
     // d163: sem IVA em nenhum (a fatura única), diz-se só a taxa.
     `${PAGAR_O_VALOR_EM_ATRASO}: tem ${euros(total)} ${valores.every((v) => v.iva === 0) ? "da taxa da plataforma, sem IVA," : "da taxa da plataforma e do IVA dela"} por pagar há mais de ` +
     `${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias — ${cada}. Enquanto não estiver pago, continua a ver os pedidos, ` +
-    "mas não pode aceitar pedidos nem enviar propostas. Assim que o pagamento for confirmado, a conta volta ao normal sozinha."
+    "mas não pode aceitar pedidos nem enviar propostas. Pague na sua carteira, em «Pagar»: a referência é do total. " +
+    "Assim que o pagamento for confirmado, a conta volta ao normal sozinha."
   );
 }

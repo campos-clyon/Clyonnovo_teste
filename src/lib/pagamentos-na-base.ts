@@ -1,4 +1,5 @@
 import { getPool, toMySQLDateTime } from "./db";
+import { LIKE_DA_D195 } from "./acerto-d195-referencias-por-trabalho";
 import { IDENTIFICADOR_DE_TESTE, type Ambiente, type MetodoDePagamento } from "./eupago";
 import { tridDaDividaAParte, tridDoAbatimentoAParte, tridDoAcertoDaFolha } from "./pago-em-mao";
 import { lerParte, type ParteDoPagamento } from "./parte-do-pagamento";
@@ -977,14 +978,15 @@ export async function pendentesParaSondar(
   if (!pool) throw new Error("DB not available");
   const [linhas] = (await pool.execute(
     `SELECT * FROM pagamentos
-      WHERE estado = 'pendente'
+      WHERE (estado = 'pendente' OR (estado = 'cancelado' AND erro LIKE ?))
         AND metodo = ?
         AND referencia IS NOT NULL
         AND criadoEm <= DATE_SUB(NOW(), INTERVAL ${inteiro(minutosMinimos, 1, 10_080)} MINUTE)
         AND criadoEm >= DATE_SUB(NOW(), INTERVAL ${inteiro(diasMaximos, 1, 60)} DAY)
       ORDER BY criadoEm DESC
       LIMIT ${inteiro(limite, 1, 200)}`,
-    [metodo === "mbway" ? "mbway" : "multibanco"],
+    // d195: as anuladas pelo acerto continuam a perguntar-se — se o parceiro as pagar, aplicam-se à dívida.
+    [LIKE_DA_D195, metodo === "mbway" ? "mbway" : "multibanco"],
   )) as any[];
   return (linhas as Record<string, unknown>[]).map(comoPagamento);
 }

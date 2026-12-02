@@ -328,14 +328,15 @@ describe("2. mais de 7 dias por pagar fecha os trabalhos em dinheiro", () => {
     expect(l.map((d) => d.negociacaoId)).toEqual([3]);
   });
 
-  it("a explicação diz o valor, o pedido e a referência", () => {
+  it("a explicação diz o valor e o pedido, e manda pagar em «Pagar» — nunca uma referência por trabalho (d195)", () => {
     const t = explicacaoDoBloqueio([
       { total: 124.95, pedidoId: 312, multibanco: { entidade: "11249", referencia: "123 456 789" } },
     ]);
     expect(t).toContain("124,95 €");
     expect(t).toContain("pedido #312");
-    expect(t).toContain("entidade 11249");
-    expect(t).toContain("referência 123 456 789");
+    expect(t).not.toContain("11249");
+    expect(t).not.toContain("123 456 789");
+    expect(t).toContain("carteira, em «Pagar»");
     expect(t).toContain("mais de 7 dias");
     expect(t).toContain("pagos pela plataforma continuam abertos");
     expect(explicacaoDoBloqueio([])).toBe("");
