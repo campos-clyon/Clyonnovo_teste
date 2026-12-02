@@ -193,7 +193,7 @@ export function renumerar(linhas: ReadonlyArray<LinhaDaListaDosParceiros>): Linh
 const porHoraNoCartao = (cent: number) => `${eurosNoCartao(cent / 100).replace(/ €$/, "")} €/h`;
 const porKmNoCartao = (cent: number) => `${eurosNoCartao(cent / 100).replace(/ €$/, "")} €/km`;
 
-/** «mínimo 3 horas» / «mínimo 1 hora» / «mínimo 3,5 horas». */
+/** «mínimo 2 horas» / «mínimo 1 hora» / «mínimo 3,5 horas» — o do parceiro. */
 export function minimoEmTexto(horas: number): string {
   return `mínimo ${horasEscritas(horas)} ${horas === 1 ? "hora" : "horas"}`;
 }

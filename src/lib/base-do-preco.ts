@@ -20,13 +20,14 @@
 
 /*
  * E À HORA — 13-10-2026. *«Não temos valores fixos para mudanças, e sim este
- * esquema»*: o preço por hora + IVA, mínimo 3 horas (ver `PRECO_POR_HORA` e `MINIMO_DE_HORAS` em `tabela-das-mudancas.ts`).
+ * esquema»*: o preço por hora + IVA, com o mínimo de horas da tabela (ver `PRECO_POR_HORA` e `MINIMO_DE_HORAS` em `tabela-das-mudancas.ts`).
  * Como a carga, a base diz o que o número mede, e o total sai do que se fizer
  * no dia — aqui, das horas.
  */
 export type BaseDoPreco = "total" | "carga" | "hora";
 
 import { fraseDaBase, type ValorDaBase } from "./frase-da-base";
+import { MINIMO_DE_HORAS, horasEscritas } from "./tabela-das-mudancas";
 
 /**
  * Sem ninguém dizer nada, é pelo trabalho todo.
@@ -59,7 +60,7 @@ export function etiquetaDaBase(b: BaseDoPreco): string {
  * só «por carga».
  */
 export function basePorExtenso(b: BaseDoPreco): string {
-  if (b === "hora") return "por cada hora de trabalho — o total depende das horas, com um mínimo de 3";
+  if (b === "hora") return `por cada hora de trabalho — o total depende das horas, com um mínimo de ${horasEscritas(MINIMO_DE_HORAS)}`;
   return b === "carga"
     ? "por cada carga — o total depende de quantas forem"
     : "pelo trabalho todo";
@@ -72,7 +73,7 @@ export function basePorExtenso(b: BaseDoPreco): string {
  * quem já assumia isso é ruído, e ruído em todos os cartões deixa de se ler.
  */
 export function avisoDaBase(b: BaseDoPreco): string | null {
-  if (b === "hora") return "Este valor é POR HORA (mínimo 3 horas). Combine as horas previstas antes de fechar.";
+  if (b === "hora") return `Este valor é POR HORA (mínimo ${horasEscritas(MINIMO_DE_HORAS)} ${(MINIMO_DE_HORAS as number) === 1 ? "hora" : "horas"}). Combine as horas previstas antes de fechar.`;
   return b === "carga"
     ? "Este valor é POR CARGA. Combine quantas cargas são antes de fechar."
     : null;

@@ -8,7 +8,7 @@ import { ROTULO_DO_BOTAO } from "./cliente-paga-a-clyon";
  * seria difícil de devolver.
  *
  *   (1) Um acordo abaixo do preço mínimo do serviço — a recolha de móveis e de
- *       monos 60 € + IVA, a mudança 3 horas à referência — pede ao
+ *       monos 60 € + IVA, a mudança o mínimo de horas à referência (2 h desde a d192) — pede ao
  *       administrador um motivo escrito, que fica no histórico do pedido. O #651
  *       fechou a 25 € sem IVA, e a mudança #630 a 60 €.
  *   (2) No valor único, quando a parte da CLYON (taxa e reserva, com o IVA

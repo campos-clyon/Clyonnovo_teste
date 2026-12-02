@@ -96,9 +96,9 @@ describe("a leitura que os testes usam apanha as frases de antes", () => {
       "Para estimar usa a referência de 55 €/hora (equipa de 3)",
       "estima pela referência (55 € s/IVA por hora)",
       "67,65 €/hora com IVA",
-      "mínimo 3 horas",
-      "mínimo de 3 horas",
-      "Mudança à hora: 55 € + IVA por hora (mínimo 3 h).",
+      "mínimo 2 horas",
+      "mínimo de 2 horas",
+      "Mudança à hora: 55 € + IVA por hora (mínimo 2 h).",
     ]) {
       expect(daReferencia(frase), frase).toBe(true);
     }

@@ -122,7 +122,7 @@ describe("(4) a contraproposta, o «Copiar», a referência que ninguém envia, 
     expect(legendaDaContraproposta({ ivaIncluido: true })).toBe("É o que paga se ele aceitar, com IVA incluído.");
     expect(legendaDaContraproposta({ ivaIncluido: false })).toBe("É o que paga se ele aceitar, sem IVA.");
     expect(legendaDaContraproposta({ porHora: true, ivaIncluido: true })).toBe(
-      "É o que paga por hora se ele aceitar, com IVA incluído (mínimo 3 horas).",
+      "É o que paga por hora se ele aceitar, com IVA incluído (mínimo 2 horas).",
     );
     // Numa mudança da lista, o mínimo é o do parceiro (d7, 11-11-2026).
     expect(legendaDaContraproposta({ porHora: true, ivaIncluido: true, minimoHoras: 2 })).toBe(

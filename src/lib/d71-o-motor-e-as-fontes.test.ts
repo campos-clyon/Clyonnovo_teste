@@ -37,10 +37,13 @@ describe("d71 (1) — a mudança com 2 pessoas quando a tabela o permite", () =>
     expect(MINIMO_DA_MUDANCA).toBe(PRECO_POR_HORA * MINIMO_DE_HORAS);
     expect(MINIMO_DA_MUDANCA_EM_TEXTO).toContain(`${MINIMO_DA_MUDANCA_DUAS_PESSOAS} € + IVA com 2 pessoas`);
     expect(MINIMO_DA_MUDANCA_EM_TEXTO).toContain(`${MINIMO_DA_MUDANCA} € + IVA com 3`);
-    // A pequena mudança, sem nada: o mínimo com 2 pessoas (120 € + IVA), já não 165.
+    // A pequena mudança, sem nada: com 2 pessoas, as horas da tabela («alguns móveis») × 40 € — nunca abaixo
+    // do mínimo com 2 pessoas (d192: o mínimo passou a 2 horas; a tabela das horas não mudou).
     const pequena = await calculateFastEstimate({ serviceType: "mudanca", tipologia: "itens" });
-    expect(pequena.estimatedPriceWithoutVat).toBe(MINIMO_DA_MUDANCA_DUAS_PESSOAS);
-    expect(pequena.estimatedPriceWithVat).toBe(comIva(MINIMO_DA_MUDANCA_DUAS_PESSOAS));
+    const horasDaPequena = Math.max(MINIMO_DE_HORAS, HORAS_COM_DUAS_PESSOAS.itens![0]);
+    expect(pequena.estimatedPriceWithoutVat).toBe(PRECO_POR_HORA_DUAS_PESSOAS * horasDaPequena);
+    expect(pequena.estimatedPriceWithoutVat!).toBeGreaterThanOrEqual(MINIMO_DA_MUDANCA_DUAS_PESSOAS);
+    expect(pequena.estimatedPriceWithVat).toBe(comIva(PRECO_POR_HORA_DUAS_PESSOAS * horasDaPequena));
     expect(pequena.customerMessage).toContain("com 2 pessoas");
     // Um T3 só se faz com 3: nunca abaixo do mínimo com 3.
     const t3 = await calculateFastEstimate({ serviceType: "mudanca", tipologia: "T3" });

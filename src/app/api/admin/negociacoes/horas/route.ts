@@ -4,6 +4,7 @@ import { assumirPedidoSeLivre } from "@/lib/assistentes";
 import { folhaDaNegociacao, getSimulatorOrderById, gravarHorasDoTrabalho, negociacoesDoPedido } from "@/lib/db";
 import { confirmarAsHoras, preencherPelaEquipa, resumoDaLinha } from "@/lib/horas-no-servidor";
 import { lerBase } from "@/lib/base-do-preco";
+import { MINIMO_DE_HORAS } from "@/lib/tabela-das-mudancas";
 
 import {
   aDevolverEmPalavras,
@@ -124,7 +125,7 @@ export async function GET(req: NextRequest) {
         const t = tarifaCongeladaDeJson(l.tarifaCongeladaJson ?? null);
         return {
           // d3: a conta do modelo de 15-11 com o regime congelado, como o valor final.
-          ...folhaNoEcra(fo, "parceiro", t?.minimoHoras ?? 3, modeloDaFolha),
+          ...folhaNoEcra(fo, "parceiro", t?.minimoHoras ?? MINIMO_DE_HORAS, modeloDaFolha),
           estado: estadoDaFolha(linha as never),
           historico: historicoParaVer(lerHistoricoDaFolha(l.folhaHistoricoJson ?? null)),
           // A marca desta folha: o «Confirmar» devolve-a em `marcaDaFolha` (o-que-o-cliente-viu.ts).

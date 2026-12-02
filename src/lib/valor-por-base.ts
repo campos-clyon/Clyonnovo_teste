@@ -34,7 +34,7 @@ export function valorComSufixo(v: number, b: BaseDoPreco): string {
   return `${eur(v)}${sufixoDaBase(b)}`;
 }
 
-/** «Mínimo 3 horas · total mínimo 150,00 € + IVA (184,50 € com IVA)» — por baixo do valor por hora. */
+/** «Mínimo 2 horas · total mínimo 100,00 € + IVA (123,00 € com IVA)» — por baixo do valor por hora. */
 export function minimoDasHorasEmPalavras(valorPorHora: number | null): string {
   if (valorPorHora == null || !Number.isFinite(valorPorHora) || valorPorHora <= 0) {
     return `Mínimo ${MINIMO_DE_HORAS_FATURADAS} horas.`;

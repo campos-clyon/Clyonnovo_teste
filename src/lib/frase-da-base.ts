@@ -20,7 +20,7 @@ import { MINIMO_DE_HORAS, horasEscritas } from "./tabela-das-mudancas";
  *   · carga — «O valor é 360 € + IVA (442,80 €) por carga. O número de cargas é
  *     confirmado consigo no local, pelo parceiro, antes de começar. Por exemplo:
  *     1 carga = 442,80 €; 2 cargas = 885,60 €.»;
- *   · hora — «O valor é 55 €/h + IVA (67,65 €/h), com mínimo de 3 horas. As
+ *   · hora — «O valor é 55 €/h + IVA (67,65 €/h), com mínimo de 2 horas. As
  *     horas contam-se no dia e o total fica na folha que valida no fim.».
  *
  * Duas partes: o VALOR («O valor é …») e a REGRA (o resto). Onde a mensagem já
@@ -53,8 +53,9 @@ const semIvaAAcrescer = (semIva: number, total: number) => Math.abs(total - semI
 
 /**
  * A PRIMEIRA PARTE — «O valor é 360 € + IVA (442,80 €) por carga.», «O valor é
- * 55 €/h + IVA (67,65 €/h), com mínimo de 3 horas.» — ou, sem número, «O valor
- * é por carga.» / «O valor é por hora, com mínimo de 3 horas.». No total, nada
+ * 55 €/h + IVA (67,65 €/h), com mínimo de 2 horas.» — ou, sem número, «O valor
+ * é por carga.» / «O valor é por hora, com mínimo de 2 horas.» (o mínimo é
+ * `MINIMO_DE_HORAS`, ou o do parceiro). No total, nada
  * (o total diz-se com as palavras de cada mensagem).
  */
 export function valorDaBase(base: BaseDoPreco, v: ValorDaBase = {}): string {
@@ -80,7 +81,7 @@ export function valorDaBase(base: BaseDoPreco, v: ValorDaBase = {}): string {
   return "";
 }
 
-/** «Mínimo de 3 horas.» — onde o valor por hora já foi dito com as palavras da mensagem. */
+/** «Mínimo de 2 horas.» — onde o valor por hora já foi dito com as palavras da mensagem. */
 export function minimoDasHoras(minimoHoras?: number | null): string {
   return `Mínimo de ${minimoEmPalavras(minimoHoras)}.`;
 }

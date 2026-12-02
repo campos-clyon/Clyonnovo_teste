@@ -38,8 +38,8 @@ describe("por hora: a unidade colada ao número e o total estimado ao lado", () 
     expect(sufixoDoValor({ baseDoPreco: "total" })).toBe("");
     expect(estimativaAoLado(porHora(), 42.38)).toBe("≈ 169,52 € em 4 h");
     expect(estimativaAoLado({ baseDoPreco: "total" }, 100)).toBeNull();
-    // Nunca menos de 3 horas.
-    expect(estimativaAoLado(porHora({ horasPrevistas: 1 }), 10)).toBe("≈ 30,00 € em 3 h");
+    // Nunca menos de 2 horas (d192).
+    expect(estimativaAoLado(porHora({ horasPrevistas: 1 }), 10)).toBe("≈ 20,00 € em 2 h");
   });
 
   it("depois de as horas confirmadas, o fechado é o total delas (sem unidade)", () => {

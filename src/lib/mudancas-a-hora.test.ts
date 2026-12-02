@@ -32,10 +32,10 @@ import { lembrarPrecoPublico, SEM_PARCEIROS } from "./preco-publico-das-mudancas
  */
 
 describe("a tabela", () => {
-  it("a referência: 55 € + IVA por hora com 3 pessoas (d60; eram 50 €), mínimo 3 horas", () => {
+  it("a referência: 55 € + IVA por hora com 3 pessoas (d60; eram 50 €), mínimo 2 horas (d192; eram 3)", () => {
     expect(PRECO_POR_HORA).toBe(55);
     expect(PRECO_POR_HORA_COM_IVA).toBe(67.65);
-    expect(MINIMO_DE_HORAS).toBe(3);
+    expect(MINIMO_DE_HORAS).toBe(2);
   });
 
   it("as horas pela tipologia (o meio do intervalo com 3 pessoas, 11-11-2026), nunca abaixo do mínimo", () => {
@@ -178,7 +178,7 @@ describe("o assistente do WhatsApp diz o modelo a quem pergunta o preço de uma 
     const nota = notaDoPrecoPara("quanto custa?", "quando", false, "mudanca");
     expect(nota).toContain("cada parceiro tem o seu preço por hora e o seu mínimo de horas");
     // Dita como referência (d7, 11-11-2026): «na referência, são…», e não «a referência é…».
-    expect(nota).toContain("na referência, são 40,00 € + IVA por hora (49,20 € com IVA) com 2 pessoas, 55,00 € + IVA por hora (67,65 € com IVA) com 3, mínimo de 3 horas");
+    expect(nota).toContain("na referência, são 40,00 € + IVA por hora (49,20 € com IVA) com 2 pessoas, 55,00 € + IVA por hora (67,65 € com IVA) com 3, mínimo de 2 horas");
     expect(nota).toContain("clyon.pt/simulador?servico=mudanca");
     lembrarPrecoPublico({ tipo: "parceiros", parceiros: 2, desde: { semIvaCent: 4000, comIvaCent: 4920 } });
     expect(notaDoPrecoPara("quanto custa?", "quando", false, "mudanca")).toContain("desde 40,00 € + IVA/h (49,20 € com IVA) com 2 pessoas.");
@@ -195,7 +195,7 @@ describe("o site publica a tabela", () => {
     expect(ler("src/app/mudancas/[cidade]/page.tsx")).toContain("{precoDaMudancaCurto(preco)}");
     // Lido de tabela-das-mudancas.ts desde 27-10-2026 (d12); desde 11-11-2026 diz que é a referência.
     expect(ler("src/lib/precos-publicos.ts")).toContain("mudanca: { etiqueta: `referência desde ${PRECO_POR_HORA_DUAS_PESSOAS} €/hora + IVA`, minimo: PRECO_POR_HORA_DUAS_PESSOAS * MINIMO_DE_HORAS }");
-    expect(PRECOS.mudanca).toEqual({ etiqueta: "referência desde 40 €/hora + IVA", minimo: 120 });
+    expect(PRECOS.mudanca).toEqual({ etiqueta: "referência desde 40 €/hora + IVA", minimo: 80 });
     expect(ler("src/lib/mudancas-cidades.ts")).not.toMatch(/Não há tabela/);
   });
 

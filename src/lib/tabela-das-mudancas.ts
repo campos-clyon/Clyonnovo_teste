@@ -36,7 +36,14 @@ import type { PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 export const PRECO_POR_HORA = 55;
 export const PESSOAS_NA_EQUIPA = 3;
 export const PRECO_POR_HORA_DUAS_PESSOAS = 40;
-export const MINIMO_DE_HORAS = 3;
+/*
+ * O MÍNIMO DE HORAS DA REFERÊNCIA — 2 horas desde 02-12-2026 (d192, o CEO e o
+ * dono; eram 3 desde 13-10). É a fonte única: o site, o simulador, a folha, a
+ * Vitória, os emails e as propostas lêem-no daqui — nunca um «mínimo 3 horas»
+ * escrito à mão (o teste da d192 chumba-o). O mínimo de cada parceiro da lista
+ * é o da tarifa dele.
+ */
+export const MINIMO_DE_HORAS = 2;
 
 /* ── AS PESSOAS A MAIS NA FOLHA — d70 (o CEO e o dono, 17-11-2026) ──────────
  *
@@ -715,20 +722,20 @@ export const MINIMO_DA_MUDANCA = PRECO_POR_HORA * MINIMO_DE_HORAS;
  * O MÍNIMO DIZ-SE SEMPRE COM AS PESSOAS — 17-11-2026 (d63, o CEO e o dono). Um
  * «mínimo 120 €» sozinho lia-se como o de qualquer mudança, e o motor, com a
  * equipa de 3, nunca cobra menos de `MINIMO_DA_MUDANCA`. As duas equipas, sempre
- * juntas: «mínimo 3 horas: 120 € + IVA com 2 pessoas, 165 € + IVA com 3».
+ * juntas: «mínimo 2 horas: 80 € + IVA com 2 pessoas, 110 € + IVA com 3» (d192).
  */
 /** O mínimo com 2 pessoas (motorista e 1 ajudante), sem IVA. */
 export const MINIMO_DA_MUDANCA_DUAS_PESSOAS = PRECO_POR_HORA_DUAS_PESSOAS * MINIMO_DE_HORAS;
 
-/** «120 €», «147,60 €» — sem os cêntimos quando são zero. */
+/** «80 €», «98,40 €» — sem os cêntimos quando são zero. */
 const eurosDoMinimo = (v: number) => (Number.isInteger(arred(v)) ? `${arred(v)} €` : euros(arred(v)));
 
-/** «mínimo 3 horas: 120 € + IVA com 2 pessoas, 165 € + IVA com 3» — onde não se mostra o com IVA. */
+/** «mínimo 2 horas: 80 € + IVA com 2 pessoas, 110 € + IVA com 3» — onde não se mostra o com IVA. */
 export const MINIMO_DA_MUDANCA_EM_TEXTO =
   `mínimo ${MINIMO_DE_HORAS} horas: ${eurosDoMinimo(MINIMO_DA_MUDANCA_DUAS_PESSOAS)} + IVA com 2 pessoas, ` +
   `${eurosDoMinimo(MINIMO_DA_MUDANCA)} + IVA com ${PESSOAS_NA_EQUIPA}`;
 
-/** «mínimo 3 horas: 120 € + IVA (147,60 € com IVA) com 2 pessoas, 165 € + IVA (202,95 € com IVA) com 3» — onde se mostra preço. */
+/** «mínimo 2 horas: 80 € + IVA (98,40 € com IVA) com 2 pessoas, 110 € + IVA (135,30 € com IVA) com 3» — onde se mostra preço. */
 export const MINIMO_DA_MUDANCA_COM_IVA_EM_TEXTO =
   `mínimo ${MINIMO_DE_HORAS} horas: ${eurosDoMinimo(MINIMO_DA_MUDANCA_DUAS_PESSOAS)} + IVA (${eurosDoMinimo(MINIMO_DA_MUDANCA_DUAS_PESSOAS * (1 + TAXA_IVA))} com IVA) com 2 pessoas, ` +
   `${eurosDoMinimo(MINIMO_DA_MUDANCA)} + IVA (${eurosDoMinimo(MINIMO_DA_MUDANCA * (1 + TAXA_IVA))} com IVA) com ${PESSOAS_NA_EQUIPA}`;

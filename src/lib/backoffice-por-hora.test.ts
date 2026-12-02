@@ -27,9 +27,9 @@ describe("o rótulo do valor diz o que o número mede", () => {
     expect(rotuloDoValorPorBase("carga")).toBe("Valor por carga (sem IVA)");
     expect(rotuloDoValorPorBase("total")).toBe("Valor total (sem IVA)");
   });
-  it("por hora mostra o mínimo de 3 horas e o total mínimo, com o IVA ao lado", () => {
-    expect(minimoDasHorasEmPalavras(50)).toBe("Mínimo 3 horas · total mínimo 150,00 € + IVA (184,50 € com IVA)");
-    expect(minimoDasHorasEmPalavras(null)).toBe("Mínimo 3 horas.");
+  it("por hora mostra o mínimo de 2 horas (d192) e o total mínimo, com o IVA ao lado", () => {
+    expect(minimoDasHorasEmPalavras(50)).toBe("Mínimo 2 horas · total mínimo 100,00 € + IVA (123,00 € com IVA)");
+    expect(minimoDasHorasEmPalavras(null)).toBe("Mínimo 2 horas.");
   });
   it("o registo do pedido e o valor dos Trabalhos CLYON usam o rótulo e os botões com o aviso", () => {
     const registar = ler("src/components/admin/RegistarPedido.tsx");
@@ -44,8 +44,8 @@ describe("o rótulo do valor diz o que o número mede", () => {
 });
 
 describe("trocar de base nunca reinterpreta o número em silêncio", () => {
-  it("propõe a conversão total ↔ hora pelas horas previstas (mínimo 3)", () => {
-    expect(trocaDeBase("270", "total", "hora", null)).toEqual({ texto: "270,00 € total ÷ 3 h = 90,00 €/hora?", convertido: 90 });
+  it("propõe a conversão total ↔ hora pelas horas previstas (mínimo 2)", () => {
+    expect(trocaDeBase("270", "total", "hora", null)).toEqual({ texto: "270,00 € total ÷ 2 h = 135,00 €/hora?", convertido: 135 });
     expect(trocaDeBase("50", "hora", "total", 4)).toEqual({ texto: "50,00 €/hora × 4 h = 200,00 € total?", convertido: 200 });
     expect(trocaDeBase("150", "total", "carga", null)?.convertido).toBeNull();
     expect(trocaDeBase("", "total", "hora", null)).toBeNull();

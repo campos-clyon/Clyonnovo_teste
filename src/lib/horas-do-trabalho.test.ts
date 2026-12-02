@@ -52,18 +52,19 @@ const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8").replace(/\r\n/g, 
 const AGORA = new Date("2026-11-03T20:00:00Z");
 const SEM_TAXA_DO_CLIENTE = { cliente: 0, profissional: 0.11 };
 
-describe("a regra: ao quarto de hora, para cima, nunca menos de 3 horas", () => {
+describe("a regra: ao quarto de hora, para cima, nunca menos de 2 horas (d192)", () => {
   it("o mínimo é o da tabela das mudanças e o passo é de 15 minutos", () => {
     expect(MINIMO_DE_HORAS_FATURADAS).toBe(MINIMO_DE_HORAS);
-    expect(MINIMO_DE_HORAS_FATURADAS).toBe(3);
+    expect(MINIMO_DE_HORAS_FATURADAS).toBe(2);
     expect(MINUTOS_DO_ARREDONDAMENTO).toBe(15);
     expect(REGRA_DAS_HORAS).toContain("quarto de hora");
   });
 
   it("arredonda para cima e respeita o mínimo", () => {
-    expect(horasFaturadas(0)).toBe(3);
-    expect(horasFaturadas(45)).toBe(3);
-    expect(horasFaturadas(130)).toBe(3);
+    expect(horasFaturadas(0)).toBe(2);
+    expect(horasFaturadas(45)).toBe(2);
+    expect(horasFaturadas(120)).toBe(2);
+    expect(horasFaturadas(130)).toBe(2.25);
     expect(horasFaturadas(180)).toBe(3);
     expect(horasFaturadas(181)).toBe(3.25);
     expect(horasFaturadas(240)).toBe(4);
@@ -121,19 +122,20 @@ describe("o início e o fim, em hora de Lisboa", () => {
 });
 
 describe("os valores: por hora até confirmar, o total depois", () => {
-  it("total = horas × valor por hora + materiais; estimativa nunca abaixo de 3 h", () => {
+  it("total = horas × valor por hora + materiais; estimativa nunca abaixo de 2 h", () => {
     expect(totalDasHoras(50, 4.25)).toBe(212.5);
     expect(totalDasHoras(50, 4.25, 24)).toBe(236.5);
-    expect(estimativaDasHoras(50, 2)).toBe(150);
+    expect(estimativaDasHoras(50, 1)).toBe(100);
+    expect(estimativaDasHoras(50, 2)).toBe(100);
     expect(estimativaDasHoras(50, 5)).toBe(250);
-    expect(estimativaDasHoras(50, null)).toBe(150);
+    expect(estimativaDasHoras(50, null)).toBe(100);
   });
 
   it("as horas previstas de uma mudança saem da tipologia; os outros trabalhos, o mínimo", () => {
     expect(horasPrevistasDoPedido({ serviceType: "mudanca", description: "mudança de um T2" })).toBe(6); // o meio de 5–7 h (11-11-2026)
     expect(horasPrevistasDoPedido({ serviceType: "mudanca", tipologia: "T3", desmontagem: true })).toBe(10); // 7–9 h + 2 h
-    expect(horasPrevistasDoPedido({ serviceType: "mudanca" })).toBe(3);
-    expect(horasPrevistasDoPedido({ serviceType: "manutencao_casa" })).toBe(3);
+    expect(horasPrevistasDoPedido({ serviceType: "mudanca" })).toBe(3); // «alguns móveis»: a tabela das horas, 3 h
+    expect(horasPrevistasDoPedido({ serviceType: "manutencao_casa" })).toBe(2); // o mínimo (d192)
   });
 
   it("antes de confirmadas o valor acordado é por hora e paga-se a estimativa; depois é o total", () => {
@@ -225,9 +227,9 @@ describe("quem faz o quê, e o fim escondido até às horas confirmadas", () => 
 });
 
 describe("o que o cliente lê: por hora, com IVA ao lado, e «parceiro»", () => {
-  it("«50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 3 horas»", () => {
+  it("«50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 2 horas»", () => {
     const p = precoDoCliente(50, SEM_TAXA_DO_CLIENTE, "iva_incluido");
-    expect(porHoraParaOCliente(p)).toBe("50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 3 horas");
+    expect(porHoraParaOCliente(p)).toBe("50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 2 horas");
   });
 
   it("o resumo das horas diz das HH:MM às HH:MM = N h → total X € + IVA (Y € com IVA)", () => {
@@ -266,7 +268,7 @@ describe("o que o cliente lê: por hora, com IVA ao lado, e «parceiro»", () =>
     );
     const app = negociacaoParaAApp(vista, "hora", AGORA);
     expect(app.preco?.principal).toBe("61,50 €/hora com IVA");
-    expect(app.preco?.detalhe).toBe("50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 3 horas");
+    expect(app.preco?.detalhe).toBe("50,00 €/hora + IVA (61,50 €/hora com IVA), mínimo 2 horas");
     expect(app.preco?.nota).toContain("Estimativa para 4 h: 200,00 € + IVA (246,00 € com IVA)");
     expect(app.horas?.porHoraTexto).toContain("/hora");
     expect(app.materiaisTexto).toBe("Materiais incluídos no valor.");

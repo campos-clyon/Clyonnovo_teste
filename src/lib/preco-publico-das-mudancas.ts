@@ -50,7 +50,7 @@ export const HORAS_DA_MUDANCA_NUMA_FRASE =
  *     preço por hora mais baixo com 2 pessoas, como o cliente o paga — e o
  *     modelo: compare os parceiros e escolha;
  *   · sem nenhum, a tabela de antes diz-se como REFERÊNCIA (50 € + IVA por
- *     hora, equipa de 3, mínimo 3 horas), e o simulador segue pela equipa.
+ *     hora, equipa de 3, mínimo `MINIMO_DE_HORAS`), e o simulador segue pela equipa.
  *   · nunca o sem IVA sozinho; ao cliente diz-se «parceiro».
  *
  * Esta lib é PURA: os textos saem de um `PrecoPublicoDasMudancas`, e quem o
@@ -431,7 +431,7 @@ export function minimoDaListaEmTexto(p: PrecoPublicoDasMudancas): string | null 
   return p.tipo === "parceiros" && p.minimoHoras ? minimoDosParceirosEmTexto(p.minimoHoras) : null;
 }
 
-/** A referência, dita como referência: «na referência, são … + IVA por hora (… com IVA), equipa de 3, mínimo de 3 horas». */
+/** A referência, dita como referência: «na referência, são … + IVA por hora (… com IVA), equipa de 3, mínimo de 2 horas». */
 export const NA_REFERENCIA_DA_MUDANCA = REFERENCIA_DA_MUDANCA.replace(/^referência: /, "na referência, são ");
 
 /** O que a Vitória diz a quem pergunta o preço de uma mudança. */

@@ -9,7 +9,7 @@
  * Num trabalho POR HORA:
  *
  *   · o valor diz-se sempre por hora, com o total estimado ao lado (horas
- *     previstas × valor por hora, nunca menos de 3 horas);
+ *     previstas × valor por hora, nunca menos do mínimo — `MINIMO_DE_HORAS`);
  *   · depois do «Cheguei» confirmado, quem faz o trabalho marca a hora de
  *     início e a hora de fim (hora de Lisboa, dois campos editáveis — não é um
  *     cronómetro), e o site conta as horas e o total;
@@ -20,8 +20,8 @@
  *     lado (pagamentos, conta em degraus, carteira).
  *
  * A REGRA DAS HORAS (`horasFaturadas`): conta-se ao quarto de hora, para cima,
- * e nunca menos de 3 horas (o mínimo da tabela das mudanças — `MINIMO_DE_HORAS`).
- * 2 h 10 min → 3 h; 3 h 01 min → 3,25 h; 4 h 10 min → 4,25 h.
+ * e nunca menos do mínimo da tabela das mudanças — `MINIMO_DE_HORAS`, 2 horas desde
+ * a d192 (02-12-2026; eram 3). 1 h 30 min → 2 h; 2 h 10 min → 2,25 h; 4 h 10 min → 4,25 h.
  *
  * O total = horas × valor por hora + os materiais à parte usados
  * (`materiais-da-proposta.ts`). A deslocação acima de 50 km e os andares a pé
@@ -211,7 +211,7 @@ export function horasDaEstimativa(horasPrevistas: number | null | undefined): nu
   return Math.max(MINIMO_DE_HORAS_FATURADAS, h != null && h > 0 ? h : MINIMO_DE_HORAS_FATURADAS);
 }
 
-/** A estimativa: horas previstas (mínimo 3) × valor por hora. */
+/** A estimativa: horas previstas (nunca abaixo do mínimo) × valor por hora. */
 export function estimativaDasHoras(valorPorHora: number, horasPrevistas: number | null | undefined): number {
   return arred(horasDaEstimativa(horasPrevistas) * valorPorHora);
 }
@@ -425,7 +425,7 @@ export function valorParaPagar(
  * O QUE SE DIZ
  * ────────────────────────────────────────────────────────────────────────── */
 
-/** «55,00 €/hora + IVA (67,65 €/hora com IVA), mínimo 3 horas» — o preço por hora ao cliente. */
+/** «55,00 €/hora + IVA (67,65 €/hora com IVA), mínimo 2 horas» — o preço por hora ao cliente. */
 export function porHoraParaOCliente(
   p: Pick<PrecoDoCliente, "semIva" | "total" | "ivaIncluido">,
   /** Numa mudança da lista, o mínimo do parceiro (d7, 11-11-2026); sem ele, o da casa. */

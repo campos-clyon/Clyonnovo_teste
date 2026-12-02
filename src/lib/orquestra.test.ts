@@ -2296,7 +2296,7 @@ describe("z) as mudanças pela lista nas páginas, no blog, na FAQ e no simulado
     const { textosDoPrecoPorHora } = await import("./pedido-para-a-app");
     const { MINIMO_DE_HORAS } = await import("./tabela-das-mudancas");
     const MINIMO_FIXO = new RegExp(`m[íi]nimo (?:de )?${MINIMO_DE_HORAS} horas`, "i");
-    for (const minimoHoras of [1, 2, 4, 5]) {
+    for (const minimoHoras of [1, 3, 4, 5]) { // d192: nunca o da casa (2), que é o que se procura
       const tarifaCongeladaJson = JSON.stringify(congelarTarifa({ ...TARIFA, minimoHoras }));
       expect(h.minimoDoParceiro({ tarifaCongeladaJson })).toBe(minimoHoras);
       const dito = `mínimo ${minimoHoras} ${minimoHoras === 1 ? "hora" : "horas"}`;

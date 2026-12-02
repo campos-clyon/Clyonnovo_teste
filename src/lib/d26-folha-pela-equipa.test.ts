@@ -176,7 +176,7 @@ describe("d26 — a conta é a mesma da app", () => {
     expect(peloParceiro.folhaJson).toBe(pelaEquipa.folhaJson);
   });
 
-  it("nos outros (e nos Trabalhos CLYON): horas × valor por hora, ao quarto de hora e com o mínimo de 3 h", async () => {
+  it("nos outros (e nos Trabalhos CLYON): horas × valor por hora, ao quarto de hora e com o mínimo de 2 h (d192)", async () => {
     const r = await preencherPelaEquipa({
       linha: { ...LINHA, valorAcordado: 50, ofertaClyon: "todos" } as never,
       porHora: true,
@@ -199,7 +199,7 @@ describe("d26 — a conta é a mesma da app", () => {
       corpo: { dia: "2026-11-11", inicio: "09:00", fim: "10:30" },
       agora: AGORA,
     });
-    expect((estado.horasGravadas[1][2] as { valorDasHoras: number }).valorDasHoras).toBe(150);
+    expect((estado.horasGravadas[1][2] as { valorDasHoras: number }).valorDasHoras).toBe(100);
   });
 
   it("o total de horas dá o fim", () => {

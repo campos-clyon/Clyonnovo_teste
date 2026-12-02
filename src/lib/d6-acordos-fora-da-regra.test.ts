@@ -12,10 +12,10 @@ import { contaDoNovoModelo } from "./conta-do-pagamento";
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 
 describe("d6 (1) um acordo abaixo do preço mínimo pede motivo escrito", () => {
-  it("os mínimos: recolha 60 € e mudança 3 h à referência", () => {
+  it("os mínimos: recolha 60 € e mudança 2 h à referência (d192)", () => {
     expect(minimoDoServico("recolha_moveis")).toBe(60);
     expect(minimoDoServico("recolha_monos")).toBe(60);
-    expect(minimoDoServico("mudanca")).toBe(120);
+    expect(minimoDoServico("mudanca")).toBe(80);
     expect(minimoDoServico("esvaziamento_casa")).toBeNull();
   });
 

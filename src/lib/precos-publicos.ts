@@ -244,7 +244,7 @@ export const PRECOS: Record<string, PrecoPublico> = {
    */
   /*
    * E DESDE 13-10-2026 PUBLICAM — à hora, a tabela do dono, a mesma que o
-   * motor usa (`tabela-das-mudancas.ts`). O piso é o mínimo de 3 horas.
+   * motor usa (`tabela-das-mudancas.ts`). O piso é o mínimo de horas (`MINIMO_DE_HORAS`).
    * Lidos de lá desde 27-10-2026 (d12): estavam escritos à mão aqui.
    *
    * DESDE 11-11-2026 CADA PARCEIRO TEM O SEU PREÇO: a etiqueta diz que é a

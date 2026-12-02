@@ -68,6 +68,13 @@ import {
   type Taxas,
 } from "@/lib/taxas-plataforma";
 import { taxasSemFactura } from "@/lib/sem-factura";
+import {
+  MARCA_DO_ACERTO_D192,
+  MINIMO_ANTIGO_D192,
+  MINIMO_NOVO_D192,
+  tarifaCongeladaComOMinimoNovo,
+  type ResultadoDoAcertoD192,
+} from "@/lib/acerto-d192-minimo-de-horas";
 import { purgaArmada } from "@/lib/retencao";
 import {
   FEITO_EM_APAGADO,
@@ -20810,6 +20817,136 @@ export async function ensureTarifasDasMudancasTable(): Promise<void> {
   `);
   await correrMigracoes(pool, "tarifasDasMudancas", MIGRACOES_DAS_TARIFAS_DAS_MUDANCAS, "tarifasDasMudancas");
   tarifasDasMudancasReady = true;
+  // d192 (02-12-2026): os registos com o mínimo de 3 horas passam a 2 — uma vez só.
+  try {
+    await acertarOMinimoDeHorasD192();
+  } catch (e) {
+    console.error("[d192] o acerto do mínimo de horas falhou:", e instanceof Error ? e.message : e);
+  }
+}
+
+let acertoD192Visto = false;
+
+/**
+ * O ACERTO DA d192 (ver `acerto-d192-minimo-de-horas.ts`): as tarifas das
+ * mudanças e as tarifas congeladas das negociações por fazer, com o mínimo de
+ * 3 horas, passam a 2. Corre UMA vez: quem chega primeiro grava a marca em
+ * `acertosDeDados` (INSERT IGNORE — duas funções ao mesmo tempo não o correm
+ * duas vezes); se falhar a meio, a transacção desfaz-se e a marca sai, para
+ * se tentar de novo. Conta antes e depois e grava os números na marca.
+ * Nunca toca nas negociações concluídas, pagas, com o pagamento declarado ou
+ * com a folha de horas marcada. A data de cada tarifa (`actualizadoEm`, o
+ * desempate da lista) fica como estava.
+ */
+export async function acertarOMinimoDeHorasD192(): Promise<ResultadoDoAcertoD192 | null> {
+  if (acertoD192Visto) return null;
+  const pool = await getPool();
+  if (!pool) return null;
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS acertosDeDados (
+      marca         VARCHAR(60) NOT NULL PRIMARY KEY,
+      feitoEm       DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      resultadoJson TEXT        NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  const [marcou] = (await pool.execute(
+    "INSERT IGNORE INTO acertosDeDados (marca) VALUES (?)",
+    [MARCA_DO_ACERTO_D192],
+  )) as [{ affectedRows?: number }, unknown];
+  if (Number(marcou?.affectedRows ?? 0) === 0) {
+    acertoD192Visto = true;
+    return null;
+  }
+  await ensureNegociacoesTable();
+  const POR_FAZER = `tarifaCongeladaJson IS NOT NULL AND confirmadoEm IS NULL AND pagoEm IS NULL
+       AND pagamentoDeclaradoEm IS NULL AND horasMarcadasEm IS NULL AND horasConfirmadasEm IS NULL
+       AND estado <> 'morta'`;
+  try {
+    const r = await withConnection(async (conn) => {
+      await conn.beginTransaction();
+      try {
+        const contarTarifas = async () => {
+          const [l] = (await conn.execute(
+            "SELECT COUNT(*) AS n FROM tarifasDasMudancas WHERE minimoHoras = ?",
+            [MINIMO_ANTIGO_D192],
+          )) as [Array<{ n: number }>, unknown];
+          return Number(l[0]?.n ?? 0);
+        };
+        const tarifasAntes = await contarTarifas();
+        const [ut] = (await conn.execute(
+          "UPDATE tarifasDasMudancas SET minimoHoras = ?, actualizadoEm = actualizadoEm WHERE minimoHoras = ?",
+          [MINIMO_NOVO_D192, MINIMO_ANTIGO_D192],
+        )) as [{ affectedRows?: number }, unknown];
+        const tarifasMudadas = Number(ut?.affectedRows ?? 0);
+        const tarifasDepois = await contarTarifas();
+
+        const lerNegociacoes = async (onde: string) => {
+          const [l] = (await conn.execute(
+            `SELECT id, tarifaCongeladaJson FROM negociacoes WHERE ${onde}`,
+          )) as [Array<{ id: number; tarifaCongeladaJson: string | null }>, unknown];
+          return l.filter((x) => tarifaCongeladaComOMinimoNovo(x.tarifaCongeladaJson) != null);
+        };
+        const porFazer = await lerNegociacoes(POR_FAZER);
+        let negociacoesMudadas = 0;
+        for (const n of porFazer) {
+          const novo = tarifaCongeladaComOMinimoNovo(n.tarifaCongeladaJson);
+          if (novo == null) continue;
+          const [un] = (await conn.execute(
+            "UPDATE negociacoes SET tarifaCongeladaJson = ?, updatedAt = updatedAt WHERE id = ? AND tarifaCongeladaJson = ?",
+            [novo, n.id, n.tarifaCongeladaJson],
+          )) as [{ affectedRows?: number }, unknown];
+          negociacoesMudadas += Number(un?.affectedRows ?? 0);
+        }
+        const negociacoesDepois = (await lerNegociacoes(POR_FAZER)).length;
+        const negociacoesQueFicaram = (await lerNegociacoes("tarifaCongeladaJson IS NOT NULL")).length - negociacoesDepois;
+        const resultado: ResultadoDoAcertoD192 = {
+          tarifasAntes,
+          tarifasMudadas,
+          tarifasDepois,
+          negociacoesAntes: porFazer.length,
+          negociacoesMudadas,
+          negociacoesDepois,
+          negociacoesQueFicaram,
+        };
+        await conn.execute("UPDATE acertosDeDados SET resultadoJson = ? WHERE marca = ?", [
+          JSON.stringify(resultado),
+          MARCA_DO_ACERTO_D192,
+        ]);
+        await conn.commit();
+        return resultado;
+      } catch (e) {
+        await conn.rollback();
+        throw e;
+      }
+    });
+    acertoD192Visto = true;
+    console.log("[d192] mínimo de horas acertado:", JSON.stringify(r));
+    return r;
+  } catch (e) {
+    // Desfeito: tira a marca para se tentar na próxima vez.
+    await pool.execute("DELETE FROM acertosDeDados WHERE marca = ?", [MARCA_DO_ACERTO_D192]).catch(() => undefined);
+    throw e;
+  }
+}
+
+/** Os números do acerto da d192, como ficaram gravados — ou null se ainda não correu. */
+export async function resultadoDoAcertoD192(): Promise<{ feitoEm: string; resultado: ResultadoDoAcertoD192 | null } | null> {
+  const pool = await getPool();
+  if (!pool) return null;
+  try {
+    const [l] = (await pool.execute(
+      "SELECT feitoEm, resultadoJson FROM acertosDeDados WHERE marca = ? LIMIT 1",
+      [MARCA_DO_ACERTO_D192],
+    )) as [Array<{ feitoEm: Date | string; resultadoJson: string | null }>, unknown];
+    const r = l[0];
+    if (!r) return null;
+    return {
+      feitoEm: r.feitoEm instanceof Date ? r.feitoEm.toISOString() : String(r.feitoEm),
+      resultado: r.resultadoJson ? (JSON.parse(r.resultadoJson) as ResultadoDoAcertoD192) : null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export type LinhaDaTarifaDasMudancas = TarifaDasMudancas & { actualizadoEm: string | null };

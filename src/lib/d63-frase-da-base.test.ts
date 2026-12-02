@@ -38,7 +38,7 @@ describe("d63 — a frase da base", () => {
     expect(fraseDaBase("hora", "mudanca", { semIva: 50, total: 61.5, minimoHoras: 4 })).toBe(
       "O valor é 50 €/h + IVA (61,50 €/h), com mínimo de 4 horas. As horas contam-se no dia e o total fica na folha que valida no fim.",
     );
-    expect(fraseDaBase("hora", "mudanca", { semIva: 50, total: 61.5 })).toContain("com mínimo de 3 horas");
+    expect(fraseDaBase("hora", "mudanca", { semIva: 50, total: 61.5 })).toContain("com mínimo de 2 horas");
   });
 
   it("no total: o que cobre e o extra no local, como sempre", () => {
@@ -49,7 +49,7 @@ describe("d63 — a frase da base", () => {
 
   it("sem número, nunca o sem IVA sozinho: «O valor é por carga.» e a regra", () => {
     expect(fraseDaBase("carga", null)).toBe(`O valor é por carga. ${AS_CARGAS_CONFIRMAM_SE_NO_LOCAL}`);
-    expect(fraseDaBase("hora", null)).toBe(`O valor é por hora, com mínimo de 3 horas. ${AS_HORAS_CONTAM_SE_NO_DIA}`);
+    expect(fraseDaBase("hora", null)).toBe(`O valor é por hora, com mínimo de 2 horas. ${AS_HORAS_CONTAM_SE_NO_DIA}`);
   });
 
   it("ao profissional, depois do aceite", () => {

@@ -167,7 +167,7 @@ describe("(4) a mensagem de adjudicação do modelo novo", () => {
     expect(
       valorDoBlocoDoNovoModelo({ total: 246, semIva: 200, base: "hora", porHora: { semIva: 50, total: 61.5 } }),
     ).toBe(
-      "O valor é 50 €/h + IVA (61,50 €/h), com mínimo de 3 horas. As horas contam-se no dia e o total fica na folha que valida no fim. Já com a taxa da plataforma. A estimativa é 200 € + IVA = 246 €.",
+      "O valor é 50 €/h + IVA (61,50 €/h), com mínimo de 2 horas. As horas contam-se no dia e o total fica na folha que valida no fim. Já com a taxa da plataforma. A estimativa é 200 € + IVA = 246 €.",
     );
     expect(valorDoBlocoDoNovoModelo({ total: 246, semIva: 200, base: "hora", porHora: null })).toBe(
       "O total é 200 € + IVA = 246 €, já com a taxa da plataforma.",
