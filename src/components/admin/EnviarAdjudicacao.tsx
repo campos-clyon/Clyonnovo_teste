@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, MessageCircle } from "lucide-react";
+import { Copy, Loader2, MessageCircle, Send } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { abrirWhatsAppNaLingua } from "@/lib/abrir-whatsapp-na-lingua";
+import { linkDeWhatsApp } from "@/lib/link-de-whatsapp";
 import {
   MOTIVO_DOS_DADOS_DO_DONO_MAXIMO,
   PEDE_O_MOTIVO_DOS_DADOS_DO_DONO,
@@ -41,6 +42,13 @@ import {
  * «Pagar a …» e o link do pedido, onde estão os dados para pagar. Não se
  * oferecem referências ao cliente nem os dados do dono. Quem decide o modelo é o
  * servidor (a rota da adjudicação); a marca da Mesa só esconde as caixas.
+ *
+ * NUM SÓ CLIQUE — 02-12-2026 (d193). No modelo de 15-11 não há nada a escolher:
+ * o clique em «Enviar adjudicação ao cliente» já prepara a mensagem (o mesmo
+ * preparar() de sempre, pelas mesmas fontes) e mostra-a numa caixa editável.
+ * Só no modelo antigo, onde se escolhem as formas, fica o «Preparar a
+ * mensagem». Nada sai sem o clique em «Enviar pelo WhatsApp», que abre o
+ * WhatsApp do cliente com o texto da caixa (na língua dele, d47).
  */
 
 type Props = {
@@ -97,6 +105,9 @@ export default function EnviarAdjudicacao({
   const [aPreparar, setAPreparar] = useState(false);
   const [erro, setErro] = useState("");
   const [preparada, setPreparada] = useState<Preparada | null>(null);
+  // O texto da caixa, se a equipa o mudou; null = o texto preparado (d193).
+  const [textoEditado, setTextoEditado] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
 
   // No modelo novo (d17): só o link do pedido; sem referências ao cliente nem os dados do dono.
   const comDono = !novoModelo && doDono && temDadosDoDono;
@@ -181,6 +192,7 @@ export default function EnviarAdjudicacao({
         linkDoPedido = d.link ?? null;
         doNovoModelo = d.novoModelo ?? null;
       }
+      setTextoEditado(null);
       setPreparada({ link: linkDoPedido, referencias: feitas, novoModelo: doNovoModelo });
     } catch {
       setErro("Erro de rede.");
@@ -190,14 +202,27 @@ export default function EnviarAdjudicacao({
   }
 
   const paraEnviar: Preparada | null = preparada ?? (precisaDoServidor ? null : { link: null, referencias: [] });
-  const pronto = paraEnviar ? link(paraEnviar) : null;
+  const textoPreparado = paraEnviar ? textoDe(paraEnviar) : null;
+  const textoFinal = textoEditado ?? textoPreparado ?? "";
+  const pronto = paraEnviar
+    ? textoEditado != null
+      ? linkDeWhatsApp(adjudicacao.telefone, textoEditado)
+      : link(paraEnviar)
+    : null;
+
+  // Abrir o bloco no modelo de 15-11 já prepara a mensagem: não há escolha a fazer (d193).
+  function abrirOuFechar() {
+    const abrir = !aberto;
+    setAberto(abrir);
+    if (abrir && novoModelo && preparada == null && !aPreparar) void preparar();
+  }
 
   return (
     <div className={aberto ? "flex w-full flex-col gap-2" : "contents"}>
       <button
         type="button"
-        onClick={() => setAberto((v) => !v)}
-        title="Escolher as formas de pagamento e abrir o WhatsApp do cliente com a adjudicação"
+        onClick={abrirOuFechar}
+        title="Mostra a mensagem da adjudicação, pronta a rever e a enviar pelo WhatsApp do cliente"
         className={classeDoBotao}
       >
         <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -206,9 +231,9 @@ export default function EnviarAdjudicacao({
 
       {aberto && (
         <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200">
-          <p className="font-semibold text-slate-100">Formas de pagamento na mensagem</p>
+          {!novoModelo && <p className="font-semibold text-slate-100">Formas de pagamento na mensagem</p>}
           {novoModelo && (
-            <p className="mt-2 text-slate-300">
+            <p className="text-[11px] text-slate-400">
               Modelo de 15-11: o cliente paga diretamente ao parceiro. A mensagem leva o total e a ligação do pedido, onde
               estão os dados para pagar. Sem referências ao cliente.
             </p>
@@ -286,7 +311,13 @@ export default function EnviarAdjudicacao({
             <p className="mt-2 text-amber-300">Sem nenhuma forma escolhida, a mensagem diz que os dados seguem a seguir.</p>
           )}
 
-          {precisaDoServidor && !fixo && (
+          {novoModelo && aPreparar && (
+            <p className="mt-2 flex items-center gap-1.5 text-slate-300">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              A preparar a mensagem…
+            </p>
+          )}
+          {precisaDoServidor && !fixo && (!novoModelo || (erro !== "" && !aPreparar)) && (
             <button
               type="button"
               onClick={() => void preparar()}
@@ -294,7 +325,7 @@ export default function EnviarAdjudicacao({
               className="mt-3 flex items-center gap-1.5 rounded-lg border border-cyan-600/60 px-2.5 py-1.5 font-semibold text-cyan-200 disabled:opacity-40"
             >
               {aPreparar && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-              {aPreparar ? "A preparar…" : "Preparar a mensagem"}
+              {aPreparar ? "A preparar…" : novoModelo ? "Tentar de novo" : "Preparar a mensagem"}
             </button>
           )}
           {preparada != null && preparada.referencias.length > 0 && (
@@ -305,22 +336,59 @@ export default function EnviarAdjudicacao({
           )}
           {erro && <p className="mt-2 text-red-300">{erro}</p>}
 
-          {pronto && (
-            <a
-              href={pronto}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                // Na língua do cliente, uma vez só (d47).
-                if (!paraEnviar) return;
-                e.preventDefault();
-                void abrirWhatsAppNaLingua(adjudicacao.telefone, textoDe(paraEnviar), token);
-              }}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/60 bg-emerald-500/10 px-2.5 py-1.5 font-semibold text-emerald-200 hover:bg-emerald-500/20"
-            >
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              Abrir o WhatsApp do cliente com a mensagem
-            </a>
+          {paraEnviar && (
+            <>
+              <p className="mt-3 font-semibold text-slate-100">A mensagem ao cliente</p>
+              <textarea
+                value={textoFinal}
+                onChange={(e) => setTextoEditado(e.target.value)}
+                rows={14}
+                aria-label="A mensagem da adjudicação ao cliente"
+                className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-950 p-2 font-sans text-xs leading-relaxed text-slate-100"
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {pronto && (
+                  <a
+                    href={pronto}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      // Na língua do cliente, uma vez só (d47) — o texto da caixa, como ficou (d193).
+                      if (!textoFinal.trim()) return;
+                      e.preventDefault();
+                      void abrirWhatsAppNaLingua(adjudicacao.telefone, textoFinal, token);
+                    }}
+                    title="Abre o WhatsApp do cliente com esta mensagem escrita; envia-a lá"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-acao px-3 py-1.5 font-bold text-white hover:bg-acao-hover"
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    Enviar pelo WhatsApp
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(textoFinal);
+                    setCopiado(true);
+                    setTimeout(() => setCopiado(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 font-medium text-slate-300 hover:bg-slate-800/60"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  {copiado ? "Copiada" : "Copiar"}
+                </button>
+                {textoEditado != null && (
+                  <button
+                    type="button"
+                    onClick={() => setTextoEditado(null)}
+                    className="rounded-lg border border-slate-700 px-3 py-1.5 font-medium text-slate-300 hover:bg-slate-800/60"
+                  >
+                    Repor a mensagem
+                  </button>
+                )}
+              </div>
+              {!pronto && <p className="mt-1.5 text-amber-300">Sem telefone do cliente: copie a mensagem.</p>}
+            </>
           )}
         </div>
       )}
