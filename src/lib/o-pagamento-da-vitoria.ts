@@ -19,7 +19,7 @@
  */
 import { A_FATURA_UNICA, AS_DUAS_FATURAS } from "./pagar-ao-parceiro";
 import { FATURA_UNICA_DESDE_POR_EXTENSO } from "./novo-modelo";
-import { faturaUnicaEmVigor } from "./taxas-plataforma";
+import { CONTRATADOS_ATE_POR_EXTENSO, faturaUnicaEmVigor } from "./taxas-plataforma";
 import { DADOS_DE_PAGAMENTO_A_CONFIRMAR } from "./dados-de-pagamento-por-confirmar";
 import { COMO_SE_PAGA_NA_FATURA_UNICA, COMO_SE_PAGA_NO_NOVO_MODELO } from "./pagamento-na-plataforma";
 
@@ -92,11 +92,11 @@ export const REGRAS_DO_PAGAMENTO_PARA_O_MODELO = [
 ] as const;
 
 /**
- * A REGRA DAS FATURAS A PARTIR DE 15-12-2026 — d163 (CEO e dono, 30-11-2026).
- * Diz as duas: os trabalhos contratados até 14-12 continuam com duas faturas, até ao fim.
+ * A REGRA DAS FATURAS A PARTIR DE 16-12-2026 — d163 (CEO e dono, 30-11-2026).
+ * Diz as duas: os trabalhos contratados até 15-12 continuam com duas faturas, até ao fim.
  */
 export const REGRA_DA_FATURA_UNICA_PARA_O_MODELO =
-  `Nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO} há uma só fatura: a do parceiro ao cliente, pelo valor total da proposta, com IVA ou isenta conforme o regime dele. O preço da proposta já inclui a remuneração da plataforma, que é paga pelo parceiro: o cliente não recebe fatura da taxa. Nos contratados até 14 de dezembro de 2026 há duas faturas: a do trabalho, emitida pelo parceiro, e a da taxa da plataforma.`;
+  `Nos trabalhos contratados a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO} há uma só fatura: a do parceiro ao cliente, pelo valor total da proposta, com IVA ou isenta conforme o regime dele. O preço da proposta já inclui a remuneração da plataforma, que é paga pelo parceiro: o cliente não recebe fatura da taxa. Nos contratados até ${CONTRATADOS_ATE_POR_EXTENSO} há duas faturas: a do trabalho, emitida pelo parceiro, e a da taxa da plataforma.`;
 
 /**
  * As regras do pagamento com a regra das faturas datada (as duas datas, d163). O aviso

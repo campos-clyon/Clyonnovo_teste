@@ -15,7 +15,7 @@ import {
   QUANDO_RESPONDEM,
   textoSemPedidos,
 } from "./textos-aos-parceiros";
-import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
+import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE_CURTA, FATURA_UNICA_DESDE_DIA_E_MES } from "./taxas-plataforma";
 
 /**
  * A VITÓRIA RESPONDE AOS PROFISSIONAIS — d21 (CEO e dono, 13-11-2026). Puro.
@@ -350,7 +350,7 @@ export function respostaAoProfissional(
         "Porque são os dados que o cliente vê para lhe pagar. São 4: IBAN, nome do titular da conta, MB WAY e o regime de IVA confirmado. " +
         // d1 (18-11-2026): basta um meio de receber. d162 (30-11-2026): sem as datas dos prazos, a regra de hoje.
         "Para receber pedidos tem de ter no perfil pelo menos um: o IBAN com o titular, ou o MB WAY. Sem nenhum dos dois, não pode aceitar nem enviar ofertas. " +
-        "Confirme também o regime de IVA: sem ele, também não (a quem ainda não aceitou os Termos, avisamos com 15 dias de antecedência). " +
+        `Confirme também o regime de IVA: a partir de ${FATURA_UNICA_DESDE_DIA_E_MES}, às 00h de Lisboa, sem ele também não, e vale para todos os parceiros. ` +
         "Mudar estes dados pede a sua palavra-passe."
       );
     case "regime_de_iva":
