@@ -26,8 +26,8 @@ const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 
 describe("a tabela das horas, uma só fonte", () => {
   it("3 pessoas e 2 pessoas, como a ordem as deu", () => {
-    expect(HORAS_COM_TRES_PESSOAS).toEqual({ itens: [3, 3], T0: [3, 4], T1: [4, 5], T2: [5, 7], T3: [7, 9], "T4+": [9, 12] });
-    expect(HORAS_COM_DUAS_PESSOAS).toEqual({ itens: [3, 3], T0: [4, 5], T1: [5, 6.5], T2: [6.5, 9], T3: null, "T4+": null });
+    expect(HORAS_COM_TRES_PESSOAS).toEqual({ itens: [2, 2], T0: [3, 4], T1: [4, 5], T2: [5, 7], T3: [7, 9], "T4+": [9, 12] });
+    expect(HORAS_COM_DUAS_PESSOAS).toEqual({ itens: [2, 2], T0: [4, 5], T1: [5, 6.5], T2: [6.5, 9], T3: null, "T4+": null });
     expect(HORAS_DA_DESMONTAGEM).toEqual({ itens: 0.5, T0: 1, T1: 1, T2: 1.5, T3: 2, "T4+": 3 });
   });
 
@@ -40,7 +40,7 @@ describe("a tabela das horas, uma só fonte", () => {
 
   it("nunca abaixo do mínimo de horas", () => {
     expect(intervaloDeHoras("T0", false, 3, 5)).toEqual([5, 5]);
-    expect(intervaloDeHoras("itens", false, 3)).toEqual([3, 3]);
+    expect(intervaloDeHoras("itens", false, 3)).toEqual([2, 2]); // d192b
   });
 
   it("o texto: «entre 7 e 9 h», ou «3 h»", () => {

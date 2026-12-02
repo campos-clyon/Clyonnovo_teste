@@ -41,8 +41,8 @@ describe("o motor responde aos campos", () => {
    * As horas contam-se pela tipologia, com o mínimo de 3; os andares sem
    * elevador e a distância já não somam horas: pagam-se à parte, pela tabela.
    */
-  it("uma mudança sem tipologia conta o mínimo, 3 horas", () => {
-    expect(estimateLaborHours(mudanca)).toBe(3);
+  it("uma mudança sem tipologia conta o mínimo, 2 horas (d192b)", () => {
+    expect(estimateLaborHours(mudanca)).toBe(2);
   });
 
   it("as horas vêm da tipologia (o meio do intervalo), e a desmontagem soma as da tipologia", () => {
@@ -59,7 +59,7 @@ describe("o motor responde aos campos", () => {
         originAccess: { floor: "5", hasElevator: "no" },
         movingDistance: { distanceKm: 45 },
       }),
-    ).toBe(3);
+    ).toBe(2);
   });
 
   it("o entulho conta-se por sacos, e no chão dá mais trabalho", () => {

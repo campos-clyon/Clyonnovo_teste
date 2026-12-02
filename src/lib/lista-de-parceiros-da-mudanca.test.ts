@@ -70,18 +70,18 @@ const CTX: ContextoDaMudanca = {
 };
 
 describe("as horas da mudança — em intervalo (11-11-2026)", () => {
-  it("com 3 pessoas: itens 3, T0 3–4, T1 4–5, T2 5–7, T3 7–9, T4+ 9–12", () => {
-    expect(TIPOLOGIAS.map((t) => horasDaMudanca(t, false, 3))).toEqual([[3, 3], [3, 4], [4, 5], [5, 7], [7, 9], [9, 12]]);
-    expect(TIPOLOGIAS.map((t) => HORAS_COM_TRES_PESSOAS[t])).toEqual([[3, 3], [3, 4], [4, 5], [5, 7], [7, 9], [9, 12]]);
+  it("com 3 pessoas: itens 2 (d192b), T0 3–4, T1 4–5, T2 5–7, T3 7–9, T4+ 9–12", () => {
+    expect(TIPOLOGIAS.map((t) => horasDaMudanca(t, false, 3))).toEqual([[2, 2], [3, 4], [4, 5], [5, 7], [7, 9], [9, 12]]);
+    expect(TIPOLOGIAS.map((t) => HORAS_COM_TRES_PESSOAS[t])).toEqual([[2, 2], [3, 4], [4, 5], [5, 7], [7, 9], [9, 12]]);
   });
 
-  it("com 2 pessoas: itens 3, T0 4–5, T1 5–6,5, T2 6,5–9; T3 e T4+ não se oferecem (contam como 3)", () => {
-    expect(TIPOLOGIAS.map((t) => HORAS_COM_DUAS_PESSOAS[t])).toEqual([[3, 3], [4, 5], [5, 6.5], [6.5, 9], null, null]);
-    expect(TIPOLOGIAS.map((t) => horasDaMudanca(t, false, 2))).toEqual([[3, 3], [4, 5], [5, 6.5], [6.5, 9], [7, 9], [9, 12]]);
+  it("com 2 pessoas: itens 2 (d192b), T0 4–5, T1 5–6,5, T2 6,5–9; T3 e T4+ não se oferecem (contam como 3)", () => {
+    expect(TIPOLOGIAS.map((t) => HORAS_COM_DUAS_PESSOAS[t])).toEqual([[2, 2], [4, 5], [5, 6.5], [6.5, 9], null, null]);
+    expect(TIPOLOGIAS.map((t) => horasDaMudanca(t, false, 2))).toEqual([[2, 2], [4, 5], [5, 6.5], [6.5, 9], [7, 9], [9, 12]]);
   });
 
   it("a desmontagem soma por tipologia aos dois extremos: itens +0,5, T0 +1, T1 +1, T2 +1,5, T3 +2, T4+ +3", () => {
-    expect(TIPOLOGIAS.map((t) => horasDaMudanca(t, true, 3))).toEqual([[3.5, 3.5], [4, 5], [5, 6], [6.5, 8.5], [9, 11], [12, 15]]);
+    expect(TIPOLOGIAS.map((t) => horasDaMudanca(t, true, 3))).toEqual([[2.5, 2.5], [4, 5], [5, 6], [6.5, 8.5], [9, 11], [12, 15]]);
     expect(horasDaMudanca("T2", true, 2)).toEqual([8, 10.5]);
   });
 

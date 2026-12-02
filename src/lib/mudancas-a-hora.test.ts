@@ -44,7 +44,7 @@ describe("a tabela", () => {
     expect(horasEstimadas("T3")).toBe(8);
     expect(horasEstimadas("T4+")).toBe(10.5);
     expect(horasEstimadas("T2", true)).toBe(7.5);
-    expect(horasEstimadas(null)).toBe(3);
+    expect(horasEstimadas(null)).toBe(2); // d192b: «alguns móveis» 2 h
   });
 
   it("a tipologia lê-se das palavras do cliente", () => {
@@ -135,7 +135,7 @@ describe("o motor usa a tabela", () => {
     // Desde a d71 com 2 pessoas onde a tabela as oferece: um T2 é 6,5–9 h → 7,75 → 8 h.
     expect(estimateLaborHours({ serviceType: "mudanca", description: "Mudança de um T2" })).toBe(8);
     expect(estimateLaborHours({ serviceType: "mudanca", tipologia: "T4+" })).toBe(10.5);
-    expect(estimateLaborHours({ serviceType: "mudanca" })).toBe(3);
+    expect(estimateLaborHours({ serviceType: "mudanca" })).toBe(2);
   });
 
   it("um T1 sem nada de especial: com 2 pessoas (d71), o meio de 5–6,5 h a 40 € = 230 € sem IVA", async () => {

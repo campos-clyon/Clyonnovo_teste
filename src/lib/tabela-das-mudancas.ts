@@ -185,9 +185,13 @@ export const TIPOLOGIAS: readonly Tipologia[] = Object.freeze(["itens", "T0", "T
 /** Um intervalo de horas: [mínimo, máximo] — iguais quando não há intervalo («3 h»). */
 export type IntervaloDeHoras = readonly [minimo: number, maximo: number];
 
-/** As horas com 3 pessoas (carrinha, motorista e dois ajudantes). */
+/**
+ * As horas com 3 pessoas (carrinha, motorista e dois ajudantes).
+ * d192b (02-12-2026): «alguns móveis» passa de 3 h a 2 h (com 2 e com 3 pessoas),
+ * para a mudança mais pequena estimar o mínimo publicado (`MINIMO_DE_HORAS`).
+ */
 export const HORAS_COM_TRES_PESSOAS: Readonly<Record<Tipologia, IntervaloDeHoras>> = Object.freeze({
-  itens: [3, 3],
+  itens: [2, 2],
   T0: [3, 4],
   T1: [4, 5],
   T2: [5, 7],
@@ -197,7 +201,7 @@ export const HORAS_COM_TRES_PESSOAS: Readonly<Record<Tipologia, IntervaloDeHoras
 
 /** As horas com 2 pessoas. `null`: a casa não se oferece com 2 (T3 e T4+ só com 3). */
 export const HORAS_COM_DUAS_PESSOAS: Readonly<Record<Tipologia, IntervaloDeHoras | null>> = Object.freeze({
-  itens: [3, 3],
+  itens: [2, 2],
   T0: [4, 5],
   T1: [5, 6.5],
   T2: [6.5, 9],
@@ -317,7 +321,7 @@ export function intervaloDeHorasCurto(iv: IntervaloDeHoras): string {
   return iv[0] === iv[1] ? `${horasEscritas(iv[0])} h` : `${horasEscritas(iv[0])}–${horasEscritas(iv[1])} h`;
 }
 
-/** A tabela das horas numa linha: «alguns móveis 3 h · T0 / estúdio 3–4 h · …». */
+/** A tabela das horas numa linha: «alguns móveis 2 h · T0 / estúdio 3–4 h · …». */
 export function horasPorTipologiaEmTexto(pessoas: 2 | 3): string {
   return TIPOLOGIAS.map((t) => {
     const iv = pessoas === 2 ? HORAS_COM_DUAS_PESSOAS[t] : HORAS_COM_TRES_PESSOAS[t];
