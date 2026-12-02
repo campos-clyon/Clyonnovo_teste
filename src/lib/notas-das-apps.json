@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-02-2",
+      "nota": "Se faltarem dados para receber, o pedido diz-lhe o que falta e leva-o ao sítio de os completar, antes de escrever o preço.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-02",
       "nota": "No registo e no perfil escolhe as suas viaturas entre as três que o cliente vê na proposta.\nNos trabalhos por carga vê a viatura prometida ao cliente, com a imagem.",
       "updates": []
@@ -198,6 +203,11 @@
     }
   ],
   "cliente": [
+    {
+      "id": "cliente-2026-12-02",
+      "nota": "A proposta diz até quando é válida.\nO separador dos pedidos cancelados passa a chamar-se «Cancelados e arquivados».",
+      "updates": []
+    },
     {
       "id": "cliente-2026-12-01-4",
       "nota": "Um pedido arquivado diz agora «Arquivado», e não «Cancelado». Se ainda precisar, fale connosco e abrimo-lo de novo.",

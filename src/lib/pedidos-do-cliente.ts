@@ -651,6 +651,11 @@ export async function pedidoDoClienteParaAApp(
   const fechado = contratado && (contratado.fase === "confirmado" || contratado.fase === "pago");
   // A primeira leitura das propostas pela app (S11).
   await marcarVistasPeloCliente(negociacoes.map((n) => n.id));
+  // d46 (02-12-2026): «Esta proposta é válida até …» — a mesma frase da conta do site; nunca lança, e sem validade a correr fica nula.
+  const validadeDaProposta = await import("./validade-do-orcamento-na-base")
+    .then((m) => m.validadeDosPedidosParaOCliente([pedido.id], agora))
+    .then((v) => v.get(pedido.id) ?? null)
+    .catch(() => null);
 
   return {
     pedido: {
@@ -659,6 +664,7 @@ export async function pedidoDoClienteParaAApp(
       estadoTexto: resumo.estadoTexto,
       // Arquivado pelo seguimento (d83): a frase da Vitória, para a app a mostrar por baixo do estado (d1 de 22/11).
       estadoFrase: resumo.estadoTexto === ESTADO_ARQUIVADO ? PEDIDO_ARQUIVADO : null,
+      validadeDaProposta,
       // A morada é dele: foi ele que a escreveu.
       morada: pedido.address ?? null,
       /*

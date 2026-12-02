@@ -12,7 +12,7 @@
  * e comparam-no com o que as rotas devolvem.
  */
 import { valorUnicoDe, type ValorUnico } from "./valor-unico";
-import { ESTADO_ARQUIVADO, mensagemDaTrocaDeParceiro, mensagemDoProblema, PEDIDO_ARQUIVADO } from "../../../src/lib/frases-do-pedido";
+import { ESTADO_ARQUIVADO, mensagemDaTrocaDeParceiro, mensagemDoProblema, PEDIDO_ARQUIVADO, SEPARADOR_DOS_CANCELADOS } from "../../../src/lib/frases-do-pedido";
 import type { PrecoEmTresLinhas } from "../../../src/lib/preco-em-tres-linhas";
 import type { TransferenciaParaOCliente } from "../../../src/lib/transferencia-bancaria";
 import type { NovoModeloDaNegociacao, VistoDoPagarAoParceiro } from "./pagar-ao-parceiro";
@@ -397,6 +397,12 @@ export type Pedido = {
   estadoTexto: string;
   /** Arquivado (d1 de 22-11; d186b): a frase da porta aberta, a mesma do /conta. Um site antigo não a manda. */
   estadoFrase?: string | null;
+  /**
+   * d46 (02-12-2026): «Esta proposta é válida até {dia}.» — a frase já escrita pelo site
+   * (`estaPropostaEValidaAte`, a mesma do email e do /conta), nula sem validade a correr.
+   * Um site que ainda não a manda: a app não inventa o dia.
+   */
+  validadeDaProposta?: string | null;
   morada: string | null;
   cidade: string | null;
   quando: string | null;
@@ -499,6 +505,16 @@ export function textoDeContratar(n: Negociacao): { titulo: string; texto: string
 export function fraseDoArquivado(p: Pick<Pedido, "estadoTexto" | "estadoFrase">): string | null {
   if (p.estadoTexto !== ESTADO_ARQUIVADO) return null;
   return p.estadoFrase?.trim() || PEDIDO_ARQUIVADO;
+}
+
+/**
+ * d46: a validade da proposta, só com propostas por decidir — a frase tal como o site a manda
+ * (R5 e `/api/users/me/orders`). Sem propostas em aberto, ou sem a frase, nada.
+ */
+export function validadeDaPropostaDe(r: Pick<RespostaDoPedido, "pedido" | "negociacoes">): string | null {
+  if (propostasEmAberto(r).length === 0) return null;
+  const f = r.pedido.validadeDaProposta;
+  return typeof f === "string" && f.trim() ? f.trim() : null;
 }
 
 /** O que mostrar antes de haver propostas (E5a), pelo estado em palavras da API. */
@@ -771,7 +787,8 @@ export const SEPARADORES: ReadonlyArray<{ id: Separador; nome: string }> = [
   { id: "todos", nome: "Todos" },
   { id: "em_aberto", nome: "Em aberto" },
   { id: "concluidos", nome: "Concluídos" },
-  { id: "cancelados", nome: "Cancelados" },
+  // d46 (02-12-2026): o nome do site (frases-do-pedido.ts). O valor do ?status= continua «cancelados».
+  { id: "cancelados", nome: SEPARADOR_DOS_CANCELADOS },
 ];
 
 /** Os atalhos da R5 para os botões: o texto que se lê e o número que vai para o campo («85,50»). */

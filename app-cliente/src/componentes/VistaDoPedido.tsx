@@ -42,6 +42,7 @@ import {
   aFolhaMudou,
   fraseDoArquivado,
   propostasEmAberto,
+  validadeDaPropostaDe,
   ROTA_DAS_ACCOES,
   ROTA_DO_PEDIDO,
   TEXTOS_DA_ALTERACAO,
@@ -457,6 +458,8 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
               }}
             />
           ))}
+          {/* d46: «Esta proposta é válida até {dia}.» — a frase do site, só com propostas por decidir. */}
+          {validadeDaPropostaDe(r) ? <Text style={{ color: CORES.suave, fontSize: 13, lineHeight: 19 }}>{validadeDaPropostaDe(r)}</Text> : null}
           {/* A frase única, que ia na confirmação de «Contratar» (sai na d25, 10-11-2026), fica por baixo das propostas. */}
           {catalogo?.textos.fraseUnica ? <Text style={{ color: CORES.suave, fontSize: 12.5, lineHeight: 18 }}>{catalogo.textos.fraseUnica}</Text> : null}
         </View>

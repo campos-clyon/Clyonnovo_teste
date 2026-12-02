@@ -59,7 +59,7 @@ export function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: number }) {
 
   if (!faturas?.novoModelo) return null;
   const dele = faturas.doTrabalho;
-  // d163: contratado a partir de 15-12-2026 — uma só fatura ao cliente, pelo total (o site diz qual).
+  // d163: contratado a partir de 16-12-2026 — uma só fatura ao cliente, pelo total (o site diz qual).
   const unica = faturas.faturaUnica === true;
   const nomes = unica ? NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA : NOME_DA_FATURA;
   return (

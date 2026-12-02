@@ -39,7 +39,7 @@ import {
 import type { ProntoParaReceber } from "../../../src/lib/pronto-para-receber";
 
 export { PAGAR_O_VALOR_EM_ATRASO, NOME_DA_FATURA, MENSAGENS_DA_FATURA, COMO_PAGAR_EM_PALAVRAS, PARTE_DA_CLYON_COM_RESERVA };
-/** d163: as faturas do trabalho ditas ao parceiro (uma só, pelo total, nos contratados a partir de 15-12). */
+/** d163: as faturas do trabalho ditas ao parceiro (uma só, pelo total, nos contratados a partir de 16-12). */
 export { asFaturasDoTrabalhoAoParceiro, NOME_DA_FATURA_AO_PARCEIRO_NA_FATURA_UNICA };
 
 /** O que falta para receber, como `estadoDosDadosParaReceber` (src/lib/dados-para-receber.ts) o devolve. */
@@ -63,7 +63,7 @@ export type NovoModeloDaCarteira = {
     multibanco: { entidade: string | null; referencia: string | null } | null;
     /** d39/d55: com valor único a parte da CLYON leva a reserva. O site manda-o; sem ele, fica a frase de hoje. */
     comReserva?: boolean;
-    /** d163: contratado a partir de 15-12-2026 — o valor é só a taxa, sem IVA. O site manda-o. */
+    /** d163: contratado a partir de 16-12-2026 — o valor é só a taxa, sem IVA. O site manda-o. */
     faturaUnica?: boolean;
     /** d89/d163: sem IVA por pagar — só a taxa. O site manda-o. */
     semIva?: boolean;
@@ -92,7 +92,7 @@ export type NovoModeloDoPerfil = {
   dadosParaReceber: DadosParaReceber;
   perfilFiscal: { tipoDeFatura: "com_iva" | "isento" | "a_confirmar"; fatura: string; emiteGuia: boolean; guia: string | null };
   regimeIvaConfirmado: boolean;
-  /** d163: o servidor diz se a fatura única já vale (contratados a partir de 15-12-2026). Um site antigo não o manda. */
+  /** d163: o servidor diz se a fatura única já vale (contratados a partir de 16-12-2026). Um site antigo não o manda. */
   faturaUnica?: boolean;
 };
 
@@ -101,7 +101,7 @@ export type FaturasDoTrabalho = {
   novoModelo: boolean;
   daTaxa: { url: string; nome: string | null; em: string | null } | null;
   doTrabalho: { url: string; nome: string | null; em: string | null } | null;
-  /** d163: contratado a partir de 15-12-2026 — a do parceiro é pelo total e a da taxa é da CLYON para ele. Um site antigo não o manda. */
+  /** d163: contratado a partir de 16-12-2026 — a do parceiro é pelo total e a da taxa é da CLYON para ele. Um site antigo não o manda. */
   faturaUnica?: boolean;
 };
 
@@ -158,7 +158,7 @@ export function impedimentoDoErro(
 export const EXPLICACAO_DO_VALOR_EM_ATRASO =
   "Passe à CLYON a taxa da plataforma e o IVA dela de cada trabalho até ao fim do prazo. Depois disso continua a ver os pedidos, mas não pode aceitar pedidos nem enviar propostas até o pagamento ser confirmado.";
 
-/** d163: nos contratados a partir de 15-12-2026 passa só a taxa, sem IVA (a CLYON fatura-lha isenta). */
+/** d163: nos contratados a partir de 16-12-2026 passa só a taxa, sem IVA (a CLYON fatura-lha isenta). */
 export const EXPLICACAO_DO_VALOR_EM_ATRASO_SEM_IVA =
   "Passe à CLYON a taxa da plataforma de cada trabalho, sem IVA, até ao fim do prazo. Depois disso continua a ver os pedidos, mas não pode aceitar pedidos nem enviar propostas até o pagamento ser confirmado.";
 

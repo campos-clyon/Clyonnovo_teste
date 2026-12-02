@@ -239,7 +239,7 @@ function PerfilFiscal({ perfil }: { perfil: Perfil }) {
       <TituloDaCaixa>O que o cliente vê ao escolher</TituloDaCaixa>
       <Text style={{ color: c.tinta, fontSize: LETRA.normal, fontWeight: "700" }}>{linhaDoPerfilFiscal(nm.perfilFiscal)}</Text>
       <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>
-        {/* d163: o servidor diz se a fatura única já vale (contratados a partir de 15-12-2026). */}
+        {/* d163: o servidor diz se a fatura única já vale (contratados a partir de 16-12-2026). */}
         {asFaturasDoTrabalhoAoParceiro(nm.faturaUnica === true)}
       </Text>
       {!nm.regimeIvaConfirmado ? (

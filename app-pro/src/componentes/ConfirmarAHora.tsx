@@ -30,7 +30,10 @@ export function ConfirmarAHora({
   aoMudar,
   sair,
   valorFinal,
+  impedido = false,
 }: {
+  /** d41: o servidor diz que ainda não pode aceitar nem propor — «Confirmo» e «Enviar proposta» ficam desligados. */
+  impedido?: boolean;
   /** d182: a conta do valor final (`valorFinalDe` do trabalho) — sem ela, a frase de sempre. */
   valorFinal?: (valor: number) => ValorFinalParaOParceiro | null;
   negociacaoId: number;
@@ -100,7 +103,7 @@ export function ConfirmarAHora({
 
       {!semBotoes && !porConfirmar && !maisBaixo ? (
         <View style={{ gap: ESPACO.s }}>
-          <Botao titulo={textos.confirmar} ocupado={aEnviar} aoCarregar={() => void agir({ tipo: "confirmar" })} />
+          <Botao titulo={textos.confirmar} ocupado={aEnviar} desactivado={impedido} aoCarregar={() => void agir({ tipo: "confirmar" })} />
           <Botao
             titulo={textos.proporMaisBaixo}
             tipo="secundario"
@@ -136,7 +139,7 @@ export function ConfirmarAHora({
           <Botao
             titulo={textos.enviarProposta}
             ocupado={aEnviar}
-            desactivado={numero == null}
+            desactivado={impedido || numero == null}
             aoCarregar={() => numero != null && void agir({ tipo: "propor", valor: numero })}
           />
           <Botao

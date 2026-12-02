@@ -304,7 +304,7 @@ describe("A8 — o simulador v3 (E3 v3)", () => {
 
 describe("A10 — o pedido v3, com conta", () => {
   it("os separadores do site e o filtro `status` da R4", () => {
-    expect(SEPARADORES.map((s) => s.nome)).toEqual(["Todos", "Em aberto", "Concluídos", "Cancelados"]);
+    expect(SEPARADORES.map((s) => s.nome)).toEqual(["Todos", "Em aberto", "Concluídos", "Cancelados e arquivados"]);
     expect(rotaDaLista(2, "concluidos")).toBe("/api/cliente/pedidos?pagina=2&status=concluidos");
     // Os valores são os da R4 v3 (S22).
     const r4 = readFileSync(join(RAIZ, "src/app/api/cliente/pedidos/route.ts"), "utf8");

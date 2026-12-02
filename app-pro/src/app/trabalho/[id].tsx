@@ -61,6 +61,7 @@ import { ConfirmarAHora } from "../../componentes/ConfirmarAHora";
 import { primeiraRespostaDe } from "../../lib/confirmar-a-hora";
 import { AvisosDoNovoModelo } from "../../componentes/AvisosDoNovoModelo";
 import { impedimentoDoErro } from "../../lib/novo-modelo";
+import { bloqueioDoPedido, type BloqueioDoPedido } from "../../lib/pode-propor";
 import { FICA_CONSIGO_E_PASSA_A_CLYON } from "../../../../src/lib/como-recebe-no-novo-modelo";
 import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
 import { A_SUA_PROPOSTA_VALE } from "../../../../src/lib/validade-da-proposta";
@@ -403,6 +404,22 @@ function SaidaDoImpedimento({ impedimento }: { impedimento: ReturnType<typeof im
   return <Botao titulo={impedimento.botao} aoCarregar={() => router.push(impedimento.destino as never)} />;
 }
 
+/**
+ * d41 (02-12-2026): o motivo no topo e o botão-atalho («Dados de faturar» /
+ * «Dados para receber»), antes de escrever o preço — quem não pode aceitar nem
+ * propor sabe porquê, e vai direito ao sítio de o resolver.
+ */
+function ImpedimentoDoPedido({ b }: { b: BloqueioDoPedido | null }) {
+  if (!b) return null;
+  const destino = b.atalho?.destino;
+  return (
+    <View style={{ gap: ESPACO.s }}>
+      <Mensagem tom="aviso" texto={b.motivo} />
+      {b.atalho && destino ? <Botao titulo={b.atalho.rotulo} aoCarregar={() => router.push(destino as never)} /> : null}
+    </View>
+  );
+}
+
 // ── Aceitar, propor, recusar ────────────────────────────────────────────────
 
 type Pendente = { accao: "aceitar" | "propor" | "desistir" | "recusar"; valor?: number };
@@ -411,6 +428,9 @@ function Accoes({ t }: { t: Trabalho }) {
   const c = useCores();
   const { recarregar } = useTrabalhos();
   const e = escolhasDe(t);
+  // d41: o servidor diz se já pode aceitar e propor; sem os dados para receber, não (e o 403 também recusa).
+  const bloqueio = bloqueioDoPedido(t);
+  const impedido = bloqueio != null;
   // Numa mudança em que o cliente o escolheu, a proposta começa na hora dele (pode descer, nunca subir).
   const escolhida = t.mudancaEscolhida ?? null;
   const inicial = e.referenciaParaPropor ?? (escolhida && e.primeiraProposta ? escolhida.hora : null);
@@ -555,6 +575,7 @@ function Accoes({ t }: { t: Trabalho }) {
     return (
       <Caixa>
         <TituloDaCaixa>Valor fixo da CLYON</TituloDaCaixa>
+        <ImpedimentoDoPedido b={bloqueio} />
         {finalFixo ? (
           <ValorFinal v={finalFixo} />
         ) : valor != null ? (
@@ -579,7 +600,7 @@ function Accoes({ t }: { t: Trabalho }) {
         <SaidaDoImpedimento impedimento={impedimento} />
         {caixaDosAvisos ?? (
           <>
-            {e.podeAceitar ? <Botao titulo="Aceitar o trabalho" ocupado={aEnviar} aoCarregar={() => void agir({ accao: "aceitar" })} /> : null}
+            {e.podeAceitar ? <Botao titulo="Aceitar o trabalho" ocupado={aEnviar} desactivado={impedido} aoCarregar={() => void agir({ accao: "aceitar" })} /> : null}
             <Sair confirmar={confirmarSaida} setConfirmar={setConfirmarSaida} titulo="Recusar" aEnviar={aEnviar} aoConfirmar={() => void agir({ accao: "recusar" })} />
           </>
         )}
@@ -596,6 +617,7 @@ function Accoes({ t }: { t: Trabalho }) {
   if (escolhida && primeira) {
     return (
       <Caixa>
+        <ImpedimentoDoPedido b={bloqueio} />
         <MudancaEscolhidaPeloCliente m={escolhida} />
         {/* d182: a hora dele no valor final — o que o cliente lhe paga por hora e o que fica para si. */}
         {valorFinalDe(t, escolhida.hora) ? (
@@ -606,6 +628,7 @@ function Accoes({ t }: { t: Trabalho }) {
         {t.materiaisTexto ? <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>{t.materiaisTexto}</Text> : null}
         <ConfirmarAHora
           negociacaoId={t.negociacaoId}
+          impedido={impedido}
           textos={primeira}
           hora={escolhida.hora}
           taxas={t.taxas}
@@ -629,6 +652,7 @@ function Accoes({ t }: { t: Trabalho }) {
   return (
     <Caixa>
       <TituloDaCaixa>{e.podeAceitar ? "O cliente fez uma proposta" : "A sua proposta"}</TituloDaCaixa>
+      <ImpedimentoDoPedido b={bloqueio} />
       {escolhida ? <MudancaEscolhidaPeloCliente m={escolhida} /> : null}
       {/* O percurso (11-11-2026): só as localidades até ser contratado. */}
       {escolhida ? <MapaDoPercurso percurso={t.percurso} /> : null}
@@ -675,7 +699,7 @@ function Accoes({ t }: { t: Trabalho }) {
             <Botao
               titulo="Aceitar"
               ocupado={aEnviar}
-              desactivado={faltaResponderAosMateriais(t.serviceType, materiais)}
+              desactivado={impedido || faltaResponderAosMateriais(t.serviceType, materiais)}
               aoCarregar={() => void agir({ accao: "aceitar" })}
             />
           ) : null}
@@ -754,6 +778,7 @@ function Accoes({ t }: { t: Trabalho }) {
             placeholder="0,00"
             placeholderTextColor={c.suave}
             accessibilityLabel="Valor a propor, sem IVA"
+            editable={!impedido}
             style={[estilos.campo, { borderColor: c.linha, color: c.tinta, backgroundColor: c.fundo }]}
           />
           {escolhida ? <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{escolhida.regraDaProposta}</Text> : null}
@@ -796,7 +821,7 @@ function Accoes({ t }: { t: Trabalho }) {
           <Botao
             titulo="Enviar proposta"
             ocupado={aEnviar}
-            desactivado={valorProposto == null || faltaResponderAosMateriais(t.serviceType, materiais)}
+            desactivado={impedido || valorProposto == null || faltaResponderAosMateriais(t.serviceType, materiais)}
             aoCarregar={() => valorProposto != null && void agir({ accao: "propor", valor: valorProposto })}
           />
           <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>

@@ -20,6 +20,7 @@ import { avisoDaBase, lerBase } from "../../../src/lib/base-do-preco";
 import type { PercursoParaOParceiro } from "../../../src/lib/mapa-do-percurso";
 import type { ComoRecebe } from "../../../src/lib/como-recebe-no-novo-modelo";
 import type { PagamentoParaOParceiro } from "../../../src/lib/pagamento-registado-para-o-parceiro";
+import type { PodeProporDoTrabalho } from "../../../src/lib/pronto-para-receber";
 import {
   accoesDisponiveis,
   MAX_PROPOSTAS_POR_LADO,
@@ -191,8 +192,12 @@ export type Trabalho = {
    * do modelo novo ou sem valor acordado. Opcional: um site antigo não o manda.
    */
   aPassarAClyon?: number | null;
+  /** d42 (02-12-2026): o IVA da taxa a passar (euros), do servidor. A 0 — fatura única ou IVA assumido pela CLYON —, os avisos dizem «só a taxa», nunca «e o IVA dela». */
+  ivaDaTaxa?: number | null;
+  /** d41 (02-12-2026): pode aceitar e propor? `{ pode, motivo, falta, atalho }` do servidor; sem o campo (site antigo), não se impede nada. */
+  podePropor?: PodeProporDoTrabalho | null;
   /**
-   * d163: contratado a partir de 15-12-2026 — a fatura única: passa à CLYON só a
+   * d163: contratado a partir de 16-12-2026 — a fatura única: passa à CLYON só a
    * taxa, sem IVA, e fatura ao cliente o total. Opcional: um site antigo não o manda.
    */
   faturaUnica?: boolean;

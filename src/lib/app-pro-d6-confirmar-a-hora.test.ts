@@ -202,7 +202,7 @@ describe("2. confirma com um toque", () => {
 
   it("o botão do ecrã faz isso mesmo: um toque em «confirmar» chama a regra, sem pergunta no meio", () => {
     const C = semNotas("app-pro/src/componentes/ConfirmarAHora.tsx");
-    expect(C).toContain('<Botao titulo={textos.confirmar} ocupado={aEnviar} aoCarregar={() => void agir({ tipo: "confirmar" })} />');
+    expect(C).toContain('<Botao titulo={textos.confirmar} ocupado={aEnviar} desactivado={impedido} aoCarregar={() => void agir({ tipo: "confirmar" })} />');
     expect(C).toContain("const r = await responderComoEscolhido(pedir, negociacaoId, textos, resposta, avisosAceites);");
     // Um segundo toque enquanto o primeiro vai a caminho não envia outra vez.
     expect(C).toContain("if (aEnviar) return;");

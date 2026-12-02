@@ -22,7 +22,7 @@ import { CORES } from "../../tema";
  * COM CONTA (R4): um cartão por pedido, todos da mesma altura, uma linha por
  * informação — o serviço, «Pedido #482 · Lisboa», o estado em palavras
  * (`estadoTexto`, a tabela única do site) e a novidade. Os separadores do
- * site: Todos · Em aberto · Concluídos · Cancelados. A ordem é a da API (a app
+ * site: Todos · Em aberto · Concluídos · Cancelados e arquivados. A ordem é a da API (a app
  * não reordena). Sem rede, a última lista guardada, e di-lo.
  *
  * SEM CONTA (E2c): os pedidos abertos pelo link neste telemóvel (as sessões de
