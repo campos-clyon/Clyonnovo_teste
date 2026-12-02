@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Text } from "./Texto";
 import { Botao, Caixa, TituloDaCaixa } from "./ui";
+import * as DocumentPicker from "expo-document-picker";
+import { ficheiroDoPdf } from "../lib/fatura-em-pdf";
 import { escolherFotografias, reduzirFotografiaDaCandidatura } from "./Fotografias";
 import { enviarFicheiro, ErroDaApi, pedir, SITE } from "../lib/api";
 import { diaCurto } from "../lib/conta";
@@ -57,6 +59,32 @@ export function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: number }) {
     }
   }
 
+  /** d43 (02-12-2026): o PDF que o programa de faturação gerou — a rota já o aceita. */
+  async function enviarPdf() {
+    setErro(null);
+    setFeito(false);
+    let escolhido: DocumentPicker.DocumentPickerResult;
+    try {
+      escolhido = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true, multiple: false });
+    } catch {
+      return setErro("Não foi possível abrir os ficheiros. Tente outra vez.");
+    }
+    const a = escolhido.canceled ? null : (escolhido.assets?.[0] ?? null);
+    if (!a) return;
+    const f = ficheiroDoPdf({ uri: a.uri, name: a.name, mimeType: a.mimeType, size: a.size });
+    if ("erro" in f) return setErro(f.erro);
+    setAEnviar(true);
+    try {
+      await enviarFicheiro(ROTA_DA_FATURA(negociacaoId), { negociacaoId: String(negociacaoId) }, f.ficheiro);
+      setFeito(true);
+      await ler();
+    } catch (e) {
+      setErro(e instanceof ErroDaApi ? e.message : MENSAGENS_DA_FATURA.falhou);
+    } finally {
+      setAEnviar(false);
+    }
+  }
+
   if (!faturas?.novoModelo) return null;
   const dele = faturas.doTrabalho;
   // d163: contratado a partir de 16-12-2026 — uma só fatura ao cliente, pelo total (o site diz qual).
@@ -87,6 +115,7 @@ export function FaturaDoTrabalho({ negociacaoId }: { negociacaoId: number }) {
           <Botao titulo="Da galeria" tipo="secundario" ocupado={aEnviar} aoCarregar={() => void enviar("galeria")} />
         </View>
       </View>
+      <Botao titulo="Escolher um PDF" tipo="secundario" ocupado={aEnviar} aoCarregar={() => void enviarPdf()} />
       {feito ? <Text style={{ color: c.bom, fontSize: LETRA.pequena + 1 }}>Fatura junta ao pedido. O cliente já a pode ver.</Text> : null}
       {erro ? <Text style={{ color: c.mau, fontSize: LETRA.pequena + 1 }}>{erro}</Text> : null}
       <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>{unica ? AJUDA_DA_FATURA_NA_APP_NA_FATURA_UNICA : AJUDA_DA_FATURA_NA_APP}</Text>

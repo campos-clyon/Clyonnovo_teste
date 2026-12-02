@@ -21,6 +21,8 @@ import {
 import { euros } from "../../lib/trabalhos";
 import { FICA_PARA_SI, linhaQueFechaAConta, O_CLIENTE_PAGA_LHE, textosDoValorFinal } from "../../../../src/lib/valor-final-para-o-parceiro";
 import { LinhaDoMovimento } from "../../componentes/LinhaDoMovimento";
+import { CopiarReferencia } from "../../componentes/CopiarReferencia";
+import { mbwayPendente } from "../../lib/mbway-pendente";
 import { promessaDaCarteira } from "../../lib/novo-modelo";
 import { ROTULOS_DA_CARTEIRA as R } from "../../../../src/lib/rotulos-da-carteira";
 import { rotulosDaCarteira } from "../../../../src/lib/rotulos-da-carteira";
@@ -318,6 +320,7 @@ function UmValorEmAtraso({
           <Campo rotulo="Valor" valor={euros(v.total)} />
         </View>
       ) : null}
+      {ref ? <CopiarReferencia referencia={ref.referencia} /> : null}
       {ref ? (
         <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>Pague no homebanking ou numa caixa Multibanco, pelo valor exato.</Text>
       ) : null}
@@ -628,6 +631,7 @@ function Divida({ d, aoMudar }: { d: DividaDaCarteira; aoMudar: () => Promise<vo
       ) : (
         <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>Pague em «Pagar», no topo da carteira.</Text>
       )}
+      {ref ? <CopiarReferencia referencia={ref.referencia} /> : null}
       {ref && diaCurto(ref.expiraEm) ? (
         <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
           Válida até {diaCurto(ref.expiraEm)}. Pague no homebanking ou numa caixa Multibanco, pelo valor exato.
@@ -643,8 +647,8 @@ function Divida({ d, aoMudar }: { d: DividaDaCarteira; aoMudar: () => Promise<vo
  * referência gera-se na hora e aparece logo) ou MB WAY (o telemóvel do perfil
  * já escrito); por baixo, pequeno, «Pagar só alguns trabalhos», todos
  * marcados. Os números e a referência vêm do site; as frases de
- * `pagar-na-carteira-no-ecra.ts`. Sem copiar automático (precisava de uma
- * build nova): os números ficam selecionáveis, com um toque longo.
+ * `pagar-na-carteira-no-ecra.ts`. d43 (02-12-2026): «Copiar a referência» (expo-clipboard,
+ * na build nativa) e o MB WAY pedido que ainda vale (`pagar.vivo`).
  */
 function PagarNaCarteira({ pagar, aoMudar }: { pagar: PagarDaCarteira; aoMudar: () => Promise<void> }) {
   const c = useCores();
@@ -717,6 +721,7 @@ function PagarNaCarteira({ pagar, aoMudar }: { pagar: PagarDaCarteira; aoMudar: 
             <Campo rotulo="Referência" valor={ref.referencia ?? "—"} />
             <Campo rotulo="Valor" valor={euros(ref.valor)} />
           </View>
+          <CopiarReferencia referencia={ref.referencia} />
           <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>
             {diaCurto(ref.expiraEm) ? `Válida até ${diaCurto(ref.expiraEm)}. ` : ""}
             {COMO_PAGAR_A_REFERENCIA}
@@ -725,6 +730,8 @@ function PagarNaCarteira({ pagar, aoMudar }: { pagar: PagarDaCarteira; aoMudar: 
       ) : null}
       {erro ? <Mensagem texto={erro} /> : null}
       {aviso ? <Mensagem tom="bom" texto={aviso} /> : null}
+      {/* d43: o MB WAY pedido que ainda vale — visível mesmo depois de sair do ecrã e voltar. */}
+      {!aviso && !ref && mbwayPendente(pagar, euros) ? <Mensagem tom="aviso" texto={mbwayPendente(pagar, euros)!} /> : null}
       {alguns ? (
         <View style={{ gap: ESPACO.xs }}>
           <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 19 }}>{MARQUE_OS_TRABALHOS}</Text>

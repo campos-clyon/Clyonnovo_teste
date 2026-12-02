@@ -255,14 +255,16 @@ describe("d9 (2) e d14 — o envio de um ficheiro: as duas vias e a frase certa"
     expect(comUpload).toEqual(["app-pro/src/lib/api.ts"]);
   });
 
-  it("sem módulo nativo novo: as dependências da app são as de antes (a fingerprint não muda por isto)", () => {
+  it("as dependências nativas da app são as de antes, mais as dois da build da d43 (expo-clipboard e expo-document-picker, 02-12-2026)", () => {
     const pacote = JSON.parse(ler("app-pro/package.json")) as { dependencies: Record<string, string>; scripts: Record<string, string> };
     expect(Object.keys(pacote.dependencies).sort()).toEqual(
       [
         "@expo/vector-icons",
         "expo",
+        "expo-clipboard",
         "expo-constants",
         "expo-device",
+        "expo-document-picker",
         "expo-file-system",
         "expo-font",
         "expo-image-manipulator",

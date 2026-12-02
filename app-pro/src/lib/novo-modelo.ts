@@ -201,13 +201,13 @@ export function linhaDoPerfilFiscal(p: NovoModeloDoPerfil["perfilFiscal"]): stri
   return p.guia ? `${p.fatura} · ${p.guia}` : p.fatura;
 }
 
-/** A rota aceita imagem ou PDF; a app manda uma fotografia ou uma captura (sem módulo nativo novo). */
+/** A rota aceita imagem ou PDF; a app manda uma fotografia, uma captura ou, desde a d43 (build nativa), o PDF. */
 export const AJUDA_DA_FATURA_NA_APP =
-  "Fotografe a fatura que emitiu ao cliente ou escolha uma captura da galeria. O cliente vê-a no pedido, ao lado da fatura da taxa da plataforma.";
+  "Fotografe a fatura que emitiu ao cliente, escolha uma captura da galeria ou o PDF (até 4 MB). O cliente vê-a no pedido, ao lado da fatura da taxa da plataforma.";
 
 /** d163: na fatura única o cliente recebe só a sua, pelo total. */
 export const AJUDA_DA_FATURA_NA_APP_NA_FATURA_UNICA =
-  "Fotografe a fatura que emitiu ao cliente, pelo valor total da proposta, ou escolha uma captura da galeria. O cliente vê-a no pedido.";
+  "Fotografe a fatura que emitiu ao cliente, pelo valor total da proposta, ou escolha uma captura da galeria ou o PDF (até 4 MB). O cliente vê-a no pedido.";
 
 // ── d18 (13-11-2026): a faixa do Início, o regime por um toque e os Termos ──
 
