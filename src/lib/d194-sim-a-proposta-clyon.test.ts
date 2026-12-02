@@ -34,7 +34,7 @@ const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 const semNotas = (s: string) => s.replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "").replace(/^\s*\/\/.*$/gm, "");
 
 const PROPOSTA =
-  `Olá, Gaspar! A mudança em Almada fica em 58 € + IVA = 71,34 €, já com a taxa da plataforma.\n\n${RESPONDA_SIM_CURTO}`;
+  `Olá, Leonor! A mudança em Almada fica em 58 € + IVA = 71,34 €, já com a taxa da plataforma.\n\n${RESPONDA_SIM_CURTO}`;
 
 const base = (o: Partial<EstadoDoSimClyon> = {}): EstadoDoSimClyon => ({
   pedidoId: 717,
@@ -77,17 +77,17 @@ describe("d194 · 1. o SIM à proposta CLYON deixa de ser engolido", () => {
   });
 
   it("CONVERSA: proposta enviada, parceiro reservado (d130) → «SIM» → atribui pela reserva", () => {
-    const d = decidirOSimAPropostaClyon("SIM", base({ reserva: { tipo: "reserva", providerId: 41, profissional: "Recolhas Gaivota" } }));
+    const d = decidirOSimAPropostaClyon("SIM", base({ reserva: { tipo: "reserva", providerId: 41, profissional: "Recolhas Tejo" } }));
     expect(d).toEqual({ tipo: "aceitar", caminho: "reserva" });
   });
 
   it("CONVERSA: já atribuído sem o sim («falta o sim») → «sim» → a marca sai e segue", () => {
-    const d = decidirOSimAPropostaClyon("sim", base({ reserva: { tipo: "falta_o_sim", providerId: 41, profissional: "Recolhas Gaivota" } }));
+    const d = decidirOSimAPropostaClyon("sim", base({ reserva: { tipo: "falta_o_sim", providerId: 41, profissional: "Recolhas Tejo" } }));
     expect(d).toEqual({ tipo: "aceitar", caminho: "falta_o_sim" });
   });
 
   it("CONVERSA: já atribuído pelo mesmo valor → «ok aceito» → segue com quem o tem", () => {
-    const atribuida = { negociacaoId: 9001, providerId: 41, profissional: "Recolhas Gaivota", valorAcordado: 58 };
+    const atribuida = { negociacaoId: 9001, providerId: 41, profissional: "Recolhas Tejo", valorAcordado: 58 };
     expect(decidirOSimAPropostaClyon("ok aceito", base({ atribuida }))).toEqual({ tipo: "aceitar", caminho: "atribuida" });
   });
 
@@ -103,22 +103,22 @@ describe("d194 · 1. o SIM à proposta CLYON deixa de ser engolido", () => {
   it("CONVERSA: «SIM» com o parceiro isento e a proposta «58 € + IVA» → à equipa, sem gravar o sim", () => {
     const d = decidirOSimAPropostaClyon(
       "SIM",
-      base({ reserva: { tipo: "reserva", providerId: 41, profissional: "Recolhas Gaivota" }, parceiroIsento: true }),
+      base({ reserva: { tipo: "reserva", providerId: 41, profissional: "Recolhas Tejo" }, parceiroIsento: true }),
     );
     expect(d.tipo).toBe("equipa");
     if (d.tipo !== "equipa") return;
     expect(d.registarOSim).toBe(false);
     expect(d.motivo).toBe(
-      "Disse SIM à proposta CLYON #717 — Recolhas Gaivota é isento de IVA e a proposta foi com IVA («58 € + IVA»): acertar o valor com o cliente",
+      "Disse SIM à proposta CLYON #717 — Recolhas Tejo é isento de IVA e a proposta foi com IVA («58 € + IVA»): acertar o valor com o cliente",
     );
     expect(d.mensagem).toBe(SIM_COM_VALOR_POR_CONFIRMAR);
   });
 
   it("CONVERSA: «sim» com o acordado diferente da proposta → à equipa", () => {
-    const atribuida = { negociacaoId: 9001, providerId: 41, profissional: "Recolhas Gaivota", valorAcordado: 65 };
+    const atribuida = { negociacaoId: 9001, providerId: 41, profissional: "Recolhas Tejo", valorAcordado: 65 };
     const d = decidirOSimAPropostaClyon("sim", base({ atribuida }));
     expect(d.tipo).toBe("equipa");
-    if (d.tipo === "equipa") expect(d.motivo).toContain("a proposta foi de 58 € + IVA e o acordado com Recolhas Gaivota é 65 €");
+    if (d.tipo === "equipa") expect(d.motivo).toContain("a proposta foi de 58 € + IVA e o acordado com Recolhas Tejo é 65 €");
   });
 
   it("CONVERSA: «ok» sozinho → à equipa («confirmar se aceita»), sem gravar nada", () => {
@@ -211,12 +211,12 @@ describe("d194 · 2. a adjudicação sai sozinha a seguir ao SIM", () => {
   it("EXEMPLO: a mensagem que o cliente recebe a seguir ao SIM (modelo de 15-11)", () => {
     const texto = mensagemDeAdjudicacao(
       {
-        cliente: "Gaspar Moura",
+        cliente: "Leonor Silva",
         servico: "mudanca",
         localidade: "Almada",
         quando: null,
-        empresa: "Recolhas Gaivota",
-        responsavel: "Teófilo",
+        empresa: "Recolhas Tejo",
+        responsavel: "Telmo",
         telefoneDaEmpresa: "910000000",
         formas: {
           comDadosDoDono: false,
@@ -227,9 +227,9 @@ describe("d194 · 2. a adjudicação sai sozinha a seguir ao SIM", () => {
       },
       new Date("2026-12-02T12:00:00Z"),
     );
-    expect(texto).toContain("Olá, Gaspar! Obrigado pela confirmação.");
-    expect(texto).toContain("O trabalho fica a cargo da empresa Recolhas Gaivota.");
-    expect(texto).toContain("Paga diretamente à empresa Recolhas Gaivota");
+    expect(texto).toContain("Olá, Leonor! Obrigado pela confirmação.");
+    expect(texto).toContain("O trabalho fica a cargo da empresa Recolhas Tejo.");
+    expect(texto).toContain("Paga diretamente à empresa Recolhas Tejo");
   });
 });
 
