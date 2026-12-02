@@ -112,7 +112,7 @@ export function comoRecebeNoNovoModelo(
     aPassarAClyon: number | null;
     fecho: Date | null;
     paga: boolean;
-    /** d163: contratado a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA (`taxasDaNegociacao`). */
+    /** d163: contratado a partir de 16-12-2026 — passa à CLYON só a taxa, sem IVA (`taxasDaNegociacao`). */
     faturaUnica?: boolean;
   },
   agora: Date,
@@ -136,8 +136,8 @@ export function comoRecebeNoNovoModelo(
 
 /*
  * AS FATURAS DO TRABALHO, DITAS AO PARCEIRO — d163 (CEO e dono, 30-11-2026). Antes de
- * 15-12, o cliente recebe duas (a do parceiro e a da taxa); nos contratados a partir
- * de 15-12, uma só, a do parceiro, pelo total — e a da taxa é a CLYON que lha passa a
+ * 16-12, o cliente recebe duas (a do parceiro e a da taxa); nos contratados a partir
+ * de 16-12, uma só, a do parceiro, pelo total — e a da taxa é a CLYON que lha passa a
  * ele, sem IVA. O painel e a app CLYON Pro escolhem pela flag do trabalho.
  */
 export const AS_DUAS_FATURAS_AO_PARCEIRO =
@@ -218,7 +218,7 @@ export function faixaDoValorAPassar(valores: ValorDaFaixa[], agora: Date): Faixa
   const n = porPassar.length;
   /*
    * d89 (Trabalho CLYON sem fatura) e d163 (a fatura única, contratados a partir de
-   * 15-12): sem IVA por pagar, diz-se só a parte da CLYON — a taxa, ou a taxa e a reserva.
+   * 16-12): sem IVA por pagar, diz-se só a parte da CLYON — a taxa, ou a taxa e a reserva.
    */
   const parte = porPassar.some((v) => v.comReserva === true) ? `A ${PARTE_DA_CLYON_COM_RESERVA}` : "A taxa da plataforma";
   const oQue = porPassar.every((v) => v.semIva === true) ? parte : `${parte} e o IVA dela`;

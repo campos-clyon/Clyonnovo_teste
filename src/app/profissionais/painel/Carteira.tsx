@@ -523,7 +523,7 @@ function Divida({
                 </>
               ) : (
                 <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-                  {/* d163: na fatura única (contratados a partir de 15-12-2026) passa só a taxa, sem IVA. */}
+                  {/* d163: na fatura única (contratados a partir de 16-12-2026) passa só a taxa, sem IVA. */}
                   {`${d.comReserva ? `A ${PARTE_DA_CLYON_COM_RESERVA}` : "A taxa da plataforma"}${aDividaTemIva(d) ? " e o IVA dela" : ", sem IVA,"} deste trabalho, que o cliente lhe pagou com o preço.`}
                 </p>
               )}

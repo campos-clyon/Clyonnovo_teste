@@ -435,7 +435,10 @@ export default function Trabalhos({
   onRecarregar,
   aberto,
   onAbrir,
+  onAbrirSeccao,
 }: {
+  /** d41: leva o parceiro à secção do perfil do atalho do impedimento («Dados de faturar»). */
+  onAbrirSeccao?: (caminho: "faturacao" | "banco") => void;
   pedidos: Pedido[];
   /** Negociações com novidades desde a última visita — ganham contorno. */
   realcados?: Set<number>;
@@ -576,6 +579,7 @@ export default function Trabalhos({
         pedido={escolhido}
         onVoltar={() => onAbrir(null)}
         onRecarregar={onRecarregar}
+        onAbrirSeccao={onAbrirSeccao}
       />
     );
   }
@@ -1435,11 +1439,15 @@ function DetalheDoTrabalho({
   pedido,
   onVoltar,
   onRecarregar,
+  onAbrirSeccao,
 }: {
   pedido: Pedido;
   onVoltar: () => void;
   onRecarregar: () => void;
+  onAbrirSeccao?: (caminho: "faturacao" | "banco") => void;
 }) {
+  /** d41: sem os dados para receber não pode aceitar nem propor — o servidor diz porquê e para onde ir. */
+  const impedimento = pedido.podePropor && !pedido.podePropor.pode ? pedido.podePropor : null;
   const [nota, setNota] = useState("");
   /** Qual foto está aberta em ecrã inteiro, ou null. */
   const [aVer, setAVer] = useState<{ lista: string[]; i: number } | null>(null);
@@ -1565,6 +1573,22 @@ function DetalheDoTrabalho({
   return (
     <>
       <CabecalhoDeEcra titulo={servicoDe(pedido)} onVoltar={onVoltar} />
+
+      {/* d41: o impedimento no topo — a frase vem do servidor, a mesma da app Pro. */}
+      {impedimento && !fechado && (
+        <section role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <p className="text-sm font-semibold leading-relaxed text-red-800">{impedimento.motivo}</p>
+          {impedimento.atalho && onAbrirSeccao && (
+            <button
+              type="button"
+              onClick={() => onAbrirSeccao(impedimento.atalho!.caminho === "faturacao" ? "faturacao" : "banco")}
+              className="mt-2 inline-flex min-h-[44px] items-center rounded-xl bg-red-700 px-4 text-sm font-bold text-white transition hover:bg-red-600"
+            >
+              {impedimento.atalho.rotulo}
+            </button>
+          )}
+        </section>
+      )}
 
       {/* O que o cliente enviou, em grande. É por aqui que se decide o preço. */}
       {doCliente.length > 0 && (
@@ -2777,6 +2801,7 @@ function DetalheDoTrabalho({
           hora={pedido.mudancaEscolhida.hora}
           taxas={pedido.taxas}
           onMudou={onRecarregar}
+          impedido={!!impedimento}
         />
       ) : null}
       {!fechado && pedido.estado !== "desistida" && pedido.estado !== "morta" && !(pedido.estado === "aberta" && pedido.mudancaEscolhida?.primeiraResposta) && (
@@ -2794,6 +2819,7 @@ function DetalheDoTrabalho({
           }
           sugestao={pedido.sugestao ?? null}
           onMudou={onRecarregar}
+          impedido={impedimento?.motivo ?? null}
           taxas={pedido.taxas}
           formaDePagamento={pedido.formaDePagamento ?? null}
           criadaEm={pedido.criadaEm ?? null}

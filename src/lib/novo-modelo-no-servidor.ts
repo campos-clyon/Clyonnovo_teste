@@ -1,8 +1,8 @@
 import { perfilDoProfissional } from "./db";
 import { estadoDosDadosParaReceber } from "./dados-para-receber";
+import { podeProporDoParceiro, type PodeProporDoTrabalho } from "./pronto-para-receber";
 import { standByDoProfissional } from "./bloqueio-do-profissional";
 import { eDoNovoModelo, novoModeloEmVigor } from "./novo-modelo";
-import { aceitouOsTermosAtuais } from "./aceitacao-dos-termos-na-base";
 import { regimeDaNegociacao, totaisDoNovoModelo, type TotaisDoNovoModelo } from "./total-ao-cliente";
 import type { RegimeDoProfissional } from "./pagamento-directo";
 import { agoraDoModelo } from "./relogio-do-modelo";
@@ -139,10 +139,8 @@ export async function impedimentoDoNovoModelo(
 
   const perfil = await perfilDoProfissional(providerId);
   if (perfil) {
-    const dados = estadoDosDadosParaReceber(
-      { ...perfil, aceitouOsTermosAtuais: await aceitouOsTermosAtuais(providerId) },
-      agora,
-    );
+    // d40: a data do regime é a mesma para todos — já não depende de ter aceitado os Termos.
+    const dados = estadoDosDadosParaReceber(perfil, agora);
     if (dados.estado === "impede") {
       return { status: 403, corpo: { error: dados.frase, faltamDadosParaReceber: true, falta: dados.falta } };
     }
@@ -162,6 +160,26 @@ export async function impedimentoDoNovoModelo(
     };
   }
   return null;
+}
+
+/**
+ * O `podePropor` DOS TRABALHOS DO PARCEIRO — d41 (02-12-2026): uma leitura do perfil
+ * por pedido à lista. Nunca bloqueia por engano: sem perfil, ou se a leitura falhar,
+ * pode propor (a rota da proposta continua a recusá-lo, com o mesmo motivo).
+ */
+export async function podeProporDoProfissional(
+  providerId: number,
+  agora: Date = agoraDoModelo(),
+): Promise<PodeProporDoTrabalho> {
+  const livre: PodeProporDoTrabalho = { pode: true, motivo: null, falta: [], atalho: null };
+  if (!novoModeloEmVigor(agora)) return livre;
+  try {
+    const perfil = await perfilDoProfissional(providerId);
+    return perfil ? podeProporDoParceiro(perfil, agora) : livre;
+  } catch (e) {
+    console.error("[podePropor]", e instanceof Error ? e.message : e);
+    return livre;
+  }
 }
 
 /**

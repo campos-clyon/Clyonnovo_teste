@@ -119,7 +119,7 @@ export const DUAS_FATURAS_POR_TRABALHO_CURTA =
 /*
  * ── A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026) ─────────────────────────
  *
- * Nos trabalhos contratados a partir de 15-12-2026 (`FATURA_UNICA_DESDE`) o
+ * Nos trabalhos contratados a partir de 16-12-2026 (`FATURA_UNICA_DESDE`) o
  * cliente recebe UMA só fatura, do parceiro, pelo valor total da proposta; a
  * taxa da plataforma é a CLYON que a fatura ao parceiro. Ao cliente diz-se que o
  * preço inclui a remuneração da plataforma, paga pelo parceiro (Jurídico,
@@ -190,7 +190,7 @@ export function faturasPorTrabalhoCurta(agora: Date, unica?: boolean): string {
  * ── AO PARCEIRO — d163 ─────────────────────────────────────────────────────
  */
 
-/** A frase do parceiro, nos trabalhos contratados a partir de 15-12-2026. */
+/** A frase do parceiro, nos trabalhos contratados a partir de 16-12-2026. */
 export const FATURA_UNICA_AO_PARCEIRO =
   "Passa ao cliente uma só fatura, pelo valor total da proposta (o trabalho e a taxa da plataforma), com IVA ou isenta, " +
   "conforme o seu regime. A CLYON passa-lhe a si a fatura da taxa da plataforma, sem IVA (isenta, art. 53.º do CIVA), " +

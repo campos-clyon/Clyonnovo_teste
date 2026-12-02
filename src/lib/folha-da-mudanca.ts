@@ -550,7 +550,7 @@ function linhasDaFolha(f: FolhaDaMudanca, para: "cliente" | "parceiro", novo: Co
     const pct = `${Math.round(TAXA_IVA * 100)} %`;
     if (novo.faturaUnica) {
       /*
-       * A FATURA ÚNICA — d163 (contratado a partir de 15-12-2026): o parceiro
+       * A FATURA ÚNICA — d163 (contratado a partir de 16-12-2026): o parceiro
        * fatura ao cliente o total (as horas, os km, o material e a taxa), com o IVA
        * dele ou isento; a CLYON fatura-lhe a taxa, sem IVA, e é só essa que passa.
        */
@@ -953,7 +953,7 @@ export function contextoDaFolha(d: {
    */
   novoModelo?: unknown;
   regime?: unknown;
-  /** d163: a fatura única (contratada a partir de 15-12-2026). */
+  /** d163: a fatura única (contratada a partir de 16-12-2026). */
   faturaUnica?: unknown;
 }): ContextoDaFolha | null {
   const tarifa = tarifaCongeladaDeJson(d.tarifaCongeladaJson ?? null);

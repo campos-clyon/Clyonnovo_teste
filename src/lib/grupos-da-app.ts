@@ -136,7 +136,7 @@ const APROVADOS: FactoDeConfianca = {
  * A confiança do Início. No modelo de 15-11-2026 o cliente paga ao parceiro
  * (no fim do trabalho, salvo se combinarem outra coisa — a frase da
  * adjudicação) e recebe duas faturas; antes da data, só os parceiros
- * aprovados (o pagamento era outro). Desde 15-12-2026 (d163), uma só fatura.
+ * aprovados (o pagamento era outro). Desde 16-12-2026 (d163), uma só fatura.
  */
 export function confiancaDoInicio(agora: Date = new Date()): FactoDeConfianca[] {
   if (!novoModeloEmVigor(agora)) return [APROVADOS];
@@ -146,7 +146,7 @@ export function confiancaDoInicio(agora: Date = new Date()): FactoDeConfianca[] 
       titulo: PAGA_AO_PARCEIRO_NO_FIM,
       texto: `${SALVO_SE_COMBINAREM.charAt(0).toUpperCase()}${SALVO_SE_COMBINAREM.slice(1)}. Por transferência, MB WAY ou dinheiro, só pelos dados que aparecem no seu pedido.`,
     },
-    // d163: desde 15-12-2026, uma só fatura, do parceiro, pelo total.
+    // d163: desde 16-12-2026, uma só fatura, do parceiro, pelo total.
     faturaUnicaEmVigor(agora)
       ? { titulo: "Uma só fatura, junta ao pedido", texto: "A do parceiro, pelo valor total que paga." }
       : { titulo: "Duas faturas, juntas ao pedido", texto: "A do trabalho, emitida pelo parceiro, e a da taxa da plataforma." },

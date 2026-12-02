@@ -641,7 +641,7 @@ export type DesdeDaMudanca = {
   referencia: boolean;
   /**
    * d163: o mais barato é isento e a lista conta já com a fatura única (a partir de
-   * 15-12-2026): o total não tem IVA nenhum — diz-se «isento de IVA» (`ivaDoIsento`).
+   * 16-12-2026): o total não tem IVA nenhum — diz-se «isento de IVA» (`ivaDoIsento`).
    */
   faturaUnica?: boolean;
   /**
@@ -680,7 +680,7 @@ export function desdeDaMudanca(pp: PrecoPublicoDasMudancas | null | undefined): 
 export const IVA_INCLUIDO_NO_DESDE = "IVA incluído";
 
 /**
- * d163 (30-11-2026): a partir de 15-12-2026 um parceiro isento fatura o total sem IVA
+ * d163 (30-11-2026): a partir de 16-12-2026 um parceiro isento fatura o total sem IVA
  * nenhum (a CLYON fatura-lhe a taxa sem IVA) — o «desde» dele diz «isento de IVA».
  */
 export const ISENTO_NO_DESDE = "isento de IVA";

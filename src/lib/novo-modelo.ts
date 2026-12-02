@@ -20,6 +20,7 @@
  * importam isto.
  */
 import { inicioDoDiaEmLisboa, instanteDaBase } from "./hora-de-lisboa";
+import { FATURA_UNICA_DESDE as FATURA_UNICA_DATA } from "./taxas-plataforma";
 
 /**
  * A ENTRADA EM VIGOR — 00:00 de 15-11-2026 em Lisboa. Em Novembro Lisboa está em
@@ -49,7 +50,7 @@ export const VERSAO_DOS_TERMOS = VERSAO_DOS_TERMOS_ATUAL;
 /**
  * Como a página e a caixa a dizem — d163 (CEO e dono, 30-11-2026): a versão
  * publicada a 30-11, com as regras da fatura única que valem a partir de
- * `FATURA_UNICA_DESDE` (15-12). Um teste confere que bate com a de cima.
+ * `FATURA_UNICA_DESDE` (16-12). Um teste confere que bate com a de cima.
  */
 export const VERSAO_DOS_TERMOS_POR_EXTENSO = "30 de novembro de 2026";
 
@@ -148,7 +149,7 @@ export const FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO =
 
 /**
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026). Nos trabalhos contratados a
- * partir de 15-12-2026 a CLYON fatura a taxa ao parceiro sem IVA (art. 53.º):
+ * partir de 16-12-2026 a CLYON fatura a taxa ao parceiro sem IVA (art. 53.º):
  * o que passa à CLYON é só a taxa. As frases de cima ficam para os contratados
  * antes; escolhe-se pela flag do trabalho (`fraseDoQueFicaEPassa`).
  */
@@ -174,8 +175,9 @@ export function fraseDoQueFicaEPassa(faturaUnica: boolean, noInicio = false): st
  *     (22-11, 23:59:59 em Lisboa); a partir de 23-11, sem nenhum dos dois, não
  *     aceita nem envia propostas. Os aprovados depois de 15-11, desde o início.
  *   · O REGIME DE IVA — só aviso, para todos, até `REGIME_DE_IVA_EM_AVISO_ATE`
- *     (30-11, 23:59:59 em Lisboa); a partir de 01-12, sem ele confirmado, não
- *     aceita nem envia propostas.
+ *     (15-12, 23:59:59 em Lisboa; d40); a partir de 16-12, com a fatura única, sem
+ *     ele confirmado, não aceita nem envia propostas. Os aprovados desde 01-12
+ *     entram já com a regra.
  *
  * As datas fazem-se em hora de Lisboa (`inicioDoDiaEmLisboa`), nunca no fuso de
  * quem corre o código.
@@ -184,48 +186,48 @@ export function fraseDoQueFicaEPassa(faturaUnica: boolean, noInicio = false): st
 /** 00:00 de 23-11-2026 em Lisboa: a partir daqui, sem nenhum meio de receber, impede. */
 export const MEIO_DE_RECEBER_OBRIGATORIO_DESDE = inicioDoDiaEmLisboa("2026-11-23");
 
-/** 00:00 de 01-12-2026 em Lisboa: a partir daqui, sem o regime de IVA confirmado, impede. */
-export const REGIME_DE_IVA_OBRIGATORIO_DESDE = inicioDoDiaEmLisboa("2026-12-01");
+/**
+ * d40 (CEO e dono, 02-12-2026): o regime de IVA impede TODOS os parceiros no mesmo
+ * instante da fatura única — 00:00 de 16-12-2026 em Lisboa (`FATURA_UNICA_DESDE`,
+ * `taxas-plataforma.ts`). Já não há duas datas (uma para quem aceitou os Termos,
+ * outra para quem não): o aviso saiu a 30-11 e os 15 dias do P2B contam por inteiro
+ * a 16-12. Sem o regime confirmado, a partir daqui não aceita nem envia propostas.
+ */
+export const REGIME_DE_IVA_OBRIGATORIO_DESDE = FATURA_UNICA_DATA;
 
-/** O último instante do aviso do regime para quem JÁ aceitou os Termos: 23:59:59 de 30-11-2026 em Lisboa. */
+/** O último instante do aviso do regime, para todos: 23:59:59 de 15-12-2026 em Lisboa. */
 export const REGIME_DE_IVA_EM_AVISO_ATE = new Date(REGIME_DE_IVA_OBRIGATORIO_DESDE.getTime() - 1000);
 
 /**
- * O PRAZO DO REGIME DE IVA É POR PARCEIRO — d6 (CEO e dono, 23-11-2026).
+ * Quem é aprovado a partir de 00:00 de 01-12-2026 (Lisboa) entra já com a regra:
+ * precisa do regime de IVA confirmado desde o primeiro dia, como já precisa do
+ * meio de receber (os aprovados antes têm o aviso até `REGIME_DE_IVA_EM_AVISO_ATE`).
+ */
+export const REGIME_DE_IVA_DESDE_O_PRIMEIRO_DIA_PARA_APROVADOS_DESDE = inicioDoDiaEmLisboa("2026-12-01");
+
+/**
+ * O PRAZO DO REGIME DE IVA — d6 (23-11-2026), unificado na d40 (02-12-2026).
  *
- * O P2B (Regulamento 2019/1150) pede 15 dias de aviso a quem não aceitou a
- * alteração. Por isso o bloqueio vale, para cada parceiro:
- *
- *   · já aceitou a versão em vigor dos Termos → a partir de 01-12
- *     (`REGIME_DE_IVA_OBRIGATORIO_DESDE`);
- *   · não aceitou → a partir do aviso real + 15 dias (e nunca antes de 01-12).
- *     Enquanto o aviso não saiu (`AVISO_DO_REGIME_DE_IVA_ENVIADO_EM` a `null`),
- *     não há data e NÃO se bloqueia: só se mostra o aviso e continua a propor.
- *
- * Até lá o preço continua a descer sozinho a quem é isento (d2 de 19-11).
+ * O P2B (Regulamento 2019/1150) pede 15 dias de aviso. O aviso real saiu a 30-11
+ * (`AVISO_DO_REGIME_DE_IVA_ENVIADO_EM`), por isso o bloqueio vale para todos a
+ * partir de `REGIME_DE_IVA_OBRIGATORIO_DESDE` (16-12) — e nunca antes de aviso + 15 dias.
  */
 export const DIAS_DE_AVISO_DO_REGIME_DE_IVA = 15;
 
 /**
- * O INSTANTE em que o aviso real foi enviado aos parceiros. `null` até sair.
- * No dia do envio escreve-se aqui o instante exacto (ISO, com o fuso), p. ex.
- * `new Date("2026-11-24T10:00:00Z")`.
+ * O INSTANTE em que o aviso real foi enviado aos parceiros: 30-11-2026, 11h (UTC =
+ * Lisboa em Novembro). Só o dia importa; 15-12 00:00 ficava a 14 d 13 h dele.
  */
-export const AVISO_DO_REGIME_DE_IVA_ENVIADO_EM: Date | null = null;
+export const AVISO_DO_REGIME_DE_IVA_ENVIADO_EM: Date = new Date("2026-11-30T11:00:00Z");
 
-/** A partir de quando o regime de IVA em falta impede este parceiro, ou `null` (ainda não impede nunca). */
-export function regimeDeIvaImpedeDesde(
-  aceitouOsTermosAtuais: boolean,
-  avisoEnviadoEm: Date | null = AVISO_DO_REGIME_DE_IVA_ENVIADO_EM,
-): Date | null {
-  if (aceitouOsTermosAtuais) return REGIME_DE_IVA_OBRIGATORIO_DESDE;
-  if (!avisoEnviadoEm) return null;
+/** A partir de quando o regime de IVA em falta impede QUALQUER parceiro (a mesma para todos). */
+export function regimeDeIvaImpedeDesde(avisoEnviadoEm: Date = AVISO_DO_REGIME_DE_IVA_ENVIADO_EM): Date {
   const depoisDosDias = avisoEnviadoEm.getTime() + DIAS_DE_AVISO_DO_REGIME_DE_IVA * 24 * 3600 * 1000;
   return new Date(Math.max(REGIME_DE_IVA_OBRIGATORIO_DESDE.getTime(), depoisDosDias));
 }
 
 /** Como o aviso o diz. Um teste confere que bate com a data de cima. */
-export const REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO = "30 de novembro de 2026";
+export const REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO = "15 de dezembro de 2026";
 
 /*
  * ── AS TRÊS PERGUNTAS AINDA SEM RESPOSTA DO DONO — interruptores ─────────────

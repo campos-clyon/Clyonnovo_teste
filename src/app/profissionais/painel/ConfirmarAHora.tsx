@@ -29,7 +29,10 @@ export function ConfirmarAHora({
   hora,
   taxas,
   onMudou,
+  impedido = false,
 }: {
+  /** d41: os dados para receber impedem-no de responder — «Confirmo» e «Propor» ficam desligados. */
+  impedido?: boolean;
   negociacaoId: number;
   textos: NonNullable<MudancaEscolhida["primeiraResposta"]>;
   /** A hora congelada, sem IVA (euros): o tecto do valor mais baixo. */
@@ -133,7 +136,7 @@ export function ConfirmarAHora({
           <button
             type="button"
             onClick={() => void agir(textos.accao)}
-            disabled={aEnviar}
+            disabled={aEnviar || impedido}
             className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-acao px-4 text-base font-bold text-white transition active:bg-acao-hover disabled:opacity-50"
           >
             {aEnviar && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
@@ -145,7 +148,7 @@ export function ConfirmarAHora({
               setErro("");
               setMaisBaixo(true);
             }}
-            disabled={aEnviar}
+            disabled={aEnviar || impedido}
             className="min-h-[48px] w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
           >
             {textos.proporMaisBaixo}
@@ -182,7 +185,7 @@ export function ConfirmarAHora({
           <button
             type="button"
             onClick={() => void agir("propor", valor)}
-            disabled={aEnviar || !valorServe}
+            disabled={aEnviar || impedido || !valorServe}
             className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-acao px-4 text-base font-bold text-white transition active:bg-acao-hover disabled:opacity-40"
           >
             {aEnviar && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}

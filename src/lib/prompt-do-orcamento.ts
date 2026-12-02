@@ -25,6 +25,7 @@ import {
 import { precoPublicoConhecido, regrasDaMudancaParaOModelo } from "@/lib/preco-publico-das-mudancas";
 import { oQueAClyonFaz } from "@/lib/frase-unica";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+import { ATENDIMENTO } from "@/lib/promessas-publicas";
 
 /**
  * AS INSTRUÇÕES AO MODELO QUE ESTIMA O ORÇAMENTO — 25-10-2026.
@@ -233,7 +234,7 @@ ${GRELHA_DA_MANUTENCAO_PARA_O_MODELO}
    - Preenche SEMPRE o objeto "travel" com distanceKm, durationText e distanceCost.
    - Se a distância NÃO estiver calculada, assume acesso local, assinala "distancia_base" em missingFields e usa confidence no máximo "medium".
 2.2. HORÁRIO DE TRABALHO:
-   Horário normal: 08h00–18h00. Pedidos fora deste horário requerem agendamento prévio com a equipa CLYON. Se o cliente solicitar horário fora desta janela, adiciona nota em internalNotes e inclui aviso em customerMessage.
+   Horário normal: ${ATENDIMENTO}. Pedidos fora deste horário requerem agendamento prévio com a equipa CLYON. Se o cliente solicitar horário fora desta janela, adiciona nota em internalNotes e inclui aviso em customerMessage.
 3. estimatedPriceWithoutVat, estimateMinWithoutVat e estimateMaxWithoutVat NUNCA podem ser null ou 0.
 4. Se faltarem dados críticos, dá SEMPRE um intervalo razoável com confidence "low".
 5. NUNCA devolveres preços 0 ou null.

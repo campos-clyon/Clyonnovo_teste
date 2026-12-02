@@ -159,7 +159,7 @@ function perguntasDoProfissionalNoModeloAntigo(taxas: Taxas | null): PerguntaFre
  * IVA dela.
  */
 function exemploNoNovoModelo(faturaUnica: boolean) {
-  // d163: na fatura única (contratados a partir de 15-12-2026), passa à CLYON só a taxa, sem IVA.
+  // d163: na fatura única (contratados a partir de 16-12-2026), passa à CLYON só a taxa, sem IVA.
   const c = faturaUnica
     ? contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL, faturaUnica: true }, "normal")
     : contaDoValorAcordado(100, { cliente: 0, profissional: TAXA_TOTAL }, "normal");
@@ -190,7 +190,7 @@ function respostasDoNovoModelo(taxas: Taxas | null, faturaUnica = false): Record
     "Que IVA devo cobrar?": {
       pergunta: "Que IVA devo cobrar?",
       resposta: faturaUnica
-        ? // d163: nos contratados a partir de 15-12-2026, uma só fatura ao cliente, pelo total.
+        ? // d163: nos contratados a partir de 16-12-2026, uma só fatura ao cliente, pelo total.
           "O do seu regime. Passa ao cliente uma só fatura, pelo valor total da proposta (o trabalho e a taxa da " +
           "plataforma), com IVA ou com isenção de IVA conforme o seu regime. A CLYON passa-lhe a si a fatura da taxa da " +
           "plataforma, sem IVA (isenta, artigo 53.º do CIVA). Declare o seu regime em Faturação e IVA: é o tipo de fatura " +
@@ -266,7 +266,7 @@ export function perguntasDoProfissional(
   taxas: Taxas | null,
   agora: Date = new Date(),
   /**
-   * d163: a fatura única já vale (contratados a partir de 15-12-2026)? Sem ela, pela
+   * d163: a fatura única já vale (contratados a partir de 16-12-2026)? Sem ela, pela
    * data. A app e o painel passam a do servidor (não têm a data do modelo).
    */
   faturaUnica?: boolean,

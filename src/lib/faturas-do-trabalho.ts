@@ -11,7 +11,7 @@
  * base, inactiva — nada se apaga).
  *
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026). Nos trabalhos contratados a
- * partir de 15-12-2026 (`faturaUnica` das taxas da negociação):
+ * partir de 16-12-2026 (`faturaUnica` das taxas da negociação):
  *
  *   · «parceiro» — a fatura do parceiro ao cliente, pelo TOTAL da proposta (o
  *     trabalho e a taxa da plataforma), com IVA ou isenta;

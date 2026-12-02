@@ -93,7 +93,7 @@ export default async function BlogPostPage({ params }: Props) {
   const publicado = artigoPublicado(slug, preco);
 
   if (!publicado) notFound();
-  // d163: a partir de 15-12-2026 a frase das faturas é a da fatura única (uma só, do parceiro, pelo total).
+  // d163: a partir de 16-12-2026 a frase das faturas é a da fatura única (uma só, do parceiro, pelo total).
   const post = comAsFaturasDeHojeEmTudo(publicado, agoraDoModelo());
 
   const faqSchema = {

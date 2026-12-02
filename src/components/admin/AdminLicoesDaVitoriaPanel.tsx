@@ -35,7 +35,7 @@ type Licao = {
   revistaEm: string | null;
   usos: number;
   bloqueadaPor: string | null;
-  /** d35: «Deixou de valer: …» — aprovada, mas já não é verdade (a fatura única, desde 15-12). */
+  /** d35: «Deixou de valer: …» — aprovada, mas já não é verdade (a fatura única, desde 16-12). */
   deixouDeValer?: string | null;
 };
 

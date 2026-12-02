@@ -12,7 +12,7 @@ import { FATURA_UNICA_DESDE } from "./taxas-plataforma";
  * a fatura tratada à mão, e enchia a fila de falsos pendentes.
  *
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026). Nos trabalhos contratados a
- * partir de 15-12-2026 a CLYON fatura a taxa da plataforma AO PARCEIRO, sem IVA
+ * partir de 16-12-2026 a CLYON fatura a taxa da plataforma AO PARCEIRO, sem IVA
  * (isenta, art. 53.º do CIVA). Cada taxa paga por um parceiro num desses
  * trabalhos (a linha `parte = 'divida'`) entra também na fila, leve ou não a
  * marca `comFactura`: é uma fatura da CLYON ao parceiro, pelo valor pago, que é

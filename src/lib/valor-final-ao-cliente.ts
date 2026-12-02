@@ -32,7 +32,7 @@ export { AVISO_SEM_NADA_PAGO, semNadaPagoRegistado } from "./aviso-sem-nada-pago
  *   · PAGA AO PARCEIRO (modelo de 15-11) — os dados de pagamento do parceiro e
  *     as duas faturas: a do trabalho (do parceiro) e a da CLYON (a taxa da
  *     plataforma, com a reserva do valor único quando a há). Nos contratados a
- *     partir de 15-12-2026 (d163), uma só fatura, do parceiro, pelo total.
+ *     partir de 16-12-2026 (d163), uma só fatura, do parceiro, pelo total.
  *
  * O pagamento entra sozinho pelo webhook. Pura: a conta e as mensagens; quem
  * envia é `valor-final-no-servidor.ts`.
@@ -70,7 +70,7 @@ export type ContaDoValorFinal =
       faturaDaClyon: number;
       regime: RegimeDoProfissional;
       /**
-       * d163: contratado a partir de 15-12-2026 — uma só fatura ao cliente, a do
+       * d163: contratado a partir de 16-12-2026 — uma só fatura ao cliente, a do
        * parceiro, pelo total; `faturaDaClyon` é então a da CLYON ao parceiro (sem
        * IVA), que o cliente não recebe.
        */

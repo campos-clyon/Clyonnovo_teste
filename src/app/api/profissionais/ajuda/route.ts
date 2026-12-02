@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
       taxas,
       // O modelo das respostas pelo relógio do servidor, nunca o do navegador (d27 parte 3).
       novoModelo: novoModeloEmVigor(agoraDoModelo()),
-      // d163: a fatura única já vale (contratados a partir de 15-12-2026) — o painel não tem a data.
+      // d163: a fatura única já vale (contratados a partir de 16-12-2026) — o painel não tem a data.
       faturaUnica: faturaUnicaEmVigor(agoraDoModelo()),
       pedidos: linhas.map((p) => {
         let respostas: Array<{ texto: string; em: string; por: string }> = [];

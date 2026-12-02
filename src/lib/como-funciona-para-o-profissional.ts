@@ -162,7 +162,7 @@ const PASSO_DO_DINHEIRO_NO_NOVO_MODELO =
 
 /*
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026): nos trabalhos contratados a partir
- * de 15-12-2026 o parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA.
+ * de 16-12-2026 o parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA.
  */
 const PASSO_DO_DINHEIRO_NA_FATURA_UNICA =
   "O cliente paga-lhe diretamente — por transferência para o seu IBAN, por MB WAY ou em dinheiro no " +
@@ -243,7 +243,7 @@ export function comissaoEmPalavras(
    * IVA; ele fica com a sua parte e passa à CLYON a taxa da plataforma e o IVA dela.
    * Os números saem da mesma conta do pedido (`pagamento-directo.ts`), com IVA.
    */
-  // d163: a partir de 15-12 o exemplo é o da fatura única (o que se contrata hoje).
+  // d163: a partir de 16-12 o exemplo é o da fatura única (o que se contrata hoje).
   const conta = agora && novoModeloEmVigor(agora) ? contaDoValorAcordado(VALOR_DO_EXEMPLO, comAFaturaDeAgora(taxas, agora), "normal") : null;
   const fraseDoNovoModelo = conta
     ? `Propõe o seu valor, sem IVA; o cliente vê o total a pagar (com IVA incluído, ou sem IVA se estiver isento) e paga-lho diretamente. A CLYON fica com ` +
@@ -308,7 +308,7 @@ const COMO_RECEBE_NO_MODELO_ANTIGO: Array<{ forma: string; texto: string }> = [
  * DESDE 15-11-2026 (d10): o cliente paga-lhe diretamente, e ele passa à CLYON a
  * taxa da plataforma e o IVA dela — o valor em atraso, com 4 dias para o pagar.
  */
-/** d163: nos contratados a partir de 15-12-2026 — uma só fatura ao cliente, e só a taxa, sem IVA, à CLYON. */
+/** d163: nos contratados a partir de 16-12-2026 — uma só fatura ao cliente, e só a taxa, sem IVA, à CLYON. */
 const COMO_RECEBE_NA_FATURA_UNICA: Array<{ forma: string; texto: string }> = [
   {
     forma: "O cliente paga-lhe",

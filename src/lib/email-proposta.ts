@@ -3,6 +3,7 @@ import { precoComBase, type BaseDoPreco } from "./base-do-preco";
 import { notaDoPrecoParaOCliente } from "./itens-a-mais";
 import { legivelNoResumo } from "./email-legivel-no-resumo";
 import { e } from "./escapar-html";
+import { estaPropostaEValidaAte } from "./frases-do-pedido";
 import { linkDoPedido } from "./pedido-acesso";
 import { urlDeAccao } from "./url-do-site";
 import { comChave } from "./acesso-mvp";
@@ -227,7 +228,7 @@ export async function avisarClienteDaProposta(p: {
  */
 export function oQuePodeFazer(validaAte: string | null): string {
   const resto = "Pode aceitá-la, propor outro valor ou esperar por mais propostas — e não paga nada adiantado.";
-  return validaAte ? `Esta proposta é válida até ${validaAte}. ${resto}` : resto;
+  return validaAte ? `${estaPropostaEValidaAte(validaAte)} ${resto}` : resto;
 }
 
 // ── O cliente propôs: avisar o profissional ─────────────────────────────────
@@ -325,11 +326,17 @@ export function textoDoTrabalhoConfirmado(p: {
   if (p.destino === "em_mao" && p.divida?.noNovoModelo) {
     const d = p.divida;
     /*
-     * d163: NA FATURA ÚNICA (contratado a partir de 15-12-2026) a dívida não tem
+     * d163: NA FATURA ÚNICA (contratado a partir de 16-12-2026) a dívida não tem
      * IVA — passa à CLYON só a taxa, sem IVA, e a CLYON fatura-lha (isenta). A
      * fatura dele ao cliente é pelo total.
      */
     const unica = d.faturaUnica === true;
+    /*
+     * d42 (02-12-2026): a frase decide-se pelo VALOR do IVA da taxa. A 0 sem ser a
+     * fatura única (a CLYON assumiu o IVA da taxa — d188), o parceiro passa só a taxa:
+     * nunca «e o IVA dela». A fatura dele ao cliente é a do modelo de sempre.
+     */
+    const soATaxa = !unica && d.iva === 0;
     /*
      * SEM NÚMEROS DE REFERÊNCIA — d167 (CEO e dono, 30-11-2026). A referência
      * gera-se na hora, na carteira, quando ele carrega em «Pagar» (pelo total,
@@ -341,6 +348,11 @@ export function textoDoTrabalhoConfirmado(p: {
       corpo: unica
         ? "O cliente confirmou o trabalho. Emita-lhe uma só fatura, pelo total que ele lhe pagou, e " +
           "junte-a ao pedido. A taxa da plataforma é da CLYON, sem IVA (a CLYON fatura-lha, isenta, art. 53.º do CIVA): " +
+          `<strong>${euros(d.total)}</strong>, a passar à CLYON em ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias. ${comoPagar} ` +
+          "Só fica em atraso se os dias passarem; aí, a conta fica suspensa até pagar."
+        : soATaxa
+        ? "O cliente confirmou o trabalho. O que ele lhe pagou é seu: emita-lhe a fatura do trabalho e " +
+          "junte-a ao pedido. A taxa da plataforma é da CLYON, sem IVA: " +
           `<strong>${euros(d.total)}</strong>, a passar à CLYON em ${DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias. ${comoPagar} ` +
           "Só fica em atraso se os dias passarem; aí, a conta fica suspensa até pagar."
         : "O cliente confirmou o trabalho. O que ele lhe pagou é seu: emita-lhe a fatura do trabalho e " +
@@ -430,7 +442,7 @@ export type DividaNoEmail = {
   referencia?: { entidade: string | null; referencia: string | null; expiraEm: Date | null } | null;
   /** O trabalho segue o modelo de 15-11 (d16): `iva` é o IVA da taxa, e o cliente pagou-lhe a ele. */
   noNovoModelo?: boolean;
-  /** d163: contratado a partir de 15-12-2026 — a taxa sem IVA (`iva` = 0), faturada pela CLYON ao parceiro. */
+  /** d163: contratado a partir de 16-12-2026 — a taxa sem IVA (`iva` = 0), faturada pela CLYON ao parceiro. */
   faturaUnica?: boolean;
 };
 

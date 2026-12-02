@@ -113,7 +113,7 @@ export type AdjudicacaoNoNovoModelo = {
   porHora?: { semIva: number; total: number } | null;
   /** As formas que o parceiro pode receber (`comoPagarDisponiveis` com os dados dele). */
   formas: ReadonlyArray<"transferencia" | "mbway" | "dinheiro">;
-  /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
+  /** d163: contratado a partir de 16-12-2026 — uma só fatura, do parceiro, pelo total. */
   faturaUnica?: boolean;
   /** d186: o parceiro é isento de IVA — nunca «75 € + IVA = 76,73 €» (`notaDoIsento`). */
   isento?: boolean;
@@ -279,7 +279,7 @@ export function blocoDoPagamentoAoParceiro(
 
 /**
  * AS FATURAS, NA MENSAGEM DA ADJUDICAÇÃO — d163 (30-11-2026). Nos trabalhos
- * contratados a partir de 15-12-2026, uma só fatura, do parceiro, pelo total.
+ * contratados a partir de 16-12-2026, uma só fatura, do parceiro, pelo total.
  */
 export const FATURAS_NA_ADJUDICACAO = {
   duas: "Recebe duas faturas no pedido: a do trabalho, do parceiro, e a da taxa da plataforma. Guarde o comprovativo do pagamento.",

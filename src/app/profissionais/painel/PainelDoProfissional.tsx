@@ -1076,6 +1076,7 @@ function PainelNoBrowser() {
               abrir("menu");
             }}
             onRecarregar={carregar}
+            onAbrirSeccao={(caminho) => abrir(caminho)}
           />
         )}
 

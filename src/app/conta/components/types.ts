@@ -81,6 +81,8 @@ export interface Order {
   /** Com o parceiro escolhido num Trabalho CLYON: o dia, o pagamento e a avaliação (d20, 05-11-2026). */
   fimClyon?: import("@/lib/fim-do-trabalho-clyon").FimDoTrabalhoClyon | null;
   novidade?: string | null;
+  /** d46: «Esta proposta é válida até sexta-feira, 03/12.» (a frase do email); nulo sem validade a correr. */
+  validadeDaProposta?: string | null;
 }
 
 /**

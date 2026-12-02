@@ -214,6 +214,8 @@ export async function avisarProfissionalConfirmadoPorPush(dados: {
   noNovoModelo?: boolean;
   /** d163: a fatura única — passa à CLYON só a taxa, sem IVA. */
   faturaUnica?: boolean;
+  /** d42: o IVA da taxa; a 0, a frase é «só a taxa». */
+  ivaDaTaxa?: number | null;
 }): Promise<void> {
   if (!dados.email) return;
   try {
@@ -226,6 +228,7 @@ export async function avisarProfissionalConfirmadoPorPush(dados: {
             aPagarAClyon: dados.aPagarAClyon ?? null,
             noNovoModelo: dados.noNovoModelo === true,
             faturaUnica: dados.faturaUnica === true,
+            ivaDaTaxa: dados.ivaDaTaxa ?? null,
           })
         : null;
     await sendPushToUser(dados.email, {

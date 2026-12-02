@@ -214,7 +214,7 @@ export type PropostaParaOCliente = {
   /** d91: o IVA da taxa da plataforma dentro do total (o que um isento leva). Só com o total do modelo novo. */
   ivaDaTaxa?: number;
   /**
-   * d163: a fatura única (contratada, ou a contratar, a partir de 15-12-2026) — uma
+   * d163: a fatura única (contratada, ou a contratar, a partir de 16-12-2026) — uma
    * só fatura, do parceiro, pelo total; um isento não leva IVA nenhum.
    */
   faturaUnica?: true;
@@ -623,7 +623,7 @@ export function mensagemDasPropostas(d: DadosDaMensagem): string {
     if (d.fechado.materiais) linhas.push(d.fechado.materiais);
     if (avisoDaUnidade) linhas.push(avisoDaUnidade);
     if (d.fechado.novoModelo) {
-      // d10: paga ao parceiro, como escolher no pedido; d163: as faturas DESTE trabalho (uma, a partir de 15-12).
+      // d10: paga ao parceiro, como escolher no pedido; d163: as faturas DESTE trabalho (uma, a partir de 16-12).
       linhas.push(pagaAoContratado(d.fechado.dadosPorConfirmar === true, d.fechado.faturaUnica === true));
     } else if (d.fechado.forma === "dinheiro") {
       /*

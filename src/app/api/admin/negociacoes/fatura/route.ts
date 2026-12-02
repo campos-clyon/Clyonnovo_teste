@@ -18,7 +18,7 @@ export const runtime = "nodejs";
  * POST (multipart: `file`; `?negociacaoId=&deQuem=clyon|parceiro`): a equipa
  * junta a fatura da taxa da plataforma — ou, a pedido, a do parceiro. Só num
  * trabalho contratado do modelo novo. Na fatura única (d163, contratados a
- * partir de 15-12-2026) a da taxa é a da CLYON ao parceiro, sem IVA.
+ * partir de 16-12-2026) a da taxa é a da CLYON ao parceiro, sem IVA.
  * GET `?negociacaoId=`: as duas.
  */
 export async function GET(req: NextRequest) {

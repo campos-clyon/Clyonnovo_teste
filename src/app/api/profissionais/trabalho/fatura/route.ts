@@ -15,7 +15,7 @@ export const runtime = "nodejs";
  * POST (multipart: `file`, `negociacaoId`): o parceiro junta ao pedido a fatura
  * que emitiu ao cliente. Só num trabalho dele, contratado e do modelo novo.
  * GET `?negociacaoId=`: as duas faturas desse trabalho (a dele e a da taxa). d163: com
- * `faturaUnica` (contratado a partir de 15-12-2026), a dele é pelo total, ao cliente, e a
+ * `faturaUnica` (contratado a partir de 16-12-2026), a dele é pelo total, ao cliente, e a
  * da taxa é a que a CLYON lhe passa a ele, sem IVA.
  *
  * O id nunca é a autorização: o trabalho tem de ser da sessão.

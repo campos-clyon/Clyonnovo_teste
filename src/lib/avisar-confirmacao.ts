@@ -116,6 +116,8 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
       aPagarAClyon: contaDaDivida ? contaDaDivida.total : null,
       noNovoModelo: lido?.noNovoModelo === true,
       faturaUnica: taxas.faturaUnica === true,
+      // d42: o IVA da taxa decide a frase («só a taxa» com o IVA a 0, também quando a CLYON o assume — d188).
+      ivaDaTaxa: lido?.noNovoModelo === true && contaDaDivida ? contaDaDivida.iva : null,
     });
     if (!destino) return;
 
@@ -130,7 +132,7 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
         ? {
             ...contaDaDivida,
             noNovoModelo: lido?.noNovoModelo === true,
-            // d163: contratado a partir de 15-12-2026 — a taxa sem IVA, faturada pela CLYON ao parceiro.
+            // d163: contratado a partir de 16-12-2026 — a taxa sem IVA, faturada pela CLYON ao parceiro.
             faturaUnica: lido?.noNovoModelo === true && taxas.faturaUnica === true,
             // d167: sem números de referência — «Deve X € — pague na carteira».
             referencia: null,

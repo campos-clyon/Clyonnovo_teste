@@ -1116,7 +1116,7 @@ function AreasSection() {
 /* --------------------------- FAQ --------------------------- */
 function FAQSection({ variante }: { variante: VarianteDaLanding }) {
   const [open, setOpen] = useState<number | null>(0);
-  // d163: a partir de 15-12-2026 a frase das faturas é a da fatura única (pela data do browser).
+  // d163: a partir de 16-12-2026 a frase das faturas é a da fatura única (pela data do browser).
   const perguntas = comAsFaturasDeHojeEmTudo(variante === "esvaziamento" ? FAQ_DO_ESVAZIAMENTO : FAQ_ITEMS, new Date());
 
   function toggle(index: number) {

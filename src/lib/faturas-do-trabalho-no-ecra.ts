@@ -7,7 +7,7 @@ import type { DeQuemEAFatura } from "./faturas-do-trabalho";
 
 /**
  * AS DUAS FATURAS DO TRABALHO, COMO A EQUIPA AS LÊ — d49 (CEO e dono, 16-11-2026).
- * Na fatura única (d163, contratados a partir de 15-12-2026): a do parceiro ao
+ * Na fatura única (d163, contratados a partir de 16-12-2026): a do parceiro ao
  * cliente pelo total, e a da CLYON ao parceiro, sem IVA.
  *
  * *«Essa tela de juntar fatura está muito estranha, corrija.»* O quadro dizia só

@@ -32,8 +32,12 @@ export type Pedido = {
   pagamentoACaminho?: "transferencia" | null;
   /** O trabalho segue o modelo de 15-11 (d17): o cliente paga-lhe a ele. Decidido no servidor. */
   noNovoModelo?: boolean;
-  /** d163: contratado (ou a contratar) a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA. Do servidor. */
+  /** d41 (02-12-2026): pode aceitar e enviar propostas? Sem os dados para receber, não — o motivo e o atalho vêm do servidor. */
+  podePropor?: import("@/lib/pronto-para-receber").PodeProporDoTrabalho;
+  /** d163: contratado (ou a contratar) a partir de 16-12-2026 — passa à CLYON só a taxa, sem IVA. Do servidor. */
   faturaUnica?: boolean;
+  /** d42: o IVA da taxa a passar à CLYON, em euros (0 na fatura única e com o IVA assumido pela CLYON); nulo fora do modelo de 15-11. */
+  ivaDaTaxa?: number | null;
   /** A reserva do valor único (d39), em cêntimos: entra no que passa à CLYON. */
   reservaCent?: number | null;
   /** d188: a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa. */

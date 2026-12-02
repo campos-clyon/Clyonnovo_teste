@@ -1537,6 +1537,8 @@ export type ProfissionalNaBase = {
   guiaVerificadaEm: Date | string | null;
   baseLat: number | null;
   baseLng: number | null;
+  /** d41: os dados para receber impedem-no de aceitar e propor — fica fora da distribuição (`dadosImpedemAceitar`). */
+  dadosParaReceberImpedem?: boolean;
 };
 
 function listaDeJson(valor: unknown): string[] {
@@ -1564,10 +1566,14 @@ export async function profissionaisActivos(): Promise<ProfissionalNaBase[]> {
 
   const [rows] = await pool.execute(
     `SELECT id, name, email, phone, whatsappAvisos, isActive, estado, categorias, zonas, raioKm,
-            emiteFatura, emiteGuiaTransporte, guiaVerificadaEm, baseLat, baseLng
+            emiteFatura, emiteGuiaTransporte, guiaVerificadaEm, baseLat, baseLng,
+            iban, ibanTitular, mbway, regimeIva, regimeIvaConfirmadoEm, aprovadoEm
        FROM providers
       WHERE isActive = 1 AND estado = 'aprovado' AND isClyon = 0`,
   ) as any[];
+  const { dadosImpedemAceitar } = await import("@/lib/dados-para-receber");
+  const { agoraDoModelo } = await import("@/lib/relogio-do-modelo");
+  const agoraDoNovoModelo = agoraDoModelo();
 
   return (rows as Array<Record<string, unknown>>).map((r) => ({
     id: Number(r.id),
@@ -1585,6 +1591,7 @@ export async function profissionaisActivos(): Promise<ProfissionalNaBase[]> {
     guiaVerificadaEm: (r.guiaVerificadaEm as Date | null) ?? null,
     baseLat: r.baseLat == null ? null : Number(r.baseLat),
     baseLng: r.baseLng == null ? null : Number(r.baseLng),
+    dadosParaReceberImpedem: dadosImpedemAceitar(r, agoraDoNovoModelo),
   }));
 }
 
@@ -5228,7 +5235,7 @@ export async function passarOTrabalhoAOutroProfissional(
      * d163 (30-11-2026): O CONTRATO VAI COM O TRABALHO. A data em que o cliente
      * contratou decide a fatura única (`faturaUnicaDaNegociacao`); passar o
      * trabalho a outro parceiro não é contratar de novo — sem isto, um trabalho
-     * contratado antes de 15-12 e passado depois mudava de conta.
+     * contratado antes de 16-12 e passado depois mudava de conta.
      */
     if (antes.contratadaEm) {
       await conn.execute("UPDATE negociacoes SET contratadaEm = ? WHERE id = ?", [antes.contratadaEm as Date | string, paraId]);
@@ -7051,7 +7058,7 @@ export async function contarPorFazer(): Promise<Record<string, number>> {
       "SELECT COUNT(*) AS n FROM licoesDaVitoria WHERE estado = 'por_rever'",
     )) as any[];
     saida.whatsapp = Number((linhas as Array<{ n: number }>)[0]?.n ?? 0);
-    // d35 (01-12-2026): desde 15-12, as aprovadas que falam das duas faturas também contam (deixaram de valer).
+    // d35 (01-12-2026): desde 16-12, as aprovadas que falam das duas faturas também contam (deixaram de valer).
     const { contarLicoesQueDeixaramDeValer } = await import("./licoes-da-vitoria-na-base");
     saida.whatsapp += await contarLicoesQueDeixaramDeValer();
   } catch (e) {
@@ -21055,10 +21062,13 @@ export async function candidatosDaListaDasMudancas(): Promise<CandidatoDaMudanca
   await ensureSimulatorOrdersTable();
   const pool = await getPool();
   if (!pool) return [];
+  const { dadosImpedemAceitar } = await import("@/lib/dados-para-receber");
+  const { agoraDoModelo } = await import("@/lib/relogio-do-modelo");
+  const agoraDoNovoModelo = agoraDoModelo();
   const [rows] = (await pool.execute(
     `SELECT p.id, p.name, p.email, p.phone, p.whatsappAvisos, p.isActive, p.estado, p.categorias, p.raioKm,
             p.emiteFatura, p.emiteGuiaTransporte, p.guiaVerificadaEm, p.baseLat, p.baseLng,
-            p.regimeIva, p.regimeIvaConfirmadoEm,
+            p.regimeIva, p.regimeIvaConfirmadoEm, p.iban, p.ibanTitular, p.mbway, p.aprovadoEm,
             COALESCE(p.contaDeTeste, 0) AS contaDeTeste,
             ${SQL_DO_VERIFICADO} AS parceiroVerificado,
             CASE WHEN p.googlePlaceConfirmadoEm IS NOT NULL THEN p.googlePlaceId END AS googlePlaceConfirmado,
@@ -21111,6 +21121,8 @@ export async function candidatosDaListaDasMudancas(): Promise<CandidatoDaMudanca
       guiaVerificadaEm: (r.guiaVerificadaEm as Date | null) ?? null,
       baseLat: r.baseLat == null ? null : Number(r.baseLat),
       baseLng: r.baseLng == null ? null : Number(r.baseLng),
+      // d41: sem os dados para receber, não pode aceitar nem propor — não entra na lista.
+      dadosParaReceberImpedem: dadosImpedemAceitar(r, agoraDoNovoModelo),
       contaDeTeste: Number(r.contaDeTeste) === 1 || eContaDeTeste(nome),
       verificado: Number(r.parceiroVerificado) === 1,
       tarifa: {

@@ -353,7 +353,7 @@ const faqSchema = {
 export const revalidate = 86400;
 
 export default function RecolhaEntulhoPage() {
-  // d163: a partir de 15-12-2026, a frase das faturas é a da fatura única.
+  // d163: a partir de 16-12-2026, a frase das faturas é a da fatura única.
   const agora = agoraDoModelo();
   const faqsDeHoje = comAsFaturasDeHojeEmTudo(faqs, agora);
   const faqSchemaDeHoje = comAsFaturasDeHojeEmTudo(faqSchema, agora);

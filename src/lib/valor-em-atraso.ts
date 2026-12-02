@@ -31,7 +31,7 @@ export type ValorEmAtraso = {
   pedidoId?: number | null;
   /** O que falta pagar, em euros (a fatura da taxa: taxa + IVA dela; na fatura única, d163, só a taxa). */
   total: number;
-  /** d163: o IVA dentro do total (0 na fatura única, contratados a partir de 15-12-2026). Ausente = não se sabe. */
+  /** d163: o IVA dentro do total (0 na fatura única, contratados a partir de 16-12-2026). Ausente = não se sabe. */
   iva?: number;
   /** Quando nasceu (o trabalho fechou). */
   nasceuEm: Date | null;

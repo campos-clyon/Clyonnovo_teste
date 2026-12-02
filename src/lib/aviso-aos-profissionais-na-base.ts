@@ -93,7 +93,7 @@ async function tabelas(): Promise<Pool> {
    * única (chave, providerId, canal) é o que faz cada um receber o aviso de
    * uma campanha uma só vez em cada canal, por muitas vezes que se carregue em
    * «Enviar». A `chave` é a da campanha (d165): as linhas da campanha de
-   * 15-11 ficam como estão e não travam a de 15-12.
+   * 15-11 ficam como estão e não travam a de 16-12.
    */
   await pool.execute(`
     CREATE TABLE IF NOT EXISTS avisoProfissionaisDestinatarios (

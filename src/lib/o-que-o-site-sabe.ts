@@ -211,7 +211,7 @@ export function oQueOSiteSabe(agora: Date = agoraDoModelo()): string {
   // d10: os textos do dinheiro pela data — até 15-11-2026, os de hoje.
   const novo = novoModeloEmVigor(agora);
   const promessa = promessaGeral(agora);
-  // d163: a regra das faturas pela data de hoje (a fatura única a partir de 15-12).
+  // d163: a regra das faturas pela data de hoje (a fatura única a partir de 16-12).
   const doPagamento = novo ? regrasDoPagamentoParaOModelo(agora).map((r) => `\n- ${r}`).join("") : "";
   return `O QUE O SITE DA CLYON DIZ (clyon.pt) — é o teu conhecimento. Responde com isto, e só com isto:
 

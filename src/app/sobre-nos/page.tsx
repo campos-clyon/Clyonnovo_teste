@@ -258,7 +258,7 @@ const PAGA_COMO_PREFERIR_NO_NOVO_MODELO = PAGA_DIRETAMENTE_AO_PARCEIRO;
 /** A frase de quem passa a fatura em «Quem somos», antes de 15-11-2026 (d30). */
 const QUEM_FATURA_NO_MODELO_ANTIGO = QUEM_FACTURA_EM_PALAVRAS;
 
-/** O título do princípio das faturas: duas até 14-12-2026; uma só, do parceiro, desde 15-12 (d163). */
+/** O título do princípio das faturas: duas até 15-12-2026; uma só, do parceiro, desde 16-12 (d163). */
 const TITULO_DAS_DUAS_FATURAS = "Duas faturas por trabalho";
 const TITULO_DA_FATURA_UNICA = "Uma só fatura, do parceiro";
 
@@ -402,7 +402,7 @@ export default async function SobreNosPage() {
   const agora = agoraDoModelo();
   const novo = novoModeloEmVigor(agora);
   // d16: desde 15-11 a fatura do trabalho é do parceiro; d162: sem dizer quem emite a da taxa.
-  // d163: desde 15-12, uma só fatura, do parceiro, pelo total (`comAsFaturasDeHoje`).
+  // d163: desde 16-12, uma só fatura, do parceiro, pelo total (`comAsFaturasDeHoje`).
   const comAFaturaDoModelo = (t: string) =>
     comAsFaturasDeHoje(novo ? t.replace(QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO) : t, agora);
   const unica = faturaUnicaEmVigor(agora);

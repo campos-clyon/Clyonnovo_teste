@@ -27,7 +27,14 @@ export type MotivoDeExclusao =
    * dias — «abater no saldo + bloquear», decisão do dono de 01-10-2026. Ver
    * `bloqueio-por-divida.ts`. Só nos pedidos em dinheiro.
    */
-  | "divida_em_atraso";
+  | "divida_em_atraso"
+  /**
+   * d41 (02-12-2026): faltam-lhe os dados para receber (o IBAN com o titular ou o
+   * MB WAY, ou o regime de IVA) e já passou o aviso — não pode aceitar nem enviar
+   * propostas, por isso o pedido nem lhe chega (`dados-para-receber.ts`, a mesma
+   * regra do painel e da app). Fora do modelo de 15-11 nunca acontece.
+   */
+  | "dados_para_receber_em_falta";
 
 /**
  * O QUE JÁ NÃO ESCONDE O PEDIDO, E PASSOU A AVISAR ANTES DE PROPOR.
@@ -119,6 +126,12 @@ export type ProfissionalParaAvaliar = {
    * estiver, que é onde a regra se cumpre de certeza.
    */
   dividaEmAtraso?: boolean;
+  /**
+   * d41: os dados para receber impedem-no de aceitar e propor (`dadosImpedemAceitar`).
+   * Quem lê o perfil da base calcula-o; em falta, não impede (a rota da proposta
+   * continua a recusá-lo — é onde a regra se cumpre de certeza).
+   */
+  dadosParaReceberImpedem?: boolean;
 };
 
 /**
@@ -214,6 +227,9 @@ export function avaliarElegibilidade(
   if (pedido.formaDePagamento === "dinheiro" && profissional.dividaEmAtraso === true) {
     motivos.push("divida_em_atraso");
   }
+
+  // d41: impedido de propor (sem regime de IVA, ou sem onde receber) → o pedido não lhe chega.
+  if (profissional.dadosParaReceberImpedem === true) motivos.push("dados_para_receber_em_falta");
 
   /*
    * A FATURA E A GUIA DEIXARAM DE ESCONDER O PEDIDO — 14-09-2026.
@@ -326,6 +342,7 @@ export function motivosAgregados(
     nao_emite_fatura: 0,
     nao_emite_guia: 0,
     divida_em_atraso: 0,
+    dados_para_receber_em_falta: 0,
   } as Record<MotivoDeExclusao, number>;
 
   for (const { profissional, distanciaKm } of profissionais) {

@@ -18,7 +18,7 @@ import { EMPRESA_PARCEIRA_AO_PUBLICO } from "./identificacao-legal";
  * parceiro, isenta (art. 53.º do CIVA); o preço inclui a remuneração da
  * plataforma, paga pelo parceiro. Sem a empresa que faturava, nem como quem
  * fatura nem como destinatária de dados. O texto de 15-11 fica nas caixas dos
- * contratados até 15-12 (`data-regras-ate-14-12`), já desde hoje.
+ * contratados até 15-12 (`data-regras-ate-15-12`), já desde hoje.
  *
  * As páginas desenham-se com o relógio do modelo a 30-11 (o modelo de 15-11 em
  * vigor; a fatura única publicada, ainda por entrar).
@@ -43,11 +43,11 @@ const texto = (html: string) =>
 const soOTextoNovo = (html: string) =>
   texto(
     html
-      .replace(/<div data-regras-ate-14-12=""[\s\S]*?<\/div>/g, " ")
+      .replace(/<div data-regras-ate-15-12=""[\s\S]*?<\/div>/g, " ")
       .replace(/<div data-regras-anteriores=""[\s\S]*?<\/div>/g, " "),
   );
 const asCaixasAte14De12 = (html: string) =>
-  (html.match(/<div data-regras-ate-14-12=""[\s\S]*?<\/div>/g) ?? []).map(texto).join(" ");
+  (html.match(/<div data-regras-ate-15-12=""[\s\S]*?<\/div>/g) ?? []).map(texto).join(" ");
 
 async function termos(): Promise<string> {
   const mod = await import("@/app/termos/page");
@@ -90,7 +90,7 @@ describe("d163 — a versão de 30-11, em vigor a partir de 16-12", () => {
 
     // As caixas dos contratados até 15-12: o texto de hoje, tal e qual (§2, §6, §7, §7-A, §10).
     const caixas = asCaixasAte14De12(html);
-    expect((html.match(/data-regras-ate-14-12=""/g) ?? []).length).toBe(6);
+    expect((html.match(/data-regras-ate-15-12=""/g) ?? []).length).toBe(6);
     expect(caixas).toContain(`Trabalhos contratados até ${CONTRATADOS_ATE_POR_EXTENSO}: continuam com as regras da versão de ${VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}, até ao fim.`);
     expect(caixas).toContain("Cada trabalho tem duas faturas: a da taxa da plataforma, emitida");
     expect(caixas).toContain("Cada trabalho tem duas faturas, as duas juntas ao pedido");

@@ -75,7 +75,7 @@ export type LinhaParaDividir = {
    * que o parceiro lhe passa: a taxa e o IVA DELA (`taxaAPassarAClyon`, a mesma
    * conta da carteira e da referência). Nunca uma parte do IVA do trabalho, que é
    * do parceiro. Ausente (ou nulo) nos trabalhos do modelo antigo. Na fatura
-   * única (d163, contratados a partir de 15-12-2026) o IVA é 0: a CLYON fatura a
+   * única (d163, contratados a partir de 16-12-2026) o IVA é 0: a CLYON fatura a
    * taxa ao parceiro, isenta — entra tudo como receita.
    */
   passagemDoNovoModelo?: { iva: number; comissao: number; ivaAssumido?: number } | null;

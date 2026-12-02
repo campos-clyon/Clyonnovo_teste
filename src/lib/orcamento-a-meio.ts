@@ -58,10 +58,10 @@ export function perguntaPelaFaturaNoPreco(texto: string | null | undefined): boo
   return /\bfac?turas?\b/.test(t) && (/\?/.test(texto ?? "") || /\b(com|sem)\s+(e\s+sem\s+)?fac?tura/.test(t));
 }
 
-/** A resposta à fatura: há sempre, e o preço da proposta já é o total (as duas faturas: contratados até 14-12-2026). */
+/** A resposta à fatura: há sempre, e o preço da proposta já é o total (as duas faturas: contratados até 15-12-2026). */
 export const A_FATURA_SAI_SEMPRE = `Há sempre fatura, não há preço «sem fatura». ${AS_DUAS_FATURAS_DO_TRABALHO} ${NA_PROPOSTA_COM_IVA}`;
 
-/** A mesma resposta, pela data de hoje — d163: a partir de 15-12-2026, uma só fatura, do parceiro, pelo total. */
+/** A mesma resposta, pela data de hoje — d163: a partir de 16-12-2026, uma só fatura, do parceiro, pelo total. */
 export function aFaturaSaiSempre(agora: Date): string {
   return `Há sempre fatura, não há preço «sem fatura». ${asFaturasDoTrabalho(agora)} ${NA_PROPOSTA_COM_IVA}`;
 }

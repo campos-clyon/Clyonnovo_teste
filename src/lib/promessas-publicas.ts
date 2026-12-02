@@ -116,7 +116,7 @@ export const PRECO_FECHADO_SEM_AS_FATURAS =
 export const PRECO_FECHADO = `${PRECO_FECHADO_SEM_AS_FATURAS} ${DUAS_FATURAS_POR_TRABALHO_CURTA}`;
 
 /**
- * O PREÇO FECHADO PELA DATA — d163 (30-11-2026): a partir de 15-12-2026, com a
+ * O PREÇO FECHADO PELA DATA — d163 (30-11-2026): a partir de 16-12-2026, com a
  * frase da fatura única (uma só fatura, do parceiro, pelo total). Antes, `PRECO_FECHADO`.
  * Quem desenha passa o dia (`agoraDoModelo()` no servidor, `new Date()` no browser).
  */

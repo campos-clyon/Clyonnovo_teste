@@ -207,12 +207,12 @@ export const QUEM_FATURA_NO_NOVO_MODELO =
 
 /**
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026): nos trabalhos contratados a
- * partir de 15-12-2026, uma só fatura, do parceiro, pelo total. A taxa da
+ * partir de 16-12-2026, uma só fatura, do parceiro, pelo total. A taxa da
  * plataforma é a CLYON que a fatura ao parceiro.
  */
 export const QUEM_FATURA_NA_FATURA_UNICA = "A fatura é uma só, passada pelo parceiro pelo total.";
 
-/** Quem emite a fatura, pela data do modelo (`novo-modelo.ts`; a fatura única desde 15-12-2026). */
+/** Quem emite a fatura, pela data do modelo (`novo-modelo.ts`; a fatura única desde 16-12-2026). */
 export function quemFaturaEmPalavras(agora: Date = new Date()): string {
   if (faturaUnicaEmVigor(agora)) return QUEM_FATURA_NA_FATURA_UNICA;
   return novoModeloEmVigor(agora) ? QUEM_FATURA_NO_NOVO_MODELO : QUEM_FACTURA_EM_PALAVRAS;

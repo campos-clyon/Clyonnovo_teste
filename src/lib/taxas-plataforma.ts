@@ -59,7 +59,7 @@ export type Taxas = {
   profissional: number;
   /**
    * d163 (CEO e dono, 30-11-2026): a negociação é da FATURA ÚNICA — contratada a
-   * partir de 15-12-2026 (`faturaUnicaDaNegociacao` em `novo-modelo.ts`). O
+   * partir de 16-12-2026 (`faturaUnicaDaNegociacao` em `novo-modelo.ts`). O
    * parceiro fatura ao cliente o total e a CLYON fatura-lhe a taxa, sem IVA
    * (`pagamento-directo.ts`). Viaja com as taxas porque é com elas que cada conta
    * se faz; ausente = as duas faturas de antes.
@@ -111,7 +111,7 @@ export const FATURA_UNICA_DESDE_DIA_E_MES = `${_desde.dia} de ${MESES_POR_EXTENS
 export const FATURA_UNICA_DESDE_CURTA = `${_dd(_desde.dia)}/${_dd(_desde.mes + 1)}`;
 /** O último dia das regras de 15-11 (a véspera): «15 de dezembro de 2026». */
 export const CONTRATADOS_ATE_POR_EXTENSO = `${_ate.dia} de ${MESES_POR_EXTENSO[_ate.mes]} de ${_ate.ano}`;
-/** «15/12» */
+/** «16/12» */
 export const CONTRATADOS_ATE_CURTA = `${_dd(_ate.dia)}/${_dd(_ate.mes + 1)}`;
 
 /** O que se contrata AGORA já é da fatura única? */
@@ -149,18 +149,18 @@ function desdeOCorte(d: Date | null): boolean {
 /**
  * ESTA NEGOCIAÇÃO É DA FATURA ÚNICA? — d163. A pergunta única.
  *
- *   · contratada (`contratadaEm`) → pela data do contrato: a partir de 15-12,
+ *   · contratada (`contratadaEm`) → pela data do contrato: a partir de 16-12,
  *     sim; antes, não — fica como foi contratada, até ao fim;
  *   · ainda por contratar (aberta, à espera de contratar), ou sem negociação
  *     (`null`: um pedido novo, o simulador) → contrata-se agora: pelo `agora`
  *     dado; sem ele, pela criação da negociação (sem negociação, não);
  *   · contratada sem a data (um Trabalho CLYON, que não grava `contratadaEm`;
  *     ou uma leitura que não a traz) → pela atribuição ou, sem ela, pela criação
- *     da negociação: uma negociação nascida a partir de 15-12 só pode ter sido
+ *     da negociação: uma negociação nascida a partir de 16-12 só pode ter sido
  *     contratada depois. Sem data nenhuma, não — nunca se muda a conta de um
  *     trabalho por não se saber quando foi contratado.
  *
- * Antes de 15-12 nenhuma data da base passa do corte: nada muda até lá.
+ * Antes de 16-12 nenhuma data da base passa do corte: nada muda até lá.
  */
 export function faturaUnicaDaNegociacao(n: NegociacaoParaAFatura | null | undefined, agora?: Date): boolean {
   if (agora && !faturaUnicaEmVigor(agora)) return false;
@@ -225,7 +225,7 @@ export function taxasDaNegociacao(
   };
   /*
    * d163: a fatura única, pela data do contrato (ou, por contratar, pelo `agora`).
-   * Só se põe quando é verdade: antes de 15-12 as taxas saem iguais às de sempre.
+   * Só se põe quando é verdade: antes de 16-12 as taxas saem iguais às de sempre.
    */
   if (linha && faturaUnicaDaNegociacao(linha, agora)) taxas.faturaUnica = true;
   return taxas;

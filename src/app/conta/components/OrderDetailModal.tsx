@@ -366,6 +366,10 @@ export default function OrderDetailModal({ order, onClose, onOrderChange, onReca
           );
         })()}
 
+        {propostas.length > 0 && order.validadeDaProposta && (
+          <p className="text-sm leading-relaxed text-slate-600">{order.validadeDaProposta}</p>
+        )}
+
         {propostas.length > 0 && (
           <PropostasRecebidas
             pedidoId={order.id}

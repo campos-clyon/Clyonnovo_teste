@@ -18,7 +18,7 @@ type Faturas = {
   novoModelo: boolean;
   daTaxa: { url: string; nome: string | null } | null;
   doTrabalho: { url: string; nome: string | null } | null;
-  /** d163: contratado a partir de 15-12-2026 — a sua é pelo total e a da taxa é da CLYON para si, sem IVA. */
+  /** d163: contratado a partir de 16-12-2026 — a sua é pelo total e a da taxa é da CLYON para si, sem IVA. */
   faturaUnica?: boolean;
 };
 

@@ -139,6 +139,7 @@ const MOTIVO_POR_EXTENSO: Record<string, string> = {
   nao_emite_fatura: "não passam fatura",
   nao_emite_guia: "sem guia de transporte verificada",
   divida_em_atraso: "têm dívida à CLYON em atraso (pedido em dinheiro)",
+  dados_para_receber_em_falta: "sem os dados para receber (regime de IVA, IBAN ou MB WAY)",
   nao_escolhido: "não foram escolhidos",
   indisponivel: "marcaram-se indisponíveis nesse dia",
 };
@@ -153,6 +154,7 @@ const MOTIVO_DE_UM: Record<string, string> = {
   nao_emite_fatura: "não passa fatura",
   nao_emite_guia: "sem guia verificada",
   divida_em_atraso: "dívida à CLYON em atraso (pedido em dinheiro)",
+  dados_para_receber_em_falta: "sem os dados para receber (regime de IVA, IBAN ou MB WAY)",
 };
 
 /**
@@ -552,7 +554,8 @@ export async function distribuirPedido(
      * entra (01-10-2026). Receberia um pedido a que a rota da proposta não o
      * deixa responder; o histórico diz porquê.
      */
-    const bloqueado = r.motivos.includes("divida_em_atraso");
+    // d41: sem os dados para receber também não (não pode aceitar nem propor).
+    const bloqueado = r.motivos.includes("divida_em_atraso") || r.motivos.includes("dados_para_receber_em_falta");
     // Os escolhidos pelo cliente passam também pela regra (10-11-2026): soPara ∩ elegíveis.
     if (exigirElegibilidade && !r.elegivel) continue;
     if (soPara ? soPara.includes(c.profissional.id) && !bloqueado : r.elegivel) elegiveis.push(c);

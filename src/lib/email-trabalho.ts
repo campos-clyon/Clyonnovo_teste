@@ -30,7 +30,7 @@ import { NOMES_DOS_SERVICOS } from "./service-categories";
 import { A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON, FICA_CONSIGO_E_PASSA_A_CLYON_NO_INICIO } from "./novo-modelo";
 import { PRAZO_DEPOIS_DE_CONFIRMAR } from "./como-recebe-no-novo-modelo";
 
-/** d163: a legenda do «Fica consigo» na fatura única (contratado a partir de 15-12-2026). */
+/** d163: a legenda do «Fica consigo» na fatura única (contratado a partir de 16-12-2026). */
 const FICA_CONSIGO_NA_FATURA_UNICA = "Fica consigo; passa à CLYON só a taxa da plataforma, sem IVA";
 const ETIQUETAS_DE_SERVICO: Record<string, string> = NOMES_DOS_SERVICOS;
 
@@ -40,13 +40,13 @@ function euros(v: number | null): string {
 }
 
 /**
- * A FATURA ÚNICA NO RODAPÉ — d163 (contratado a partir de 15-12-2026): uma só
+ * A FATURA ÚNICA NO RODAPÉ — d163 (contratado a partir de 16-12-2026): uma só
  * fatura ao cliente, a do parceiro, pelo total; a taxa da plataforma é a CLYON
  * que a fatura ao parceiro.
  */
 export const RODAPE_DA_FATURA_UNICA = QUEM_FATURA_NA_FATURA_UNICA;
 
-/** `novoModelo`: o trabalho segue o modelo de 15-11 (duas faturas) — d16; `faturaUnica`: a de 15-12 (d163). */
+/** `novoModelo`: o trabalho segue o modelo de 15-11 (duas faturas) — d16; `faturaUnica`: a de 16-12 (d163). */
 function moldura(titulo: string, corpo: string, novoModelo = false, faturaUnica = false): string {
   return `<!DOCTYPE html>
 <html lang="pt">
@@ -160,7 +160,7 @@ export type AvisoDeContratacao = {
     /** d4: o regime de IVA do parceiro — «com IVA» só a quem tem regime normal. Sem ele, não se diz. */
     regime?: "normal" | "isento" | null;
     /**
-     * d163: contratado a partir de 15-12-2026 — passa ao cliente uma só fatura,
+     * d163: contratado a partir de 16-12-2026 — passa ao cliente uma só fatura,
      * pelo total, e à CLYON só a taxa, sem IVA (a CLYON fatura-lha, isenta).
      */
     faturaUnica?: boolean;
@@ -331,7 +331,7 @@ export type PedidoDeConfirmacao = {
   criadaEm: Date | string | null;
   /** O modelo de 15-11-2026 (d10): o cliente paga ao parceiro — o servidor decide. */
   novoModelo?: boolean;
-  /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
+  /** d163: contratado a partir de 16-12-2026 — uma só fatura, do parceiro, pelo total. */
   faturaUnica?: boolean;
   baseUrl?: string;
 };

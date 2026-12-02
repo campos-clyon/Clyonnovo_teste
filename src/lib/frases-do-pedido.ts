@@ -56,4 +56,17 @@ export const PEDIR_TROCA_DE_PARCEIRO = "Pedir troca de parceiro";
  * no email do arquivo. `promessas-publicas.ts` re-exporta-as.
  */
 export const ESTADO_ARQUIVADO = "Arquivado";
+
+/*
+ * d46 (CEO e dono, 02-12-2026) — UMA SÓ FONTE para a validade da proposta e para
+ * o separador dos pedidos que já não correm. O email «Tem uma proposta», a linha
+ * do orçamento, o /conta (`/api/users/me/orders`) e a dica do backoffice dizem o
+ * mesmo; «Cancelados e arquivados» é o nome do separador do cliente e da equipa
+ * (o SQL do separador junta cancelado, rejeitado e arquivado).
+ */
+/** «Esta proposta é válida até sexta-feira, 03/12.» — `dia` já formatado (`diaDaSemanaEDia`). */
+export const estaPropostaEValidaAte = (dia: string) => `Esta proposta é válida até ${dia}.`;
+
+/** O separador dos pedidos fechados sem trabalho: cancelados (pelo cliente ou pela equipa) e arquivados. */
+export const SEPARADOR_DOS_CANCELADOS = "Cancelados e arquivados";
 export const PEDIDO_ARQUIVADO = "Se ainda precisar, fale connosco e abrimo-lo de novo.";

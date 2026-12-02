@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { taxaAPassarAClyon } from "./taxa-a-passar-a-clyon";
+import { avisoDoConfirmado } from "./fim-do-trabalho";
+import { textoDoTrabalhoConfirmado } from "./email-proposta";
+import { oQueMudou } from "./avisos-do-profissional";
 import { contaDoNovoModelo, contaFecha, aPassarAClyonDaConta, IVA_DA_TAXA_ASSUMIDO_PELA_CLYON } from "./conta-do-pagamento";
 import {
   O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON,
@@ -290,5 +293,45 @@ describe("d185b: as datas e a validade das propostas saem das fontes", () => {
       expect(s, f).not.toMatch(/fica de pé até o\s+cliente/);
       expect(s, f).toContain("{A_SUA_PROPOSTA_VALE}");
     }
+  });
+});
+
+/*
+ * d42 (c) (02-12-2026): a frase do «passa à CLYON» decide-se pelo VALOR do IVA da taxa.
+ * A 0 — fatura única, ou o IVA assumido pela CLYON (d188) — diz-se «só a taxa».
+ */
+describe("d42 (c): só a taxa quando o IVA da taxa é 0", () => {
+  const confirmado = (extra: Record<string, unknown>) =>
+    avisoDoConfirmado({ pedidoId: 710, caso: "por_cobrar", liquido: 99, aPagarAClyon: 11, noNovoModelo: true, ...extra }).body;
+  it("o aviso da confirmação (push e sino): IVA a 0, só a taxa; com IVA, a taxa e o IVA dela", () => {
+    for (const extra of [{ faturaUnica: true }, { ivaDaTaxa: 0 }, { faturaUnica: false, ivaDaTaxa: 0 }]) {
+      const t = confirmado(extra);
+      expect(t).toContain("só a taxa da plataforma, sem IVA");
+      expect(t).not.toContain("e o IVA dela");
+    }
+    expect(confirmado({ ivaDaTaxa: 2.53 })).toContain("a taxa da plataforma e o IVA dela");
+    expect(confirmado({})).toContain("a taxa da plataforma e o IVA dela");
+  });
+  it("o email ao parceiro: IVA a 0 sem ser a fatura única (assumido pela CLYON) diz só a taxa", () => {
+    const t = textoDoTrabalhoConfirmado({
+      pedidoId: 710, liquido: 99, destino: "em_mao",
+      divida: { recebidoDoCliente: 121.53, iva: 0, comissao: 11, total: 11, noNovoModelo: true },
+    });
+    expect(t.corpo).toContain("A taxa da plataforma é da CLYON, sem IVA");
+    expect(t.corpo).not.toMatch(/IVA dela/);
+    expect(t.corpo).toContain("emita-lhe a fatura do trabalho");
+    const com = textoDoTrabalhoConfirmado({
+      pedidoId: 710, liquido: 99, destino: "em_mao",
+      divida: { recebidoDoCliente: 121.53, iva: 2.53, comissao: 11, total: 13.53, noNovoModelo: true },
+    });
+    expect(com.corpo).toContain("A taxa da plataforma e o IVA dela são da CLYON");
+  });
+  it("o painel: o aviso do sino e a lista decidem pelo ivaDaTaxa que a rota manda", () => {
+    const antes = new Map([[1, "a_confirmar"]]);
+    const trabalho = (extra: Record<string, unknown>) => ({ negociacaoId: 1, pedidoId: 710, fase: "confirmado", noNovoModelo: true, aPassarAClyon: 11, ...extra });
+    const texto = (extra: Record<string, unknown>) => oQueMudou(antes, [trabalho(extra)], new Date("2026-12-02T12:00:00Z")).avisos[0]?.texto ?? "";
+    expect(texto({ ivaDaTaxa: 0 })).toContain("só a taxa da plataforma, sem IVA");
+    expect(texto({ ivaDaTaxa: 2.53 })).toContain("a taxa da plataforma e o IVA dela");
+    expect(ler("src/app/api/profissionais/meus-pedidos/route.ts")).toContain("ivaDaTaxa:");
   });
 });

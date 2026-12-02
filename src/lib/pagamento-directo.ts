@@ -18,7 +18,7 @@ import { TAXA_IVA, taxasDaNegociacao, type Taxas } from "./taxas-plataforma";
  * nasce das Configs) ou, nas mudanças pela lista, das regras congeladas.
  *
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026), nos trabalhos contratados a
- * partir de 15-12-2026 (`faturaUnicaDaNegociacao` em `novo-modelo.ts`; chega
+ * partir de 16-12-2026 (`faturaUnicaDaNegociacao` em `novo-modelo.ts`; chega
  * aqui em `taxas.faturaUnica`, ou em `faturaUnica`):
  *
  *   · o parceiro fatura ao cliente UMA fatura, pelo total: a base dele e a parte
@@ -57,7 +57,7 @@ export type EntradaDoPagamentoDirecto = {
    */
   reservaCent?: number;
   /**
-   * d163: a fatura única (contratado a partir de 15-12-2026). Sem ela, vale a de
+   * d163: a fatura única (contratado a partir de 16-12-2026). Sem ela, vale a de
    * `taxas.faturaUnica`; sem as duas, as duas faturas de antes.
    */
   faturaUnica?: boolean;
@@ -78,7 +78,7 @@ export type ContaDoPagamentoDirecto = {
   ivaDaTaxaCent: number;
   /**
    * FC = T + IT — a fatura da taxa: ao CLIENTE, emitida pela empresa que faturava
-   * por conta da CLYON (antes de 15-12); ao PARCEIRO, emitida pela CLYON, sem IVA,
+   * por conta da CLYON (antes de 16-12); ao PARCEIRO, emitida pela CLYON, sem IVA,
    * na fatura única (d163).
    */
   faturaDaClyonCent: number;
@@ -104,7 +104,7 @@ export type ContaDoPagamentoDirecto = {
   /** = T + R — o que fica à CLYON, sem IVA (o IVA da fatura dela vai para o Estado); negativo, é o crédito ao parceiro. */
   ficaAClyonCent: number;
   regime: RegimeDoProfissional;
-  /** d163: a conta da fatura única (contratado a partir de 15-12-2026)? */
+  /** d163: a conta da fatura única (contratado a partir de 16-12-2026)? */
   faturaUnica: boolean;
 };
 

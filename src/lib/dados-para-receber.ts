@@ -3,6 +3,7 @@ import {
   IBAN_E_MBWAY_OBRIGATORIOS_ATE_POR_EXTENSO,
   NOVO_MODELO_DESDE,
   NOVO_MODELO_DESDE_POR_EXTENSO,
+  REGIME_DE_IVA_DESDE_O_PRIMEIRO_DIA_PARA_APROVADOS_DESDE,
   REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO,
   REGIME_DE_IVA_OBRIGATORIO,
   novoModeloEmVigor,
@@ -25,8 +26,9 @@ import { regimeConfirmado } from "./perfil-fiscal";
  *     Aprovados ANTES de 15-11: até 22-11 (inclusive) só um aviso; a partir de
  *     23-11, sem nenhum dos dois, não aceitam pedidos nem enviam propostas.
  *     Aprovados a partir de 15-11: precisam de um desde o primeiro dia.
- *   · O REGIME DE IVA — para todos, só aviso até 30-11 (inclusive); a partir de
- *     01-12, sem ele confirmado, não aceitam nem propõem.
+ *   · O REGIME DE IVA — para todos, só aviso até 15-12 (inclusive); a partir de
+ *     16-12 (a fatura única), sem ele confirmado, não aceitam nem propõem.
+ *     Aprovados a partir de 01-12: precisam dele desde o primeiro dia (d40).
  *   · Antes de 15-11: nada (o modelo ainda não vale).
  *
  * Quem tem o IBAN com o titular OU o MB WAY nunca fica impedido a 23-11.
@@ -47,9 +49,8 @@ export type ProfissionalComDadosParaReceber = {
   estado?: unknown;
   aprovadoEm?: unknown;
   /**
-   * d6 (23-11-2026): aceitou a versão em vigor dos Termos? Dela depende a data a
-   * partir da qual o regime de IVA em falta impede (`regimeDeIvaImpedeDesde`).
-   * Sem a leitura (`undefined`) conta como «não aceitou»: nunca se bloqueia por engano.
+   * d6 (23-11-2026): aceitou a versão em vigor dos Termos? Desde a d40 (02-12-2026)
+   * já NÃO decide a data do regime de IVA (é a mesma para todos); fica só como leitura.
    */
   aceitouOsTermosAtuais?: boolean;
 };
@@ -150,6 +151,13 @@ export const FAIXA_DOS_DADOS_PARA_RECEBER =
   `Confirme também o regime de IVA até ${REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO} (escolha e grave).`;
 export const COMPLETAR_O_PERFIL = "Completar o perfil";
 
+/** Foi aprovado a partir de 01-12-2026 (entra já com a regra do regime de IVA)? Sem data válida = não. */
+export function aprovadoComARegraDoRegime(p: ProfissionalComDadosParaReceber): boolean {
+  if (p.aprovadoEm === undefined || p.aprovadoEm === null || p.aprovadoEm === "") return false;
+  const d = p.aprovadoEm instanceof Date ? p.aprovadoEm : new Date(String(p.aprovadoEm));
+  return !Number.isNaN(d.getTime()) && d.getTime() >= REGIME_DE_IVA_DESDE_O_PRIMEIRO_DIA_PARA_APROVADOS_DESDE.getTime();
+}
+
 /** A frase do aviso, pelas partes que faltam. */
 function fraseDoAviso(o: { meioEmAviso: boolean; regimeEmAviso: boolean; regimeAte?: string | null }): string {
   // d6: o prazo do regime é por parceiro; sem data (o aviso ainda não saiu), a frase não inventa uma.
@@ -169,7 +177,7 @@ function fraseDoAviso(o: { meioEmAviso: boolean; regimeEmAviso: boolean; regimeA
     );
   }
   if (semData) {
-    return "Confirme no perfil o regime de IVA (escolha e grave): é o que diz ao cliente que fatura vai receber. Avisamo-lo antes de passar a ser obrigatório.";
+    return "Confirme no perfil o regime de IVA (escolha e grave): é o que diz ao cliente que fatura vai receber.";
   }
   return (
     `Confirme no perfil o regime de IVA até ${o.regimeAte} (escolha e grave): ` +
@@ -201,9 +209,10 @@ export function estadoDosDadosParaReceber(
   // o IBAN e o titular, ou com o MB WAY, o outro não avisa nem impede.
   const faltaDoMeio: DadoParaReceber[] = semMeio ? dadosEmFalta(p).filter((d) => d !== "regime") : [];
   const meioEmTransicao = aprovadoAntesDoNovoModelo(p) && agora.getTime() <= IBAN_E_MBWAY_OBRIGATORIOS_ATE.getTime();
-  const regimeImpedeDesde = regimeDeIvaImpedeDesde(p.aceitouOsTermosAtuais === true);
-  const regimeEmAviso = regimeImpedeDesde === null || agora.getTime() < regimeImpedeDesde.getTime();
-  const regimeAteTexto = regimeImpedeDesde ? dataPorExtensoEmLisboa(new Date(regimeImpedeDesde.getTime() - 1000)) : null;
+  // d40: a data é a mesma para todos (a da fatura única); os aprovados desde 01-12 entram já com a regra.
+  const regimeImpedeDesde = regimeDeIvaImpedeDesde();
+  const regimeEmAviso = !aprovadoComARegraDoRegime(p) && agora.getTime() < regimeImpedeDesde.getTime();
+  const regimeAteTexto = dataPorExtensoEmLisboa(new Date(regimeImpedeDesde.getTime() - 1000));
 
   const meioImpede = semMeio && !meioEmTransicao;
   const regimeImpede = semRegime && !regimeEmAviso;

@@ -55,6 +55,7 @@ import {
   type QuantoDaManutencao,
 } from "./precos-publicos";
 import { acessoDificilDoEspaco } from "./perguntas-do-espaco";
+import { ATENDIMENTO } from "./promessas-publicas";
 import {
   MINIMO_DA_MONTAGEM,
   contaDaMontagem,
@@ -642,7 +643,7 @@ FÓRMULA UNIVERSAL OBRIGATÓRIA:
   preco_com_iva      = preco_sem_iva × 1.23
 
 HORÁRIO DE TRABALHO:
-  Horário normal: 08h00–18h00. Fora deste horário requer agendamento prévio com a equipa.
+  Horário normal: ${ATENDIMENTO}. Fora deste horário requer agendamento prévio com a equipa.
 
 DISTÂNCIAS:
   Recolhas/esvaziamento: distância base→cliente × 2 (ida + volta), até ${kmLimiteRecolha} km. ACIMA de ${kmLimiteRecolha} km a morada é servida por um parceiro local: preço pela tabela normal, SEM deslocação (nunca os km desde a base).
@@ -724,7 +725,7 @@ function getDefaultPricingRules(): string {
 
 FÓRMULA: custo_combustivel (distancia × ${CUSTO_KM_POR_OMISSAO.toFixed(2)} €/km) + custo_pessoal (horas × ${LABOR_PEOPLE}p × ${LABOR_HOURLY_RATE} €/h) + overhead + margem = preço s/IVA
 IVA: 23%
-HORÁRIO: 08h00–18h00 (fora deste horário requer agendamento prévio)
+HORÁRIO: ${ATENDIMENTO} (fora deste horário requer agendamento prévio)
 
 ${tempoParaOModelo()}
 Entulho (só o tempo) 1-10 sacos: 1h, 11-30: 1.5h, 31-80: 2.5h, 81-150: 4h | Mudança: pela tipologia (ver abaixo)

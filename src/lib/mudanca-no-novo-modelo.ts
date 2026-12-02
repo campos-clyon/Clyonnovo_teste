@@ -23,7 +23,7 @@ import { contaDoValorAcordado, type ContaDoPagamentoDirecto, type RegimeDoProfis
 export type ModeloDaMudanca = {
   novoModelo: boolean;
   regime: RegimeDoProfissional;
-  /** d163: contratada (ou a contratar) a partir de 15-12-2026 — a fatura única do parceiro, pelo total. */
+  /** d163: contratada (ou a contratar) a partir de 16-12-2026 — a fatura única do parceiro, pelo total. */
   faturaUnica?: boolean;
 };
 
@@ -54,7 +54,7 @@ export function taxaEfectivaDaMudanca(semIvaCent: number, profissionalCent: numb
 export function contaDaMudancaNoNovoModelo(
   c: { semIvaCent: number; profissionalCent: number },
   regime: RegimeDoProfissional,
-  /** d163: a fatura única (contratada a partir de 15-12-2026). */
+  /** d163: a fatura única (contratada a partir de 16-12-2026). */
   faturaUnica = false,
 ): ContaDoPagamentoDirecto | null {
   if (!(c.semIvaCent > 0)) return null;

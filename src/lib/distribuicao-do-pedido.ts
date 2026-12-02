@@ -7,6 +7,8 @@ import {
 } from "@/lib/db";
 import { avaliarElegibilidade } from "@/lib/profissional-elegivel";
 import { distanciaParaElegibilidade } from "@/lib/distancia-entre-pontos";
+import { dadosImpedemAceitar } from "@/lib/dados-para-receber";
+import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 
 /**
  * A quem este pedido chegou — e a quem não chegou, com o porquê.
@@ -40,6 +42,8 @@ const ROTULO_DO_MOTIVO: Record<string, string> = {
   nao_emite_guia: "sem guia de transporte verificada",
   // 01-10-2026: pedido em dinheiro e dívida à CLYON por pagar há mais de 7 dias.
   divida_em_atraso: "tem dívida à CLYON em atraso (pedido em dinheiro)",
+  // d41 (02-12-2026): impedido de aceitar e propor por falta de dados para receber.
+  dados_para_receber_em_falta: "sem os dados para receber (regime de IVA, IBAN ou MB WAY): não pode aceitar nem propor",
 };
 
 export type LinhaDaDistribuicao = {
@@ -77,7 +81,8 @@ export async function distribuicaoDoPedido(pedidoId: number): Promise<{
 
   const [rows] = (await pool.execute(
     `SELECT id, name, email, phone, whatsappAvisos, isActive, estado, categorias, zonas, raioKm,
-            emiteFatura, emiteGuiaTransporte, guiaVerificadaEm, baseLat, baseLng
+            emiteFatura, emiteGuiaTransporte, guiaVerificadaEm, baseLat, baseLng,
+            iban, ibanTitular, mbway, regimeIva, regimeIvaConfirmadoEm, aprovadoEm
        FROM providers
       WHERE isClyon = 0 AND (estado IS NULL OR estado <> 'apagado')`,
   )) as any[];
@@ -108,6 +113,7 @@ export async function distribuicaoDoPedido(pedidoId: number): Promise<{
     guiaVerificadaEm: (r.guiaVerificadaEm as Date | null) ?? null,
     baseLat: r.baseLat == null ? null : Number(r.baseLat),
     baseLng: r.baseLng == null ? null : Number(r.baseLng),
+    dadosParaReceberImpedem: dadosImpedemAceitar(r, agoraDoModelo()),
   }));
 
   const negociacoes = await negociacoesDoPedido(pedidoId);

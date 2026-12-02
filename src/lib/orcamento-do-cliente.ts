@@ -58,7 +58,7 @@ export function valoresDoQueOClienteEscreveu(
   noNovoModelo = false,
   /**
    * d163: o dia de hoje — o pedido é contratado a partir de agora, e a partir de
-   * 15-12-2026 o total é o da fatura única. Sem ele, a conta das duas faturas.
+   * 16-12-2026 o total é o da fatura única. Sem ele, a conta das duas faturas.
    */
   agora?: Date,
 ): ValoresDoOrcamento {

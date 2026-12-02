@@ -36,12 +36,12 @@ import {
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 /*
  * A VERSÃO DE 30-11-2026 — d163 (CEO e dono): a fatura única, para os trabalhos
- * contratados a partir de 15-12-2026. A CLYON fatura a taxa ao parceiro (os dados
+ * contratados a partir de 16-12-2026. A CLYON fatura a taxa ao parceiro (os dados
  * fiscais dele, 10 anos) e o NIF do cliente vai só para a fatura do parceiro; a
  * empresa que faturava a taxa ao cliente sai do texto novo. O texto de 15-11 fica
- * na caixa dos contratados até 14-12 (`RegrasAte14De12`).
+ * na caixa dos contratados até 15-12 (`RegrasAte15De12`).
  */
-import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAte14De12 } from "@/components/RegrasAnteriores";
+import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAte15De12 } from "@/components/RegrasAnteriores";
 import { DIAS_ATE_ANONIMIZAR_OS_TRABALHOS } from "@/lib/regras-novas-da-retencao";
 import { DIAS_DAS_CONVERSAS_DE_SUPORTE, MESES_DAS_CONVERSAS_DE_PEDIDO } from "@/lib/retencao";
 
@@ -158,12 +158,12 @@ export default function PrivacidadePage() {
                     Quem executa o trabalho é o parceiro que o cliente escolher; é a
                     ele que o cliente paga o trabalho, e é ele que lhe passa a fatura,
                     pelo total. A taxa da plataforma é faturada pela CLYON ao parceiro.
-                    <RegrasAte14De12>
+                    <RegrasAte15De12>
                       <p>
                         A fatura da taxa da plataforma ao cliente é emitida pela{" "}
                         {EMPRESA_PARCEIRA_AO_PUBLICO}, e a do trabalho pelo parceiro.
                       </p>
-                    </RegrasAte14De12>
+                    </RegrasAte15De12>
                   </>
                 ) : (
                   <>
@@ -585,13 +585,13 @@ export default function PrivacidadePage() {
                 </ul>
                 {novo && (
                   <div className="mt-3">
-                    <RegrasAte14De12>
+                    <RegrasAte15De12>
                       <p>
                         <strong>Faturação</strong> — a {EMPRESA_PARCEIRA_AO_PUBLICO}, que emite
                         a fatura da taxa da plataforma ao cliente. Recebe os dados de
                         faturação — nome, NIF e morada — e o valor da taxa.
                       </p>
-                    </RegrasAte14De12>
+                    </RegrasAte15De12>
                   </div>
                 )}
                 <p className="mt-3">

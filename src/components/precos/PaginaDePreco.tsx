@@ -218,7 +218,7 @@ function PorConcelho({ c, tom }: { c: ConteudoDaPaginaDePreco; tom: (typeof TONS
 }
 
 export default function PaginaDePreco({ c: dada }: { c: ConteudoDaPaginaDePreco }) {
-  // d163: a partir de 15-12-2026 as frases das faturas são as da fatura única (as perguntas, as notas).
+  // d163: a partir de 16-12-2026 as frases das faturas são as da fatura única (as perguntas, as notas).
   const c = comAsFaturasDeHojeEmTudo(dada, agoraDoModelo());
   const tom = TONS[c.tom];
   const p = c.pagina;

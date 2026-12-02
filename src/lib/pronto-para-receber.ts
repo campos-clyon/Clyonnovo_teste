@@ -28,7 +28,8 @@ import { dataPorExtensoEmLisboa } from "./hora-de-lisboa";
  * impede é o mesmo de `estadoDosDadosParaReceber` (os dois prazos da d1):
  *
  *   · o meio de receber — basta um (o IBAN com o titular, ou o MB WAY);
- *   · o regime de IVA — aviso até 30-11, depois impede.
+ *   · o regime de IVA — aviso até 15-12, e impede a partir de 16-12 (a fatura
+ *     única, a mesma data para todos — d40); os aprovados desde 01-12 já entram com a regra.
  *
  * Os Termos e a guia não impedem de propor: os Termos estão à espera do
  * advogado (`aceitacao-dos-termos.ts`), e a guia por verificar impede ser
@@ -108,6 +109,46 @@ function verdadeiro(v: unknown): boolean {
 }
 
 /**
+ * O CAMPO `podePropor` DO CARTÃO DO TRABALHO — d41 (02-12-2026). A rota
+ * `/api/profissionais/meus-pedidos` põe-no em cada trabalho, e o painel e a app
+ * CLYON Pro leem-no para mostrar o impedimento no topo e desligar «Aceitar» e
+ * «Enviar proposta»: nenhum ecrã decide sozinho. É a mesma regra do servidor
+ * (`dadosImpedemAceitar`), que também recusa a acção com 403.
+ *
+ *   · `pode` — pode aceitar e enviar propostas agora (falso = impedido);
+ *   · `motivo` — a frase para mostrar (`null` quando pode);
+ *   · `falta` — o que lhe falta (`iban`, `titular`, `mbway`, `regime`); vazio quando pode;
+ *   · `atalho` — o botão que o leva ao sítio (`null` quando pode): «Dados de faturar»
+ *     (o regime de IVA, `caminho: "faturacao"`) ou «Dados para receber» (o IBAN / MB WAY,
+ *     `caminho: "banco"`); `app` é o ecrã da app CLYON Pro.
+ */
+export type PodeProporDoTrabalho = {
+  pode: boolean;
+  motivo: string | null;
+  falta: DadoParaReceber[];
+  atalho: { rotulo: string; caminho: CaminhoDaLinha; app: "/conta/banco" | "/conta/faturacao" | null } | null;
+};
+
+export const ATALHO_DADOS_DE_FATURAR = "Dados de faturar";
+export const ATALHO_DADOS_PARA_RECEBER = "Dados para receber";
+
+export function podeProporDoParceiro(p: ProfissionalComDadosParaReceber, agora: Date = new Date()): PodeProporDoTrabalho {
+  const dados = estadoDosDadosParaReceber(p, agora);
+  if (dados.estado !== "impede") return { pode: true, motivo: null, falta: [], atalho: null };
+  const caminho: CaminhoDaLinha = dados.falta.includes("regime") ? "faturacao" : "banco";
+  return {
+    pode: false,
+    motivo: dados.frase,
+    falta: dados.falta,
+    atalho: {
+      rotulo: caminho === "faturacao" ? ATALHO_DADOS_DE_FATURAR : ATALHO_DADOS_PARA_RECEBER,
+      caminho,
+      app: CAMINHO_NA_APP[caminho],
+    },
+  };
+}
+
+/**
  * O cartão, ou `null` antes de 15-11 (o modelo ainda não vale: nada a mostrar).
  */
 export function prontoParaReceber(p: EntradaDoProntoParaReceber, agora: Date = new Date()): ProntoParaReceber | null {
@@ -181,9 +222,9 @@ export function prontoParaReceber(p: EntradaDoProntoParaReceber, agora: Date = n
   const regimeEmFalta =
     (dados.estado === "aviso" || dados.estado === "impede") && dados.falta.includes("regime");
   const regimeImpede = impedem.has("regime");
-  // d6: o prazo é por parceiro (aceitou os Termos ou não); sem data, o aviso ainda não saiu.
-  const regimeDesde = regimeDeIvaImpedeDesde(p.aceitouOsTermosAtuais === true);
-  const regimeAte = regimeDesde ? dataPorExtensoEmLisboa(new Date(regimeDesde.getTime() - 1000)) : null;
+  // d40: a data é a mesma para todos (a da fatura única, com o aviso de 30-11).
+  const regimeDesde = regimeDeIvaImpedeDesde();
+  const regimeAte = dataPorExtensoEmLisboa(new Date(regimeDesde.getTime() - 1000));
   linha({
     id: "regime",
     rotulo: "Regime de IVA",
@@ -194,7 +235,7 @@ export function prontoParaReceber(p: EntradaDoProntoParaReceber, agora: Date = n
         ? "Sem o regime de IVA confirmado não pode aceitar pedidos nem enviar propostas."
         : regimeAte
           ? `Escolha e grave até ${regimeAte}. Depois dessa data, sem ele, não pode aceitar pedidos nem enviar propostas.`
-          : "Escolha e grave. Avisamo-lo antes de passar a ser obrigatório.",
+          : "Escolha e grave: é o que diz ao cliente que fatura vai receber.",
     impede: regimeImpede,
     botao: regimeEmFalta ? "Confirmar o regime" : null,
     caminho: "faturacao",

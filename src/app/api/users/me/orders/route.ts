@@ -4,6 +4,7 @@ import { getPool, ensureSimulatorOrdersTable } from "@/lib/db";
 import { pedidoDaContaParaOEcra, porPedido, sqlDasNegociacoesDaConta } from "@/lib/pedidos-da-conta";
 import { marcarVistasPeloCliente } from "@/lib/pedidos-do-cliente";
 import { ESTADOS_DE_PEDIDO_FECHADO_SQL } from "@/lib/pedido-arrumado";
+import { validadeDosPedidosParaOCliente } from "@/lib/validade-do-orcamento-na-base";
 
 /**
  * Constrói a condição SQL que liga os pedidos ao cliente autenticado.
@@ -176,6 +177,9 @@ export async function GET(request: NextRequest) {
     const orders = await Promise.all(
       rows.map((r) => pedidoDaContaParaOEcra(r, negociacoesPorPedido.get(Number(r.id)), agora)),
     );
+    // d46: «Esta proposta é válida até …» — a mesma frase do email (frases-do-pedido.ts); nula sem validade a correr.
+    const validades = await validadeDosPedidosParaOCliente(ids, agora);
+    const comValidade = orders.map((o) => ({ ...o, validadeDaProposta: validades.get(Number(o.id)) ?? null }));
     // A conta mostrou-lhe estas propostas: a primeira leitura grava-se (S11).
     await marcarVistasPeloCliente(orders.flatMap((o) => o.negociacoes.map((n) => n.id)));
     return NextResponse.json({
@@ -189,7 +193,7 @@ export async function GET(request: NextRequest) {
        * `pedidos-da-conta.ts`. Um Trabalho CLYON continua sem negociações nem
        * histórico.
        */
-      orders,
+      orders: comValidade,
       total,
       page,
       pages: Math.ceil(total / limit),

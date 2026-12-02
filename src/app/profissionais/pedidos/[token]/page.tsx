@@ -427,7 +427,7 @@ export default async function PaginaDoPedidoProfissional({
         ofertaClyon={modoDaOferta(negociacao.ofertaClyon)}
         // d10: o modelo de 15-11 — o servidor decide (antes da data, sempre não).
         novoModelo={novoModeloDeste}
-        // d32 (d163): contratado a partir de 15-12 — só a taxa, sem IVA.
+        // d32 (d163): contratado a partir de 16-12 — só a taxa, sem IVA.
         faturaUnica={novoModeloDeste && faturaUnicaDaNegociacao(negociacao as unknown as Parameters<typeof faturaUnicaDaNegociacao>[0])}
         cancelada={linha.status === "cancelado"}
         // O que o número mede e os materiais da proposta (31-10-2026).

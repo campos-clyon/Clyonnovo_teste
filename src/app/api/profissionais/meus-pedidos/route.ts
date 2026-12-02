@@ -69,7 +69,7 @@ import { dividasDe } from "@/lib/carteira";
 import { comoRecebeNoNovoModelo } from "@/lib/como-recebe-no-novo-modelo";
 import { fraseDoQueFicaEPassa } from "@/lib/novo-modelo";
 import { transferenciasAEspera } from "@/lib/pagamentos-na-base";
-import { negociacoesNoNovoModelo, regimesDasNegociacoes } from "@/lib/novo-modelo-no-servidor";
+import { negociacoesNoNovoModelo, podeProporDoProfissional, regimesDasNegociacoes } from "@/lib/novo-modelo-no-servidor";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { indisponibilidadesDoProfissional } from "@/lib/indisponibilidades-na-base";
 import { notaDeIndisponibilidade } from "@/lib/indisponibilidade";
@@ -423,6 +423,9 @@ export async function GET(req: NextRequest) {
       avisosDoFimDoProfissional(sessao.providerId),
     ]);
 
+    // d41: pode aceitar e propor? A mesma resposta em todos os cartões (é do parceiro, não do trabalho).
+    const podePropor = await podeProporDoProfissional(sessao.providerId);
+
     const pedidos = linhas.map((l, i) => {
       // A morada e o contacto só entram na vista depois de ele ser contratado —
       // a decisão está numa função só, e não repetida a cada rota.
@@ -512,12 +515,20 @@ export async function GET(req: NextRequest) {
          */
         noNovoModelo: doNovoModelo.has(Number(l.id)),
         /*
+         * `podePropor` — d41 (02-12-2026): `{ pode, motivo, falta, atalho }` (ver
+         * `PodeProporDoTrabalho`). Sem os dados para receber (o regime de IVA, ou o
+         * IBAN / MB WAY) não pode aceitar nem enviar propostas: o painel e a app Pro
+         * mostram o `motivo` no topo, desligam «Aceitar» e «Enviar proposta» e levam
+         * ao `atalho` («Dados de faturar»). O servidor recusa a acção na mesma.
+         */
+        podePropor,
+        /*
          * O REGIME COM QUE SE FAZ A CONTA — d182 (01-12-2026). O congelado ao
          * contratar, ou o do perfil (`regimeDaNegociacao`): o painel e a app
          * dizem «O cliente paga-lhe X» com ele. Nulo fora do modelo de 15-11.
          */
         regimeParaAConta: doNovoModelo.has(Number(l.id)) ? (regimes.get(Number(l.id)) ?? "normal") : null,
-        // d163: contratado (ou a contratar) a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA.
+        // d163: contratado (ou a contratar) a partir de 16-12-2026 — passa à CLYON só a taxa, sem IVA.
         faturaUnica: doNovoModelo.has(Number(l.id)) && faturaUnicaDela,
         /*
          * O QUE PASSA À CLYON, NO MODELO DE 15-11 — d65. A taxa da plataforma e
@@ -529,6 +540,11 @@ export async function GET(req: NextRequest) {
             ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0, ivaAssumido.has(Number(l.id)))?.total ?? null)
             : null,
         reservaCent: reservas.get(Number(l.id)) ?? null,
+        // d42: o IVA da taxa a passar (0 na fatura única e quando a CLYON o assume): é por ele que a frase diz «só a taxa».
+        ivaDaTaxa:
+          doNovoModelo.has(Number(l.id)) && acordado != null
+            ? (taxaAPassarAClyon(acordado, taxasDela, "normal", reservas.get(Number(l.id)) ?? 0, ivaAssumido.has(Number(l.id)))?.iva ?? null)
+            : null,
         // d188: a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa (o painel lê-o em `ondeEstaODinheiro`).
         ivaDaTaxaAssumido: ivaAssumido.has(Number(l.id)),
         /*

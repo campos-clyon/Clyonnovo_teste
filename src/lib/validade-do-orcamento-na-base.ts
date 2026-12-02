@@ -35,6 +35,7 @@ import {
 import {
   aUltimaSaidaE,
   clienteRespondeuNoCiclo,
+  diaDaSemanaEDia,
   diaDaValidade,
   DIAS_ATE_ANONIMIZAR_O_CANCELADO,
   eConfirmacaoDoCancelamento,
@@ -55,6 +56,7 @@ import {
   type PropostaCandidata,
 } from "./validade-do-orcamento";
 import { diaEmLisboa } from "./hora-de-lisboa";
+import { estaPropostaEValidaAte } from "./frases-do-pedido";
 
 /* ── O interruptor (Configs) — DESLIGADO por omissão ─────────────────────── */
 
@@ -842,6 +844,37 @@ export type ValidadeNaMesa = {
   /** O que falhou da última vez, se falhou. */
   falha: string | null;
 };
+
+/**
+ * A VALIDADE DE CADA PEDIDO, PARA A CONTA DO CLIENTE — d46 (02-12-2026): «Esta
+ * proposta é válida até sexta-feira, 03/12.» — a frase do email (`frases-do-pedido`),
+ * pelo dia do ciclo do pedido (o envio, ou a reabertura, + `DIAS_DE_VALIDADE`).
+ * Só com o interruptor ligado, só a pedido com o orçamento no cliente e o ciclo
+ * ainda a correr, e só enquanto o dia não passou. Nunca lança: sem frase, a conta
+ * fica como estava.
+ */
+export async function validadeDosPedidosParaOCliente(ids: number[], agora: Date = new Date()): Promise<Map<number, string>> {
+  const frases = new Map<number, string>();
+  try {
+    if (!(await interruptorDaValidade()).ligado) return frases;
+    const pool = await garantirTabelas();
+    const pedidos = await pedidosComOOrcamentoNoCliente(pool, ids);
+    if (pedidos.length === 0) return frases;
+    const ciclos = await ciclosDosPedidos(pool, pedidos.map((p) => p.id));
+    const hoje = diaEmLisboa(agora);
+    for (const p of pedidos) {
+      const antes = ciclos.get(p.id);
+      const mesmaVersao = antes && Math.abs(antes.versao.getTime() - p.propostaEnviadaEm.getTime()) <= 1000 && !antes.fechadoEm;
+      const desde = mesmaVersao ? antes!.desde : p.propostaEnviadaEm;
+      if (mesmaVersao && (antes!.paradoEm || antes!.fechadoEm)) continue;
+      const dia = diaDaValidade(desde);
+      if (dia >= hoje) frases.set(p.id, estaPropostaEValidaAte(diaDaSemanaEDia(dia)));
+    }
+  } catch (e) {
+    console.error("[validade-do-orcamento] a validade para a conta não se leu:", e instanceof Error ? e.message : e);
+  }
+  return frases;
+}
 
 /**
  * O passo de cada pedido com o orçamento no cliente, para os cartões de «A

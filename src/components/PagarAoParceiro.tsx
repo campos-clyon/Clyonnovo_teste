@@ -8,7 +8,7 @@ import { CRIAR_CONTA_PARA_PAGAR } from "@/lib/pagar-so-com-o-link";
  * PAGAR AO PARCEIRO — d10, o modelo de 15-11-2026 (`novo-modelo.ts`).
  *
  * Depois de contratar, num trabalho do modelo novo: o total (as duas faturas, ou
- * a fatura única do parceiro nos contratados a partir de 15-12 — d163), o
+ * a fatura única do parceiro nos contratados a partir de 16-12 — d163), o
  * tipo de fatura do parceiro, o IBAN e o MB WAY dele, a escolha de como paga e as
  * faturas já juntas. Pergunta tudo a `/api/pagamentos/ao-parceiro`, que decide;
  * fora do modelo novo (antes de 15-11, um trabalho já pago à CLYON, um Trabalho
@@ -29,7 +29,7 @@ type Visto = {
   dadosMudaram?: string | null;
   perfilFiscal?: { fatura: string; guia: string | null };
   conta?: { semIva: number; total: number | null; faturaDoParceiro: number; faturaDaTaxa: number; faturaUnica?: boolean } | null;
-  /** d163: contratado a partir de 15-12-2026 — uma só fatura, do parceiro, pelo total. */
+  /** d163: contratado a partir de 16-12-2026 — uma só fatura, do parceiro, pelo total. */
   faturaUnica?: boolean;
   /** d6 (19-11-2026): a frase do total, escrita no servidor pelo regime do parceiro — a mesma da app de cliente. */
   totalEmTexto?: string | null;

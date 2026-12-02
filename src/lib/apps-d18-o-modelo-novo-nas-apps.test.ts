@@ -124,7 +124,7 @@ describe("app Pro — a faixa do valor em atraso, com os 4 dias e «Pagar o valo
 });
 
 describe("app Pro e painel — a faixa dos dados para receber é a do CEO (d11 v2)", () => {
-  // d6 (23-11-2026): a data do regime é por parceiro — a frase com «até 30 de novembro» é a de quem já aceitou os Termos.
+  // d6 (23-11-2026): d40 (02-12-2026): a data do regime é a da fatura única, a mesma para todos — «até 15 de dezembro».
   const semDados = { iban: "", ibanTitular: "", mbway: "", regimeIva: "normal", regimeIvaConfirmadoEm: null, estado: "aprovado", aprovadoEm: "2026-10-01T10:00:00Z", aceitouOsTermosAtuais: true };
 
   it("até 22-11 a frase é a da faixa, e o botão «Completar o perfil» é o mesmo", () => {
@@ -132,7 +132,7 @@ describe("app Pro e painel — a faixa dos dados para receber é a do CEO (d11 v
     expect(e.estado).toBe("aviso");
     expect(e.estado === "aviso" && e.frase).toBe(FAIXA_DOS_DADOS_PARA_RECEBER);
     expect(FAIXA_DOS_DADOS_PARA_RECEBER).toBe(
-      "A partir de 15 de novembro de 2026 recebe diretamente do cliente. Até 22 de novembro de 2026, indique no perfil o IBAN com o titular da conta, ou o número MB WAY (basta um). Confirme também o regime de IVA até 30 de novembro de 2026 (escolha e grave).",
+      "A partir de 15 de novembro de 2026 recebe diretamente do cliente. Até 22 de novembro de 2026, indique no perfil o IBAN com o titular da conta, ou o número MB WAY (basta um). Confirme também o regime de IVA até 15 de dezembro de 2026 (escolha e grave).",
     );
     expect(DA_APP).toBe(COMPLETAR_O_PERFIL);
     expect(COMPLETAR_O_PERFIL).toBe("Completar o perfil");

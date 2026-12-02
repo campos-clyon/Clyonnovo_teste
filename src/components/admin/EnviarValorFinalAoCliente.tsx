@@ -29,7 +29,7 @@ type Conta =
       faturaDoParceiro: number;
       faturaDaClyon: number;
       regime: "normal" | "isento";
-      /** d163: contratado a partir de 15-12-2026 — a do parceiro pelo total; a da CLYON ao parceiro, sem IVA. */
+      /** d163: contratado a partir de 16-12-2026 — a do parceiro pelo total; a da CLYON ao parceiro, sem IVA. */
       faturaUnica?: boolean;
     };
 

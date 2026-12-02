@@ -24,7 +24,8 @@ describe("escolher a quem vai o pedido", () => {
     expect(LIB).toContain(
       "if (soPara ? soPara.includes(c.profissional.id) && !bloqueado : r.elegivel) elegiveis.push(c);",
     );
-    expect(LIB).toContain('const bloqueado = r.motivos.includes("divida_em_atraso");');
+    // d41 (02-12-2026): também fica de fora quem não pode propor por falta dos dados para receber.
+    expect(LIB).toContain('const bloqueado = r.motivos.includes("divida_em_atraso") || r.motivos.includes("dados_para_receber_em_falta");');
   });
 
   it("os escolhidos continuam a sair dos activos e aprovados", () => {

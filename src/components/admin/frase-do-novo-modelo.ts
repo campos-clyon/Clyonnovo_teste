@@ -10,7 +10,7 @@ import { DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO } from "@/lib/novo-modelo";
 export function backofficeAConfirmarNoNovoModelo(aPassar: number | null, faturaUnica = false): string {
   const valor = aPassar != null && Number.isFinite(aPassar) ? ` (${aPassar.toFixed(2).replace(".", ",")} €)` : "";
   /*
-   * d163: na fatura única (contratado a partir de 15-12-2026) o profissional
+   * d163: na fatura única (contratado a partir de 16-12-2026) o profissional
    * fatura ao cliente o total e passa à CLYON só a taxa, sem IVA — a CLYON
    * fatura-lha, isenta (art. 53.º do CIVA).
    */

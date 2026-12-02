@@ -210,10 +210,12 @@ import { blocoDoClyonNaMesa, mostraOClienteRespondeu, type TrabalhoClyonParaAMes
 import { pedidosSemBloco, SEM_BLOCO_DICA, SEM_BLOCO_TITULO } from "@/lib/mesa-sem-bloco";
 import { pedirMotivoAoApagar } from "./motivo-ao-apagar";
 import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
+import { SEPARADOR_DOS_CANCELADOS } from "@/lib/frases-do-pedido";
+import { A_PROPOSTA_VALE } from "@/lib/validade-da-proposta";
 
 /*
  * d163 (30-11-2026): as propostas ainda por contratar seguem a fatura que valer
- * hoje (a fatura única a partir de 15-12) — o dia vai sempre com elas.
+ * hoje (a fatura única a partir de 16-12) — o dia vai sempre com elas.
  */
 function propostasParaOCliente(negociacoes: Parameters<typeof propostasParaOClienteNoDia>[0]) {
   return propostasParaOClienteNoDia(negociacoes, new Date());
@@ -1034,7 +1036,7 @@ const BLOCOS: Array<{
     chave: "n1",
     titulo: "Precisa de si",
     dica:
-      "Nada avança sem si. A proposta fica de pé até alguém responder — responda, ou feche o negócio, em nome do cliente, dentro do pedido. Em cima, o «Outro serviço» que já foi aos profissionais e ficou um dia sem propostas.",
+      `Nada avança sem si. ${A_PROPOSTA_VALE} Responda, ou feche o negócio, em nome do cliente, dentro do pedido. Em cima, o «Outro serviço» que já foi aos profissionais e ficou um dia sem propostas.`,
     Icone: Clock,
     cor: "text-ciano-texto border-ciano",
     corDoNumero: "text-ciano-texto",
@@ -1087,7 +1089,7 @@ const BLOCOS: Array<{
    */
   {
     chave: "cancelados",
-    titulo: "Cancelados e arquivados",
+    titulo: SEPARADOR_DOS_CANCELADOS,
     dica:
       "Só aparecem a procurar: já não pedem nada. Abrir mostra o motivo e as propostas que chegaram a existir, e deixa reabrir; o histórico está também em «Todos os pedidos».",
     Icone: XCircle,

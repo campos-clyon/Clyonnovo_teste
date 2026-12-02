@@ -560,7 +560,7 @@ function propostasCurtasDoPedido(
   p: PedidoDaMesa,
   notas: NotasDosParceiros,
   guias: Map<number, boolean> | null = null,
-  /** d163: as propostas por contratar seguem a fatura do dia (uma só, a partir de 15-12-2026). */
+  /** d163: as propostas por contratar seguem a fatura do dia (uma só, a partir de 16-12-2026). */
   agora?: Date,
 ): PropostaCurta[] {
   const daNegociacao = new Map(p.negociacoes.map((n) => [Number(n.id), n]));

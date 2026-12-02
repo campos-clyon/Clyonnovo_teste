@@ -2463,7 +2463,7 @@ function Phase3Contact({
           todas as vendas e o preço não muda; a pergunta passou a ser só se
           a factura leva o NIF (a coluna `precisaFatura` guarda a resposta).
           Desde 15-11-2026 (d30), as duas faturas do trabalho: a do parceiro e a da taxa.
-          Desde 15-12-2026 (d163), uma só, do parceiro, pelo total (pela data do browser).
+          Desde 16-12-2026 (d163), uma só, do parceiro, pelo total (pela data do browser).
         */}
         <p className="text-sm font-semibold text-gray-900">Quer o seu NIF na fatura? *</p>
         <p className="mt-0.5 text-xs leading-relaxed text-slate-500">

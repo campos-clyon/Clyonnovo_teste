@@ -89,7 +89,14 @@ export default function NegociacaoProfissional({
   regimeParaAConta = null,
   reservaCent = null,
   ivaDaTaxaAssumido = false,
+  impedido = null,
 }: {
+  /**
+   * d41 (02-12-2026): o motivo por que NÃO pode aceitar nem propor (faltam-lhe os
+   * dados para receber) — vem do servidor (`podePropor.motivo`). Com ele, os botões
+   * «Aceitar» e «Enviar proposta» ficam desligados; o servidor recusa a acção na mesma.
+   */
+  impedido?: string | null;
   /** d188: a CLYON assumiu o IVA da taxa (do servidor) — só no acordado. */
   ivaDaTaxaAssumido?: boolean;
   /**
@@ -140,7 +147,7 @@ export default function NegociacaoProfissional({
   criadaEm?: string | null;
   /** O modelo de 15-11-2026 (d10): o cliente paga ao parceiro. O servidor decide. */
   novoModelo?: boolean;
-  /** d32 (d163): contratado a partir de 15-12-2026 — passa à CLYON só a taxa, sem IVA. O servidor decide. */
+  /** d32 (d163): contratado a partir de 16-12-2026 — passa à CLYON só a taxa, sem IVA. O servidor decide. */
   faturaUnica?: boolean;
   /**
    * UM TRABALHO CLYON DE VALOR FIXO — 02-10-2026. Nulo = um pedido como os
@@ -241,6 +248,7 @@ export default function NegociacaoProfissional({
         aEnviar={aEnviar}
         erro={erro}
         avisos={porConfirmar?.avisos ?? null}
+        impedido={!!impedido}
         onAceitar={() => void agir("aceitar")}
         onRecusar={() => void agir("desistir")}
         onConfirmarAvisos={() => {
@@ -408,8 +416,8 @@ export default function NegociacaoProfissional({
   }
 
   // ── Negociação a decorrer ────────────────────────────────────────────────
-  const podePropor = accoes.includes("propor");
-  const podeAceitar = accoes.includes("aceitar");
+  const podePropor = accoes.includes("propor") && !impedido;
+  const podeAceitar = accoes.includes("aceitar") && !impedido;
   const valorEmCima = pendente?.valor ?? minimoDoCliente;
   const recebeSeFechar =
     valorEmCima != null ? quantoOProfissionalRecebe(valorEmCima, taxas) : recebeSeAceitar;
@@ -801,14 +809,14 @@ export default function NegociacaoProfissional({
           </div>
         )}
 
-        {!podePropor && restantes === 0 && (
+        {!podePropor && !impedido && restantes === 0 && (
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
             Gastou as {MAX_PROPOSTAS_POR_EXTENSO} propostas. Só pode aceitar o que está
             em cima da mesa ou desistir.
           </p>
         )}
 
-        {!podePropor && restantes > 0 && pendente?.por === "profissional" && (
+        {!podePropor && !impedido && restantes > 0 && pendente?.por === "profissional" && (
           <p className="text-xs text-slate-500">
             A sua proposta está à espera de resposta. Não pode fazer outra até o cliente
             responder.
@@ -860,6 +868,7 @@ function OfertaDaClyon({
   aEnviar,
   erro,
   avisos,
+  impedido = false,
   onAceitar,
   onRecusar,
   onConfirmarAvisos,
@@ -876,6 +885,8 @@ function OfertaDaClyon({
   cancelada?: boolean;
   aEnviar: boolean;
   erro: string;
+  /** d41: os dados para receber impedem-no de aceitar — o botão fica desligado. */
+  impedido?: boolean;
   /** Os avisos (guia de transporte, …) à espera de ele os ler antes de aceitar. */
   avisos: AvisoAntesDeCotar[] | null;
   onAceitar: () => void;
@@ -1022,7 +1033,7 @@ function OfertaDaClyon({
           <button
             type="button"
             onClick={onAceitar}
-            disabled={aEnviar}
+            disabled={aEnviar || impedido}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-acao px-5 text-sm font-bold text-white transition hover:bg-acao-hover disabled:opacity-50"
           >
             {aEnviar ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}

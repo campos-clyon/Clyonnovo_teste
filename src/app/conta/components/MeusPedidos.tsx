@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import OrderDetailModal from "./OrderDetailModal";
+import { SEPARADOR_DOS_CANCELADOS } from "@/lib/frases-do-pedido";
 import { useAutoRefresh } from "@/components/admin/useAutoRefresh";
 import { guardarFotografia, lerFotografia } from "@/lib/ultima-fotografia";
 import { formatarEuros } from "@/lib/formatar-euros";
@@ -23,7 +24,7 @@ const FILTER_TABS = [
   { value: "todos",     label: "Todos" },
   { value: "em_aberto", label: "Em aberto" },
   { value: "concluido", label: "Concluídos" },
-  { value: "cancelado", label: "Cancelados" },
+  { value: "cancelado", label: SEPARADOR_DOS_CANCELADOS },
 ];
 
 function formatDate(iso: string) {

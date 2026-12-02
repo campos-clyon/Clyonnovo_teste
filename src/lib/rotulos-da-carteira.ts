@@ -101,7 +101,7 @@ const NOTAS_NO_NOVO_MODELO: Partial<Record<ChaveDaCarteira, string>> = {
   aEsperaDaConfirmacao:
     "trabalhos que o cliente pagou à CLYON antes de 15 de novembro; passam a «Por receber» quando forem confirmados",
   porCobrar: "trabalhos de antes de 15 de novembro; passa a «Por receber» quando o cliente pagar à CLYON",
-  // d163: a partir de 15-12-2026, nos contratados desde então, só a taxa, sem IVA.
+  // d163: a partir de 16-12-2026, nos contratados desde então, só a taxa, sem IVA.
   aPagarAClyon: `a taxa da plataforma (com o IVA dela nos trabalhos contratados até ${CONTRATADOS_ATE_CURTA}), dos trabalhos que o cliente lhe pagou`,
 };
 

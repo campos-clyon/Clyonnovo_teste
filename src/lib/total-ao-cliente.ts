@@ -49,7 +49,7 @@ export type TotalAoCliente = {
   ivaDaTaxa: number;
   regime: RegimeDoProfissional;
   /**
-   * d163: contratado a partir de 15-12-2026 — uma só fatura ao cliente, a do
+   * d163: contratado a partir de 16-12-2026 — uma só fatura ao cliente, a do
    * parceiro, pelo total (`faturaDoParceiro` = `total`). Ausente nas duas faturas.
    */
   faturaUnica?: true;

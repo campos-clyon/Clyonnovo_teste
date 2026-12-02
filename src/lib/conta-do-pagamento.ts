@@ -108,7 +108,7 @@ export function emPercentagem(p: number): string {
 export const NOTA_DO_IVA = `vai para a ${EMPRESA_PARCEIRA}, que emite a fatura`;
 
 /**
- * A FATURA ÚNICA — d163 (contratado a partir de 15-12-2026): a CLYON fatura a
+ * A FATURA ÚNICA — d163 (contratado a partir de 16-12-2026): a CLYON fatura a
  * taxa ao parceiro, sem IVA; o parceiro fatura ao cliente o total.
  */
 export const NOTA_DA_TAXA_NA_FATURA_UNICA = "sem IVA: a CLYON fatura-a ao parceiro, isenta (art. 53.º do CIVA)";

@@ -17,7 +17,7 @@ import { avisoDosDadosParaReceber } from "../../app-pro/src/lib/novo-modelo";
 /*
  * d1 (CEO e dono, 18-11-2026): os dois prazos. A partir de 23-11 só fica
  * impedido quem não tem por onde receber (nem IBAN com titular, nem MB WAY); o
- * regime de IVA é aviso até 30-11 e só impede a partir de 01-12. As datas em
+ * regime de IVA é aviso até 15-12 e só impede a partir de 16-12 (d40, 02-12-2026). As datas em
  * hora de Lisboa: os instantes de teste escrevem-se com o fuso, nunca no da
  * máquina (que não está em Lisboa). relógio: datas explícitas, passadas a cada função.
  */
@@ -25,8 +25,8 @@ import { avisoDosDadosParaReceber } from "../../app-pro/src/lib/novo-modelo";
 const DIA_18 = new Date("2026-11-18T12:00:00Z");
 const DIA_22_FIM = new Date("2026-11-22T23:59:00Z"); // 23:59 em Lisboa (UTC em Novembro)
 const DIA_23 = new Date("2026-11-23T09:00:00Z");
-const DIA_30_FIM = new Date("2026-11-30T23:59:30Z");
-const DIA_1_12 = new Date("2026-12-01T00:00:01Z");
+const DIA_15_12_FIM = new Date("2026-12-15T23:59:30Z");
+const DIA_16_12 = new Date("2026-12-16T00:00:01Z");
 
 const aprovadoAntes = { estado: "aprovado", aprovadoEm: "2026-10-01T10:00:00Z" };
 const aprovadoDepois = { estado: "aprovado", aprovadoEm: "2026-11-16T10:00:00Z" };
@@ -36,36 +36,36 @@ const iban = { iban: "PT50000000000000000000000", ibanTitular: "Titular" };
 const mbway = { mbway: "912345678" };
 
 describe("d1 — as datas são de Lisboa", () => {
-  it("o meio de receber impede a partir de 00:00 de 23-11 em Lisboa, o regime a partir de 00:00 de 01-12", () => {
+  it("o meio de receber impede a partir de 00:00 de 23-11 em Lisboa, o regime a partir de 00:00 de 16-12 (d40: a mesma data da fatura única, para todos)", () => {
     expect(pecasEmLisboa(MEIO_DE_RECEBER_OBRIGATORIO_DESDE)).toMatchObject({ ano: 2026, mes: 11, dia: 23, hora: 0, minuto: 0 });
     expect(MEIO_DE_RECEBER_OBRIGATORIO_DESDE.getTime()).toBe(IBAN_E_MBWAY_OBRIGATORIOS_ATE.getTime() + 1000);
-    expect(pecasEmLisboa(REGIME_DE_IVA_OBRIGATORIO_DESDE)).toMatchObject({ ano: 2026, mes: 12, dia: 1, hora: 0, minuto: 0 });
-    expect(pecasEmLisboa(REGIME_DE_IVA_EM_AVISO_ATE)).toMatchObject({ ano: 2026, mes: 11, dia: 30, hora: 23, minuto: 59, segundo: 59 });
+    expect(pecasEmLisboa(REGIME_DE_IVA_OBRIGATORIO_DESDE)).toMatchObject({ ano: 2026, mes: 12, dia: 16, hora: 0, minuto: 0 });
+    expect(pecasEmLisboa(REGIME_DE_IVA_EM_AVISO_ATE)).toMatchObject({ ano: 2026, mes: 12, dia: 15, hora: 23, minuto: 59, segundo: 59 });
     const porExtenso = REGIME_DE_IVA_EM_AVISO_ATE.toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon", day: "numeric", month: "long", year: "numeric" });
     expect(porExtenso.replace(/ de /g, " ")).toBe(REGIME_DE_IVA_EM_AVISO_ATE_POR_EXTENSO.replace(/ de /g, " "));
   });
 });
 
 describe("d1 — basta um meio de receber", () => {
-  it("um aprovado só sem o regime propõe a 23-11 (aviso), e não propõe a 01-12", () => {
-    // d6 (23-11): o bloqueio a 01-12 vale para quem já aceitou os Termos.
+  it("um aprovado só sem o regime propõe a 23-11 (aviso), e não propõe a 16-12", () => {
+    // d40 (02-12): o bloqueio a 16-12 vale para todos, aceitem ou não os Termos.
     const p = { ...iban, ...mbway, ...semRegime, ...aprovadoAntes, aceitouOsTermosAtuais: true };
     expect(dadosImpedemAceitar(p, DIA_23)).toBe(false);
     const e = estadoDosDadosParaReceber(p, DIA_23);
     expect(e.estado).toBe("aviso");
     expect(e.estado === "aviso" && e.falta).toEqual(["regime"]);
-    expect(e.estado === "aviso" && e.frase).toContain("30 de novembro de 2026");
-    expect(dadosImpedemAceitar(p, DIA_30_FIM)).toBe(false);
-    expect(dadosImpedemAceitar(p, DIA_1_12)).toBe(true);
-    const depois = estadoDosDadosParaReceber(p, DIA_1_12);
+    expect(e.estado === "aviso" && e.frase).toContain("15 de dezembro de 2026");
+    expect(dadosImpedemAceitar(p, DIA_15_12_FIM)).toBe(false);
+    expect(dadosImpedemAceitar(p, DIA_16_12)).toBe(true);
+    const depois = estadoDosDadosParaReceber(p, DIA_16_12);
     expect(depois.estado === "impede" && depois.falta).toEqual(["regime"]);
     // A app leva-o à Faturação (só o regime falta).
     expect(avisoDosDadosParaReceber(depois)?.destino).toBe("/conta/faturacao");
   });
 
-  it("o regime é aviso até 30-11 também para os aprovados depois de 15-11", () => {
+  it("o regime é aviso até 15-12 também para os aprovados depois de 15-11", () => {
     expect(dadosImpedemAceitar({ ...mbway, ...semRegime, ...aprovadoDepois }, DIA_18)).toBe(false);
-    expect(dadosImpedemAceitar({ ...mbway, ...semRegime, ...aprovadoDepois, aceitouOsTermosAtuais: true }, DIA_1_12)).toBe(true);
+    expect(dadosImpedemAceitar({ ...mbway, ...semRegime, ...aprovadoDepois, aceitouOsTermosAtuais: true }, DIA_16_12)).toBe(true);
   });
 
   it("sem IBAN nem MB WAY não propõe a 23-11; até 22-11 o aprovado antes só tem aviso", () => {
@@ -149,8 +149,8 @@ describe("d1 — o cartão «Pronto para receber pedidos»", () => {
     expect(porId.regime.impede).toBe(false);
   });
 
-  it("a 01-12 sem o regime, a linha do regime impede", () => {
-    const c = prontoParaReceber({ ...mbway, ...semRegime, ...aprovadoAntes, aceitouOsTermosAtuais: true }, DIA_1_12)!;
+  it("a 16-12 sem o regime, a linha do regime impede", () => {
+    const c = prontoParaReceber({ ...mbway, ...semRegime, ...aprovadoAntes, aceitouOsTermosAtuais: true }, DIA_16_12)!;
     expect(c.podePropor).toBe(false);
     expect(c.linhas.find((l) => l.id === "regime")?.impede).toBe(true);
   });

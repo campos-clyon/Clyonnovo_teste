@@ -52,7 +52,7 @@ export function totalAoParceiroEmTexto(
 ): string | null {
   if (c.total == null) return null;
   /*
-   * A FATURA ÚNICA — d163 (contratado a partir de 15-12-2026): uma só fatura, do
+   * A FATURA ÚNICA — d163 (contratado a partir de 16-12-2026): uma só fatura, do
    * parceiro, pelo total. A da taxa da plataforma é da CLYON ao parceiro: o
    * cliente não a recebe, e o texto não a diz.
    */
@@ -186,7 +186,7 @@ export async function oQueOClienteVeDoParceiro(t: TrabalhoAPagar) {
     perfilFiscal: { ...fiscal, regimeParaAConta: regime },
     /** A frase do total, a mesma do bloco do site — a app de cliente mostra-a tal e qual (d18). */
     totalEmTexto: c ? totalAoParceiroEmTexto({ total, semIva: c.semIva, faturaDoParceiro: c.faturaDoParceiro, faturaDaTaxa: c.faturaDaTaxa, faturaUnica: unica }, regime) : null,
-    /** d163: uma só fatura, do parceiro, pelo total (contratado a partir de 15-12-2026). Ausente nas duas faturas. */
+    /** d163: uma só fatura, do parceiro, pelo total (contratado a partir de 16-12-2026). Ausente nas duas faturas. */
     ...(unica ? { faturaUnica: true as const } : {}),
     conta: c
       ? {

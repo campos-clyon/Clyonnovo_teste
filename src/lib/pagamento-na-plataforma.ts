@@ -153,7 +153,7 @@ export const COMO_SE_PAGA = COMO_SE_PAGA_NO_MODELO_ANTIGO;
 /** Desde 15-11-2026 (d10): paga-se ao parceiro, e há duas faturas. */
 export const COMO_SE_PAGA_NO_NOVO_MODELO = `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${SO_PARA_OS_DADOS_DO_PEDIDO} ${AS_DUAS_FATURAS}`;
 
-/** d163: a partir de 15-12-2026, uma só fatura, do parceiro, pelo total. */
+/** d163: a partir de 16-12-2026, uma só fatura, do parceiro, pelo total. */
 export const COMO_SE_PAGA_NA_FATURA_UNICA = `${PAGA_DIRETAMENTE_AO_PARCEIRO} ${SO_PARA_OS_DADOS_DO_PEDIDO} ${A_FATURA_UNICA}`;
 
 /** O texto genérico do pagamento, pela data. */
@@ -320,7 +320,7 @@ export const PROMESSA_DO_NOVO_MODELO: Promessa = {
 
 /**
  * A FATURA ÚNICA — d163 (CEO e dono, 30-11-2026). Nos trabalhos contratados a
- * partir de 15-12-2026: o cliente recebe uma só fatura, do parceiro, pelo total;
+ * partir de 16-12-2026: o cliente recebe uma só fatura, do parceiro, pelo total;
  * a CLYON fatura a taxa ao parceiro, sem IVA, e é só ela que ele passa à CLYON.
  */
 export const PROMESSA_DA_FATURA_UNICA: Promessa = {
@@ -348,7 +348,7 @@ export const PROMESSA_DA_FATURA_UNICA: Promessa = {
     "registo. O cliente paga-lhe diretamente, e passa depois à CLYON só a taxa da plataforma, sem IVA.",
 };
 
-/** Os textos gerais do dinheiro, pela data (d10; a fatura única desde 15-12-2026, d163). */
+/** Os textos gerais do dinheiro, pela data (d10; a fatura única desde 16-12-2026, d163). */
 export function promessaGeral(agora: Date = new Date()): Promessa {
   if (faturaUnicaEmVigor(agora)) return PROMESSA_DA_FATURA_UNICA;
   return novoModeloEmVigor(agora) ? PROMESSA_DO_NOVO_MODELO : PROMESSA_DO_MODELO_ANTIGO;
@@ -544,7 +544,7 @@ export const PROMESSA_POR_FORMA: Record<FormaDePagamento, PromessaDaForma> = {
  */
 const PASSA_A_TAXA =
   "A taxa da plataforma e o IVA dela passa-os à CLYON na sua carteira, em «Pagar» (Multibanco ou MB WAY), quando o trabalho fechar.";
-/** d32: nos contratados a partir de 15-12 (fatura única, d163) só a taxa, sem IVA. */
+/** d32: nos contratados a partir de 16-12 (fatura única, d163) só a taxa, sem IVA. */
 const PASSA_A_TAXA_NA_FATURA_UNICA =
   "A taxa da plataforma, sem IVA, passa-a à CLYON na sua carteira, em «Pagar» (Multibanco ou MB WAY), quando o trabalho fechar.";
 export const NO_NOVO_MODELO: PromessaDaForma = {
@@ -570,7 +570,7 @@ export const NO_NOVO_MODELO: PromessaDaForma = {
 };
 
 /**
- * A FATURA ÚNICA (d163, d32) — contratados a partir de 15-12-2026: o cliente
+ * A FATURA ÚNICA (d163, d32) — contratados a partir de 16-12-2026: o cliente
  * paga ao parceiro o total, e o parceiro passa à CLYON só a taxa, sem IVA
  * (art. 53.º do CIVA), na carteira, em «Pagar». Não há IVA da taxa nem
  * referência por email.
@@ -597,7 +597,7 @@ export function promessaDaForma(
   forma: unknown,
   modelo: ModeloDoPreco,
   novoModelo = false,
-  /** d32: contratado a partir de 15-12 (`faturaUnicaDaNegociacao`) — só conta no modelo novo. */
+  /** d32: contratado a partir de 16-12 (`faturaUnicaDaNegociacao`) — só conta no modelo novo. */
   faturaUnica = false,
 ): PromessaDaForma {
   // d10: um trabalho do modelo de 15-11 (o servidor decide) lê os textos do modelo novo.

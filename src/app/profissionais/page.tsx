@@ -71,7 +71,7 @@ const O_QUE_RECEBE = [
  */
 const O_LIQUIDO_NO_NOVO_MODELO =
   `O valor aparece líquido: o cliente paga-lhe, ${FICA_CONSIGO} esse valor e ${A_TAXA_E_O_IVA_DELA_PASSAM_A_CLYON}. Sem contas para fazer e sem surpresas no fim.`;
-/** d163: nos contratados a partir de 15-12-2026, só a taxa passa à CLYON, sem IVA. */
+/** d163: nos contratados a partir de 16-12-2026, só a taxa passa à CLYON, sem IVA. */
 const O_LIQUIDO_NA_FATURA_UNICA =
   `O valor aparece líquido: o cliente paga-lhe, ${FICA_CONSIGO} esse valor e ${SO_A_TAXA_PASSA_A_CLYON_SEM_IVA}. Sem contas para fazer e sem surpresas no fim.`;
 const notaDoRecebeNoNovoModelo = (agora: Date) => fraseDoQueFicaEPassa(faturaUnicaEmVigor(agora), true);

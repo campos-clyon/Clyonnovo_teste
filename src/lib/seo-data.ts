@@ -567,7 +567,7 @@ export const NOTA_DE_PRECO = {
 } as const;
 
 /**
- * A NOTA COMPLETA PELA DATA — d163 (30-11-2026): a partir de 15-12-2026 a frase
+ * A NOTA COMPLETA PELA DATA — d163 (30-11-2026): a partir de 16-12-2026 a frase
  * das faturas é a da fatura única (`comAsFaturasDeHoje`). Antes, a de sempre.
  */
 export function notaDePrecoCompleta(agora: Date): string {
@@ -590,7 +590,7 @@ export function notaDePrecoCompleta(agora: Date): string {
  * E desde 26-10-2026 sem o nome da parceira (decisão do dono): só a categoria.
  */
 /**
- * Desde 15-11-2026 (d10): duas faturas por trabalho. Desde 15-12-2026 (d163):
+ * Desde 15-11-2026 (d10): duas faturas por trabalho. Desde 16-12-2026 (d163):
  * uma só, do parceiro, pelo total (`faturasPorTrabalho`).
  */
 export function faturaEmPalavras(agora: Date = new Date()): string {
@@ -648,7 +648,7 @@ export const COMO_SE_PAGA = COMO_SE_PAGA_NO_MODELO_ANTIGO;
 /**
  * DESDE 15-11-2026 (d10): o cliente paga ao parceiro, e há duas faturas. A
  * frase vem de `pagar-ao-parceiro.ts`, a mesma do simulador e do pedido.
- * Desde 15-12-2026 (d163): uma só fatura, do parceiro (`asFaturasAoCliente`).
+ * Desde 16-12-2026 (d163): uma só fatura, do parceiro (`asFaturasAoCliente`).
  */
 export function comoSePaga(agora: Date = new Date()): string {
   return novoModeloEmVigor(agora)

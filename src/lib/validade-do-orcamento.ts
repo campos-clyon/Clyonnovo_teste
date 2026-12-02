@@ -28,6 +28,7 @@
  */
 
 import { JANELA_DE_CONTACTO, eDomingoEmLisboa } from "./janela-de-contacto";
+import { estaPropostaEValidaAte } from "./frases-do-pedido";
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import { textoDoFechoAoParceiro } from "./textos-dos-avisos-ao-profissional";
 import { regraDaBase } from "./frase-da-base";
@@ -83,7 +84,7 @@ export function diaDaSemanaEDia(dia: string): string {
 
 /** A linha que vai na mensagem do orçamento: «Esta proposta é válida até sexta-feira, 21/11.» */
 export function linhaDaValidade(enviadoEm: Date): string {
-  return `Esta proposta é válida até ${diaDaSemanaEDia(diaDaValidade(enviadoEm))}.`;
+  return estaPropostaEValidaAte(diaDaSemanaEDia(diaDaValidade(enviadoEm)));
 }
 
 /** A mensagem do orçamento com a validade no fim (uma vez: uma que já a tem fica como está). */

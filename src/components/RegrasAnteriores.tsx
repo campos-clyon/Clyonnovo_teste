@@ -39,9 +39,9 @@ export const TITULO_DAS_REGRAS_ATE_14_12 =
   `Trabalhos contratados até ${CONTRATADOS_ATE_POR_EXTENSO}: continuam com as regras da versão de ` +
   `${VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}, até ao fim.`;
 
-export function RegrasAte14De12({ children }: { children: ReactNode }) {
+export function RegrasAte15De12({ children }: { children: ReactNode }) {
   return (
-    <div data-regras-ate-14-12="" className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+    <div data-regras-ate-15-12="" className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
       <p className="font-semibold text-slate-800">{TITULO_DAS_REGRAS_ATE_14_12}</p>
       {children}
     </div>

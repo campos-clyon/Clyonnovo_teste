@@ -234,7 +234,7 @@ const steps = [
 const reviews = avaliacoes.slice(0, 3);
 
 const COMO_PAGAR_NO_MODELO_ANTIGO = `${COMO_SE_PAGA} ${FACTURA_EM_PALAVRAS_ANTIGA}`;
-/** Pela data (d10): desde 15-11-2026 paga-se ao parceiro, com duas faturas; desde 15-12-2026 (d163), uma só, do parceiro. */
+/** Pela data (d10): desde 15-11-2026 paga-se ao parceiro, com duas faturas; desde 16-12-2026 (d163), uma só, do parceiro. */
 const faqsPelaData = (agora: Date) =>
   novoModeloEmVigor(agora)
     ? faqs.map((f) => (f.a === COMO_PAGAR_NO_MODELO_ANTIGO ? { ...f, a: `${comoSePaga(agora)} ${faturaEmPalavras(agora)}` } : f))

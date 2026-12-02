@@ -76,7 +76,7 @@ import {
   novoModeloEmVigor,
 } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
-import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAnteriores, RegrasAte14De12 } from "@/components/RegrasAnteriores";
+import { CONTRATADOS_ATE_POR_EXTENSO, RegrasAnteriores, RegrasAte15De12 } from "@/components/RegrasAnteriores";
 import { A_PROPOSTA_VALE, O_ARQUIVADO_E_APAGADO } from "@/lib/validade-do-orcamento";
 
 /** As taxas mudam no backoffice: a página relê-as de hora a hora. */
@@ -162,7 +162,7 @@ export default async function TermosPage() {
               «verificado», a ordem da lista e a guia de resíduos). */}
           {/*
             A VERSÃO DE 30-11-2026 — d163 (CEO e dono): a fatura única, para os
-            trabalhos contratados a partir de 15-12-2026. Os contratados até 14-12
+            trabalhos contratados a partir de 16-12-2026. Os contratados até 15-12
             seguem a versão de 15-11, que fica escrita nas caixas ao lado do texto novo.
           */}
           {novo ? (
@@ -263,7 +263,7 @@ export default async function TermosPage() {
             CLYON e não agem em nome dela. Cada parceiro declara que é
             profissional na acepção da lei de defesa do consumidor, pelo que,
             perante ele, o cliente tem os direitos que essa lei lhe dá.
-            {/* d163: a empresa que faturava sai do texto novo; fica na caixa dos contratados até 14-12. */}
+            {/* d163: a empresa que faturava sai do texto novo; fica na caixa dos contratados até 15-12. */}
             {novo ? null : (
               <>
                 {" "}A {EMPRESA_PARCEIRA_AO_PUBLICO}, que passa a fatura, é uma entidade
@@ -320,7 +320,7 @@ export default async function TermosPage() {
                 <strong>O dinheiro do trabalho não passa pela CLYON:</strong> paga-o
                 diretamente ao parceiro que contratou (ponto 7).
               </p>
-              <RegrasAte14De12>
+              <RegrasAte15De12>
                 <p>
                   A {EMPRESA_PARCEIRA_AO_PUBLICO}, que passa a fatura da taxa da
                   plataforma, é uma entidade diferente do parceiro: não é o parceiro
@@ -337,7 +337,7 @@ export default async function TermosPage() {
                   o espaço de negociação, o registo do que foi combinado, o apoio ao
                   longo do processo e a fatura da taxa da plataforma.
                 </p>
-              </RegrasAte14De12>
+              </RegrasAte15De12>
             </>
           ) : (
           <>
@@ -534,7 +534,7 @@ export default async function TermosPage() {
                 IVA, o preço não leva IVA, e o preço que vê já tem isso em conta.
                 Paga o preço ao parceiro, numa só vez (ponto 7).
               </p>
-              <RegrasAte14De12>
+              <RegrasAte15De12>
                 <p>
                   O preço de cada proposta é o total que o cliente paga, com IVA
                   incluído ou isento, conforme o regime do parceiro, e tem duas
@@ -545,7 +545,7 @@ export default async function TermosPage() {
                   se o parceiro estiver isento de IVA, o trabalho não leva IVA. Paga
                   as duas partes ao parceiro, numa só vez (ponto 7).
                 </p>
-              </RegrasAte14De12>
+              </RegrasAte15De12>
             </>
           ) : (
           <p>
@@ -595,7 +595,7 @@ export default async function TermosPage() {
                 fatura ao parceiro, isenta de IVA (art. 53.º do CIVA), e o parceiro
                 paga-lha sem IVA.
               </p>
-              <RegrasAte14De12>
+              <RegrasAte15De12>
                 <p>
                   <strong>
                     Cada trabalho tem duas faturas, as duas juntas ao pedido, na sua
@@ -618,7 +618,7 @@ export default async function TermosPage() {
                   consumidor final. Para isso, o seu nome e o seu NIF passam também
                   ao parceiro que contratar.
                 </p>
-              </RegrasAte14De12>
+              </RegrasAte15De12>
             </>
           ) : (
           <p>
@@ -685,14 +685,14 @@ export default async function TermosPage() {
                 Se pagar alguma coisa antes do trabalho, peça ao parceiro o recibo
                 ou a fatura desse valor.
               </p>
-              <RegrasAte14De12>
+              <RegrasAte15De12>
                 <p>
                   Paga o preço total da proposta (ponto 6), que já inclui a taxa da
                   plataforma e, se o parceiro cobrar IVA, o IVA. Não paga nada à
                   parte: a taxa da plataforma recebe-a o parceiro consigo, por conta
                   da CLYON, e entrega-a depois à CLYON.
                 </p>
-              </RegrasAte14De12>
+              </RegrasAte15De12>
               <p>
                 <strong>
                   O IBAN e o número MB WAY do parceiro aparecem na página do
@@ -808,9 +808,9 @@ export default async function TermosPage() {
             </p>
           )}
           {novo && (
-            <RegrasAte14De12>
+            <RegrasAte15De12>
               <p>Se a fatura da taxa da plataforma ao cliente já tiver sido emitida, é anulada.</p>
-            </RegrasAte14De12>
+            </RegrasAte15De12>
           )}
           <RegrasAnteriores emCaixa={novo}>
           <p>
@@ -1002,7 +1002,7 @@ export default async function TermosPage() {
                 confirmação, para o pagar, e o pagamento conta quando o euPago o
                 confirmar.
               </p>
-              <RegrasAte14De12>
+              <RegrasAte15De12>
                 <p>
                   <strong>Fatura.</strong> Emite ao cliente a fatura do trabalho,
                   pela parte que é sua, e junta-a ao pedido. A fatura da taxa da
@@ -1014,7 +1014,7 @@ export default async function TermosPage() {
                   pertencem à CLYON: recebe-os do cliente por conta da CLYON e
                   entrega-os à CLYON, como valor em atraso, nos mesmos prazos.
                 </p>
-              </RegrasAte14De12>
+              </RegrasAte15De12>
               <p>
                 <strong>Stand-by.</strong> Se passarem{" "}
                 {DIAS_PARA_PAGAR_O_VALOR_EM_ATRASO} dias sem que o valor em atraso

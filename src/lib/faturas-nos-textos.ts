@@ -15,7 +15,7 @@ import {
  * Muitos textos do site (os artigos do blog, as perguntas das páginas de
  * preços, a nota da grelha, a «promessa» do preço fechado) levam dentro a frase
  * das duas faturas, montada uma vez quando o módulo carrega. A partir de
- * 15-12-2026 (`FATURA_UNICA_DESDE`), o que se contrata leva uma só fatura, do
+ * 16-12-2026 (`FATURA_UNICA_DESDE`), o que se contrata leva uma só fatura, do
  * parceiro, pelo total. Em vez de reescrever cada texto, troca-se a frase no
  * sítio que o desenha, com o dia de hoje (`agoraDoModelo()` no servidor,
  * `new Date()` num componente do browser): antes do corte o texto sai igual,
@@ -34,7 +34,7 @@ function trocas(agora: Date): Array<[string, string]> {
   ];
 }
 
-/** O texto com a frase das faturas de hoje (antes de 15-12, o mesmo texto). */
+/** O texto com a frase das faturas de hoje (antes de 16-12, o mesmo texto). */
 export function comAsFaturasDeHoje(texto: string, agora: Date): string {
   let s = texto;
   for (const [antes, depois] of trocas(agora)) {

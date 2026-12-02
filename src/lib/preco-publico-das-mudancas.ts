@@ -64,7 +64,7 @@ export type ValorDaHora = {
   semIvaCent: number;
   comIvaCent: number;
   isento?: boolean;
-  /** d163: isento, contado com a fatura única (a partir de 15-12-2026): o total não tem IVA nenhum. */
+  /** d163: isento, contado com a fatura única (a partir de 16-12-2026): o total não tem IVA nenhum. */
   faturaUnica?: boolean;
 };
 

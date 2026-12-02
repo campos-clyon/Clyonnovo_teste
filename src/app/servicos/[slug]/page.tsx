@@ -203,7 +203,7 @@ const ESCOLHE_NO_MODELO_ANTIGO =
   "Escolha a que quiser — ou nenhuma, e só paga se contratar alguém. Pela plataforma, o valor só chega ao parceiro depois de confirmar que ficou feito.";
 const ESCOLHE_NO_NOVO_MODELO =
   "Escolha a que quiser — ou nenhuma, e só paga se contratar alguém. Paga diretamente ao parceiro, por transferência, MB WAY ou dinheiro, e recebe as duas faturas no pedido.";
-/** d163: desde 15-12-2026, uma só fatura, do parceiro, pelo total. */
+/** d163: desde 16-12-2026, uma só fatura, do parceiro, pelo total. */
 const ESCOLHE_NA_FATURA_UNICA =
   "Escolha a que quiser — ou nenhuma, e só paga se contratar alguém. Paga diretamente ao parceiro, por transferência, MB WAY ou dinheiro, e recebe no pedido a fatura dele, pelo valor total.";
 
