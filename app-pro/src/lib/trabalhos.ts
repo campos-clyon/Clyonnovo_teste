@@ -53,6 +53,7 @@ import { legendaDosConfirmados } from "../../../src/lib/fim-do-trabalho";
 import { diaEMes } from "../../../src/lib/historico-negociacao";
 import { valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "../../../src/lib/valor-final-para-o-parceiro";
 import { NO_NOVO_MODELO, NO_NOVO_MODELO_NA_FATURA_UNICA } from "../../../src/lib/pagamento-na-plataforma";
+import type { ViaturaDaCargaParaOParceiro } from "../../../src/lib/viaturas";
 
 export type { ValorFinalParaOParceiro };
 
@@ -224,6 +225,13 @@ export type Trabalho = {
   pedidoFechadoSemResposta?: boolean;
   /** O que uma carga vale na carrinha dele, num pedido por carga (`carga-da-carrinha.ts`). */
   cargaNaSuaCarrinha: { titulo: string; texto: string; curto: string } | null;
+  /**
+   * A viatura prometida ao cliente numa proposta por carga (d36, 02-12-2026),
+   * feita no servidor (`viaturaDaCargaParaOParceiro`, viaturas.ts). Null fora da
+   * carga de recolha ou esvaziamento. Opcional: um site antigo não a manda, e o
+   * ecrã não mostra o bloco.
+   */
+  viaturaDaCarga?: ViaturaDaCargaParaOParceiro | null;
   /** Para o histórico da negociação: quando o cliente avaliou, e com quantas estrelas. */
   avaliadoEm: string | null;
   estrelas: number | null;

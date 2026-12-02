@@ -18,6 +18,7 @@ import {
 } from "../../../src/lib/distincoes-do-profissional";
 import { MINIMO_PARA_LEVANTAR } from "../../../src/lib/carteira";
 import { diaEmLisboa } from "../../../src/lib/hora-de-lisboa";
+import type { ChaveDoParceiro } from "../../../src/lib/viaturas";
 import { CATEGORIAS_DOS_PROFISSIONAIS, type GrupoDeServicos } from "../../../src/lib/service-categories";
 import {
   faltaDosPrecosDasMudancas,
@@ -67,6 +68,8 @@ export type Perfil = {
   codigoPostalFiscal: string;
   localidadeFiscal: string;
   tipoVeiculo: string;
+  /** As viaturas da lista única (d36), as gravadas ou as do tipo antigo. Um site de antes não as manda. */
+  viaturas?: ChaveDoParceiro[];
   fotoViaturaUrl: string | null;
   fotosViatura: string[];
   categorias: string[];

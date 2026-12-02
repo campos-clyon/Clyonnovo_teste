@@ -8,6 +8,8 @@ import { Text } from "../componentes/Texto";
 import { Botao, Caixa, CaixaComErro, CampoDeTexto, FormularioComErros, Mensagem, TituloDaCaixa, useFormulario } from "../componentes/ui";
 import { escolherFotografias, reduzirFotografiaDaCandidatura } from "../componentes/Fotografias";
 import { VerFotografias } from "../componentes/VerFotografias";
+import { EscolhaDasViaturas } from "../componentes/EscolhaDasViaturas";
+import type { ChaveDoParceiro } from "../../../src/lib/viaturas";
 import { enviarFicheiro, ErroDaApi, errosPorCampo, pedir } from "../lib/api";
 import { errosDaCandidatura, ORIGEM_DA_APP, ROTULOS_DA_CANDIDATURA } from "../lib/candidatura";
 import { depoisDeAprovadoDoModelo } from "../../../src/lib/como-funciona-para-o-profissional";
@@ -35,14 +37,11 @@ import { ESPACO, LETRA, RAIO, useCores } from "../tema";
  * mandava a pessoa para o site.
  */
 
-/** As mesmas cinco do site (os ids são os de `TIPOS_DE_VEICULO`). */
-const VEICULOS = [
-  { id: "carrinha_pequena", rotulo: "Carrinha pequena (até 3 m³)" },
-  { id: "carrinha_media", rotulo: "Carrinha média (3 a 8 m³)" },
-  { id: "carrinha_grande", rotulo: "Carrinha grande (8 a 15 m³)" },
-  { id: "camiao", rotulo: "Camião (mais de 15 m³)" },
-  { id: "sem_veiculo", rotulo: "Não tenho viatura própria" },
-];
+/*
+ * AS VIATURAS — d36 (02-12-2026): a lista de cinco escrita aqui à mão saiu. As
+ * opções são as de `viaturas.ts` (`EscolhaDasViaturas`), as mesmas do site, e
+ * a candidatura manda `viaturas` (o servidor deriva o `tipoVeiculo`).
+ */
 
 export default function Registo() {
   const c = useCores();
@@ -51,7 +50,7 @@ export default function Registo() {
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
   const [cidade, setCidade] = useState("");
-  const [tipoVeiculo, setTipoVeiculo] = useState<string | null>(null);
+  const [viaturas, setViaturas] = useState<ChaveDoParceiro[]>([]);
   const [servicos, setServicos] = useState<string[]>([]);
   const [mensagem, setMensagem] = useState("");
   // As fotografias da carrinha (d17, 04-11-2026): os endereços que o envio devolveu.
@@ -93,7 +92,7 @@ export default function Registo() {
     setErroGeral(null);
     setTentou(true);
     // Tudo o que falta de uma vez, com as frases da rota; sem fotografia não segue — como no site.
-    const locais = errosDaCandidatura({ nome, email, telefone, cidade, servicos, fotografias });
+    const locais = errosDaCandidatura({ nome, email, telefone, cidade, viaturas, servicos, fotografias });
     if (Object.keys(locais).length > 0) {
       formulario.mostrarErros(locais);
       return;
@@ -107,7 +106,7 @@ export default function Registo() {
           email: email.trim(),
           telefone,
           cidade,
-          tipoVeiculo,
+          viaturas,
           servicos,
           mensagem: mensagem.trim() || null,
           fotografiasDoVeiculo: fotografias,
@@ -212,24 +211,14 @@ export default function Registo() {
             />
           </Caixa>
 
-          <Caixa>
-            <TituloDaCaixa>Viatura</TituloDaCaixa>
-            {VEICULOS.map((v) => {
-              const activo = tipoVeiculo === v.id;
-              return (
-                <Pressable
-                  key={v.id}
-                  onPress={() => setTipoVeiculo(activo ? null : v.id)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: activo }}
-                  style={({ pressed }) => [estilos.opcao, { borderColor: activo ? c.marca : c.linha, opacity: pressed ? 0.7 : 1 }]}
-                >
-                  <Ionicons name={activo ? "radio-button-on" : "radio-button-off"} size={22} color={activo ? c.marca : c.suave} />
-                  <Text style={{ flex: 1, color: c.tinta }}>{v.rotulo}</Text>
-                </Pressable>
-              );
-            })}
-          </Caixa>
+          <EscolhaDasViaturas
+            valor={viaturas}
+            obrigatoria
+            aoMudar={(v) => {
+              setViaturas(v);
+              formulario.tirarErro("viaturas");
+            }}
+          />
 
           <FotografiasDaCarrinha
             fotografias={fotografias}

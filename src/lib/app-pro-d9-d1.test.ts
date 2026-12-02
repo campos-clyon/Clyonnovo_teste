@@ -306,7 +306,7 @@ describe("d9 (3) — o formulário que não passa diz o quê", () => {
 
   it("a candidatura da app usa os nomes do site, e o aviso é o mesmo do formulário do site", () => {
     expect(Object.entries(ROTULOS_DA_CANDIDATURA)).toEqual(CAMPOS_DA_CANDIDATURA.map((c) => [c.campo, c.nome]));
-    const erros = errosDaCandidatura({ nome: "", email: "", telefone: "", cidade: "", servicos: [], fotografias: [] });
+    const erros = errosDaCandidatura({ nome: "", email: "", telefone: "", cidade: "", viaturas: [], servicos: [], fotografias: [] });
     expect(fraseDoQueFalta(erros, ROTULOS_DA_CANDIDATURA)).toBe(
       resumoDoQueFalta(Object.entries(erros).map(([campo, mensagem]) => ({ campo, mensagem }))),
     );
@@ -320,7 +320,7 @@ describe("d9 (3) — o formulário que não passa diz o quê", () => {
     expect(ROTA).toContain("if (!nome || nome.length < 2)");
     expect(ROTA).toContain("if (!email || !emailValido(email))");
     expect(ROTA).toContain("if (!telefone || !telefoneValido(telefone))");
-    const bem = { nome: "Transportes Lda", email: "a@b.pt", telefone: "912 345 678", cidade: "Seixal", servicos: ["recolhas"], fotografias: ["u"] };
+    const bem = { nome: "Transportes Lda", email: "a@b.pt", telefone: "912 345 678", cidade: "Seixal", viaturas: ["carrinha_16m3"], servicos: ["recolhas"], fotografias: ["u"] };
     expect(errosDaCandidatura(bem)).toEqual({});
     expect(errosDaCandidatura({ ...bem, telefone: "+33 6 12 34 56 78" })).toEqual({ telefone: MENSAGENS_DA_CANDIDATURA.telefone });
     expect(errosDaCandidatura({ ...bem, fotografias: [] })).toEqual({ fotografias: MENSAGEM_SEM_FOTOGRAFIA });

@@ -73,7 +73,7 @@ describe("d17 — a candidatura na app manda as fotografias", () => {
     const enviar = REGISTO.slice(i, fim);
     // Desde a d9 (12-11-2026): tudo o que falta de uma vez (errosDaCandidatura), e a caixa fica a vermelho.
     expect(enviar).toMatch(
-      /const locais = errosDaCandidatura\(\{ nome, email, telefone, cidade, servicos, fotografias \}\);\s*if \(Object\.keys\(locais\)\.length > 0\) \{\s*formulario\.mostrarErros\(locais\);\s*return;/,
+      /const locais = errosDaCandidatura\(\{ nome, email, telefone, cidade, viaturas, servicos, fotografias \}\);\s*if \(Object\.keys\(locais\)\.length > 0\) \{\s*formulario\.mostrarErros\(locais\);\s*return;/,
     );
     expect(ler("app-pro/src/lib/candidatura.ts")).toContain("if (c.fotografias.length === 0) erros.fotografias = MENSAGEM_SEM_FOTOGRAFIA;");
     expect(REGISTO).toContain('<CaixaComErro campo="fotografias">');

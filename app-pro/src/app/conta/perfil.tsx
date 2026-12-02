@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
-import { Botao, Caixa, ContornosDoFormulario, CaixaComErro, CampoDeTexto, FormularioComErros, Linha, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
+import { Botao, Caixa, ContornosDoFormulario, CampoDeTexto, FormularioComErros, Linha, Mensagem, TituloDaCaixa, useFormulario } from "../../componentes/ui";
 import { escolherFotografias, reduzirFotografia } from "../../componentes/Fotografias";
 import { VerFotografias } from "../../componentes/VerFotografias";
 import { useGravouComSucesso } from "../../componentes/Guardado";
@@ -12,7 +12,8 @@ import { useConta } from "../../estado/Conta";
 import { enviarFicheiro, ErroDaApi, errosPorCampo, pedir } from "../../lib/api";
 import { faltasEm, type Perfil } from "../../lib/conta";
 import { AJUDA_DAS_FOTOGRAFIAS_DA_CARRINHA, MAXIMO_DE_FOTOGRAFIAS_DA_CARRINHA } from "../../lib/fotografias-da-carrinha";
-import { TIPOS_DE_VEICULO } from "../../../../src/lib/convite-profissional";
+import { EscolhaDasViaturas } from "../../componentes/EscolhaDasViaturas";
+import { ERRO_SEM_VIATURA, viaturasDoTipoAntigo, type ChaveDoParceiro } from "../../../../src/lib/viaturas";
 import { ESPACO, LETRA, RAIO, useCores } from "../../tema";
 
 /**
@@ -64,6 +65,7 @@ const ROTULOS_DOS_DADOS: Record<string, string> = {
   nome: "nome ou empresa",
   telefone: "telefone",
   cidade: "morada da base",
+  viaturas: "viatura",
   tipoVeiculo: "viatura",
 };
 
@@ -74,7 +76,8 @@ function Dados({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Promise<v
   const [cidade, setCidade] = useState(perfil.cidade);
   const [lat, setLat] = useState<number | null>(perfil.baseLat);
   const [lng, setLng] = useState<number | null>(perfil.baseLng);
-  const [veiculo, setVeiculo] = useState(perfil.tipoVeiculo);
+  // d36: as viaturas da lista única; um site de antes não as manda, e lêem-se do tipo antigo.
+  const [viaturas, setViaturas] = useState<ChaveDoParceiro[]>(perfil.viaturas ?? viaturasDoTipoAntigo(perfil.tipoVeiculo));
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   // d9: o que falta fica a vermelho, o ecrã desce até ao primeiro e o aviso diz o quê.
   const formulario = useFormulario(ROTULOS_DOS_DADOS);
@@ -119,13 +122,17 @@ function Dados({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Promise<v
   }
 
   async function gravar() {
-    setAGravar(true);
     formulario.limparErros();
     setErro(null);
+    if (viaturas.length === 0) {
+      formulario.mostrarErros({ viaturas: ERRO_SEM_VIATURA });
+      return;
+    }
+    setAGravar(true);
     try {
       await pedir("/api/profissionais/perfil", {
         metodo: "PUT",
-        corpo: { nome: nome.trim(), telefone: telefone.trim(), cidade: cidade.trim(), baseLat: lat, baseLng: lng, tipoVeiculo: veiculo },
+        corpo: { nome: nome.trim(), telefone: telefone.trim(), cidade: cidade.trim(), baseLat: lat, baseLng: lng, viaturas },
       });
       // d155: o teclado fecha, «Guardado» no fundo e volta à Conta, já relida.
       gravouComSucesso({ reler: aoGravar, voltar: true });
@@ -205,24 +212,13 @@ function Dados({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Promise<v
         </Text>
       </Caixa>
 
-      <CaixaComErro campo="tipoVeiculo">
-        <TituloDaCaixa>A sua viatura</TituloDaCaixa>
-        {TIPOS_DE_VEICULO.map((v) => {
-          const activa = veiculo === v.id;
-          return (
-            <Pressable
-              key={v.id}
-              onPress={() => setVeiculo(v.id)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: activa }}
-              style={({ pressed }) => [estilos.opcao, { borderColor: activa ? c.marca : c.linha, opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Ionicons name={activa ? "radio-button-on" : "radio-button-off"} size={20} color={activa ? c.marca : c.suave} />
-              <Text style={{ flex: 1, color: c.tinta }}>{v.label}</Text>
-            </Pressable>
-          );
-        })}
-      </CaixaComErro>
+      <EscolhaDasViaturas
+        valor={viaturas}
+        aoMudar={(v) => {
+          setViaturas(v);
+          formulario.tirarErro("viaturas");
+        }}
+      />
 
       {erro ? <Mensagem texto={erro} /> : null}
       {formulario.aviso ? <Mensagem texto={formulario.aviso} /> : null}
@@ -330,7 +326,6 @@ const estilos = StyleSheet.create({
   pagina: { padding: ESPACO.l, gap: ESPACO.l },
   sugestoes: { borderWidth: 1, borderRadius: RAIO.m, overflow: "hidden" },
   sugestao: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, padding: ESPACO.m, borderBottomWidth: StyleSheet.hairlineWidth },
-  opcao: { flexDirection: "row", alignItems: "center", gap: ESPACO.s, borderWidth: 1, borderRadius: RAIO.m, padding: ESPACO.m },
   grelha: { flexDirection: "row", flexWrap: "wrap", gap: ESPACO.s },
   foto: { width: 96, height: 96, borderRadius: RAIO.m },
   tirar: { position: "absolute", top: -6, right: -6, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },

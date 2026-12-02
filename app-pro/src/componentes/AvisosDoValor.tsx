@@ -5,11 +5,14 @@ import { lerBase } from "../../../src/lib/base-do-preco";
 import { avisoDosItens } from "../../../src/lib/itens-a-mais";
 import { avisoDaBaseDoTrabalho, type Trabalho } from "../lib/trabalhos";
 import { ESPACO, LETRA, RAIO, useCores } from "../tema";
+import { ViaturaDaCarga } from "./ViaturaDaCarga";
 
 /**
  * OS AVISOS DO VALOR — versão 12, os mesmos do painel (`Trabalhos.tsx`, por
  * baixo do valor), pela mesma ordem:
  *
+ *   0. a viatura prometida ao cliente, num pedido por carga (d36) — o valor
+ *      que ele propõe é para ela (`ViaturaDaCarga`);
  *   1. o valor é POR CARGA ou POR HORA — combine quantas antes de fechar;
  *   2. a conta da carrinha dele: o que uma carga vale nela, e quantas viagens
  *      o trabalho lhe leva (vem do site, `carga-da-carrinha.ts`);
@@ -25,9 +28,11 @@ export function AvisosDoValor({ t }: { t: Trabalho }) {
   const daBase = avisoDaBaseDoTrabalho(t);
   const dosItens = avisoDosItens(base, "profissional");
   const carga = t.cargaNaSuaCarrinha;
-  if (!daBase && !carga && !dosItens) return null;
+  const viatura = t.viaturaDaCarga ?? null;
+  if (!viatura && !daBase && !carga && !dosItens) return null;
   return (
     <View style={{ gap: ESPACO.s }}>
+      {viatura ? <ViaturaDaCarga v={viatura} /> : null}
       {daBase ? <Mensagem tom="aviso" texto={daBase} /> : null}
       {carga ? (
         <View style={{ borderWidth: 1, borderColor: c.aviso, borderRadius: RAIO.m, padding: ESPACO.m, gap: 2 }}>

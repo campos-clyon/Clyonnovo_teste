@@ -209,7 +209,7 @@ describe("o perfil e a ficha gravam as viaturas pela mesma regra", () => {
 describe("a candidatura e a inscrição pedem as viaturas", () => {
   it("a inscrição grava as viaturas e o tipo derivado; sem nada, o erro da especificação", () => {
     const base = {
-      nome: "Parceiro Teste",
+      nome: "Exemplo Teste",
       email: "teste@example.com",
       telefone: "912345678",
       cidade: "Seixal",

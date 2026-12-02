@@ -11,6 +11,7 @@ import { MapaDoPercurso } from "../../componentes/MapaDoPercurso";
 import { AjusteNoLocal, TrabalhoContratado } from "../../componentes/TrabalhoContratado";
 import { Arrumar } from "../../componentes/Arrumar";
 import { AvisosDoValor } from "../../componentes/AvisosDoValor";
+import { ViaturaDaCarga } from "../../componentes/ViaturaDaCarga";
 import { Historico } from "../../componentes/Historico";
 import { VerFotografias } from "../../componentes/VerFotografias";
 import { useTrabalhos } from "../../estado/Trabalhos";
@@ -141,7 +142,15 @@ function Detalhe({ t }: { t: Trabalho }) {
         {/* A descrição em destaque, logo abaixo do valor — pedido do dono, 18-10-2026.
             Sem descrição, o aviso do painel (A13, 29-10-2026). */}
         {eDele ? (
-          <TrabalhoContratado t={t} descricao={<DescricaoDoPedido texto={t.description} />} />
+          <>
+            <TrabalhoContratado t={t} descricao={<DescricaoDoPedido texto={t.description} />} />
+            {/* d36: contratado, a viatura que o cliente leu na proposta continua à vista. */}
+            {t.viaturaDaCarga ? (
+              <Caixa>
+                <ViaturaDaCarga v={t.viaturaDaCarga} />
+              </Caixa>
+            ) : null}
+          </>
         ) : (
           <>
             {/* O modelo de 15-11 (d10): em stand-by vê o pedido, e diz-se aqui porque não pode aceitar nem propor. */}
@@ -531,6 +540,7 @@ function Accoes({ t }: { t: Trabalho }) {
               : `Aceitou ${euros(quantoOProfissionalRecebe(t.valorAcordado ?? 0, t.taxas))}${u}. Falta o cliente confirmar que o contrata — pode estar a falar com mais profissionais.`}
         </Text>
         {finalAceite ? <ValorFinal v={finalAceite} unidade={u} estimativa={estimativaDoValorFinal(t, finalAceite)} /> : null}
+        {t.viaturaDaCarga ? <ViaturaDaCarga v={t.viaturaDaCarga} /> : null}
         {erro ? <Mensagem texto={erro} /> : null}
         <Sair confirmar={confirmarSaida} setConfirmar={setConfirmarSaida} titulo="Desistir" aEnviar={aEnviar} aoConfirmar={() => void agir({ accao: "desistir" })} />
       </Caixa>
