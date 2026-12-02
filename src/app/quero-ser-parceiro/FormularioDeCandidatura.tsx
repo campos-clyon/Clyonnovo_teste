@@ -9,6 +9,8 @@ import { origemDaVisita } from "@/lib/origem-da-visita";
 import { origemParaACandidatura } from "@/lib/origem-da-candidatura";
 import { paginaAnterior } from "@/lib/pagina-anterior";
 import { reduzirImagem } from "@/lib/reduzir-imagem";
+import EscolhaDasViaturas from "@/components/EscolhaDasViaturas";
+import type { ChaveDoParceiro } from "@/lib/viaturas";
 import {
   AJUDA_DAS_FOTOGRAFIAS_DA_CARRINHA,
   MAXIMO_DE_FOTOGRAFIAS_DA_CARRINHA,
@@ -42,14 +44,6 @@ const LIMITE_DO_ENVIO = 4 * 1024 * 1024;
  * botão não fez nada.
  */
 
-const VEICULOS = [
-  { id: "carrinha_pequena", label: "Carrinha pequena (até 3 m³)" },
-  { id: "carrinha_media", label: "Carrinha média (3 a 8 m³)" },
-  { id: "carrinha_grande", label: "Carrinha grande (8 a 15 m³)" },
-  { id: "camiao", label: "Camião (mais de 15 m³)" },
-  { id: "sem_veiculo", label: "Não tenho viatura própria" },
-];
-
 const CAIXA =
   "w-full rounded-xl border-2 border-gray-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-cyan-600";
 
@@ -66,7 +60,8 @@ export default function FormularioDeCandidatura({
   const [email, setEmail] = useState("");
   const [telefone, setTelefone] = useState("");
   const [cidade, setCidade] = useState("");
-  const [tipoVeiculo, setTipoVeiculo] = useState("");
+  /* As viaturas da lista única (d36): `viaturas.ts`, desenhadas por `EscolhaDasViaturas`. */
+  const [viaturas, setViaturas] = useState<ChaveDoParceiro[]>([]);
   const [servicos, setServicos] = useState<string[]>([]);
   const [mensagem, setMensagem] = useState("");
   /* As fotografias da carrinha (04-11-2026, d17): os endereços que o envio devolveu. */
@@ -174,7 +169,7 @@ export default function FormularioDeCandidatura({
           email,
           telefone,
           cidade,
-          tipoVeiculo: tipoVeiculo || null,
+          viaturas,
           servicos,
           mensagem: mensagem || null,
           fotografiasDoVeiculo: fotografias,
@@ -342,21 +337,18 @@ export default function FormularioDeCandidatura({
             )}
           </label>
 
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Viatura</span>
-            <select
-              value={tipoVeiculo}
-              onChange={(e) => setTipoVeiculo(e.target.value)}
-              className={`mt-1.5 ${CAIXA}`}
-            >
-              <option value="">Escolher…</option>
-              {VEICULOS.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="sm:col-span-2">
+            <EscolhaDasViaturas
+              id={idDoCampo("viaturas")}
+              valor={viaturas}
+              aoMudar={(v) => {
+                setViaturas(v);
+                setErros((e) => e.filter((x) => x.campo !== "viaturas"));
+              }}
+              erro={erroDe("viaturas")}
+              obrigatoria
+            />
+          </div>
         </div>
 
         {/*

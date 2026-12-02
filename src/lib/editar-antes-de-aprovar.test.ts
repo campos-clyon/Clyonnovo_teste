@@ -103,7 +103,8 @@ describe("a rota", () => {
     // A lista do ecrã é a mesma, mas o corpo do pedido é de quem o mandar.
     // Os grupos desde 29-10-2026, e os serviços antigos pelo seu grupo.
     expect(PATCH).toContain("categoriasDoCorpo(corpo.servicos.map(String))");
-    expect(PATCH).toContain("tipoDeVeiculoValido(veiculo)");
+    // As viaturas pela regra única (d36), a mesma do perfil e da ficha.
+    expect(PATCH).toContain("mudancaDasViaturas(corpo, atual)");
   });
 
   it("e explica o que fazer quando já foi tratada", () => {

@@ -20,6 +20,7 @@ export const CAMPOS_DA_CANDIDATURA = [
   { campo: "telefone", nome: "telemóvel" },
   { campo: "email", nome: "email" },
   { campo: "cidade", nome: "de onde trabalha" },
+  { campo: "viaturas", nome: "viatura" },
   { campo: "fotografias", nome: "fotografia da carrinha" },
   { campo: "servicos", nome: "o que faz" },
 ] as const;

@@ -12,7 +12,8 @@ import {
   raioValido,
   type ErroDeInscricao,
 } from "@/lib/inscricao-profissional";
-import { TIPOS_DE_VEICULO } from "@/lib/convite-profissional";
+import EscolhaDasViaturas from "@/components/EscolhaDasViaturas";
+import { viaturasDoTipoAntigo } from "@/lib/viaturas";
 import {
   AJUDA_DA_PROVA_DA_GUIA,
   EXEMPLO_DO_CODIGO_APA,
@@ -86,7 +87,8 @@ export default function InscricaoForm({
     nome: nomeConvidado,
     email: emailConvidado,
     telefone: telefoneConvidado,
-    tipoVeiculo: veiculoConvidado,
+    // As viaturas da lista única (d36); o convite antigo traz o tipo, pelo mapa (a).
+    viaturas: viaturasDoTipoAntigo(veiculoConvidado),
     nif: "",
     cidade: "",
     moradaFiscal: "",
@@ -386,30 +388,16 @@ export default function InscricaoForm({
         </div>
         {erro("categorias") && <p className="text-xs text-red-600">{erro("categorias")}</p>}
 
-        {/* O veículo decide o que lhe podemos mandar: um sofá de três lugares
-            não entra numa carrinha pequena, e mandar-lhe esse pedido é
-            fazer-lhe perder a viagem — e ao cliente, o dia. */}
-        <div>
-          <label htmlFor="tipoVeiculo" className="block text-sm font-medium text-gray-900">
-            Com que veículo trabalha *
-          </label>
-          <select
-            id="tipoVeiculo"
-            value={form.tipoVeiculo}
-            onChange={(e) => set("tipoVeiculo", e.target.value)}
-            className={`mt-1.5 ${inputCls(erro("tipoVeiculo"))}`}
-          >
-            <option value="">Escolha…</option>
-            {TIPOS_DE_VEICULO.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-          {erro("tipoVeiculo") && (
-            <p className="mt-1 text-xs text-red-600">{erro("tipoVeiculo")}</p>
-          )}
-        </div>
+        {/* As viaturas (d36): a mesma lista que o cliente lê na proposta.
+            Um sofá de três lugares não entra em qualquer viatura, e mandar-lhe
+            esse pedido é fazer-lhe perder a viagem — e ao cliente, o dia. */}
+        <EscolhaDasViaturas
+          id="viaturas"
+          valor={form.viaturas}
+          aoMudar={(v) => set("viaturas", v)}
+          erro={erro("viaturas") ?? erro("tipoVeiculo")}
+          obrigatoria
+        />
       </fieldset>
 
       {/* ── Onde trabalha ───────────────────────────────────────────── */}

@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
               -- Quem aprovou, e quando (04-11-2026, d10.2).
               aprovadoEm, aprovadoPor,
               baseLat, baseLng, createdAt,
-              moradaFiscal, codigoPostalFiscal, localidadeFiscal, tipoVeiculo,
+              moradaFiscal, codigoPostalFiscal, localidadeFiscal, tipoVeiculo, viaturas,
               fotosViaturaJson, fotoViaturaUrl,
               iban, ibanTitular, mbway, contaDeTeste, responsavel,
               -- Quem tem a app CLYON Pro (27-10-2026). O Gmail do teste não vai

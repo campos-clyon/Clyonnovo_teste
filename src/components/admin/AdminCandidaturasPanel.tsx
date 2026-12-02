@@ -5,7 +5,8 @@ import { useAutoRefresh } from "@/components/admin/useAutoRefresh";
 import { Check, Copy, Inbox, Loader2, Pencil, Save, Send, Truck, X } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { CATEGORIAS_DOS_PROFISSIONAIS, nomeDaCategoria } from "@/lib/service-categories";
-import { etiquetaDoVeiculo, TIPOS_DE_VEICULO } from "@/lib/convite-profissional";
+import { etiquetaDoVeiculo } from "@/lib/convite-profissional";
+import EscolhaDasViaturas from "@/components/EscolhaDasViaturas";
 import TelefoneComWhatsApp from "@/components/admin/TelefoneComWhatsApp";
 import { lerOrigemDaCandidatura, type OrigemDaCandidatura } from "@/lib/origem-da-candidatura";
 import VisorDeFotos from "@/components/VisorDeFotos";
@@ -17,7 +18,13 @@ import {
   type LinhaDaCobertura,
   type NecessidadeDoConcelho,
 } from "@/lib/cobertura-por-concelho";
-import { viaturaEquivalenteAoTipo } from "@/lib/viaturas";
+import {
+  nomesDasViaturas,
+  viaturaEquivalenteAoTipo,
+  viaturasDeclaradas,
+  viaturasGravadas,
+  type ChaveDoParceiro,
+} from "@/lib/viaturas";
 
 /*
  * O QUE CADA CANDIDATURA MOSTRA EM DESTAQUE — d172 (CEO e dono, 30-11-2026):
@@ -60,6 +67,8 @@ type Candidatura = {
   telefone: string | null;
   cidade: string | null;
   tipoVeiculo: string | null;
+  /** As viaturas da lista única (d36), em texto; null nas de antes. */
+  viaturas?: string | null;
   servicos: string[];
   mensagem: string | null;
   estado: "nova" | "aprovada" | "convidada" | "recusada";
@@ -81,7 +90,7 @@ type Rascunho = {
   email: string;
   telefone: string;
   cidade: string;
-  tipoVeiculo: string;
+  viaturas: ChaveDoParceiro[];
   servicos: string[];
   mensagem: string;
 };
@@ -197,7 +206,7 @@ export default function AdminCandidaturasPanel({
       email: c.email,
       telefone: c.telefone ?? "",
       cidade: c.cidade ?? "",
-      tipoVeiculo: c.tipoVeiculo ?? "",
+      viaturas: viaturasDeclaradas(c.viaturas, c.tipoVeiculo),
       servicos: [...c.servicos],
       mensagem: c.mensagem ?? "",
     });
@@ -216,7 +225,12 @@ export default function AdminCandidaturasPanel({
       const res = await fetch("/api/admin/candidaturas", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ id, ...rascunho }),
+        // As viaturas só vão quando há alguma (d36): sem elas, ficam como estão.
+        body: JSON.stringify({
+          id,
+          ...rascunho,
+          viaturas: rascunho.viaturas.length > 0 ? rascunho.viaturas : undefined,
+        }),
       });
       const dados = await res.json();
       if (!res.ok) {
@@ -430,23 +444,11 @@ export default function AdminCandidaturasPanel({
                     </label>
                   </div>
 
-                  <label className="block">
-                    <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Veículo
-                    </span>
-                    <select
-                      value={rascunho.tipoVeiculo}
-                      onChange={(e) => setRascunho({ ...rascunho, tipoVeiculo: e.target.value })}
-                      className={CAMPO}
-                    >
-                      <option value="">Não disse</option>
-                      {TIPOS_DE_VEICULO.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <EscolhaDasViaturas
+                    compacta
+                    valor={rascunho.viaturas}
+                    aoMudar={(v) => setRascunho({ ...rascunho, viaturas: v })}
+                  />
 
                   <div>
                     <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -522,7 +524,7 @@ export default function AdminCandidaturasPanel({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white">{c.nome}</p>
-                  <DestaqueDaCandidatura cidade={c.cidade} tipoVeiculo={c.tipoVeiculo} cobertura={cobertura} />
+                  <DestaqueDaCandidatura cidade={c.cidade} tipoVeiculo={c.tipoVeiculo} viaturas={c.viaturas ?? null} cobertura={cobertura} />
                   {c.foraDaZona && (
                     <p className="mt-1 inline-block rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
                       ⚠ {linhaDoParceiroForaDaZona(c.foraDaZona)}
@@ -689,13 +691,17 @@ export default function AdminCandidaturasPanel({
 function DestaqueDaCandidatura({
   cidade,
   tipoVeiculo,
+  viaturas,
   cobertura,
 }: {
   cidade: string | null;
   tipoVeiculo: string | null;
+  /** As viaturas da lista única (d36); sem elas, a equivalência do tipo antigo. */
+  viaturas: string | null;
   cobertura: LinhaDaCobertura[] | null;
 }) {
   const necessidade = cobertura ? necessidadeNaCandidatura(cidade, cobertura) : null;
+  const declaradas = viaturasGravadas(viaturas);
   const viatura = viaturaEquivalenteAoTipo(tipoVeiculo);
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -714,8 +720,14 @@ function DestaqueDaCandidatura({
       {necessidade && cidade && <span className="text-xs text-slate-500">{cidade}</span>}
       <span className="flex items-center gap-1.5 text-slate-200">
         <Truck className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-        {viatura ? `${viatura.nome}, ${viatura.m3}` : tipoVeiculo ? etiquetaDoVeiculo(tipoVeiculo) : "Viatura: não disse"}
-        {viatura && tipoVeiculo && (
+        {declaradas.length > 0
+          ? nomesDasViaturas(declaradas)
+          : viatura
+            ? `${viatura.nome}, ${viatura.m3}`
+            : tipoVeiculo
+              ? etiquetaDoVeiculo(tipoVeiculo)
+              : "Viatura: não disse"}
+        {declaradas.length === 0 && viatura && tipoVeiculo && (
           <span className="text-xs text-amber-300" title="A candidatura tem as faixas antigas; esta é a viatura mais próxima">
             equivalente a «{etiquetaDoVeiculo(tipoVeiculo)}»
           </span>

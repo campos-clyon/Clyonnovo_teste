@@ -23,6 +23,7 @@ import { fechadoSemResposta, FECHADO_SEM_RESPOSTA } from "@/lib/textos-dos-aviso
 import { fimParaOProfissional } from "@/lib/fim-do-pedido";
 import { avisosDoFimDoProfissional, motivosDoFimDoProfissional } from "@/lib/fim-do-pedido-na-base";
 import { cargaParaEste, fraseDaCarga } from "@/lib/carga-da-carrinha";
+import { viaturaDaCargaParaOParceiro } from "@/lib/viaturas";
 import { lerBase } from "@/lib/base-do-preco";
 import { fraseDaBaseAoProfissional } from "@/lib/frase-da-base";
 import { cargasFeitasNoTotal, diasDoTrabalho, diasPorExtenso, podeDarPorFeitoNoDia } from "@/lib/varios-dias";
@@ -766,6 +767,22 @@ export async function GET(req: NextRequest) {
                   : null,
               )
             : null,
+        /*
+         * A VIATURA PROMETIDA AO CLIENTE — d36 (02-12-2026).
+         *
+         * Ele propunha «por carga» sem saber se a carga era de 10, 16 ou 22 m³.
+         * Vai a viatura que a proposta ao cliente diz: a gravada pela equipa
+         * ou, sem ela, a que a proposta usaria pelo valor (`prevista: true`).
+         * Null quando não é por carga de recolha ou esvaziamento, ou quando não
+         * há viatura nem valor — nunca se inventa. A conta é toda de
+         * `viaturas.ts`: a app e o painel só mostram.
+         */
+        viaturaDaCarga: viaturaDaCargaParaOParceiro({
+          base: lerBase((l as unknown as { baseDoPreco?: string | null }).baseDoPreco),
+          servico: l.serviceType ?? null,
+          chaveGravada: (l as unknown as { viaturaDaCarga?: string | null }).viaturaDaCarga ?? null,
+          valorPorCargaSemIva: l.valorDesejadoCliente != null ? Number(l.valorDesejadoCliente) : null,
+        }),
         /*
          * O QUE UMA CARGA VALE NA CARRINHA DELE -- e quantas viagens leva.
          *

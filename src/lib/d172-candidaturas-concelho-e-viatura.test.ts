@@ -61,7 +61,10 @@ describe("a viatura da candidatura, nas medidas novas", () => {
     expect(viaturaEquivalenteAoTipo("carrinha_grande")?.chave).toBe("carrinha_16m3");
     expect(viaturaEquivalenteAoTipo("camiao")?.chave).toBe("camiao_19_22m3");
     expect(viaturaEquivalenteAoTipo("camiao_grua")?.chave).toBe("camiao_19_22m3");
-    expect(viaturaEquivalenteAoTipo("carrinha_pequena")?.chave).toBe("carrinha_10m3");
+  });
+
+  it("a carrinha pequena (até 3 m³) não tem equivalente — d36: nenhuma das três serve", () => {
+    expect(viaturaEquivalenteAoTipo("carrinha_pequena")).toBeNull();
   });
 
   it("sem viatura própria, com várias, ou sem resposta: nenhuma", () => {

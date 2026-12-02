@@ -37,9 +37,10 @@ import { AJUDA_DO_RAIO, RAIO_MAXIMO_KM, RAIO_MINIMO_KM, RAIO_POR_OMISSAO_KM } fr
 import { ESTADOS_DO_PROFISSIONAL, type EstadoDoProfissional } from "@/lib/edicao-profissional";
 import {
   HORAS_DO_LINK_DE_REPOR,
-  TIPOS_DE_VEICULO,
   etiquetaDoVeiculo,
 } from "@/lib/convite-profissional";
+import EscolhaDasViaturas from "@/components/EscolhaDasViaturas";
+import { nomesDasViaturas, textoDasViaturas, viaturasDeclaradas, viaturasGravadas, type ChaveDoParceiro } from "@/lib/viaturas";
 import TelefoneComWhatsApp from "@/components/admin/TelefoneComWhatsApp";
 import {
   EXEMPLO_DO_CODIGO_APA,
@@ -115,6 +116,8 @@ type Profissional = {
   codigoPostalFiscal: string | null;
   localidadeFiscal: string | null;
   tipoVeiculo: string | null;
+  /** As viaturas da lista única (d36), em texto; null enquanto não declarou. */
+  viaturas?: string | null;
   /** Quem responde pela empresa (22-10-2026). */
   responsavel?: string | null;
   /** As fotografias da viatura, por ordem; lidas pela rota como o perfil as lê. */
@@ -1140,7 +1143,11 @@ function Cartao({
         <div className="mt-3">
           <p className="flex items-center gap-1.5 text-xs text-slate-400">
             <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-            {p.tipoVeiculo ? etiquetaDoVeiculo(p.tipoVeiculo) : "Viatura"}
+            {viaturasGravadas(p.viaturas).length > 0
+              ? nomesDasViaturas(viaturasGravadas(p.viaturas))
+              : p.tipoVeiculo
+                ? etiquetaDoVeiculo(p.tipoVeiculo)
+                : "Viatura"}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {fotosDaViatura.map((url, i) => (
@@ -1401,7 +1408,8 @@ function Editor({
   const [telefone, setTelefone] = useState(p.phone ?? "");
   const [nif, setNif] = useState(p.nif ?? "");
   const [email, setEmail] = useState(p.email ?? "");
-  const [tipoVeiculo, setTipoVeiculo] = useState(p.tipoVeiculo ?? "");
+  // As viaturas da lista única (d36): as gravadas, ou as do tipo antigo.
+  const [viaturas, setViaturas] = useState<ChaveDoParceiro[]>(() => viaturasDeclaradas(p.viaturas, p.tipoVeiculo));
   const [responsavel, setResponsavel] = useState(p.responsavel ?? "");
   const [moradaFiscal, setMoradaFiscal] = useState(p.moradaFiscal ?? "");
   const [codigoPostalFiscal, setCodigoPostalFiscal] = useState(p.codigoPostalFiscal ?? "");
@@ -1429,7 +1437,9 @@ function Editor({
   if (mudou(nome, p.name)) dadosMudados.nome = nome;
   if (mudou(telefone, p.phone)) dadosMudados.telefone = telefone;
   if (mudou(nif, p.nif)) dadosMudados.nif = nif;
-  if (mudou(tipoVeiculo, p.tipoVeiculo)) dadosMudados.tipoVeiculo = tipoVeiculo;
+  if (viaturas.length > 0 && textoDasViaturas(viaturas) !== textoDasViaturas(viaturasDeclaradas(p.viaturas, p.tipoVeiculo))) {
+    dadosMudados.viaturas = textoDasViaturas(viaturas) ?? "";
+  }
   if (mudou(responsavel, p.responsavel ?? null)) dadosMudados.responsavel = responsavel;
   if (mudou(moradaFiscal, p.moradaFiscal)) dadosMudados.moradaFiscal = moradaFiscal;
   if (mudou(codigoPostalFiscal, p.codigoPostalFiscal)) dadosMudados.codigoPostalFiscal = codigoPostalFiscal;
@@ -1583,21 +1593,12 @@ function Editor({
               className={CAMPO}
             />
           </label>
-          <label className="block">
-            <span className={LEGENDA}>Viatura</span>
-            <select
-              value={tipoVeiculo}
-              onChange={(e) => setTipoVeiculo(e.target.value)}
-              className={CAMPO}
-            >
-              <option value="">— por indicar —</option>
-              {TIPOS_DE_VEICULO.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="sm:col-span-2">
+            <EscolhaDasViaturas compacta valor={viaturas} aoMudar={setViaturas} />
+            {viaturas.length === 0 && p.tipoVeiculo && (
+              <p className="mt-1 text-xs text-slate-500">Antes: {etiquetaDoVeiculo(p.tipoVeiculo)} (sem equivalente)</p>
+            )}
+          </div>
           <label className="block sm:col-span-2">
             <span className={LEGENDA}>Email de entrada</span>
             {eAdministrador ? (

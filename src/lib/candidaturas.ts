@@ -36,6 +36,11 @@ export type Candidatura = {
   telefone: string | null;
   cidade: string | null;
   tipoVeiculo: string | null;
+  /**
+   * As viaturas da lista única (d36, 02-12-2026), em texto (`textoDasViaturas`).
+   * Null nas de antes — essas leem-se pelo `tipoVeiculo` (`viaturasDeclaradas`).
+   */
+  viaturas: string | null;
   /** Os serviços que diz fazer, pelos ids de SERVICE_CATEGORIES. */
   servicos: string[];
   mensagem: string | null;
@@ -71,6 +76,7 @@ export async function ensureCandidaturasTable(): Promise<void> {
       telefone    VARCHAR(30) NULL,
       cidade      VARCHAR(120) NULL,
       tipoVeiculo VARCHAR(60) NULL,
+      viaturas    VARCHAR(80) NULL DEFAULT NULL,
       servicosJson TEXT NULL,
       mensagem    VARCHAR(1000) NULL,
       estado      VARCHAR(20) NOT NULL DEFAULT 'nova',
@@ -123,6 +129,19 @@ export async function ensureCandidaturasTable(): Promise<void> {
     /* já existe */
   }
 
+  /*
+   * AS VIATURAS DA LISTA ÚNICA — 02-12-2026 (d36). O mesmo cuidado: no CREATE
+   * para as bases novas, e aqui para a que já existe. As de antes ficam com a
+   * coluna vazia e leem-se pelo tipo antigo.
+   */
+  try {
+    await pool.execute(
+      "ALTER TABLE candidaturasProfissionais ADD COLUMN viaturas VARCHAR(80) NULL DEFAULT NULL",
+    );
+  } catch {
+    /* já existe */
+  }
+
   pronta = true;
 }
 
@@ -141,6 +160,7 @@ function daLinha(l: Record<string, unknown>): Candidatura {
     telefone: l.telefone ? String(l.telefone) : null,
     cidade: l.cidade ? String(l.cidade) : null,
     tipoVeiculo: l.tipoVeiculo ? String(l.tipoVeiculo) : null,
+    viaturas: l.viaturas ? String(l.viaturas) : null,
     servicos,
     mensagem: l.mensagem ? String(l.mensagem) : null,
     estado: (String(l.estado ?? "nova") as EstadoDaCandidatura),
@@ -168,6 +188,8 @@ export async function guardarCandidatura(dados: {
   telefone: string | null;
   cidade: string | null;
   tipoVeiculo: string | null;
+  /** As viaturas da lista única (d36), já em texto. */
+  viaturas?: string | null;
   servicos: string[];
   mensagem: string | null;
   /** De onde veio (31-10-2026). Já limpa — ver `limparOrigemDaCandidatura`. */
@@ -200,7 +222,7 @@ export async function guardarCandidatura(dados: {
     // A origem da primeira vez fica: é por ela que se mede o canal.
     await pool.execute(
       `UPDATE candidaturasProfissionais
-          SET nome = ?, telefone = ?, cidade = ?, tipoVeiculo = ?,
+          SET nome = ?, telefone = ?, cidade = ?, tipoVeiculo = ?, viaturas = ?,
               servicosJson = ?, mensagem = ?, origemJson = COALESCE(origemJson, ?),
               fotografiasDoVeiculoJson = ?,
               criadoEm = CURRENT_TIMESTAMP
@@ -210,6 +232,7 @@ export async function guardarCandidatura(dados: {
         dados.telefone,
         dados.cidade,
         dados.tipoVeiculo,
+        dados.viaturas ?? null,
         servicosJson,
         dados.mensagem,
         origemJson,
@@ -222,14 +245,15 @@ export async function guardarCandidatura(dados: {
 
   const [res] = (await pool.execute(
     `INSERT INTO candidaturasProfissionais
-       (nome, email, telefone, cidade, tipoVeiculo, servicosJson, mensagem, origemJson, fotografiasDoVeiculoJson)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (nome, email, telefone, cidade, tipoVeiculo, viaturas, servicosJson, mensagem, origemJson, fotografiasDoVeiculoJson)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       dados.nome,
       dados.email,
       dados.telefone,
       dados.cidade,
       dados.tipoVeiculo,
+      dados.viaturas ?? null,
       servicosJson,
       dados.mensagem,
       origemJson,
@@ -274,6 +298,8 @@ export async function actualizarCandidatura(
     telefone: string | null;
     cidade: string | null;
     tipoVeiculo: string | null;
+    /** Só quando a equipa as mudou (d36); `undefined` deixa-as como estão. */
+    viaturas?: string | null;
     servicos: string[];
     mensagem: string | null;
   },
@@ -284,6 +310,7 @@ export async function actualizarCandidatura(
   const [res] = (await pool.execute(
     `UPDATE candidaturasProfissionais
         SET nome = ?, email = ?, telefone = ?, cidade = ?, tipoVeiculo = ?,
+            viaturas = IF(?, ?, viaturas),
             servicosJson = ?, mensagem = ?
       WHERE id = ? AND estado IN ('nova', 'convidada')`,
     [
@@ -292,6 +319,8 @@ export async function actualizarCandidatura(
       dados.telefone?.slice(0, 30) ?? null,
       dados.cidade?.slice(0, 120) ?? null,
       dados.tipoVeiculo?.slice(0, 60) ?? null,
+      dados.viaturas !== undefined ? 1 : 0,
+      dados.viaturas?.slice(0, 80) ?? null,
       JSON.stringify(dados.servicos.slice(0, 12)),
       dados.mensagem?.slice(0, 1000) ?? null,
       id,

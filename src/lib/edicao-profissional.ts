@@ -17,7 +17,7 @@ import {
   MENSAGEM_SEM_SINAIS,
 } from "./inscricao-profissional";
 import { ibanValido, normalizarIban } from "./iban";
-import { tipoDeVeiculoValido, TIPOS_DE_VEICULO } from "./convite-profissional";
+import { mudancaDasViaturas } from "./viaturas";
 import { lerMbway } from "./mbway";
 
 /**
@@ -210,6 +210,7 @@ export const CAMPOS_DE_DADOS = [
   "codigoPostalFiscal",
   "localidadeFiscal",
   "tipoVeiculo",
+  "viaturas",
   "iban",
   "ibanTitular",
   "mbway",
@@ -341,17 +342,16 @@ export function validarDados(corpo: unknown): ResultadoDosDados {
   // Quem responde pela empresa, como se diz ao cliente: o primeiro nome (22-10-2026).
   if ("responsavel" in c) colunas.responsavel = textoDe(c.responsavel).slice(0, 120) || null;
 
-  if ("tipoVeiculo" in c) {
-    // O tipo decide o valor por carga que ele vê (`carga-da-carrinha.ts`): um
-    // nome que a conta não conhece não é um erro, é o valor errado em silêncio.
-    const v = textoDe(c.tipoVeiculo).toLowerCase();
-    if (!v) colunas.tipoVeiculo = null;
-    else if (tipoDeVeiculoValido(v)) colunas.tipoVeiculo = v;
+  if ("viaturas" in c || "tipoVeiculo" in c) {
+    // As viaturas da lista única (d36): a mesma regra do perfil que ele edita
+    // (`mudancaDasViaturas`). O tipo antigo, derivado, decide o valor por carga
+    // que ele vê (`carga-da-carrinha.ts`): um nome que a conta não conhece não
+    // é um erro, é o valor errado em silêncio.
+    const m = mudancaDasViaturas(c);
+    if (m.erro) erros.push(m.erro);
     else {
-      erros.push({
-        campo: "tipoVeiculo",
-        mensagem: `Veículo desconhecido. Escolha um de: ${TIPOS_DE_VEICULO.map((t) => t.id).join(", ")}.`,
-      });
+      if (m.viaturas !== undefined) colunas.viaturas = m.viaturas;
+      if (m.tipoVeiculo !== undefined) colunas.tipoVeiculo = m.tipoVeiculo;
     }
   }
 

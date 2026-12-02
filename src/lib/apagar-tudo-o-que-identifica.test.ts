@@ -100,7 +100,7 @@ const NAO_IDENTIFICAM = new Set([
   // Quem é na plataforma, não quem é na vida.
   "id", "createdAt", "updatedAt", "isActive", "estado", "papel", "tipo",
   // O trabalho que faz e como o faz.
-  "categorias", "zonas", "raioKm", "tipoVeiculo", "pessoasNaEquipa",
+  "categorias", "zonas", "raioKm", "tipoVeiculo", "viaturas", "pessoasNaEquipa",
   "descricao", "descricaoCurta", "experienciaAnos", "logoUrl",
   // Números e contas — dele enquanto empresa, não enquanto pessoa.
   "custoKm", "custoHoraPessoa", "custosFixosJson", "trabalhosPorMes",

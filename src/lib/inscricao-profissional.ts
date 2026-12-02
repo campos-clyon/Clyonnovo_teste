@@ -3,6 +3,7 @@ import { destinoDosResiduosLimpo } from "./guia-de-residuos";
 import { novoModeloEmVigor } from "./novo-modelo";
 import { ibanValido, normalizarIban } from "./iban";
 import { lerMbway } from "./mbway";
+import { ERRO_SEM_VIATURA, TIPOS_ANTIGOS_MAPEADOS, lerViaturas, textoDasViaturas, tipoDasViaturas, viaturasDoTipoAntigo } from "./viaturas";
 
 /**
  * O que se pede a quem se quer inscrever como profissional.
@@ -42,20 +43,10 @@ export function categoriasDoCorpo(lista: readonly string[]): string[] {
 export const RAIO_MAXIMO_KM = 500;
 
 /**
- * Os ids dos veículos aceites.
- *
- * A lista com os rótulos está em `convite-profissional.ts`. Aqui só os ids,
- * porque esse ficheiro importa deste — importá-lo de volta fechava um ciclo.
+ * Os ids dos tipos ANTIGOS aceites (a app Pro de antes da d36 ainda os manda).
+ * Não é uma lista à parte: são os que o mapa de `viaturas.ts` conhece.
  */
-export const TIPOS_DE_VEICULO_VALIDOS: string[] = [
-  "carrinha_pequena",
-  "carrinha_media",
-  "carrinha_grande",
-  "camiao",
-  "camiao_grua",
-  "varios",
-  "sem_veiculo",
-];
+export const TIPOS_DE_VEICULO_VALIDOS: readonly string[] = TIPOS_ANTIGOS_MAPEADOS;
 /**
  * O RAIO VAI DE 60 A 500 KM, E O RECOMENDADO É 100 — 29-11-2026 (d150, dono).
  *
@@ -143,6 +134,8 @@ export type DadosDeInscricao = {
   codigoPostalFiscal: string | null;
   localidadeFiscal: string | null;
   tipoVeiculo: string | null;
+  /** As viaturas da lista única (d36), em texto (`textoDasViaturas`). */
+  viaturas: string | null;
   categorias: string[];
   raioKm: number;
   emiteFatura: boolean;
@@ -401,16 +394,31 @@ export function validarInscricao(corpo: unknown, agora: Date = new Date()): Resu
 
   // O veículo não é ficha técnica: um sofá de três lugares não entra numa
   // carrinha pequena, e mandar-lhe esse pedido é fazer-lhe perder a viagem.
-  const veiculoBruto = texto(c.tipoVeiculo);
+  // Desde a d36 (02-12-2026), as viaturas da lista única (`viaturas.ts`); o
+  // tipo antigo grava-se derivado delas. Quem ainda manda só o tipo antigo
+  // (a app Pro de antes) continua a ser aceite.
   let tipoVeiculo: string | null = null;
-  if (veiculoBruto) {
-    if (!TIPOS_DE_VEICULO_VALIDOS.includes(veiculoBruto)) {
-      erros.push({ campo: "tipoVeiculo", mensagem: "Escolha o tipo de veículo." });
-    } else {
-      tipoVeiculo = veiculoBruto;
+  let viaturas: string | null = null;
+  if (c.viaturas !== undefined) {
+    const lidas = lerViaturas(c.viaturas);
+    if (!lidas.ok) erros.push({ campo: "viaturas", mensagem: lidas.mensagem });
+    else if (lidas.chaves.length === 0) erros.push({ campo: "viaturas", mensagem: ERRO_SEM_VIATURA });
+    else {
+      viaturas = textoDasViaturas(lidas.chaves);
+      tipoVeiculo = tipoDasViaturas(lidas.chaves);
     }
   } else {
-    erros.push({ campo: "tipoVeiculo", mensagem: "Indique com que veículo trabalha." });
+    const veiculoBruto = texto(c.tipoVeiculo);
+    if (veiculoBruto) {
+      if (!TIPOS_DE_VEICULO_VALIDOS.includes(veiculoBruto)) {
+        erros.push({ campo: "tipoVeiculo", mensagem: "Escolha o tipo de veículo." });
+      } else {
+        tipoVeiculo = veiculoBruto;
+        viaturas = textoDasViaturas(viaturasDoTipoAntigo(veiculoBruto));
+      }
+    } else {
+      erros.push({ campo: "viaturas", mensagem: ERRO_SEM_VIATURA });
+    }
   }
 
   // Quem declara emitir guia tem de dizer qual é o registo. Sem número não há
@@ -448,6 +456,7 @@ export function validarInscricao(corpo: unknown, agora: Date = new Date()): Resu
       codigoPostalFiscal,
       localidadeFiscal,
       tipoVeiculo,
+      viaturas,
       categorias,
       raioKm,
       emiteFatura,

@@ -7,7 +7,7 @@ import {
   marcarCandidatura,
 } from "@/lib/candidaturas";
 import { normalizarCategorias } from "@/lib/service-categories";
-import { tipoDeVeiculoValido } from "@/lib/convite-profissional";
+import { mudancaDasViaturas, textoDasViaturas, viaturasDeclaradas } from "@/lib/viaturas";
 import {
   criarProfissional,
   profissionalPorEmail,
@@ -125,7 +125,13 @@ export async function PATCH(req: NextRequest) {
   // Os grupos desde 29-10-2026 (`categoriasDoCorpo` aceita também serviços antigos).
   const servicos = Array.isArray(corpo.servicos) ? categoriasDoCorpo(corpo.servicos.map(String)) : [];
 
-  const veiculo = texto(corpo.tipoVeiculo, 60);
+  /*
+   * AS VIATURAS DA LISTA ÚNICA (d36): a mesma regra do perfil e da ficha do
+   * parceiro. Sem `viaturas` nem `tipoVeiculo` no corpo, ficam como estavam.
+   */
+  const atual = await candidaturaPorId(id);
+  const v = mudancaDasViaturas(corpo, atual);
+  if (v.erro) return NextResponse.json({ error: v.erro.mensagem, erros: [v.erro] }, { status: 400 });
 
   try {
     const mudou = await actualizarCandidatura(id, {
@@ -133,7 +139,8 @@ export async function PATCH(req: NextRequest) {
       email,
       telefone: texto(corpo.telefone, 30) || null,
       cidade: texto(corpo.cidade, 120) || null,
-      tipoVeiculo: tipoDeVeiculoValido(veiculo) ? veiculo : null,
+      tipoVeiculo: v.tipoVeiculo !== undefined ? v.tipoVeiculo : (atual?.tipoVeiculo ?? null),
+      viaturas: v.viaturas,
       servicos,
       mensagem: texto(corpo.mensagem, 1000) || null,
     });
@@ -224,6 +231,8 @@ export async function POST(req: NextRequest) {
       phone: candidatura.telefone,
       city: candidatura.cidade,
       tipoVeiculo: candidatura.tipoVeiculo,
+      // As viaturas passam para a conta (d36) — as escolhidas, ou as do tipo antigo.
+      viaturas: textoDasViaturas(viaturasDeclaradas(candidatura.viaturas, candidatura.tipoVeiculo)),
       categorias: normalizarCategorias(candidatura.servicos),
       // O que a candidatura não pergunta fica por preencher, e é o cartão do
       // perfil por completar que lho vai pedir — com o triângulo ao lado de

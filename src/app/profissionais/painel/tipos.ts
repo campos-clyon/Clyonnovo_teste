@@ -1,3 +1,4 @@
+import type { ChaveDoParceiro, ViaturaDaCargaParaOParceiro } from "@/lib/viaturas";
 import type { PagamentoParaOParceiro } from "@/lib/pagamento-registado-para-o-parceiro";
 import type { ComoRecebe, FaixaDoValorAPassar } from "@/lib/como-recebe-no-novo-modelo";
 import type { FolhaParaOParceiro } from "@/lib/folha-da-mudanca";
@@ -115,6 +116,12 @@ export type Pedido = {
     texto: string;
     curto: string;
   } | null;
+  /**
+   * A viatura prometida ao cliente numa proposta por carga (d36), calculada no
+   * servidor (`viaturaDaCargaParaOParceiro`). Null fora da carga de recolha ou
+   * esvaziamento, ou sem viatura nem valor. Opcional: um site antigo não a manda.
+   */
+  viaturaDaCarga?: ViaturaDaCargaParaOParceiro | null;
   /**
    * O dia que ele combinou com o cliente, depois de ser contratado.
    *
@@ -467,6 +474,8 @@ export type Perfil = {
   trabalhosConcluidos?: number;
   /** «carrinha», «camiao» — a palavra que ja existia. */
   tipoVeiculo?: string;
+  /** As viaturas da lista única (d36): as gravadas, ou as do tipo antigo. */
+  viaturas?: ChaveDoParceiro[];
   /** A fotografia da viatura, no Blob. Null enquanto nao puser nenhuma. */
   fotoViaturaUrl?: string | null;
   /*

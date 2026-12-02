@@ -11,7 +11,8 @@ import {
   type Falta,
 } from "@/lib/perfil-por-completar";
 import Nota from "@/components/Nota";
-import { TIPOS_DE_VEICULO } from "@/lib/convite-profissional";
+import { etiquetaDoVeiculo } from "@/lib/convite-profissional";
+import EscolhaDasViaturas from "@/components/EscolhaDasViaturas";
 import {
   AJUDA_DA_PROVA_DA_GUIA,
   EXEMPLO_DO_CODIGO_APA,
@@ -256,6 +257,7 @@ export default function Perfil({
   onComoFunciona?: () => void;
 }) {
   const [dados, setDados] = useState<PerfilTipo>(perfil);
+  const [mexeuNasViaturas, setMexeuNasViaturas] = useState(false);
   // A margem que vale sem a dele: a de referência da CLYON, que a rota do
   // perfil manda (a das Configs, d11, 28-10-2026). Era «40» escrito aqui.
   const margemDeReferencia =
@@ -563,23 +565,30 @@ export default function Perfil({
               um campo que muda preços e não diz que os muda é um campo que
               ninguém preenche com atenção.
             */}
-            <Campo
-              etiqueta="A sua viatura"
-              ajuda="Decide o valor por carga que vê nos pedidos pagos à viagem: o valor escrito pela CLYON é o de uma carrinha grande."
-            >
-              <select
-                className={CAIXA}
-                value={dados.tipoVeiculo ?? ""}
-                onChange={(e) => mudar("tipoVeiculo", e.target.value)}
-              >
-                <option value="">Por indicar</option>
-                {TIPOS_DE_VEICULO.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.label}
-                  </option>
-                ))}
-              </select>
-            </Campo>
+            {/*
+              AS VIATURAS DA LISTA ÚNICA — d36 (02-12-2026). As mesmas três que o
+              cliente lê na proposta (`viaturas.ts`), uma ou mais, ou «Não
+              tenho viatura própria». Quem só tinha o tipo antigo sem
+              equivalente (carrinha pequena, vários) vê-o por baixo, até
+              escolher.
+            */}
+            <div>
+              <EscolhaDasViaturas
+                valor={dados.viaturas ?? []}
+                aoMudar={(v) => {
+                  setMexeuNasViaturas(true);
+                  mudar("viaturas", v);
+                }}
+              />
+              {(dados.viaturas ?? []).length === 0 && dados.tipoVeiculo && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Antes tinha indicado: {etiquetaDoVeiculo(dados.tipoVeiculo)}. Diga-nos com que viaturas trabalha.
+                </p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">
+                A maior decide o valor por carga que vê nos pedidos pagos à viagem.
+              </p>
+            </div>
 
             <FotoDaViatura
               falta={porque("fotografias-da-carrinha")}
@@ -597,7 +606,8 @@ export default function Perfil({
                   cidade: dados.cidade,
                   baseLat: dados.baseLat,
                   baseLng: dados.baseLng,
-                  tipoVeiculo: dados.tipoVeiculo ?? "",
+                  // As viaturas só vão quando há alguma, ou quando ele mexeu nelas (d36).
+                  ...((dados.viaturas ?? []).length > 0 || mexeuNasViaturas ? { viaturas: dados.viaturas ?? [] } : {}),
                 })
               }
             />

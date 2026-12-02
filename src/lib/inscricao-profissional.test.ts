@@ -319,9 +319,11 @@ describe("a inscrição nos dois modelos — d29 (a data explícita)", () => {
 describe("veículo", () => {
   // Um sofá de três lugares não entra numa carrinha pequena. Sem este campo,
   // mandávamos-lhe o pedido e ele perdia a viagem — e o cliente, o dia.
+  // Desde a d36 (02-12-2026) o erro é o das viaturas da lista única.
   it("é obrigatório", () => {
-    expect(erros(com({ tipoVeiculo: "" }))).toContain("tipoVeiculo");
-    expect(erros(com({ tipoVeiculo: undefined }))).toContain("tipoVeiculo");
+    expect(erros(com({ tipoVeiculo: "" }))).toContain("viaturas");
+    expect(erros(com({ tipoVeiculo: undefined }))).toContain("viaturas");
+    expect(erros(com({ tipoVeiculo: undefined, viaturas: [] }))).toContain("viaturas");
   });
 
   it("recusa um tipo que não existe", () => {

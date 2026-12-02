@@ -185,7 +185,8 @@ describe("e onde ele a lê", () => {
 
   it("e o perfil deixa-o escolher a carrinha, da lista canónica", () => {
     const perfil = semNotas(ler("src/app/profissionais/painel/Perfil.tsx"));
-    expect(perfil).toContain("TIPOS_DE_VEICULO.map");
-    expect(perfil, "a escolha não ia no Guardar").toMatch(/gravar\(\{[\s\S]{0,400}tipoVeiculo/);
+    // Desde a d36: as viaturas da lista única (`viaturas.ts`), pelo componente de todos.
+    expect(perfil).toContain("<EscolhaDasViaturas");
+    expect(perfil, "a escolha não ia no Guardar").toMatch(/gravar\(\{[\s\S]{0,600}viaturas: dados\.viaturas/);
   });
 });

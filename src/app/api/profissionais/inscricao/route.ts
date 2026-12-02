@@ -137,6 +137,7 @@ export async function POST(req: NextRequest) {
       codigoPostalFiscal: d.codigoPostalFiscal,
       localidadeFiscal: d.localidadeFiscal,
       tipoVeiculo: d.tipoVeiculo,
+      viaturas: d.viaturas,
       categorias: d.categorias,
       // As zonas saíram a 29-10-2026: a coluna fica, vazia.
       zonas: [],

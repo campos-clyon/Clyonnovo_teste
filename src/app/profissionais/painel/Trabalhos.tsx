@@ -96,6 +96,7 @@ import { ConfirmarAHora } from "./ConfirmarAHora";
 import FaturaDoTrabalho from "./FaturaDoTrabalho";
 import { ValorFinalDoTrabalho, valorFinalDoCartaoDoPainel, valorFinalDoPedido } from "./ValorFinalDoTrabalho";
 import { FICA_PARA_SI, O_CLIENTE_PAGA_LHE, textosDoValorFinal } from "@/lib/valor-final-para-o-parceiro";
+import { notaDaViaturaDaCarga, tituloDaViaturaDaCarga } from "@/lib/viaturas";
 
 /**
  * A UNIDADE DO VALOR — 31-10-2026. Num pedido por hora todos os números do
@@ -2486,6 +2487,32 @@ function DetalheDoTrabalho({
           ja e o dele, e uma linha a explicar que nada muda e ruido em cima
           do numero mais importante do ecra.
         */}
+        {/*
+          A VIATURA PROMETIDA AO CLIENTE — d36 (02-12-2026). Antes do valor por
+          carga: o valor que ele propõe é para ESTA viatura, a que o cliente leu
+          na proposta. Vem feita do servidor (`viaturas.ts`); sem ela, nada.
+        */}
+        {pedido.viaturaDaCarga && (
+          <div className="mt-2 flex gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pedido.viaturaDaCarga.imagemUrl}
+              alt={pedido.viaturaDaCarga.legenda}
+              className="hidden h-16 w-28 shrink-0 rounded-md object-contain sm:block"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                {tituloDaViaturaDaCarga(pedido.viaturaDaCarga)}: {pedido.viaturaDaCarga.legenda}
+              </p>
+              <p className="mt-0.5 text-sm text-slate-700">Até {pedido.viaturaDaCarga.pesoAte}.</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-slate-700">{pedido.viaturaDaCarga.frase}</p>
+              <p className="mt-1 text-xs text-slate-500">{notaDaViaturaDaCarga(pedido.viaturaDaCarga)}</p>
+            </div>
+          </div>
+        )}
         {pedido.cargaNaSuaCarrinha && (
           <div className="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-2">
             <p className="text-sm font-bold text-amber-900">

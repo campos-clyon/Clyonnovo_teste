@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TIPOS_DE_VEICULO } from "@/lib/convite-profissional";
+import { ERRO_SEM_VIATURA, lerViaturas, textoDasViaturas, tipoDasViaturas, viaturasDoTipoAntigo, TIPOS_ANTIGOS_MAPEADOS } from "@/lib/viaturas";
 import { limitarRotaPublica } from "@/lib/limite-rota-publica";
 import {
   categoriasDoCorpo,
@@ -34,16 +34,6 @@ export const dynamic = "force-dynamic";
  * que ainda não sabe se quer é a forma mais rápida de o perder no terceiro
  * campo.
  */
-
-/*
- * A LISTA E A DE `convite-profissional.ts`, desde 29-09-2026.
- *
- * Havia aqui uma copia com cinco entradas, e a canonica tem sete. O campo
- * deixou de ser uma etiqueta -- e ele que decide o valor por carga que o
- * profissional ve (`carga-da-carrinha.ts`) -- e duas listas a decidir
- * dinheiro nao dao erro no dia em que divergem: dao um preco.
- */
-const VEICULOS: readonly string[] = TIPOS_DE_VEICULO.map((v) => v.id);
 
 function texto(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
@@ -97,8 +87,34 @@ export async function POST(req: NextRequest) {
     erros.push({ campo: "servicos", mensagem: "Escolha pelo menos um serviço que faça." });
   }
 
-  const veiculoBruto = texto(corpo.tipoVeiculo, 60);
-  const tipoVeiculo = veiculoBruto && VEICULOS.includes(veiculoBruto) ? veiculoBruto : null;
+  /*
+   * AS VIATURAS DA LISTA ÚNICA — d36 (02-12-2026).
+   *
+   * O site manda `viaturas` (as chaves de `viaturas.ts`, uma ou mais, ou
+   * «sem viatura») e é obrigatório. A app Pro de antes ainda manda o
+   * `tipoVeiculo` das faixas antigas, sem ser obrigatório: aceita-se, e as
+   * viaturas saem do mapa (a). O `tipoVeiculo` grava-se sempre — derivado
+   * das viaturas quando vêm —, porque é ele que decide o valor por carga.
+   */
+  let viaturas: string | null = null;
+  let tipoVeiculo: string | null = null;
+  if ("viaturas" in corpo) {
+    const lidas = lerViaturas(corpo.viaturas);
+    if (!lidas.ok) erros.push({ campo: "viaturas", mensagem: lidas.mensagem });
+    else if (lidas.chaves.length === 0) erros.push({ campo: "viaturas", mensagem: ERRO_SEM_VIATURA });
+    else {
+      viaturas = textoDasViaturas(lidas.chaves);
+      tipoVeiculo = tipoDasViaturas(lidas.chaves);
+    }
+  } else {
+    const veiculoBruto = (texto(corpo.tipoVeiculo, 60) ?? "").toLowerCase();
+    if (veiculoBruto && TIPOS_ANTIGOS_MAPEADOS.includes(veiculoBruto)) {
+      tipoVeiculo = veiculoBruto;
+      viaturas = textoDasViaturas(viaturasDoTipoAntigo(veiculoBruto));
+    } else if (!req.headers.get("x-app-versao")) {
+      erros.push({ campo: "viaturas", mensagem: ERRO_SEM_VIATURA });
+    }
+  }
 
   /*
    * AS FOTOGRAFIAS DA CARRINHA — 04-11-2026 (decisão d17).
@@ -152,6 +168,7 @@ export async function POST(req: NextRequest) {
       telefone,
       cidade,
       tipoVeiculo,
+      viaturas,
       servicos,
       mensagem: texto(corpo.mensagem, 1000),
       /*

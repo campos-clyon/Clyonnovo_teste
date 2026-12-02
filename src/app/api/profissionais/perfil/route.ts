@@ -29,7 +29,7 @@ import { enviarEmailDosDadosDePagamento } from "@/lib/email-dados-de-pagamento-d
 import { acertarRegimeDasContratadas } from "@/lib/regime-acertado-na-base";
 import { precosDasMudancasNaConta } from "@/lib/precos-das-mudancas-do-profissional";
 import { RUBRICAS_DOS_CUSTOS_FIXOS } from "@/lib/custos-fixos-do-profissional";
-import { TIPOS_DE_VEICULO, tipoDeVeiculoValido } from "@/lib/convite-profissional";
+import { mudancaDasViaturas, viaturasDeclaradas } from "@/lib/viaturas";
 import {
   renovarSessaoSePreciso,
   sessaoVemDaApp,
@@ -186,6 +186,8 @@ export async function GET(req: NextRequest) {
          * ecrã convida, em vez de mostrar uma moldura vazia.
          */
         tipoVeiculo: p.tipoVeiculo ?? "",
+        /* As viaturas da lista única (d36): as gravadas, ou as do tipo antigo. */
+        viaturas: viaturasDeclaradas(p.viaturas, p.tipoVeiculo),
         fotoViaturaUrl: (p.fotoViaturaUrl as string | null) ?? null,
         /*
          * A LISTA INTEIRA — 19-09-2026, quando as viaturas passaram a ser
@@ -453,30 +455,23 @@ export async function PUT(req: NextRequest) {
     mudancas.localidadeFiscal = texto(corpo.localidadeFiscal) || null;
   }
 
-  if ("tipoVeiculo" in corpo) {
+  if ("viaturas" in corpo || "tipoVeiculo" in corpo) {
     /*
-     * SÓ OS NOMES QUE A CONTA SABE LER — 29-09-2026.
+     * AS VIATURAS DA LISTA ÚNICA — d36 (02-12-2026).
      *
-     * Este campo deixou de ser uma etiqueta: é ele que decide o valor por
-     * carga que o profissional vê («carrinha_pequena» → 3/7 do que a CLYON
-     * escreveu, ver `carga-da-carrinha.ts`). Um «carrinha media» sem
-     * sublinhado, ou um «Carrinha Média» com maiúsculas, não é lido por
-     * nenhuma delas — e o efeito não é um erro, é o profissional a ver o
-     * valor da carrinha grande em silêncio.
-     *
-     * Guardava-se o que viesse, cortado aos 60 caracteres. Agora o que não
-     * está na lista não se grava, e quem envia fica a saber.
+     * O painel manda `viaturas` (as chaves de `viaturas.ts`) e o `tipoVeiculo`
+     * grava-se derivado delas. A app Pro de antes ainda manda só o
+     * `tipoVeiculo` das faixas antigas: aceita-se como sempre — é ele que
+     * decide o valor por carga que o profissional vê (`carga-da-carrinha.ts`),
+     * e o que não está na lista não se grava. A regra vive em
+     * `mudancaDasViaturas`, a mesma do backoffice.
      */
-    const bruto = texto(corpo.tipoVeiculo).trim().toLowerCase();
-    if (bruto === "") {
-      mudancas.tipoVeiculo = null;
-    } else if (tipoDeVeiculoValido(bruto)) {
-      mudancas.tipoVeiculo = bruto;
-    } else {
-      erros.push({
-        campo: "tipoVeiculo",
-        mensagem: `Veículo desconhecido. Escolha um de: ${TIPOS_DE_VEICULO.map((v) => v.id).join(", ")}.`,
-      });
+    const actual = "viaturas" in corpo ? null : await perfilDoProfissional(sessao.providerId);
+    const m = mudancaDasViaturas(corpo, actual);
+    if (m.erro) erros.push(m.erro);
+    else {
+      if (m.viaturas !== undefined) mudancas.viaturas = m.viaturas;
+      if (m.tipoVeiculo !== undefined) mudancas.tipoVeiculo = m.tipoVeiculo;
     }
   }
 

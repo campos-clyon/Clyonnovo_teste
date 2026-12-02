@@ -1200,6 +1200,12 @@ export async function ensureProvidersSchema(): Promise<void> {
         name: "tipoVeiculo",
         sql: "ALTER TABLE providers ADD COLUMN tipoVeiculo VARCHAR(60) NULL DEFAULT NULL",
       },
+      // As viaturas da lista única (d36, 02-12-2026): as chaves de viaturas.ts
+      // separadas por vírgula. O tipoVeiculo passa a ser derivado delas.
+      {
+        name: "viaturas",
+        sql: "ALTER TABLE providers ADD COLUMN viaturas VARCHAR(80) NULL DEFAULT NULL",
+      },
 
       /*
        * ── O SIM DELE AOS AVISOS NO WHATSAPP (20-09-2026) ─────────────────
@@ -1428,6 +1434,8 @@ export type InscricaoDeProfissional = {
   codigoPostalFiscal: string | null;
   localidadeFiscal: string | null;
   tipoVeiculo: string | null;
+  /** As viaturas da lista única (d36), já em texto (`textoDasViaturas`). Null nas de antes. */
+  viaturas?: string | null;
   categorias: string[];
   zonas: string[];
   raioKm: number | null;
@@ -1463,12 +1471,12 @@ export async function criarProfissional(dados: InscricaoDeProfissional): Promise
   const [res] = await pool.execute(
     `INSERT INTO providers
        (name, slug, email, phone, nif, city,
-        moradaFiscal, codigoPostalFiscal, localidadeFiscal, tipoVeiculo,
+        moradaFiscal, codigoPostalFiscal, localidadeFiscal, tipoVeiculo, viaturas,
         categorias, zonas, raioKm,
         emiteFatura, regimeIva, regimeIvaConfirmadoEm, emiteGuiaTransporte, numeroTransportador, destinoDosResiduos,
         iban, ibanTitular, mbway,
         baseLat, baseLng, estado, isActive, isClyon)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? = 1, UTC_TIMESTAMP(), NULL), ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', 1, 0)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, IF(? = 1, UTC_TIMESTAMP(), NULL), ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', 1, 0)`,
     [
       dados.name,
       dados.slug,
@@ -1480,6 +1488,7 @@ export async function criarProfissional(dados: InscricaoDeProfissional): Promise
       dados.codigoPostalFiscal,
       dados.localidadeFiscal,
       dados.tipoVeiculo,
+      dados.viaturas ?? null,
       // Sempre na forma de grupos (29-10-2026).
       JSON.stringify(normalizarCategorias(dados.categorias)),
       JSON.stringify(dados.zonas),
@@ -5818,6 +5827,8 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
     regimeIvaConfirmadoEm?: Date | string | null;
     /** «total», «carga» ou «hora» — o `o.baseDoPreco` do SELECT. */
     baseDoPreco: string | null;
+    /** d36: a viatura gravada na proposta por carga (`viaturas.ts`), ou null. */
+    viaturaDaCarga?: string | null;
     ajustesJson: string | null;
     estrelas: number | null;
     comentario: string | null;
@@ -5929,6 +5940,8 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
             -- O numero e pelo trabalho todo ou por cada carga. Sem isto, ele
             -- propunha sobre uma unidade e o cliente lia outra.
             o.baseDoPreco,
+            -- d36: a viatura prometida ao cliente numa proposta por carga.
+            o.viaturaDaCarga,
             -- O dia em que o cliente fez o pedido. Nao e enfeite: e o ZERO de
             -- "amanha". A palavra fica gravada como o cliente a escreveu e
             -- le-se sempre em relacao a hoje, por isso um pedido de segunda a
@@ -9191,7 +9204,7 @@ export async function perfilDoProfissional(
      */
     `SELECT id, name, email, phone, nif, city,
             baseLat, baseLng,
-            moradaFiscal, codigoPostalFiscal, localidadeFiscal, tipoVeiculo, fotoViaturaUrl,
+            moradaFiscal, codigoPostalFiscal, localidadeFiscal, tipoVeiculo, viaturas, fotoViaturaUrl,
             categorias, zonas, raioKm,
             emiteFatura, regimeIva, regimeIvaConfirmadoEm, emiteGuiaTransporte, numeroTransportador,
             destinoDosResiduos, provaDaGuiaNome, provaDaGuiaEm, aprovadoEm,
@@ -9248,6 +9261,7 @@ export async function actualizarPerfilDoProfissional(
     "codigoPostalFiscal",
     "localidadeFiscal",
     "tipoVeiculo",
+    "viaturas",
     "fotoViaturaUrl",
     "iban",
     "ibanTitular",

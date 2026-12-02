@@ -54,9 +54,10 @@ describe("validarDados", () => {
   });
 
   it("a viatura só com os nomes que a conta do valor por carga sabe ler", () => {
-    expect(colunas(validarDados({ tipoVeiculo: "Carrinha_Media" }))).toEqual({ tipoVeiculo: "carrinha_media" });
+    // d36: o tipo antigo traz as viaturas equivalentes.
+    expect(colunas(validarDados({ tipoVeiculo: "Carrinha_Media" }))).toEqual({ tipoVeiculo: "carrinha_media", viaturas: "carrinha_10m3" });
     expect(erros(validarDados({ tipoVeiculo: "carrinha media" }))).toContain("tipoVeiculo");
-    expect(colunas(validarDados({ tipoVeiculo: "" }))).toEqual({ tipoVeiculo: null });
+    expect(colunas(validarDados({ tipoVeiculo: "" }))).toEqual({ tipoVeiculo: null, viaturas: null });
   });
 
   it("o IBAN: a máscara é o que já lá está, vazio apaga, um errado é recusado", () => {

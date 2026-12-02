@@ -36,6 +36,7 @@
  * lista duplicada sempre faz: não dá erro no dia em que se escreve.
  */
 import { TIPOS_DE_VEICULO } from "./convite-profissional";
+import { maiorViatura, viaturasDoTipoAntigo, type ChaveDaViatura, type ChaveDoParceiro } from "./viaturas";
 /*
  * O FORMATADOR DA CASA, e nao um novo.
  *
@@ -87,49 +88,45 @@ export const CARRINHA_DE_REFERENCIA: TamanhoDaCarrinha = "grande";
 
 const PARTES_DA_REFERENCIA = PARTES_QUE_CABEM[CARRINHA_DE_REFERENCIA];
 
-/**
- * O tamanho, lido da coluna `providers.tipoVeiculo`.
+/*
+ * O TAMANHO SAI DAS VIATURAS — d36 (02-12-2026).
  *
- * A coluna é um `VARCHAR(60)` que já existia e que guarda `carrinha_pequena`,
- * `carrinha_media`, `carrinha_grande`, `camiao` ou `sem_veiculo` — a lista do
- * formulário de candidatura.
+ * Era um mapa de ids soltos. Agora o parceiro declara as viaturas da lista
+ * única (`viaturas.ts`) e o tamanho sai da MAIOR delas: a de 10 m³ é a
+ * «média», a de 16 m³ é a «grande», e o camião de caixa também conta como
+ * grande — e nunca como mais do que isso.
  *
- * ⚠️ O CAMIÃO CONTA COMO GRANDE, e não como mais do que isso. Cabe-lhe mais,
- * é verdade, mas o valor que a CLYON escreve é o de uma carga grande: dar ao
- * camião um valor POR CARGA maior do que o escrito seria cobrar ao cliente
- * acima do que foi combinado. Ele ganha na mesma — faz o trabalho em menos
- * viagens do que qualquer outro.
+ * ⚠️ O CAMIÃO CONTA COMO GRANDE. Cabe-lhe mais, é verdade, mas o valor que a
+ * CLYON escreve É o de uma carga grande: dar-lhe um valor POR CARGA maior do
+ * que o escrito seria cobrar ao cliente acima do combinado. Ganha na mesma —
+ * faz o trabalho em menos viagens do que qualquer outro.
  *
- * E devolve `null` para tudo o resto, incluindo quem não declarou nada. Sem
- * saber o tamanho não se inventa nenhum: mostra-se o valor como está escrito,
- * que é o comportamento de sempre.
+ * A coluna `tipoVeiculo` continua a ser a que se lê aqui: passou a ser
+ * derivada das viaturas (`tipoDasViaturas`), e os tipos antigos passam pelo
+ * mapa (a) de `viaturas.ts`. Dois tipos antigos não têm viatura equivalente e
+ * ficam com o tamanho que tinham, para o valor por carga de ninguém mudar
+ * (d36, secção 3): a carrinha pequena (até 3 m³) e os «vários veículos» (que
+ * têm o grande entre eles).
+ *
+ * O `sem_veiculo` dá `null` de propósito: quem não tem viatura não tem carga,
+ * e mostrar-lhe um valor por carga «da sua carrinha» seria inventar-lhe uma.
  */
-const TAMANHO_POR_VEICULO: Record<string, TamanhoDaCarrinha> = {
-  carrinha_pequena: "pequena",
-  carrinha_media: "media",
-  carrinha_grande: "grande",
-  /*
-   * O CAMIÃO, O CAMIÃO-GRUA E O «VÁRIOS VEÍCULOS» CONTAM COMO GRANDE, e nunca
-   * como mais do que isso.
-   *
-   * Cabe-lhes mais, é verdade, mas o valor que a CLYON escreve É o de uma
-   * carga grande: dar-lhes um valor POR CARGA maior do que o escrito seria
-   * cobrar ao cliente acima do combinado. Ganham na mesma — fazem o trabalho
-   * em menos viagens do que qualquer outro.
-   *
-   * Quem declara «vários veículos» tem o grande entre eles, e é com ele que
-   * faz o trabalho que se paga por carga.
-   */
-  camiao: "grande",
-  camiao_grua: "grande",
-  varios: "grande",
-  /*
-   * O `sem_veiculo` está de fora de propósito, e não por esquecimento: quem
-   * não tem viatura não tem carga, e mostrar-lhe um valor por carga «da sua
-   * carrinha» seria inventar-lhe uma. Cai no `null`, como quem não declarou
-   * nada, e vê o valor tal como está escrito.
-   */
+export const TAMANHO_DA_VIATURA: Readonly<Record<ChaveDaViatura, TamanhoDaCarrinha>> = {
+  carrinha_10m3: "media",
+  carrinha_16m3: "grande",
+  camiao_19_22m3: "grande",
 };
+
+const SO_DOS_TIPOS_ANTIGOS: Readonly<Record<string, TamanhoDaCarrinha>> = {
+  carrinha_pequena: "pequena",
+  varios: "grande",
+};
+
+/** O tamanho das viaturas declaradas — o da maior —, ou null. */
+export function tamanhoDasViaturas(chaves: readonly ChaveDoParceiro[]): TamanhoDaCarrinha | null {
+  const maior = maiorViatura(chaves);
+  return maior ? TAMANHO_DA_VIATURA[maior.chave] : null;
+}
 
 /*
  * A PROVA DE QUE ESTE MAPA NÃO FICA ATRÁS DA LISTA.
@@ -156,7 +153,8 @@ export const IDS_DE_VEICULO: readonly string[] = TIPOS_DE_VEICULO.map((v) => v.i
  */
 export function tamanhoDaCarrinha(tipoVeiculo: unknown): TamanhoDaCarrinha | null {
   if (typeof tipoVeiculo !== "string") return null;
-  return TAMANHO_POR_VEICULO[tipoVeiculo.trim().toLowerCase()] ?? null;
+  const t = tipoVeiculo.trim().toLowerCase();
+  return SO_DOS_TIPOS_ANTIGOS[t] ?? tamanhoDasViaturas(viaturasDoTipoAntigo(t));
 }
 
 /** O que a CLYON escreveu, visto pela carrinha dele. Arredondado ao cêntimo. */
