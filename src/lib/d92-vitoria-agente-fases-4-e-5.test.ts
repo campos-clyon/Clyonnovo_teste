@@ -188,7 +188,8 @@ describe("aceitar, perguntar ao parceiro e cancelar só propõem", () => {
     expect(JSON.stringify(r.resultado)).not.toContain("mensagem");
     expect(e.pendente).toMatchObject({ tipo: "parceiro", condicao: "até quinta-feira" });
     expect(e.pendente && e.pendente.tipo === "parceiro" ? e.pendente.mensagem : "").toBe(
-      "Olá! O cliente do pedido #664 quer escolher a sua proposta (85,00 €), com uma condição: «até quinta-feira». Consegue? Responda SIM ou NÃO, por favor.",
+      // d190: com o serviço e onde, a seguir ao n.º.
+      "Olá! O cliente do pedido #664 (recolha de monos, Almada) quer escolher a sua proposta (85,00 €), com uma condição: «até quinta-feira». Consegue? Responda SIM ou NÃO, por favor.",
     );
     const parceiro = caso(2).negociacoes[0].profissionalNome;
     expect(e.teriaFeito.at(-1)).toBe(`teria perguntado a ${parceiro} se consegue: «até quinta-feira» (#664)`);

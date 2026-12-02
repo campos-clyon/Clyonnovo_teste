@@ -1,10 +1,7 @@
 import { comoTratar } from "./whatsapp-recolha";
 import { servicoEmPalavras } from "./servico-em-palavras";
-import {
-  COMO_SE_SAI,
-  distanciaCurtaParaOAviso,
-  localidadeParaOAviso,
-} from "./aviso-de-pedido-ao-profissional";
+import { COMO_SE_SAI } from "./aviso-de-pedido-ao-profissional";
+import { origemEDestinoParaOAviso } from "./origem-e-destino-no-aviso";
 import type { ModoDaOferta } from "./oferta-clyon";
 import { TRABALHO_SEM_EFEITO } from "./prazo-do-cliente-clyon";
 import { lerBase, precoComBase } from "./base-do-preco";
@@ -41,6 +38,9 @@ export type OfertaParaAvisar = {
   base?: string | null;
   /** O dia marcado, quando o pedido o tem (d135b). */
   quando?: Date | null;
+  /** Numa mudança (d190): a localidade do destino (nunca a morada) e os km do percurso. */
+  localidadeDestino?: string | null;
+  percursoKm?: number | null;
 };
 
 const eurosPorExtenso = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
@@ -67,9 +67,14 @@ export function avisoDeOfertaAoProfissional(
 ): string {
   const servico = servicoEmPalavras(o.servico);
   const titulo = `CLYON · Trabalho #${o.pedidoId} · ${servico.charAt(0).toUpperCase()}${servico.slice(1)}`;
-  const onde = [localidadeParaOAviso(o.localidade), distanciaCurtaParaOAviso(o.distanciaKm)]
-    .filter(Boolean)
-    .join(" · ");
+  // d190: numa mudança, «Alfragide → Almada · 14 km de percurso · a 7 km de si».
+  const onde = origemEDestinoParaOAviso({
+    servico: o.servico,
+    localidade: o.localidade,
+    localidadeDestino: o.localidadeDestino ?? null,
+    percursoKm: o.percursoKm ?? null,
+    distanciaKm: o.distanciaKm,
+  });
   const recebe = precoComBase(eurosPorExtenso(o.ganhos), lerBase(o.base));
   const dia = o.quando && !Number.isNaN(o.quando.getTime()) ? diaEHoraCurtosEmLisboa(o.quando) : null;
   return [

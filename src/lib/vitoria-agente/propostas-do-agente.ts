@@ -29,6 +29,7 @@ import { semEComIva } from "../preco-do-cliente";
 import { modeloDaNegociacao } from "../iva-incluido";
 import { taxasDaNegociacao } from "../taxas-plataforma";
 import { lerBase, type BaseDoPreco } from "../base-do-preco";
+import { entreParentesis } from "./sobre-o-pedido";
 import { chegadaDaProposta, ordenarAsPropostas } from "../ordem-das-propostas";
 
 /** Acima disto (com IVA), o agente não propõe o fecho: passa à equipa (decidido a 22-11). */
@@ -378,10 +379,11 @@ export function perguntaDoFecho(p: PropostaDoAgente): string {
  * parceiro fala-se do valor dele (o que ele escreveu) e da condição, tal e
  * qual. Curta, para o telemóvel.
  */
-export function mensagemAoParceiro(p: PropostaComOValorDoParceiro, condicao: string): string {
+export function mensagemAoParceiro(p: PropostaComOValorDoParceiro, condicao: string, sobre?: string | null): string {
   const cond = condicao.replace(/\s+/g, " ").trim().slice(0, 200);
+  // d190: o serviço e onde, a seguir ao n.º («mudança, Alfragide → Almada»).
   return (
-    `Olá! O cliente do pedido #${p.pedidoId} quer escolher a sua proposta (${emEuros(p.valorDoParceiro)}), com uma condição: «${cond}». ` +
+    `Olá! O cliente do pedido #${p.pedidoId}${entreParentesis(sobre)} quer escolher a sua proposta (${emEuros(p.valorDoParceiro)}), com uma condição: «${cond}». ` +
     `Consegue? Responda SIM ou NÃO, por favor.`
   );
 }

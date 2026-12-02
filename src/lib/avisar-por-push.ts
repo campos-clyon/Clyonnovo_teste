@@ -156,6 +156,9 @@ export async function avisarProfissionalDePedidoPorPush(dados: {
   quando?: Date | null;
   /** d182: no modelo de 15-11, o que o cliente lhe paga (o aviso diz o valor final). */
   clientePaga?: number | null;
+  /** d190: numa mudança, a localidade do destino (nunca a morada) e os km do percurso. */
+  localidadeDestino?: string | null;
+  percursoKm?: number | null;
 }): Promise<void> {
   if (!dados.email) return;
   const { diaEHoraCurtosEmLisboa } = await import("./hora-de-lisboa");
@@ -171,6 +174,8 @@ export async function avisarProfissionalDePedidoPorPush(dados: {
     trabalhoClyon: dados.trabalhoClyon,
     dia: quando ? diaEHoraCurtosEmLisboa(quando) : null,
     clientePaga: dados.clientePaga ?? null,
+    localidadeDestino: dados.localidadeDestino ?? null,
+    percursoKm: dados.percursoKm ?? null,
   });
   await sendPushToUser(dados.email, {
     title: aviso.title,

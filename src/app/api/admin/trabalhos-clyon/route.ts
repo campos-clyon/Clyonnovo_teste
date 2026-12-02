@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { destinoDoPedidoParaOAviso } from "@/lib/origem-e-destino-no-aviso";
 import { avisarCliente } from "@/lib/avisos-do-backoffice";
 import { aceitarPrecoClyon, respostasDoClienteNoWhatsApp } from "@/lib/db";
 import { SO_O_ADMINISTRADOR, lerComoOClienteODisse } from "@/lib/origem-da-avaliacao";
@@ -329,6 +330,8 @@ async function paraADistribuicao(
     serviceType: pedido.serviceType ?? null,
     description: pedido.description ?? null,
     city: pedido.city ?? null,
+    // d190: para onde vai uma mudança — a localidade e os km, nunca a morada.
+    ...destinoDoPedidoParaOAviso(pedido.serviceType, pedido.rawOrderJson),
     urgency: pedido.urgency ?? null,
     quantidadeDeFotos: fotos,
     valorDesejadoCliente: valor,
@@ -549,6 +552,8 @@ export async function POST(req: NextRequest) {
         serviceType: pedido.serviceType ?? null,
         description: pedido.description ?? null,
         city: pedido.city ?? null,
+        // d190: para onde vai uma mudança — a localidade e os km, nunca a morada.
+        ...destinoDoPedidoParaOAviso(pedido.serviceType, pedido.rawOrderJson),
         urgency: pedido.urgency ?? null,
         quantidadeDeFotos: fotos,
         valorDesejadoCliente: valor.valor,

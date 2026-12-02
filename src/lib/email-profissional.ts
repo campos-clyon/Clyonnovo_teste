@@ -23,6 +23,7 @@ import { comChave } from "./acesso-mvp";
 
 import { NOMES_DOS_SERVICOS } from "./service-categories";
 import { SE_O_CLIENTE_NAO_RESPONDER } from "./prazo-do-cliente-clyon";
+import { eMudancaNoAviso, kmDePercurso, origemEDestinoEmPalavras, origemEDestinoParaOAviso } from "./origem-e-destino-no-aviso";
 const ETIQUETAS_DE_SERVICO: Record<string, string> = NOMES_DOS_SERVICOS;
 
 const URGENCIA: Record<string, string> = {
@@ -43,6 +44,12 @@ export type AvisoDePedido = {
   serviceType: string | null;
   /** Zona, nunca a morada. */
   zona: string | null;
+  /**
+   * Numa mudança (d190, 02-12-2026): a LOCALIDADE do destino — nunca a morada
+   * nem o código postal — e os km do percurso da origem ao destino.
+   */
+  localidadeDestino?: string | null;
+  percursoKm?: number | null;
   urgencia: string | null;
   descricao: string | null;
   quantidadeDeFotos: number;
@@ -79,6 +86,23 @@ export type AvisoDePedido = {
   baseUrl?: string;
 };
 
+/** «Alfragide → Almada» numa mudança com destino; a zona noutro caso (d190). */
+function rota(p: AvisoDePedido): string | null {
+  return origemEDestinoEmPalavras({ servico: p.serviceType, localidade: p.zona, localidadeDestino: p.localidadeDestino ?? null });
+}
+
+/** « em Sintra», ou « · Alfragide → Almada» numa mudança com destino. */
+function ondeNaFrase(p: AvisoDePedido): string {
+  const r = rota(p);
+  if (!r) return "";
+  return r.includes("→") ? ` · ${r}` : ` em ${r}`;
+}
+
+/** «14 km de percurso», numa mudança que o tem. */
+function percurso(p: AvisoDePedido): string | null {
+  return eMudancaNoAviso(p.serviceType) ? kmDePercurso(p.percursoKm ?? null) : null;
+}
+
 /** O que o trabalho exige de quem o faz — hoje, só a guia de transporte. */
 function documentosExigidos(p: AvisoDePedido): string[] {
   return p.precisaGuiaTransporte ? ["guia de transporte"] : [];
@@ -111,16 +135,21 @@ function primeiraFrase(p: AvisoDePedido): string {
   const fixo = euros(p.valorFixo ?? null);
   if (fixo) {
     return [
-      `Trabalho oferecido pela CLYON: ${servico}${p.zona ? ` em ${p.zona}` : ""}, pedido #${p.pedidoId}.`,
+      `Trabalho oferecido pela CLYON: ${servico}${ondeNaFrase(p)}, pedido #${p.pedidoId}.`,
       `No valor de ${euros(p.valorDoTrabalho ?? p.valorFixo ?? null)} — ganhos estimados de ${fixo}.`,
       "Abra a ligação para aceitar ou recusar.",
     ].join(" ");
   }
   // d135: a primeira frase é o aviso curto do WhatsApp — o resto do email fica como registo.
   const recebe = euros(p.recebeLiquido);
-  const onde = [p.zona || null, p.distanciaKm != null ? `a ${Math.round(p.distanciaKm)} km de si` : null]
-    .filter(Boolean)
-    .join(" · ");
+  // d190: numa mudança, «Alfragide → Almada · 14 km de percurso · a 7 km de si».
+  const onde = origemEDestinoParaOAviso({
+    servico: p.serviceType,
+    localidade: p.zona,
+    localidadeDestino: p.localidadeDestino ?? null,
+    percursoKm: p.percursoKm ?? null,
+    distanciaKm: p.distanciaKm,
+  });
   const partes = [
     `Pedido novo #${p.pedidoId} · ${servico}.`,
     onde ? `${onde}.` : null,
@@ -145,7 +174,7 @@ function montarTexto(p: AvisoDePedido): string {
   const linhas = [
     fixo ? "CLYON — trabalho oferecido pela CLYON" : "CLYON",
     "",
-    `${servico} — pedido #${p.pedidoId}${p.zona ? ` · ${p.zona}` : ""}`,
+    `${servico} — pedido #${p.pedidoId}${rota(p) ? ` · ${rota(p)}` : ""}`,
     "",
     fixo
       ? `No valor de ${euros(p.valorDoTrabalho ?? p.valorFixo ?? null)} — ganhos estimados de ${fixo}. Só aceitar ou recusar.`
@@ -153,6 +182,7 @@ function montarTexto(p: AvisoDePedido): string {
     !fixo && quer ? `Sugestão CLYON (conta base): ${quer}` : null,
     !fixo && recebe ? `Receberia: ${recebe} (já sem a taxa da plataforma)` : null,
     p.urgencia ? `Quando: ${URGENCIA[p.urgencia] ?? p.urgencia}` : null,
+    percurso(p) ? `Percurso: ${percurso(p)}` : null,
     p.distanciaKm != null ? `Distância: ~${p.distanciaKm} km da sua base` : null,
     `Fotografias: ${p.quantidadeDeFotos > 0 ? p.quantidadeDeFotos : "sem fotografias"}`,
     documentos.length ? `Precisa de: ${documentos.join(" e ")}` : null,
@@ -202,7 +232,7 @@ function montarHtml(p: AvisoDePedido): string {
         <tr><td style="padding:28px 32px;">
           <h1 style="margin:0 0 6px;font-size:20px;color:#0B1929;">${e(servico)}</h1>
           <p style="margin:0 0 20px;font-size:14px;color:#64748b;">
-            Pedido #${p.pedidoId}${p.zona ? ` · ${e(p.zona)}` : ""}
+            Pedido #${p.pedidoId}${rota(p) ? ` · ${e(rota(p) ?? "")}` : ""}
           </p>
 
           ${
@@ -235,6 +265,7 @@ function montarHtml(p: AvisoDePedido): string {
 
           <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
             ${linha("Quando", p.urgencia ? (URGENCIA[p.urgencia] ?? p.urgencia) : null)}
+            ${linha("Percurso", percurso(p))}
             ${linha("Distância", p.distanciaKm != null ? `~${p.distanciaKm} km da sua base` : null)}
             ${linha("Fotografias", p.quantidadeDeFotos > 0 ? String(p.quantidadeDeFotos) : "sem fotografias")}
             ${linha("Precisa de", documentos.length ? documentos.join(" e ") : null)}
@@ -295,9 +326,9 @@ export async function avisarProfissional(p: AvisoDePedido): Promise<boolean> {
       to: p.paraEmail,
       subject:
         p.valorFixo != null
-          ? `Trabalho CLYON${p.zona ? ` em ${p.zona}` : ""} — ganhos estimados ${euros(p.valorFixo)}`
+          ? `Trabalho CLYON${ondeNaFrase(p)} — ganhos estimados ${euros(p.valorFixo)}`
           : `Pedido novo #${p.pedidoId} · ${ETIQUETAS_DE_SERVICO[p.serviceType ?? ""] ?? "Serviço"}${
-              p.zona ? ` · ${p.zona}` : ""
+              rota(p) ? ` · ${rota(p)}` : ""
             }`,
       html: legivelNoResumo(montarHtml(p)),
       text: montarTexto(p),

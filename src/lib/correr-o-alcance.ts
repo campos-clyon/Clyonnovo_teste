@@ -1,4 +1,5 @@
 import { lerBase } from "@/lib/base-do-preco";
+import { destinoDoPedidoParaOAviso } from "@/lib/origem-e-destino-no-aviso";
 import { lerForma } from "@/lib/forma-de-pagamento";
 import {
   pedidosAbertosParaAlcancar,
@@ -87,6 +88,8 @@ export async function correrOAlcance(opcoes: {
         serviceType: pedido.serviceType ?? null,
         description: pedido.description ?? null,
         city: pedido.city ?? null,
+        // d190: para onde vai uma mudança — a localidade e os km, nunca a morada.
+        ...destinoDoPedidoParaOAviso(pedido.serviceType, pedido.rawOrderJson),
         urgency: pedido.urgency ?? null,
         quantidadeDeFotos: fotos,
         valorDesejadoCliente: Number(pedido.valorDesejadoCliente),

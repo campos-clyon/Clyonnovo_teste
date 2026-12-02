@@ -1,6 +1,7 @@
 import { precoComBase, type BaseDoPreco } from "./base-do-preco";
 import { tUrgency } from "./translations";
 import { TRABALHO_SEM_EFEITO } from "./prazo-do-cliente-clyon";
+import { origemEDestinoParaOAviso } from "./origem-e-destino-no-aviso";
 
 /**
  * O orçamento tinha validade e o cliente não respondeu (d62, 18-11-2026). d2
@@ -79,8 +80,10 @@ export function avisoDePedidoNovo(p: {
    * quando o há) — o aviso diz «o cliente paga-lhe X; fica para si Y», como os ecrãs.
    */
   clientePaga?: number | null;
+  /** Numa mudança (d190): a localidade do destino (nunca a morada) e os km do percurso. */
+  localidadeDestino?: string | null;
+  percursoKm?: number | null;
 }): AvisoNoTelemovel {
-  const cidade = (p.cidade ?? "").trim();
   const recebe =
     typeof p.recebe === "number" && Number.isFinite(p.recebe) && p.recebe > 0
       ? precoComBase(euros(p.recebe), p.base ?? "total")
@@ -92,8 +95,15 @@ export function avisoDePedidoNovo(p: {
       : null;
   const servico = p.servico.trim() || "Trabalho novo";
   const numero = typeof p.pedidoId === "number" && p.pedidoId > 0 ? ` #${p.pedidoId}` : "";
-  const km = kmNoAviso(p.distanciaKm);
-  const onde = [cidade || null, km ? `a ${km} de si` : null].filter(Boolean).join(" · ");
+  // d190: numa mudança, «Alfragide → Almada · 14 km de percurso · a 7 km de si».
+  const onde =
+    origemEDestinoParaOAviso({
+      servico: servico,
+      localidade: p.cidade,
+      localidadeDestino: p.localidadeDestino ?? null,
+      percursoKm: p.percursoKm ?? null,
+      distanciaKm: p.distanciaKm,
+    }) ?? "";
 
   if (p.trabalhoClyon) {
     const dia = p.dia?.trim();

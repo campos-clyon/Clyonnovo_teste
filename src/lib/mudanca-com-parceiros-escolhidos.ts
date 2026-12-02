@@ -215,6 +215,9 @@ function distribuirSoAosEscolhidos(pedido: PedidoParaOsEscolhidos, e: EscolhaPre
       serviceType: "mudanca",
       description: pedido.description,
       city: pedido.city,
+      // d190: a localidade do destino (nunca a morada) e os km do percurso, os da lista que o cliente viu.
+      localidadeDestino: e.pedidoDaLista.destino?.cidade ?? null,
+      percursoKm: Number.isFinite(e.kmPercurso) && e.kmPercurso > 0 ? e.kmPercurso : null,
       urgency: pedido.urgency,
       quantidadeDeFotos: pedido.quantidadeDeFotos,
       valorDesejadoCliente: pedido.valorDesejadoCliente,

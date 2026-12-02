@@ -50,6 +50,7 @@ import {
   rondaDe,
   type FechoDoPedido,
 } from "./disponibilidade";
+import { sobreOPedido } from "./sobre-o-pedido";
 
 export const SQL_DAS_PERGUNTAS_AO_PARCEIRO = `CREATE TABLE IF NOT EXISTS vitoriaPerguntasAoParceiro (
       id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -560,6 +561,7 @@ export async function perguntarARondaDeVerdade(
       mensagem: x.mensagem,
       propostoEm: p.propostoEm,
       rondaId,
+      sobre: p.sobre ?? null,
     };
     const q = await perguntarAoParceiroDeVerdade(telefoneCliente, um, agora).catch(() => ({ ok: false as const, porque: "falhou" }));
     (q.ok ? saiu : naoSaiu).push(x.parceiro);
@@ -578,7 +580,11 @@ export async function perguntarDatasATodosDeVerdade(telefoneCliente: string, ped
     const accoes = await import("./accoes-na-base");
     const lista = (await accoes.propostasParaEscolherDeVerdade(pedidoId)).slice(0, PARCEIROS_POR_RONDA);
     if (lista.length === 0) return false;
-    const mensagem = mensagemDeDisponibilidade(pedidoId, quando);
+    // d190: com o serviço e onde («mudança, Alfragide → Almada»), só localidades.
+    const db = await import("../db");
+    const pedido = await db.getSimulatorOrderById(pedidoId).catch(() => null);
+    const sobre = sobreOPedido(pedido as Parameters<typeof sobreOPedido>[0]);
+    const mensagem = mensagemDeDisponibilidade(pedidoId, quando, sobre);
     const propostoEm = agora.toISOString();
     const p: PerguntaAoParceiro = {
       tipo: "parceiro",
@@ -590,6 +596,7 @@ export async function perguntarDatasATodosDeVerdade(telefoneCliente: string, ped
       propostoEm,
       ronda: lista.map((x) => ({ negociacaoId: x.negociacaoId, parceiro: x.parceiro, mensagem })),
       rondaId: rondaDe(pedidoId, propostoEm),
+      sobre,
     };
     const r = await perguntarARondaDeVerdade(telefoneCliente, p, agora);
     return r.ok && r.saiu.length > 0;

@@ -2,6 +2,7 @@ import { servicoEmPalavras } from "./servico-em-palavras";
 import { euros } from "./texto-da-mesa";
 import { quantoOProfissionalRecebe, type Taxas } from "./taxas-plataforma";
 import { precoComBase, type BaseDoPreco } from "./base-do-preco";
+import { kmDeSi, localidadeSemCodigoPostal, origemEDestinoParaOAviso } from "./origem-e-destino-no-aviso";
 
 /**
  * «UM PEDIDO NOVO» — no telemóvel, e não só no email.
@@ -81,6 +82,12 @@ export type PedidoParaAvisar = {
   distanciaKm: number | null;
   /** O endereço completo do pedido no painel dele. */
   link: string;
+  /**
+   * Numa mudança (d190, 02-12-2026): a LOCALIDADE do destino — nunca a morada
+   * nem o código postal — e os km do percurso da origem ao destino.
+   */
+  localidadeDestino?: string | null;
+  percursoKm?: number | null;
 };
 
 /** A descrição vem arrumada em linhas com rótulo («Para levar: …», «Morada: …»)? */
@@ -152,8 +159,7 @@ export function distanciaParaOAviso(km: number | null | undefined): string | nul
 
 /** «a 22 km de si» — a forma curta do aviso de pedido novo (d135). Nada sem medida. */
 export function distanciaCurtaParaOAviso(km: number | null | undefined): string | null {
-  if (typeof km !== "number" || !Number.isFinite(km) || km < 0) return null;
-  return `a ${Math.round(km)} km de si`;
+  return kmDeSi(km);
 }
 
 /**
@@ -162,12 +168,7 @@ export function distanciaCurtaParaOAviso(km: number | null | undefined): string 
  * espaços a mais. Vazia, não há linha.
  */
 export function localidadeParaOAviso(l: string | null | undefined): string | null {
-  const limpa = String(l ?? "")
-    .replace(/\b\d{4}-\d{3}\b/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s,·-]+|[\s,·-]+$/g, "")
-    .trim();
-  return limpa || null;
+  return localidadeSemCodigoPostal(l);
 }
 
 /**
@@ -249,9 +250,14 @@ export function avisoDePedidoAoProfissional(
 ): string {
   const servico = servicoEmPalavras(p.servico);
   const titulo = `CLYON · Pedido novo #${p.pedidoId} · ${servico.charAt(0).toUpperCase()}${servico.slice(1)}`;
-  const onde = [localidadeParaOAviso(p.localidade), distanciaCurtaParaOAviso(p.distanciaKm)]
-    .filter(Boolean)
-    .join(" · ");
+  // d190: numa mudança, «Alfragide → Almada · 14 km de percurso · a 7 km de si».
+  const onde = origemEDestinoParaOAviso({
+    servico: p.servico,
+    localidade: p.localidade,
+    localidadeDestino: p.localidadeDestino ?? null,
+    percursoKm: p.percursoKm ?? null,
+    distanciaKm: p.distanciaKm,
+  });
   return [
     titulo,
     onde ? `📍 ${onde}` : null,

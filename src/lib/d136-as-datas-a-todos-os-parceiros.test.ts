@@ -63,7 +63,7 @@ describe("a pergunta das datas sai para os parceiros", () => {
     expect(p.ronda?.length).toBeGreaterThan(0);
     expect(p.ronda?.length).toBeLessThanOrEqual(4);
     expect(p.rondaId).toMatch(/^664@/);
-    expect(p.ronda?.[0].mensagem).toBe(mensagemDeDisponibilidade(664, "amanhã (sexta) ou sábado"));
+    expect(p.ronda?.[0].mensagem).toBe(mensagemDeDisponibilidade(664, "amanhã (sexta) ou sábado", "recolha de monos, Almada")); // d190
     // O pendente guardado guarda a ronda.
     expect(lerPendente(JSON.stringify(p))).toMatchObject({ ronda: p.ronda, rondaId: p.rondaId });
     expect(pendenteEmPalavras(p, false)).toMatch(/se conseguem: «amanhã \(sexta\) ou sábado» \(#664\)/);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { destinoDoPedidoParaOAviso } from "@/lib/origem-e-destino-no-aviso";
 import { requireAdmin } from "@/lib/admin-auth-helper";
 import {
   getSimulatorOrderById,
@@ -194,6 +195,8 @@ export async function POST(req: NextRequest) {
         ? Number(pedido.valorDesejadoCliente)
         : null;
 
+    // d190: numa mudança, para onde vai — a localidade e os km, nunca a morada.
+    const destino = destinoDoPedidoParaOAviso(pedido.serviceType, pedido.rawOrderJson);
     const enviado = await avisarProfissional({
       paraEmail: profissional?.email ?? "",
       paraNome: profissional?.name ?? "",
@@ -202,6 +205,7 @@ export async function POST(req: NextRequest) {
       baseUrl,
       serviceType: pedido.serviceType ?? null,
       zona: pedido.city ?? null,
+      ...destino,
       urgencia: pedido.urgency ?? null,
       descricao: pedido.description ?? null,
       quantidadeDeFotos: 0,
@@ -248,6 +252,7 @@ export async function POST(req: NextRequest) {
             taxas: taxasDaNegociacao(alvo),
             distanciaKm: null,
             link: `${baseUrl}/profissionais/pedidos/${acesso.token}`,
+            ...destino,
           },
           new Date(),
         ),

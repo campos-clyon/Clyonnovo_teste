@@ -22,6 +22,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { entreParentesis } from "./sobre-o-pedido";
 import { JANELA_DE_CONTACTO } from "../janela-de-contacto";
 import { pecasEmLisboa, instanteEmLisboa, diaEmLisboa, somarDiasAoDia, horaEmLisboa } from "../hora-de-lisboa";
 import type { ResultadoDoAgente } from "./cliente";
@@ -164,15 +165,19 @@ export function pedidoDaPergunta(texto: string | null | undefined): number | nul
 /* ── Os textos ──────────────────────────────────────────────────────────── */
 
 /** O aviso na app Pro (o mesmo que vai no WhatsApp, mais curto). */
-export function avisoDaPerguntaNaApp(p: Pick<PerguntaAoParceiro, "pedidoId" | "condicao"> & { rondaId?: string | null }): { titulo: string; corpo: string } {
+export function avisoDaPerguntaNaApp(
+  p: Pick<PerguntaAoParceiro, "pedidoId" | "condicao"> & { rondaId?: string | null; sobre?: string | null },
+): { titulo: string; corpo: string } {
+  // d190: o serviço e onde, a seguir ao n.º («mudança, Alfragide → Almada»).
+  const titulo = `Pergunta do cliente — pedido #${p.pedidoId}${entreParentesis(p.sobre)}`;
   if (p.rondaId) {
     return {
-      titulo: `Pergunta do cliente — pedido #${p.pedidoId}`,
+      titulo,
       corpo: `O cliente pergunta se consegue «${p.condicao}». Responda com o dia que pode, no WhatsApp da CLYON ou no seu painel.`,
     };
   }
   return {
-    titulo: `Pergunta do cliente — pedido #${p.pedidoId}`,
+    titulo,
     corpo: `O cliente quer escolher a sua proposta, se conseguir: «${p.condicao}». Responda SIM ou NÃO no WhatsApp da CLYON ou no seu painel.`,
   };
 }

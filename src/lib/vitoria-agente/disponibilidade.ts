@@ -17,6 +17,7 @@
 import { JANELA_DE_CONTACTO } from "../janela-de-contacto";
 import { lerARespostaDoParceiro, quandoNaResposta } from "./pergunta-ao-parceiro";
 import { diaCombinadoNaCondicao, type DiaCombinado } from "./dia-combinado";
+import { entreParentesis } from "./sobre-o-pedido";
 
 /** Quantos parceiros, no máximo, numa ronda. */
 export const PARCEIROS_POR_RONDA = 4;
@@ -41,12 +42,21 @@ export function rondaDe(pedidoId: number, propostoEm: string): string {
  * A MENSAGEM AO PARCEIRO: «O cliente do pedido #N pergunta se consegue amanhã
  * (sexta) ou sábado. Consegue? Responda com o dia que pode.» Sem o dia dito,
  * pergunta-se quando pode.
+ *
+ * d190 (02-12-2026): com o serviço e onde, a seguir ao n.º — «O cliente do
+ * pedido #717 (mudança, Alfragide → Almada) pergunta se consegue…». `sobre`
+ * vem de `sobreOPedido` (só localidades, nunca a morada).
  */
-export function mensagemDeDisponibilidade(pedidoId: number, quando: string | null | undefined): string {
+export function mensagemDeDisponibilidade(
+  pedidoId: number,
+  quando: string | null | undefined,
+  sobre?: string | null,
+): string {
   const q = limpo(quando).slice(0, 160);
+  const qual = `pedido #${pedidoId}${entreParentesis(sobre)}`;
   return q
-    ? `O cliente do pedido #${pedidoId} pergunta se consegue ${q}. Consegue? Responda com o dia que pode.`
-    : `O cliente do pedido #${pedidoId} pergunta quando pode fazer o serviço. Responda com o dia que pode.`;
+    ? `O cliente do ${qual} pergunta se consegue ${q}. Consegue? Responda com o dia que pode.`
+    : `O cliente do ${qual} pergunta quando pode fazer o serviço. Responda com o dia que pode.`;
 }
 
 /** A mensagem da ronda reconhece-se pelo texto: o n.º do pedido, ou null. */

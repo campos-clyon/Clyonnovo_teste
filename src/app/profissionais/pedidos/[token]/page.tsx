@@ -36,6 +36,7 @@ import { modoDaOferta } from "@/lib/oferta-clyon";
 import { estadoParaOProfissional } from "@/lib/pedido-arrumado";
 import { andarPorExtenso } from "@/lib/campos-na-descricao";
 import { quandoEOTrabalho } from "@/lib/quando-e-o-trabalho";
+import { destinoDoPedidoParaOAviso } from "@/lib/origem-e-destino-no-aviso";
 import { ELEVADOR, ESTACIONAMENTO, emPortugues } from "@/app/profissionais/painel/tipos";
 
 export const metadata: Metadata = {
@@ -331,6 +332,11 @@ export default async function PaginaDoPedidoProfissional({
             if (destino) {
               linhas.push(
                 ["Para onde vai", destino.localidade],
+                // d190: os km do percurso, da origem ao destino (os mesmos dos avisos).
+                ["Percurso", (() => {
+                  const km = destinoDoPedidoParaOAviso("mudanca", (bruto.rawOrderJson as string | null) ?? null).percursoKm;
+                  return km != null ? `cerca de ${String(km).replace(".", ",")} km da origem ao destino` : null;
+                })()],
                 ["Andar no destino", andarPorExtenso(destino.andar)],
                 ["Elevador no destino", emPortugues(ELEVADOR, destino.elevador)],
                 ["Estacionar no destino", emPortugues(ESTACIONAMENTO, destino.estacionamento)],

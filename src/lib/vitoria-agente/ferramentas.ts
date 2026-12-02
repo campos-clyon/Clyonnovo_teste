@@ -42,6 +42,7 @@ import {
 } from "./propostas-do-agente";
 import { pendenteEmPalavras, type Pendente } from "./pendentes";
 import { mensagemDeDisponibilidade, PARCEIROS_POR_RONDA, rondaDe, VOU_PERGUNTAR_AOS_PARCEIROS } from "./disponibilidade";
+import { sobreOPedido } from "./sobre-o-pedido";
 import { condicaoJaIncluida, motivoParaAfirmarOQueInclui, oQueOServicoInclui } from "./o-que-o-servico-inclui";
 import { mensagemEmCartoes } from "../propostas-em-cartoes";
 import { nomeDoServicoDoOrcamento } from "../texto-do-orcamento-da-mesa";
@@ -676,7 +677,8 @@ export async function correrFerramenta(
           parceiro: prop.parceiro,
           condicao,
           // O texto ao parceiro fica no código (leva o valor dele, que não vai ao modelo).
-          mensagem: mensagemAoParceiro(prop, condicao),
+          mensagem: mensagemAoParceiro(prop, condicao, sobreOPedido(p)),
+          sobre: sobreOPedido(p),
           propostoEm: deps.agora.toISOString(),
         };
         estado.fraseObrigatoria = null;
@@ -695,7 +697,8 @@ export async function correrFerramenta(
         const quando = texto(e.quando, 160) ?? "";
         const lista = (deps.propostasParaEscolher ? await deps.propostasParaEscolher(p.id) : []).slice(0, PARCEIROS_POR_RONDA);
         if (lista.length === 0) return erro(`O pedido #${p.id} ainda não tem propostas abertas: diz ao cliente que, assim que chegarem, lhe dizes quem pode e quando.`);
-        const mensagem = mensagemDeDisponibilidade(p.id, quando);
+        // d190: com o serviço e onde («mudança, Alfragide → Almada»).
+        const mensagem = mensagemDeDisponibilidade(p.id, quando, sobreOPedido(p));
         const ronda = lista.map((x) => ({ negociacaoId: x.negociacaoId, parceiro: x.parceiro, mensagem }));
         const propostoEm = deps.agora.toISOString();
         estado.pendente = {
@@ -708,6 +711,7 @@ export async function correrFerramenta(
           propostoEm,
           ronda,
           rondaId: rondaDe(p.id, propostoEm),
+          sobre: sobreOPedido(p),
         };
         estado.fraseObrigatoria = VOU_PERGUNTAR_AOS_PARCEIROS;
         estado.teriaFeito.push(pendenteEmPalavras(estado.pendente, ensaio));

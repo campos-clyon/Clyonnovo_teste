@@ -36,6 +36,8 @@ export type PerguntaAoParceiro = {
    */
   ronda?: Array<{ negociacaoId: number; parceiro: string; mensagem: string }>;
   rondaId?: string;
+  /** d190: o serviço e onde («mudança, Alfragide → Almada»), para o aviso na app. Só localidades. */
+  sobre?: string | null;
 };
 export type Pendente = FechoProposto | CancelarProposto | PerguntaAoParceiro;
 

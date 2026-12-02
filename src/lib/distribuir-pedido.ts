@@ -45,6 +45,16 @@ export type PedidoParaDistribuicao = {
   serviceType: string | null;
   description: string | null;
   city: string | null;
+  /**
+   * PARA ONDE VAI, NUMA MUDANÇA — d190 (02-12-2026). A LOCALIDADE do destino
+   * (nunca a morada nem o código postal) e os km do percurso da origem ao
+   * destino; nulos noutros serviços. OBRIGATÓRIOS de propósito, como a base do
+   * preço: opcionais, um chamador novo esquecia-os e o parceiro voltava a
+   * perguntar pelo WhatsApp para onde ia a mudança (o #717). Lê-os com
+   * `destinoDoPedidoParaOAviso`.
+   */
+  localidadeDestino: string | null;
+  percursoKm: number | null;
   urgency: string | null;
   quantidadeDeFotos: number;
   valorDesejadoCliente: number | null;
@@ -723,6 +733,8 @@ export async function distribuirPedido(
         baseUrl: pedido.baseUrl,
         serviceType: pedido.serviceType,
         zona: pedido.city,
+        localidadeDestino: pedido.localidadeDestino,
+        percursoKm: pedido.percursoKm,
         urgencia: pedido.urgency,
         descricao: pedido.description,
         quantidadeDeFotos: pedido.quantidadeDeFotos,
@@ -765,6 +777,8 @@ export async function distribuirPedido(
         pedidoId: pedido.id,
         servico: tService(pedido.serviceType) || "Trabalho novo",
         zona: pedido.city,
+        localidadeDestino: pedido.localidadeDestino,
+        percursoKm: pedido.percursoKm,
         token,
         negociacaoId,
         urgencia: pedido.urgency,
@@ -822,6 +836,8 @@ export async function distribuirPedido(
                   link: `${pedido.baseUrl ?? urlDeAccao()}/profissionais/pedidos/${token}`,
                   base: pedido.baseDoPreco,
                   quando: oferta.quando ?? null,
+                  localidadeDestino: pedido.localidadeDestino,
+                  percursoKm: pedido.percursoKm,
                 },
                 new Date(),
               )
@@ -841,6 +857,8 @@ export async function distribuirPedido(
               taxas: taxasDaNegociacao,
               distanciaKm: c.distanciaKm,
               link: `${pedido.baseUrl ?? urlDeAccao()}/profissionais/pedidos/${token}`,
+              localidadeDestino: pedido.localidadeDestino,
+              percursoKm: pedido.percursoKm,
             },
             new Date(),
           ),

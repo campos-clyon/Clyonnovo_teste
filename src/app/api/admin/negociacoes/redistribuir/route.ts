@@ -1,4 +1,5 @@
 import { lerBase, unidadeDaBase } from "@/lib/base-do-preco";
+import { destinoDoPedidoParaOAviso } from "@/lib/origem-e-destino-no-aviso";
 import { lerForma } from "@/lib/forma-de-pagamento";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth-helper";
@@ -302,6 +303,8 @@ export async function POST(req: NextRequest) {
       serviceType: pedido.serviceType ?? null,
       description: pedido.description ?? null,
       city: pedido.city ?? null,
+      // d190: para onde vai uma mudança — a localidade e os km, nunca a morada.
+      ...destinoDoPedidoParaOAviso(pedido.serviceType, pedido.rawOrderJson),
       urgency: pedido.urgency ?? null,
       quantidadeDeFotos: fotos,
       valorDesejadoCliente: oferta ? oferta.valor : Number(pedido.valorDesejadoCliente),

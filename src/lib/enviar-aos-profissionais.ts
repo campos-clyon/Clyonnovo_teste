@@ -1,4 +1,5 @@
 import { lerBase } from "@/lib/base-do-preco";
+import { destinoDoPedidoParaOAviso } from "@/lib/origem-e-destino-no-aviso";
 import { avisarCliente } from "@/lib/avisos-do-backoffice";
 import { lerForma } from "@/lib/forma-de-pagamento";
 import { assumirPedidoSeLivre } from "@/lib/assistentes";
@@ -278,6 +279,8 @@ export async function enviarAosProfissionais(
       serviceType: pedido.serviceType ?? null,
       description: pedido.description ?? null,
       city: pedido.city ?? null,
+      // d190: para onde vai uma mudança — a localidade e os km, nunca a morada.
+      ...destinoDoPedidoParaOAviso(pedido.serviceType, pedido.rawOrderJson),
       urgency: pedido.urgency ?? null,
       quantidadeDeFotos: fotos,
       valorDesejadoCliente: valor,
