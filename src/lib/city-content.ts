@@ -1384,7 +1384,7 @@ export const CITY_BASE_CONTENT: Record<string, CityBaseContent> = {
     slug: "montijo",
     name: "Montijo",
     region: "margem-sul",
-    localIntro: "No Montijo, o pedido chega a parceiros que trabalham em todo o concelho, com a ponte Vasco da Gama a ligar rapidamente a Lisboa.",
+    localIntro: "No Montijo, o pedido chega a parceiros que trabalham em todo o concelho, da cidade às freguesias rurais de Canha e Pegões.",
     landmarks: ["Centro do Montijo", "Afonsoeiro", "Alto Estanqueiro", "Sarilhos Grandes", "Canha", "Pegões"],
     accessNotes: "O Montijo tem bons acessos na zona urbana. As freguesias rurais podem ter estradas mais estreitas.",
     nearbyAreas: ["Alcochete", "Moita", "Palmela", "Lisboa"],

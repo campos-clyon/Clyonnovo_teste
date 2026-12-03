@@ -269,7 +269,7 @@ export const CIDADES_LOCAIS: CidadeLocal[] = [
     acesso:
       "Centro com ruas de comércio estreitas e prédios de três a quatro pisos, muitos sem elevador. As zonas novas do Afonsoeiro têm garagem.",
     estacionamento: "Bom, exceto nas ruas do comércio em dia de mercado.",
-    destinoResiduos: { nome: "Ecocentro do Montijo", entidade: "Amarsul / CM Montijo" },
+    destinoResiduos: { nome: "Ecocentro do Seixalinho", entidade: "Amarsul / CM Montijo" },
   },
   {
     slug: "alcochete",
@@ -277,7 +277,7 @@ export const CIDADES_LOCAIS: CidadeLocal[] = [
     acesso:
       "Vila pequena de casas baixas, quase toda acessível de carrinha até à porta. A zona ribeirinha tem ruas mais estreitas e pavimento irregular.",
     estacionamento: "Simples fora do Verão, quando a frente ribeirinha enche.",
-    destinoResiduos: { nome: "Ecocentro do Montijo", entidade: "Amarsul / CM Montijo" },
+    destinoResiduos: { nome: "Ecocentro de Alcochete", entidade: "Amarsul / CM Alcochete" },
   },
 
   // ── Setúbal ──────────────────────────────────────────────────────────────

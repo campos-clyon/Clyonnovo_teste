@@ -58,6 +58,7 @@ import { enderecoEmIngles } from "@/lib/paginas-em-ingles";
 import { telefoneLegivel } from "@/lib/telefone-legivel";
 import { pedirNoSimulador } from "@/lib/servico-na-ligacao";
 import { localidadesDaPagina, textoComLigacao } from "@/lib/localidades-dos-concelhos";
+import { recolhasDaCidade, textoDoServicoNaCidade } from "@/lib/recolhas-por-cidade";
 
 /*
  * Os preços vêm todos de `precos-publicos`. São 70+ páginas geradas a partir
@@ -181,7 +182,7 @@ function respostaDasZonas(cityName: string, citySlug: string, regionLabel: strin
   return `${daTerra}Além ${deTerra(cityName)}, pode pedir ${relatedCities.map((item) => emTerra(item.name)).join(", ")} e noutras zonas ${deTerra(regionLabel)}: o pedido chega aos parceiros que trabalham nessa zona.`;
 }
 
-function getFaqs(serviceName: string, cityName: string, regionLabel: string, serviceSlug: string, citySlug: string, relatedCities: { name: string }[]) {
+function getFaqs(serviceName: string, cityName: string, regionLabel: string, serviceSlug: string, citySlug: string, relatedCities: { name: string }[], comGuia = false) {
   // Tentar FAQs únicas do conteúdo prioritário
   const priorityContent = getCityServiceContent(citySlug, serviceSlug);
   if (priorityContent?.faqs && priorityContent.faqs.length > 0) {
@@ -197,6 +198,14 @@ function getFaqs(serviceName: string, cityName: string, regionLabel: string, ser
    * propostas (PRAZO_DE_RESPOSTA), e a data do trabalho combina-se com o
    * profissional — a CLYON não a pode prometer por ele.
    */
+  /*
+   * d199 (03-12-2026): nas cidades principais, com guia próprio e perguntas suas
+   * (recolhas-por-cidade.ts), as perguntas gerais que eram iguais em todas as
+   * terras saem; ficam só o dia e as zonas (o preço está nos preços de referência, logo acima).
+   */
+  const soAsDoModelo = (todas: { q: string; a: string }[]) =>
+    comGuia ? todas.filter((f) => /^(Dá para|Que (outras )?zonas)/.test(f.q)) : todas;
+
   if (isFurnitureService(serviceSlug)) {
     const baseFaqs = [
       {
@@ -231,10 +240,10 @@ function getFaqs(serviceName: string, cityName: string, regionLabel: string, ser
       });
     }
 
-    return baseFaqs;
+    return soAsDoModelo(baseFaqs);
   }
 
-  return [
+  return soAsDoModelo([
     {
       q: `Quanto custa ${serviceSlug === "esvaziamento-casas" ? "o" : "a"} ${serviceName.toLowerCase()} ${emTerra(cityName)}?`,
       a: `O valor depende do volume, acessibilidade, tipologia do serviço e recursos necessários. Descreva o pedido e recebe propostas de parceiros da zona para ${serviceName.toLowerCase()} ${emTerra(cityName)} em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
@@ -251,7 +260,7 @@ function getFaqs(serviceName: string, cityName: string, regionLabel: string, ser
       q: `Como pedir ${serviceName.toLowerCase()} ${emTerra(cityName)}?`,
       a: `Basta descrever o pedido no simulador, com fotos, morada, detalhes de acesso e o que pretende. Quanto mais informação der, mais certas são as propostas que recebe.`,
     },
-  ];
+  ]);
 }
 
 /*
@@ -348,6 +357,10 @@ export default async function ServiceCityPage({ params }: Props) {
   // O que só é verdade nesta zona: freguesias, acessos, estacionamento e
   // destino dos resíduos. É isto que distingue esta página das outras 72.
   const local = getCidadeLocal(city.slug);
+  // d199 (03-12-2026): o texto próprio da cidade e deste serviço nela (recolhas-por-cidade.ts).
+  const cidadeD199 = recolhasDaCidade(city.slug);
+  const textoProprio = textoDoServicoNaCidade(service.slug, city.slug);
+  const temGuia = Boolean(cidadeD199?.casasERuas && textoProprio);
   const notaServico = local?.porServico?.[service.slug as ServicoSlug] ?? null;
 
   /*
@@ -417,6 +430,7 @@ export default async function ServiceCityPage({ params }: Props) {
   const gratuita = recolhaGratuitaNaCidade(service.slug, city.slug);
 
   const faqs = [
+    ...(textoProprio?.faqs ?? []),
     ...getFaqs(
       service.name,
       city.name,
@@ -424,6 +438,7 @@ export default async function ServiceCityPage({ params }: Props) {
       service.slug,
       city.slug,
       relatedCities,
+      temGuia,
     ),
     ...(perguntaDaCamara ? [perguntaDaCamara] : []),
     ...(perguntaDaCamaraSobreMoveis ? [perguntaDaCamaraSobreMoveis] : []),
@@ -752,6 +767,31 @@ export default async function ServiceCityPage({ params }: Props) {
             Só nas páginas de móveis de Lisboa e de Setúbal, onde o Google já
             traz quem procura «recolha gratuita de móveis usados». Fontes
             oficiais em recolha-gratuita-na-cidade.ts. */}
+        {/* ── O que só se diz desta cidade e deste serviço — d199 (03-12-2026) ──
+            As casas e as ruas, as freguesias e o texto do serviço nesta terra
+            (recolhas-por-cidade.ts). Sem isto, a página era o molde comum. */}
+        {textoProprio && (
+          <div className="mt-10 rounded-[30px] border border-cyan-100 bg-white p-7 shadow-[0_24px_60px_-34px_rgba(14,116,144,0.14)]">
+            <h2 className="text-3xl font-bold text-slate-950">
+              {service.name} {emTerra(city.name)}: o que saber antes de pedir
+            </h2>
+            {cidadeD199?.casasERuas && (
+              <p className="mt-4 text-base leading-8 text-slate-600">{cidadeD199.casasERuas}</p>
+            )}
+            {textoProprio.texto.map((paragrafo) => (
+              <p key={paragrafo.slice(0, 40)} className="mt-4 text-base leading-8 text-slate-600">
+                {paragrafo}
+              </p>
+            ))}
+            {cidadeD199?.freguesias && cidadeD199.freguesias.length > 0 && (
+              <p className="mt-4 text-sm leading-7 text-slate-500">
+                <span className="font-semibold text-slate-700">Freguesias {deTerra(city.name)}:</span>{" "}
+                {cidadeD199.freguesias.join("; ")}.
+              </p>
+            )}
+          </div>
+        )}
+
         {gratuita && (
           <div
             id={ANCORA_DA_RECOLHA_GRATUITA}
@@ -1054,17 +1094,21 @@ export default async function ServiceCityPage({ params }: Props) {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1fr]">
+        {/* d199: nas páginas com guia próprio, o parágrafo genérico sai; nos móveis fica a câmara e a doação. */}
+        <div className={`mt-8 grid gap-6 ${temGuia && !isFurnitureService(service.slug) ? "" : "lg:grid-cols-[1fr_1fr]"}`}>
+          {(!temGuia || isFurnitureService(service.slug)) && (
           <div className="rounded-[30px] border border-cyan-100 bg-white p-7 shadow-[0_24px_60px_-34px_rgba(14,116,144,0.14)]">
             <h2 className="mt-3 text-3xl font-bold text-slate-950">
-              Um serviço pensado para resolver de forma rápida e segura
+              {temGuia ? "A Câmara, a doação ou um parceiro" : "Um serviço pensado para resolver de forma rápida e segura"}
             </h2>
+            {!temGuia && (
             <p className="mt-4 text-base leading-8 text-slate-600">
               Se precisa de retirar volumes, libertar espaço e evitar o esforço de
               carregar, desmontar e transportar sozinho, esta é a solução mais
               simples. O parceiro organiza a recolha, trata do acesso e dá o
               destino licenciado para o que sai do imóvel.
             </p>
+            )}
             {/* 30-09-2026: falava do «cliente» na terceira pessoa, como uma
                 nota interna. Passa a dizer ao leitor as alternativas que
                 existem — incluindo a de não pagar nada, quando os móveis
@@ -1108,6 +1152,7 @@ export default async function ServiceCityPage({ params }: Props) {
               </div>
             )}
           </div>
+          )}
 
           <div className="rounded-[30px] border border-cyan-100 bg-white p-7 shadow-[0_24px_60px_-34px_rgba(14,116,144,0.14)]">
             <h2 className="mt-3 text-3xl font-bold text-slate-950">
