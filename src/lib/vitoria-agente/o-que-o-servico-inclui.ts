@@ -28,6 +28,8 @@
 
 import { extraNoLocal, oQueGanha } from "../extra-no-local";
 import { lerBase } from "../base-do-preco";
+import { ELEVADOR_EXTERIOR } from "../tabela-das-mudancas";
+import { valorSemEComIva } from "../preco-de-referencia";
 
 export type OQueOServicoInclui = {
   servico: string | null;
@@ -39,7 +41,21 @@ export type OQueOServicoInclui = {
   seHouverMais: string;
   /** O que só o parceiro pode dizer — isso pergunta-se ao parceiro. */
   dependeDoParceiro: string[];
+  /** Numa mudança, a resposta a «já inclui o elevador exterior?» (d200). */
+  elevadorExterior?: string;
 };
+
+/**
+ * O ELEVADOR EXTERIOR NUMA MUDANÇA — d200 (CEO, 03-12-2026). «Já inclui com
+ * elevador exterior?» foi à equipa («a proposta não diz nada»). Tem resposta:
+ * a proposta não o inclui; normalmente não é preciso (os andares a pé contam
+ * nas horas); se for, o valor de referência é o da tabela, com o IVA ao lado,
+ * confirmado com o parceiro antes do dia.
+ */
+export const ELEVADOR_EXTERIOR_NA_MUDANCA =
+  `A proposta não inclui elevador exterior. Normalmente não é preciso: os andares a pé já contam nas horas da mudança. ` +
+  `Se for mesmo preciso (um móvel que não passa na escada), a referência é ${valorSemEComIva(ELEVADOR_EXTERIOR)} por serviço, ` +
+  `e confirma-se com o parceiro antes do dia.`;
 
 /** O destino, como as perguntas frequentes o dizem (quem transporta decide o destino legal). */
 export const O_DESTINO =
@@ -82,6 +98,7 @@ export function oQueOServicoInclui(servico: string | null | undefined, base?: st
       return {
         ...comum,
         inclui: ["a carga", "o transporte", "a descarga no destino"],
+        elevadorExterior: ELEVADOR_EXTERIOR_NA_MUDANCA,
         dependeDoParceiro: [...DEPENDE_DO_PARCEIRO, "a embalagem e a montagem, se não estiverem no pedido (pedem-se à parte e entram na proposta)"],
       };
     case "manutencao_casa":

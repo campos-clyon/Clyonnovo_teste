@@ -129,6 +129,22 @@ export function nomeDoTexto(texto: string, emRespostaAoNome = false): string | n
     if (n) return n;
   }
 
+  /*
+   * «FALA DOROTEIA», SEM O ARTIGO — d200 (03-12-2026; o nome aqui é inventado).
+   * «Fala doroteia» ficou «Fala Doroteia» no pedido, e a Vitória chamou-lhe
+   * «Fala». No princípio da mensagem, «fala X» e «aqui é X» são o nome, com ou
+   * sem artigo; «é a X» e «sou X», só a responder à pergunta do nome.
+   */
+  const NAO_E_NOME = String.raw`(?!(?:portugu|ingl|espanh|franc|comigo|connosco|com\b|sobre|a[ií]\b|isso|bem|mais|ver\b|de\b|do\b|da\b|que\b|algu[eé]m|aqui))`;
+  const quem = emRespostaAoNome ? String.raw`^(?:fala|aqui\s+(?:é|e)|(?:é|e)|sou|eu\s+sou)` : String.raw`^(?:fala|aqui\s+(?:é|e))`;
+  const noPrincipio = t
+    .replace(/^(?:ol[aá]|oi|bom dia|boa tarde|boa noite|boas)[\s,!.]*/i, "")
+    .match(new RegExp(quem + String.raw`\s+(?:(?:o|a)\s+)?` + NAO_E_NOME + String.raw`([^\n,.;!?\d]{2,60})`, "i"));
+  if (noPrincipio) {
+    const n = nomeNoPrincipio(noPrincipio[1], false);
+    if (n && semAcentos(n) === semAcentos(noPrincipio[1].trim().replace(/[.!]+$/, ""))) return n;
+  }
+
   // A assinatura, no FIM da mensagem: «Obrigado Telmo», «Cumprimentos,\nSimão
   // Ribamar». Sem a bandeira `i`: o nome da assinatura começa por maiúscula,
   // e é isso que separa «Obrigado Telmo» de «Obrigado, está complicado».

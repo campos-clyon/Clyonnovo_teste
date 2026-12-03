@@ -4,7 +4,7 @@ import { linkDeWhatsApp } from "./link-de-whatsapp";
 import { ABERTURA_DOS_METODOS, SEM_METODOS_DE_PAGAMENTO, limparMetodosDePagamento } from "./metodos-de-pagamento";
 import { servicoComArtigo } from "./mensagem-das-propostas";
 import { servicoEmPalavras } from "./servico-em-palavras";
-import { valorComIva } from "./extra-no-local";
+import { eurosCurtos, valorComIva } from "./extra-no-local";
 import { lerBase, type BaseDoPreco } from "./base-do-preco";
 import { fraseDaBase } from "./frase-da-base";
 import { diasPorExtenso, type DiaDoTrabalho } from "./varios-dias";
@@ -217,12 +217,17 @@ const FORMA_NA_FRASE: Record<"transferencia" | "mbway" | "dinheiro", string> = {
   dinheiro: "em dinheiro no local",
 };
 
-/** «por transferência, MB WAY ou em dinheiro no local» — só as que o parceiro pode receber. */
-function formasEmPalavras(formas: AdjudicacaoNoNovoModelo["formas"]): string {
-  const l = formas.map((f) => FORMA_NA_FRASE[f]);
-  if (l.length === 0) return "";
-  if (l.length === 1) return `por ${l[0]}`;
-  return `por ${l.slice(0, -1).join(", ")} ou ${l[l.length - 1]}`;
+/**
+ * «por transferência ou MB WAY, ou em dinheiro no local» — só as que o parceiro
+ * pode receber. d200 (03-12-2026): o «por» só vai com as que o levam; o
+ * dinheiro é «em dinheiro no local» — nunca «por em dinheiro».
+ */
+export function formasEmPalavras(formas: AdjudicacaoNoNovoModelo["formas"]): string {
+  const por = formas.filter((f) => f !== "dinheiro").map((f) => FORMA_NA_FRASE[f]);
+  const emDinheiro = formas.includes("dinheiro") ? FORMA_NA_FRASE.dinheiro : null;
+  const comPor = por.length === 0 ? null : por.length === 1 ? `por ${por[0]}` : `por ${por.slice(0, -1).join(", ")} ou ${por[por.length - 1]}`;
+  if (comPor && emDinheiro) return `${comPor}${por.length > 1 ? "," : ""} ou ${emDinheiro}`;
+  return comPor ?? emDinheiro ?? "";
 }
 
 /**
@@ -244,7 +249,8 @@ export function valorDoBlocoDoNovoModelo(
   if (base === "hora" && n.porHora) {
     return (
       `${fraseDaBase("hora", null, { semIva: n.porHora.semIva, total: n.porHora.total, minimoHoras: n.minimoHoras, isento })} ` +
-      `Já com a taxa da plataforma. A estimativa é ${valorComIva(n.semIva, n.total, isento)}.`
+      // d200: o «isento de IVA» já vai na primeira frase — diz-se uma vez, e não outra vez na estimativa.
+      `Já com a taxa da plataforma. A estimativa é ${isento ? eurosCurtos(n.total) : valorComIva(n.semIva, n.total, isento)}.`
     );
   }
   return `O total é ${valorComIva(n.semIva, n.total, isento)}, já com a taxa da plataforma.`;

@@ -36,6 +36,9 @@ import { partirMorada } from "./morada-partida";
 import { nifDaFactura } from "./pedido-valores";
 import { NA_PROPOSTA_COM_IVA, PRAZO_DE_RESPOSTA } from "./seo-data";
 import { precoDaMudancaNoWhatsApp, precoPublicoConhecido } from "./preco-publico-das-mudancas";
+import { esclarecerAPergunta, limparMoradaDaConversa, pedacosPorPonta, reencaminharPelaPonta, soAlgumasPecas } from "./a-ponta-da-mudanca";
+import { calcularMudanca, desdeEmTexto } from "./calculadora-da-mudanca";
+import { TIPOLOGIA_POR_EXTENSO, tipologiaDoTexto as tipologiaDaFrase } from "./tabela-das-mudancas";
 import {
   andarDaResposta,
   andarNaFrase,
@@ -530,6 +533,14 @@ export const DUAS_MORADAS = new RegExp(
     String.raw`(?:^|\n)\s*${ONDE_SAI}\s*:[\s\S]{0,300}\n\s*${ONDE_CHEGA}\s*:`,
     // «da Rua X para a Avenida Y», «do 2840-123 para o 1000-001».
     String.raw`\b(?:de|da|do|desde)\s+(?:a\s+|o\s+)?${SITIO}[^\n]{0,120}?\s(?:para|ate)\s+(?:a\s+|o\s+)?${SITIO}`,
+    /*
+     * d200 (03-12-2026): «levar as minhas coisas de Vale das Amoras para a Ribeira
+     * das Gaivotas» — duas localidades, sem palavra de rua, com o verbo de levar.
+     * Não conta quando o «para» é o lixo, o ecocentro ou a rua.
+     */
+    String.raw`\b(?:levar|transportar|mudar|passar|trazer)\b[^\n]{0,60}?\s(?:de|da|do|desde)\s+(?!(?:casa|entulho|roupa|lixo|obra|obras|moveis|sacos?)\b)[a-z][^\n]{1,60}?\s(?:para|ate)\s+(?:a\s+|o\s+|um\s+|uma\s+)?(?!(?:(?:a|o|um|uma|os|as)\s+)?(?:lixo|ecocentro|reciclagem|rua|fora|doar|doacao|entulho|vazadouro|contentor\w*|caixote|camiao|carrinha|carro)\b)[a-z]`,
+    // «aonde vou sair» e «aonde vou morar» na mesma conversa.
+    String.raw`\b(?:a\s?onde|de\s+onde)\s+(?:vou\s+)?sa(?:ir|io)\b[\s\S]{0,300}\b(?:vou|vamos)\s+morar\b|\b(?:vou|vamos)\s+morar\b[\s\S]{0,300}\b(?:a\s?onde|de\s+onde)\s+(?:vou\s+)?sa(?:ir|io)\b`,
   ].join("|"),
 );
 
@@ -939,8 +950,13 @@ export function codigoPostalELocalidade(texto: string): { postalCode: string | n
     .replace(/[,;]/g, " ")
     .replace(/\s+/g, " ")
     .replace(/\s*,?\s*portugal\s*$/i, "")
+    .trim()
+    // d200: «código postal da ribeira das gaivotas» — a localidade é «Ribeira das Gaivotas».
+    .replace(/^(?:(?:o|a)\s+)?(?:(?:meu|minha)\s+)?(?:c[oó]digo(?:\s+postal)?|cp)\b\s*(?:[eé]\s+)?(?:o\s+)?/i, "")
+    .replace(/^(?:de|da|do|em|na|no)\s+/i, "")
     .trim();
-  const city = resto.length >= 2 ? resto.slice(0, 120) : null;
+  const limpa = resto && resto === resto.toLowerCase() && /[a-zà-ÿ]/.test(resto) ? resto.replace(/(^|\s)(\p{L})/gu, (m, s, l) => s + l.toUpperCase()).replace(/\s(Da|Das|De|Do|Dos|E)(?=\s)/g, (m) => m.toLowerCase()) : resto;
+  const city = limpa.length >= 2 ? limpa.slice(0, 120) : null;
   return { postalCode, city };
 }
 
@@ -1438,6 +1454,10 @@ export function perguntaDo(
     case "quando":
       return "Para quando precisa? Se não houver pressa nenhuma, diga-me também.";
     case "descricao":
+      // d200: numa mudança, a casa toda (T1, T2…) ou os móveis — é o que faz a estimativa.
+      if (dados.serviceType === "mudanca") {
+        return "Conte-me o que há para levar: é a casa toda (T1, T2, T3…) ou só alguns móveis? Se forem alguns, diga-me quais.";
+      }
       return "Conte-me o que há para levar ou fazer: quantas peças, o tamanho, e o que houver de especial.";
     case "fatura":
       return DESEJA_FACTURA;
@@ -1501,6 +1521,8 @@ export function notaDoPrecoPara(
   servico?: string | null,
   /** A quantidade de entulho que ele já disse — «15 sacos» (d51): diz-se a estimativa da grelha. */
   entulho?: string | null,
+  /** O que ele já disse que é para levar — numa mudança, faz a estimativa (d200). */
+  descricao?: string | null,
 ): string {
   const pergunta = passo === "servico" ? perguntaDirectaPeloPreco(texto) : perguntaPeloPreco(texto);
   if (!pergunta) return "";
@@ -1511,13 +1533,33 @@ export function notaDoPrecoPara(
    * é o preço da hora que o site publica.
    */
   // E desde 11-11-2026 ao preço de cada parceiro: o modelo, o «desde» (ou a referência) e o simulador.
-  const daMudanca = servico === "mudanca" ? ` ${precoDaMudancaNoWhatsApp(precoPublicoConhecido())}` : "";
+  const daMudanca = servico === "mudanca" ? ` ${estimativaDaMudancaDita(`${descricao ?? ""} ${texto}`) ?? precoDaMudancaNoWhatsApp(precoPublicoConhecido())}` : "";
   /*
    * NO ENTULHO, COM A QUANTIDADE JÁ DITA — 16-11-2026 (d51, o dono): a
    * estimativa da grelha, pela fonte única. Ver `preco-do-entulho-na-conversa.ts`.
    */
   const doEntulho = servico === "recolha_entulho" ? estimativaDoEntulhoDito(entulho) : null;
   return `${nota}${daMudanca}${doEntulho ? ` ${doEntulho}` : ""}${falaDoIva(texto) ? ` ${O_IVA_ESTA_INCLUIDO}` : ""}\n\n`;
+}
+
+/**
+ * A ESTIMATIVA DE UMA MUDANÇA JÁ DITA — d200 (03-12-2026). «Quale seria o
+ * preço?» por um sofá levou a tabela toda (T1, T2, T3…). Com a casa dita
+ * («um T2») ou só umas peças («um sofá»: alguns móveis), diz-se a estimativa
+ * da calculadora do site — o mínimo de horas × a hora, com o IVA ao lado —
+ * e que o preço certo vem nas propostas. Null quando não se sabe a casa.
+ */
+export function estimativaDaMudancaDita(texto: string): string | null {
+  // Só as peças soltas: com a casa dita (T1, T2…) continua a tabela da hora, com o mínimo de cada parceiro.
+  const tipologia = tipologiaDaFrase(texto) == null && soAlgumasPecas(texto) ? "itens" : null;
+  if (!tipologia) return null;
+  const c = calcularMudanca(precoPublicoConhecido(), { tipologia });
+  if (!c.porHora || !c.total) return null;
+  const horas = c.horas[0];
+  return (
+    `Para ${TIPOLOGIA_POR_EXTENSO[tipologia]}, a estimativa é de ${horas} h, ${desdeEmTexto(c.total.minimo)} no total ` +
+    `(${desdeEmTexto(c.porHora)} por hora). O preço certo vem nas propostas dos parceiros.`
+  );
 }
 
 /** Já se lhe explicou como chega o preço, nesta conversa? Lê-se do fio. */
@@ -1875,6 +1917,7 @@ function ordemDosPassos(dados: DadosDaRecolha): PassoDaRecolha[] {
      * fica no tipo para as conversas gravadas a meio dele.
      */
     "fatura",
+
     "confirmar",
   ];
 }
@@ -2366,7 +2409,21 @@ export function separarOAndarDaMorada(morada: string): { rua: string; lado: stri
   return { rua: morada, lado: null };
 }
 
-export function guardarMorada(d: DadosDaRecolha, texto: string): void {
+export function guardarMorada(d: DadosDaRecolha, texto: string, jaPartida = false): void {
+  /*
+   * d200 (03-12-2026): a frase diz de que ponta fala — «aonde vou morar é…» é o
+   * destino, mesmo a responder à morada de onde sai. Ver `a-ponta-da-mudanca.ts`.
+   */
+  if (!jaPartida && (!d.serviceType || d.serviceType === "mudanca")) {
+    const pedacos = pedacosPorPonta(texto);
+    if (pedacos.destino) {
+      guardarMoradaDestino(d, pedacos.destino, true);
+      if (!pedacos.origem) return;
+      texto = pedacos.origem;
+    }
+  }
+  const limpa = limparMoradaDaConversa(semRotuloAFrente(texto));
+  texto = limpa.morada;
   texto = semRotuloAFrente(texto);
   const junto = comHifenNoCodigoPostal(texto.trim()).replace(/\s*\n+\s*/g, ", ");
   const p = partirMorada(junto);
@@ -2394,18 +2451,32 @@ export function guardarMorada(d: DadosDaRecolha, texto: string): void {
     if (andar != null) d.floor = andar;
   }
   if (lado && d.lado == null) d.lado = lado;
+  if (limpa.localidade && !local.localidade) d.city = limpa.localidade.slice(0, 120);
 }
 
 /**
  * A MORADA DO DESTINO DE UMA MUDANÇA — guardada como a da origem: a rua, o
  * código postal, a localidade e o andar de lá.
  */
-export function guardarMoradaDestino(d: DadosDaRecolha, texto: string): void {
-  texto = semRotuloAFrente(texto);
+export function guardarMoradaDestino(d: DadosDaRecolha, texto: string, jaPartida = false): void {
+  // d200: «a casa de onde saio é…» a responder ao destino é a origem — ver `guardarMorada`.
+  if (!jaPartida) {
+    const pedacos = pedacosPorPonta(texto);
+    if (pedacos.origem) {
+      guardarMorada(d, pedacos.origem, true);
+      if (!pedacos.destino) return;
+      texto = pedacos.destino;
+    }
+  }
+  const limpa = limparMoradaDaConversa(semRotuloAFrente(texto));
+  texto = semRotuloAFrente(limpa.morada);
   const junto = comHifenNoCodigoPostal(texto.trim()).replace(/\s*\n+\s*/g, ", ");
   const p = partirMorada(junto);
-  const { morada } = separarAcessoDaMorada(p.rua || junto);
+  const { morada: comAndar } = separarAcessoDaMorada(p.rua || junto);
+  // d200: só a rua e o número, como na origem; o andar vai para o andar do destino.
+  const { rua: morada } = separarOAndarDaMorada(comAndar);
   d.moradaDestino = morada.replace(/[\s,.;]+$/, "").slice(0, 300);
+  if (limpa.localidade && !p.localidade) d.localidadeDestino = limpa.localidade.slice(0, 120);
   if (p.codigoPostal) d.codigoPostalDestino = p.codigoPostal;
   const localidade = p.localidade?.replace(/\s*,?\s*portugal\s*$/i, "").trim();
   if (localidade) d.localidadeDestino = localidade.slice(0, 120);
@@ -2896,13 +2967,21 @@ export function guardarARespostaComoVeio(dados: DadosDaRecolha, passo: PassoDaRe
       anotarLinhaDoAcesso(d, "Estacionamento no destino", t);
       break;
     }
-    case "andar":
-    case "elevador":
     case "andarDestino":
     case "elevadorDestino": {
+      // d200: o que ele disse do destino fica no destino — e não no andar e no elevador da origem.
+      const andar = andarNaFrase(t);
+      if (andar != null && d.andarDestino == null) d.andarDestino = andar;
+      const r = elevadorDaResposta(t, factos);
+      if ((r === "yes" || r === "no" || r === "small") && d.elevadorDestino == null) d.elevadorDestino = r === "no" ? "no" : "yes";
+      anotarLinhaDoAcesso(d, passo === "andarDestino" ? "Andar no destino" : "Elevador no destino", t);
+      break;
+    }
+    case "andar":
+    case "elevador": {
       juntarFactos(d, factos);
       if (passo === "andar" && eUmaMoradia(t) && d.hasElevator == null) d.hasElevator = "no";
-      const rotulo = { andar: "Andar", elevador: "Elevador", andarDestino: "Andar no destino", elevadorDestino: "Elevador no destino" }[passo];
+      const rotulo = { andar: "Andar", elevador: "Elevador" }[passo];
       anotarLinhaDoAcesso(d, rotulo, t);
       break;
     }
@@ -2965,8 +3044,10 @@ function elevadorDaResposta(t: string, factos: FactosSoltos): "yes" | "small" | 
  * aprovadas pela equipa, e a resposta livre do modelo, já guardada
  * (27-10-2026, decisão d11). Só o resto fica anotado para uma pessoa da CLYON.
  */
-function respostaAUmaPergunta(t: string, d: DadosDaRecolha, livre?: string | null): string {
-  return respostasAsPerguntas(t, d) || respostaDoSiteOuDasLicoes(t) || livre || PERGUNTA_ANOTADA;
+function respostaAUmaPergunta(t: string, d: DadosDaRecolha, livre?: string | null, passo?: PassoDaRecolha): string {
+  // d200: «O destino aonde vou morar?» é ele a confirmar a pergunta — explica-se, e ela segue.
+  const esclarecida = passo ? esclarecerAPergunta(t, passo) : null;
+  return esclarecida || respostasAsPerguntas(t, d) || respostaDoSiteOuDasLicoes(t) || livre || PERGUNTA_ANOTADA;
 }
 
 /** Fala de doar ou de vender o que é para levar — ver o Tomé, 13-10-2026. */
@@ -4044,7 +4125,7 @@ export function responderNaRecolha(
   // A resposta à pergunta que já não se faz não se aproveita: mostra-se o que
   // falta — quase sempre o resumo, que ele ainda não viu.
   if (passoQueJaNaoSeFaz) {
-    const preco = notaDoPrecoPara(t, estado.passo, contexto.jaExplicouOPreco === true, estado.dados.serviceType, estado.dados.entulhoQuantidade);
+    const preco = notaDoPrecoPara(t, estado.passo, contexto.jaExplicouOPreco === true, estado.dados.serviceType, estado.dados.entulhoQuantidade, estado.dados.description);
     return { estado, resposta: preco + perguntaDo(estado.passo, estado.dados, false, agora) };
   }
 
@@ -4093,6 +4174,7 @@ export function responderNaRecolha(
     contexto.jaExplicouOPreco === true,
     estado.dados.serviceType ?? servicoPorPalavras(t),
     estado.dados.entulhoQuantidade,
+    estado.dados.description,
   );
 
   /*
@@ -4302,7 +4384,7 @@ export function responderNaRecolha(
       if (eUmaPergunta(t) && !notaDoPreco) {
         return {
           estado: { passo: estado.passo, dados: d },
-          resposta: `${respostaAUmaPergunta(t, d)}\n\n${perguntaDo(estado.passo, d, false)}`,
+          resposta: `${respostaAUmaPergunta(t, d, null, estado.passo)}\n\n${perguntaDo(estado.passo, d, false)}`,
         };
       }
       if (aprendeu || nomeDito || notaDoPreco) {
@@ -4939,7 +5021,13 @@ export function responderComCompreensao(
   }
 
   const directa = cru ? leituraDirecta(estado.passo, cru, contexto.lista, estado.dados) : null;
-  const kk: CamposCrus = directa ? { ...k, ...directa } : { ...k };
+  /*
+   * d200 (03-12-2026): a ponta que a frase diz manda sobre a pergunta em cima —
+   * «a casa nova não tem elevador» a responder ao elevador da origem é do
+   * destino; e o que ele corrige de cada ponta substitui o que estava.
+   */
+  const lidos: CamposCrus = directa ? { ...k, ...directa } : { ...k };
+  const kk: CamposCrus = cru && (!estado.dados.serviceType || estado.dados.serviceType === "mudanca") ? reencaminharPelaPonta(lidos, cru, estado.passo) : lidos;
   /*
    * AS DATAS TODAS, MESMO QUE O MODELO DÊ SÓ UMA — 28-10-2026 (decisão d35).
    * Se ele escreveu duas ou mais e o modelo devolveu menos, ficam as dele.
@@ -5095,7 +5183,7 @@ export function responderComCompreensao(
    * A PERGUNTA PELO PREÇO tem resposta — ver `COMO_CHEGA_O_PRECO`. Não na
    * primeira mensagem: aí «queria um orçamento» é o pedido.
    */
-  const notaDoPreco = cru ? notaDoPrecoPara(cru, estado.passo, contexto.jaExplicouOPreco === true, d.serviceType, d.entulhoQuantidade) : "";
+  const notaDoPreco = cru ? notaDoPrecoPara(cru, estado.passo, contexto.jaExplicouOPreco === true, d.serviceType, d.entulhoQuantidade, d.description) : "";
 
   /*
    * A CORRECÇÃO NO RESUMO — «Isso é uma garagem no -3. Tudo o resto está ok»
@@ -5150,7 +5238,7 @@ export function responderComCompreensao(
     if (cru && eUmaPergunta(cru) && passo !== "servico") {
       return {
         estado: { passo, dados: d },
-        resposta: `${respostaAUmaPergunta(cru, d, compreensao.resposta)}\n\n${perguntaDo(passo, d, false)}`,
+        resposta: `${respostaAUmaPergunta(cru, d, esclarecerAPergunta(cru, passo) ? null : compreensao.resposta, passo)}\n\n${perguntaDo(passo, d, false)}`,
       };
     }
     // «Não quero vender só doar» — fica no pedido, e a pergunta segue.

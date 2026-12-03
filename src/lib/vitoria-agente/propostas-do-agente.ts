@@ -31,6 +31,7 @@ import { taxasDaNegociacao } from "../taxas-plataforma";
 import { lerBase, type BaseDoPreco } from "../base-do-preco";
 import { entreParentesis } from "./sobre-o-pedido";
 import { chegadaDaProposta, ordenarAsPropostas } from "../ordem-das-propostas";
+import { MINIMO_DE_HORAS } from "../tabela-das-mudancas";
 
 /** Acima disto (com IVA), o agente não propõe o fecho: passa à equipa (decidido a 22-11). */
 export const LIMITE_DO_FECHO_PELO_AGENTE = 500;
@@ -338,11 +339,21 @@ export type PedidoParaOFecho = {
  * 22-11: acima de 500 € com IVA, Trabalho CLYON / valor único, mudança à
  * hora, já fechado ou pago, pedido cancelado/concluído, uma queixa.
  */
-export function motivoParaNaoFecharPeloAgente(p: PropostaDoAgente, pedido: PedidoParaOFecho, agora: Date): string | null {
-  if (p.conta.total > LIMITE_DO_FECHO_PELO_AGENTE) return `acima de ${LIMITE_DO_FECHO_PELO_AGENTE} € com IVA (${emEuros(p.conta.total)}) — fecha uma pessoa`;
+export function motivoParaNaoFecharPeloAgente(
+  p: PropostaDoAgente,
+  pedido: PedidoParaOFecho,
+  agora: Date,
+  /**
+   * d200 (03-12-2026): só para PERGUNTAR ao parceiro uma condição do cliente
+   * («pode ser amanhã até às 16:30?»). Perguntar não fecha nada: numa mudança
+   * à hora a pergunta sai na mesma, e o fecho continua a ser de uma pessoa.
+   */
+  opcoes: { soPerguntar?: boolean } = {},
+): string | null {
+  if (p.conta.total > LIMITE_DO_FECHO_PELO_AGENTE && !opcoes.soPerguntar) return `acima de ${LIMITE_DO_FECHO_PELO_AGENTE} € com IVA (${emEuros(p.conta.total)}) — fecha uma pessoa`;
   if (p.trabalhoClyon) return "é um Trabalho CLYON (valor fixo) — fecha uma pessoa";
   if (pedido.temValorUnicoPorDecidir) return "o pedido tem um valor único por decidir — quem escolhe o parceiro é a equipa";
-  if (lerBase(pedido.baseDoPreco) === "hora" || p.base === "hora") return "é uma mudança à hora — fecha uma pessoa";
+  if ((lerBase(pedido.baseDoPreco) === "hora" || p.base === "hora") && !opcoes.soPerguntar) return "é uma mudança à hora — fecha uma pessoa";
   if (pedido.temAcordada) return "o pedido já está fechado com um parceiro";
   if (pedido.jaPago) return "já há dinheiro pago neste pedido";
   if (pedido.queixa) return "há uma queixa na conversa";
@@ -353,6 +364,18 @@ export function motivoParaNaoFecharPeloAgente(p: PropostaDoAgente, pedido: Pedid
     if (min >= 0 && min < MINUTOS_DE_ESTABILIDADE) return `a proposta mudou há ${Math.floor(min)} min — confirma primeiro o valor de agora com o cliente`;
   }
   return null;
+}
+
+/**
+ * O TOTAL ESTIMADO DE UMA PROPOSTA À HORA — d200 (03-12-2026). «Qual é o preço
+ * total?» depois das propostas à hora: o mínimo de horas × o valor da hora (com
+ * IVA, o que o cliente paga), e que o total certo se conta pelas horas no dia.
+ * Null quando a proposta não é à hora.
+ */
+export function estimativaDaPropostaAHora(p: Pick<PropostaDoAgente, "base" | "conta">, minimoHoras: number = MINIMO_DE_HORAS): string | null {
+  if (lerBase(p.base) !== "hora" || !(p.conta?.total > 0)) return null;
+  const h = Math.max(1, Math.round(minimoHoras));
+  return `Estimativa: ${h} h × ${emEuros(p.conta.total)} = ${emEuros(h * p.conta.total)} (o mínimo de ${h} horas); o total certo conta-se pelas horas no dia.`;
 }
 
 /** A frase do regime para o fecho, curta. */

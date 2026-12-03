@@ -35,6 +35,7 @@ import {
   identificarProposta,
   mensagemAoParceiro,
   motivoParaNaoFecharPeloAgente,
+  estimativaDaPropostaAHora,
   perguntaDoFecho,
   semOValorDoParceiro,
   type PedidoParaOFecho,
@@ -247,8 +248,18 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
             "O motivo, em código: pediu_pessoa, queixa, dinheiro (que as ferramentas não explicam), nao_sei (não sabes responder com o que as ferramentas dão), noutra_lingua, escolha_por_confirmar, pedido_mudou, desistencia, cancelamento, ou outro.",
         },
         mensagem: { type: "string", description: "A mensagem ao cliente, curta e humana (passa pela mesma revisão)." },
+        resumo: {
+          type: "string",
+          description:
+            "d200 (F2.4): o resumo para a pessoa da equipa, em 3 linhas curtas, sem dados pessoais: 1) o que o cliente quer (o serviço e o pedido); 2) o que já foi dito ou feito; 3) o que falta decidir ou responder.",
+        },
+        jaReformulei: {
+          type: "boolean",
+          description:
+            "d200 (F2.4): true se, nesta conversa, já perguntaste ao cliente por outras palavras o que ele queria (e confirmaste o serviço, se o deduziste) e mesmo assim não sabes responder. Com «nao_sei» e false, a ferramenta pede-te que reformules primeiro.",
+        },
       },
-      ["motivo", "codigo", "mensagem"],
+      ["motivo", "codigo", "mensagem", "resumo", "jaReformulei"],
     ),
     strict: true,
   },
@@ -336,6 +347,8 @@ export type EstadoDaConversa = {
   recusadas: Array<{ texto: string; motivo: string }>;
   /** O motivo, se passou à equipa. */
   passouAEquipa: string | null;
+  /** d200 (F2.4): já se pediu ao modelo, nesta volta, que reformulasse antes de passar? */
+  reformulacaoPedida?: boolean;
   /** d197-F0: o código do motivo (`motivos-de-passagem.ts`), se passou à equipa. */
   codigoDaPassagem: CodigoDePassagem | null;
   /** A mensagem ao cliente ao passar à equipa (escrita pelo modelo, revista), ou null. */
@@ -472,12 +485,13 @@ async function escolhida(
   deps: DependenciasDasFerramentas,
   pedidoId: number,
   dito: string,
+  opcoes: { soPerguntar?: boolean } = {},
 ): Promise<{ proposta: PropostaComOValorDoParceiro } | { erro: string } | { equipa: string }> {
   const lista = deps.propostasParaEscolher ? await deps.propostasParaEscolher(pedidoId) : [];
   const id = identificarProposta(dito, lista);
   if (!id.ok) return { erro: id.porque };
   const pedido = deps.pedidoParaOFecho ? await deps.pedidoParaOFecho(pedidoId) : {};
-  const motivo = motivoParaNaoFecharPeloAgente(id.proposta, pedido, deps.agora);
+  const motivo = motivoParaNaoFecharPeloAgente(id.proposta, pedido, deps.agora, opcoes);
   if (motivo) return { equipa: `Pedido #${pedidoId}, ${id.proposta.parceiro}: ${motivo}` };
   return { proposta: id.proposta };
 }
@@ -564,7 +578,11 @@ export async function correrFerramenta(
             comoOClienteVe: await deps.propostasDoPedido(p.id),
             // d152: a lista em cartões, a mesma da rotina e da Mesa — um valor só por parceiro, o total com IVA.
             listaParaOCliente: listaEmCartoesDoAgente(p.id, p.serviceType ?? null, lista),
-            propostas: lista.map(semOValorDoParceiro),
+            // d200: numa proposta à hora, o total estimado (o mínimo de horas × a hora) para «qual é o preço total?».
+            propostas: lista.map((x) => {
+              const estimativaDoTotal = estimativaDaPropostaAHora(x);
+              return estimativaDoTotal ? { ...semOValorDoParceiro(x), estimativaDoTotal } : semOValorDoParceiro(x);
+            }),
             dataCombinada: p.dataAgendada ? String(p.dataAgendada) : null,
             dataPreferida,
           },
@@ -637,7 +655,25 @@ export async function correrFerramenta(
       case "passar_a_equipa": {
         const motivo = texto(e.motivo, 200) || "sem motivo";
         const mensagem = texto(e.mensagem, 800);
-        estado.passouAEquipa = motivo;
+        /*
+         * F2.4 — MENOS PASSAGENS (d200, 03-12-2026). «Não sei» sem ter tentado
+         * outra vez passava logo: «O destino aonde vou morar?» foi parar à
+         * equipa. Primeiro reformula-se uma vez (e confirma-se o serviço, se foi
+         * deduzido); só depois se passa. Uma vez por volta: se insistir, passa.
+         */
+        if (e.codigo === "nao_sei" && e.jaReformulei === false && !estado.reformulacaoPedida) {
+          estado.reformulacaoPedida = true;
+          return {
+            resultado: {
+              passado: false,
+              oQueFazer:
+                "Antes de passar: pergunta ao cliente, por outras palavras e numa frase, o que ele quer dizer (se deduziste o serviço, confirma-o: «É uma mudança, certo?»). Entrega-a com propor_resposta. Só passa à equipa se ele já respondeu a uma pergunta assim e continuas sem saber.",
+            },
+          };
+        }
+        // F2.4: o resumo de 3 linhas vai com o motivo, para a pessoa da equipa ler.
+        const resumo = texto(e.resumo, 500);
+        estado.passouAEquipa = resumo ? `${motivo}\nResumo: ${resumo}` : motivo;
         estado.codigoDaPassagem = codigoDoMotivo(motivo, eCodigoDoAgente(e.codigo) ? e.codigo : null);
         // A mensagem dele passa pela mesma revisão; se não passar, sai a frase de sempre.
         const bloqueio = mensagem
@@ -712,7 +748,8 @@ export async function correrFerramenta(
               "Não perguntes ao parceiro: responde ao cliente com isto. Se ele já escolheu a proposta, chama aceitar_proposta para a pergunta do SIM ir na resposta.",
           });
         }
-        const r = await escolhida(deps, p.id, texto(e.escolha, 200));
+        // d200: perguntar não fecha — numa mudança à hora a pergunta ao parceiro sai na mesma (o #725).
+        const r = await escolhida(deps, p.id, texto(e.escolha, 200), { soPerguntar: true });
         if ("erro" in r) return erro(r.erro);
         if ("equipa" in r) return paraAEquipa(r.equipa);
         const prop = r.proposta;

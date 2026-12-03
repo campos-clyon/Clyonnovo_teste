@@ -3396,6 +3396,88 @@ export async function tratarMensagemDoCliente(
     }
 
     /*
+     * UMA LIGAÇÃO NOVA DO PEDIDO — d200 (CEO, 03-12-2026). «A ligação do meu
+     * pedido já não está válida. Podem enviar-me uma nova?» ia à equipa («não
+     * consigo gerar uma ligação nova por aqui»). A Vitória envia-a: só de um
+     * pedido aberto DESTE telefone. Ver `nova-ligacao-do-pedido.ts`.
+     */
+    if (!soImagens) {
+      const nl = await import("@/lib/nova-ligacao-do-pedido");
+      if (nl.pedeNovaLigacao(conteudo.texto)) {
+        const { pedidosAbertosDoTelefone } = await import("@/lib/cancelar-pelo-cliente-na-base");
+        const abertos = await pedidosAbertosDoTelefone(telefone).catch(() => [] as number[]);
+        const qual = nl.pedidoDaNovaLigacao(conteudo.texto, abertos);
+        if (qual && "perguntar" in qual) {
+          await enviarTextoWhatsApp(telefone, nl.perguntaDeQualPedido(qual.perguntar));
+          return;
+        }
+        if (qual) {
+          const db = await import("@/lib/db");
+          const { linkParaQuemFechou } = await import("@/lib/link-de-quem-fecha-pelo-whatsapp");
+          const link = await linkParaQuemFechou(qual.pedidoId, {
+            emailDoPedido: async (id) => {
+              const pool = await getPool();
+              const [rows] = ((await pool?.execute("SELECT contactEmail FROM simulatorOrders WHERE id = ?", [id])) ?? [[]]) as [
+                Array<{ contactEmail: string | null }>,
+                unknown,
+              ];
+              return rows[0]?.contactEmail?.trim() || null;
+            },
+            existeContaComEmail: db.existeContaComEmail,
+            substituirTokenDoPedido: db.substituirTokenDoPedido,
+          });
+          // Sem ligação (um erro na base): aí sim, uma pessoa — com o porquê.
+          if (!link) {
+            await passarAUmaPessoa(telefone, `Pedido #${qual.pedidoId}: pediu uma ligação nova e não se conseguiu gerar`);
+            return;
+          }
+          await enviarTextoWhatsApp(telefone, nl.mensagemDaNovaLigacao(qual.pedidoId, link));
+          return;
+        }
+      }
+    }
+
+    /*
+     * O NIF DEPOIS DO PEDIDO — d200 (03-12-2026). A última pergunta que lhe
+     * saiu foi a da fatura («Quer o seu NIF na fatura? Se sim, diga-me o
+     * número.») e o pedido ficou registado entretanto: o «Sim» dele levava o
+     * ecrã do pedido («ainda à espera de propostas»). Agora um «sim» pede o
+     * número, e o número grava-se no pedido mais recente dele. Ver
+     * `o-nif-depois-do-pedido.ts`.
+     */
+    const { respostaAoNifDepoisDoPedido, PERGUNTA_DO_NIF_PARA_LER } = await import("@/lib/o-nif-depois-do-pedido");
+    // Só se lê a conversa quando a mensagem pode ser a resposta à fatura (um sim, um não, um número).
+    if (!soImagens && respostaAoNifDepoisDoPedido(PERGUNTA_DO_NIF_PARA_LER, conteudo.texto)) {
+      const { mensagensDoNumeroWhatsApp, recolhaWhatsApp } = await import("@/lib/db");
+      const fioDoNif = await mensagensDoNumeroWhatsApp(telefone, 6).catch(() => []);
+      const ultimaSaida = [...fioDoNif].reverse().find((m) => m.direccao === "out") ?? null;
+      const doNif = respostaAoNifDepoisDoPedido(ultimaSaida?.texto ?? null, conteudo.texto);
+      // Uma recolha a meio, sem pedido, é dela: a pergunta da fatura é do formulário.
+      const { rascunhoAindaVale } = await import("@/lib/conversa-parada-a-meio");
+      const recolha = doNif ? await recolhaWhatsApp(telefone).catch(() => null) : null;
+      const recolhaAMeio = Boolean(recolha && recolha.pedidoId == null && recolha.passo !== "servico" && rascunhoAindaVale(recolha.actualizadoEm));
+      if (doNif && !recolhaAMeio) {
+        const { pedidosAbertosDoTelefone } = await import("@/lib/cancelar-pelo-cliente-na-base");
+        const abertos = await pedidosAbertosDoTelefone(telefone).catch(() => [] as number[]);
+        if (abertos.length > 0) {
+          const pedidoId = Math.max(...abertos);
+          if (doNif.nif || doNif.precisaFatura === false) {
+            const pool = await getPool();
+            await pool
+              ?.execute("UPDATE simulatorOrders SET precisaFatura = ?, nifFactura = ? WHERE id = ?", [
+                doNif.precisaFatura === false ? 0 : 1,
+                doNif.nif,
+                pedidoId,
+              ])
+              .catch(() => undefined);
+          }
+          await enviarTextoWhatsApp(telefone, doNif.resposta);
+          return;
+        }
+      }
+    }
+
+    /*
      * A RESPOSTA AO «PEDIR O QUE FALTA» — 22-11-2026 (decisão d86). A última
      * mensagem que lhe saiu foi o envio de modelo que pede o que falta num
      * pedido dele (o «Pedir o que falta» da equipa, ou um lembrete da d71):

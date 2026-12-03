@@ -227,6 +227,11 @@ O que isto te obriga a fazer:
 - NÃO voltes a dar por não dito o que já está escrito aí em cima. Se a morada, o nome ou o andar já lá estão, estão sabidos — mesmo que a última mensagem não os repita.
 - LÊ a última mensagem como continuação do que vem antes, e nunca como se fosse a primeira frase da conversa. «Quero retirar» a seguir a «estou com uns entulhos aqui na loja» é ele a dizer o que precisa de levar; não é ele a retirar o pedido.
 - Uma resposta curta pertence à última pergunta da CLYON, mesmo que fale de outra coisa. «Acredito que caiba tudo no elevador», a seguir a «Há elevador?», é um sim ao elevador.
+- MAS, numa mudança, o que a própria mensagem diz da casa manda sobre a pergunta em cima: «aonde vou sair», «de onde saio», «a casa onde estou» é a ORIGEM (morada, andar, elevador); «aonde vou morar», «a casa nova», «o destino» é o DESTINO (moradaDestino, andarDestino, elevadorDestino). Lê cada mensagem contra TODOS os campos, não só o da pergunta.
+- Se ele corrige o que disse antes («afinal tem elevador», «não, é o 1.º andar»), o valor novo substitui o antigo.
+- Na morada, só a rua, o número e o andar: tira as palavras da conversa («aonde vou sair», «é», «fica na»). «n20 1D» é o n.º 20, 1.º direito; «n4 3 esquerdo» é o n.º 4, 3.º esquerdo. A localidade dita antes da rua («de Vale das Amoras… é avenida…») vai para o código postal/localidade, e não para a morada.
+- «Fala Doroteia», «aqui é a Doroteia», «é a Doroteia» é o nome: «Doroteia» (nunca «Fala»).
+- Uma pergunta dele sobre a pergunta («O destino, aonde vou morar?») não é um campo: deixa-o vazio.
 - Se a CLYON já disse a mesma coisa duas vezes seguidas aí em cima, é sinal de que não percebeu — não a faças dizer uma terceira.`
 }
 

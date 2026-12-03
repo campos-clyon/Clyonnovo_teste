@@ -38,6 +38,7 @@ import { passoOCancelamentoAEquipa } from "../cancelar-pelo-cliente";
 import type { ResultadoDoAgente } from "./cliente";
 import { pendenteEmPalavras, respostaAoPendente, type Pendente, type PerguntaAoParceiro } from "./pendentes";
 import { emEuros, motivoParaNaoFecharNoSim, type FechoProposto, type PropostaDoAgente } from "./propostas-do-agente";
+import { pedeNovaLigacao } from "../nova-ligacao-do-pedido";
 
 /** O tempo da volta do agente a sério: cabe nos 60 s da ponte, com a espera da rajada e, se falhar, as regras. */
 export const PRAZO_DA_VOLTA_AO_VIVO_MS = 22_000;
@@ -73,6 +74,8 @@ export function quemResponde(s: SituacaoDaConversa): QuemResponde {
   const t = s.texto.trim();
   if (RESPOSTA_DE_CODIGO.test(t) || SO_UM_VALOR.test(t) || SO_UMA_DATA.test(t)) return { quem: "regras", porque: "resposta curta que o código lê" };
   if (s.perguntaDeDadosAEspera) return { quem: "regras", porque: "responde a uma pergunta de dados do código" };
+  // d200: a ligação nova do pedido envia-a o código (`nova-ligacao-do-pedido.ts`), e não o agente.
+  if (pedeNovaLigacao(t)) return { quem: "regras", porque: "pede uma ligação nova do pedido, que o código envia" };
   if (s.oCodigoLe) return { quem: "regras", porque: "a escolha ou a desistência às propostas, que o código lê (d111)" };
   return { quem: "agente", porque: "conversa livre" };
 }

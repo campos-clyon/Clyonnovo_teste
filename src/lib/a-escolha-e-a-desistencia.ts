@@ -32,6 +32,7 @@
 import { eMensagemDoSeguimento } from "./seguimento-do-cliente";
 import { aUltimaSaidaE } from "./validade-do-orcamento";
 import { eDaEquipa, semMarcaDeMao } from "./rajada-do-whatsapp";
+import { ATENDIMENTO } from "./promessas-publicas";
 import { haQuantoFalouAEquipa } from "./pedido-em-curso";
 import { identificarProposta, type PropostaDoAgente } from "./vitoria-agente/propostas-do-agente";
 import { unidadeDaBase } from "./base-do-preco";
@@ -480,5 +481,6 @@ export function ultimaSaidaDaVitoria<M extends MensagemDoFio>(fio: ReadonlyArray
 
 /** A mensagem de quando a escolha passa à equipa (acima do limite, à hora, Trabalho CLYON…). */
 export function mensagemDaEscolhaComAEquipa(parceiro: string): string {
-  return `Obrigada! Anotei que escolheu ${parceiro.replace(/\s+/g, " ").trim()}. Uma pessoa da CLYON confirma consigo por aqui e fecha a proposta (de segunda a sábado, das 8h às 20h).`;
+  // d200: o horário da equipa vem da fonte única (`promessas-publicas.ts`), e não escrito à mão.
+  return `Obrigada! Anotei que escolheu ${parceiro.replace(/\s+/g, " ").trim()}. Uma pessoa da CLYON confirma consigo por aqui e fecha a proposta (${ATENDIMENTO}).`;
 }

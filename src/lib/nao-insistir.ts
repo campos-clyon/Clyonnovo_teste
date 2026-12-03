@@ -2,6 +2,7 @@ import { falaDeCoisas, falaDoAcesso, perguntaPeloPreco, semAcentos } from "./lei
 import { eUmaPergunta } from "./voz-da-vitoria";
 import { passoDaPergunta } from "./reler-a-conversa";
 import { eDaEquipa, eMarcaDeImagem, eUmaPerguntaNossa, semMarcaDeMao } from "./rajada-do-whatsapp";
+import { perguntaPorOutrasPalavras, respostaServeAoPasso } from "./a-ponta-da-mudanca";
 import {
   guardarARespostaComoVeio,
   passosEmFalta,
@@ -104,6 +105,16 @@ export function semRepetirAPergunta(
    * coisa (uma pergunta dele).
    */
   const { vezes, respostas } = respostasAPergunta(agora, comAMensagemDeAgora(fio, texto));
+  /*
+   * A RESPOSTA QUE NÃO SERVE À PERGUNTA — d200 (03-12-2026). Uma data a
+   * responder à descrição de uma mudança ficava guardada como a descrição (e
+   * a pergunta saltava). Pergunta-se de novo, por outras palavras, uma vez —
+   * numa mudança, até duas: sem a casa (T1, T2…) ou os móveis não há estimativa.
+   */
+  if (respostas.length > 0 && !respostas.some((x) => respostaServeAoPasso(agora, x, r.estado.dados))) {
+    const limite = agora === "descricao" && r.estado.dados.serviceType === "mudanca" ? 3 : 2;
+    if (vezes < limite) return porOutrasPalavras(r, agora);
+  }
   if (respostas.length > 0) {
     if (vezes >= 2 || agora === "nome" || !respostas.every(eOutraCoisa)) return seguirComARespostaComoVeio(r, agora, respostas.join("\n"));
     // Foi outra coisa (uma pergunta dele): a pergunta repete-se, desta vez.
@@ -113,6 +124,10 @@ export function semRepetirAPergunta(
   const ultima = ditas.length > 0 ? passoDaPergunta(ditas[ditas.length - 1]) : null;
   const nomeJaPerguntado = agora === "nome" && ditas.some((t) => passoDaPergunta(t) === "nome");
   if (ultima !== agora && !nomeJaPerguntado) return r;
+  // d200: numa mudança, a descrição (a casa ou os móveis) não fica para depois — pergunta-se por outras palavras.
+  if (agora === "descricao" && r.estado.dados.serviceType === "mudanca" && perguntaPorOutrasPalavras(agora, r.estado.dados)) {
+    return porOutrasPalavras(r, agora);
+  }
   const salto = saltarAPergunta(r.estado);
   // O que ela ia dizer antes da pergunta (o «obrigada», uma resposta) fica; a pergunta repetida sai.
   return { ...r, estado: salto.estado, resposta: salto.resposta };
@@ -138,6 +153,12 @@ export function semRepetirAPergunta(
 
 /** «Obrigada, fica anotado.» — à frente da pergunta seguinte, quando ele já tinha respondido. */
 export const FICA_ANOTADO = "Obrigada, fica anotado.";
+
+/** A mesma pergunta, por outras palavras quando as há; se não, com um «não percebi» à frente. */
+function porOutrasPalavras(r: RespostaDaRecolha, passo: PassoDaRecolha): RespostaDaRecolha {
+  const outras = perguntaPorOutrasPalavras(passo, r.estado.dados);
+  return { ...r, resposta: outras ?? `Desculpe, acho que não percebi bem. ${r.resposta}` };
+}
 
 /** Uma marca (fotografia, vídeo, áudio, chamada) não é uma resposta com palavras. */
 function eSoUmaMarca(texto: string): boolean {
