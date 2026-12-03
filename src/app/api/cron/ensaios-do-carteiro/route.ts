@@ -8,7 +8,9 @@ import { bearerConfere } from "@/lib/segredo-igual";
  * As automações novas da d197 correm primeiro aqui, EM ENSAIO: escrevem o que
  * fariam e não enviam nada a clientes nem a parceiros, nem mudam pedidos.
  *   · F2.3 — o valor único sozinho dentro da regra (`valorUnicoEnsaio`);
- *   · F2.8 — o pedido de avaliação depois de pago, pelo carteiro em ensaio.
+ *   · F2.8 — o pedido de avaliação depois de pago, pelo carteiro em ensaio;
+ *   · F2.1 — a adjudicação de cada negociação aceite, pelo carteiro em ensaio;
+ *   · F2.7 — o «já foi feito?» das 48 h, pelo carteiro em ensaio.
  * As contas aparecem nas Configs, no cartão do carteiro.
  */
 
@@ -34,11 +36,14 @@ export async function GET(req: NextRequest) {
         const valorUnico = await ensaioDoValorUnico();
         const { ensaioDaAvaliacao } = await import("@/lib/avaliacao-pelo-carteiro-na-base");
         const avaliacao = await ensaioDaAvaliacao(new Date());
-        return { valorUnico, avaliacao };
+        const { ensaioDaAdjudicacao, ensaioDoFecho48h } = await import("@/lib/adjudicacao-e-fecho-pelo-carteiro-na-base");
+        const adjudicacao = await ensaioDaAdjudicacao(new Date());
+        const fecho48h = await ensaioDoFecho48h(new Date());
+        return { valorUnico, avaliacao, adjudicacao, fecho48h };
       },
       (p) => ({
-        ok: p.valorUnico.falhas + p.avaliacao.falhas === 0,
-        motivo: `valor único: ${p.valorUnico.faria} faria, ${p.valorUnico.pessoa} com uma pessoa${p.valorUnico.falhas ? `, ${p.valorUnico.falhas} falha(s)` : ""} · avaliação: ${p.avaliacao.teria} teria pedido, ${p.avaliacao.esperam} à espera`,
+        ok: p.valorUnico.falhas + p.avaliacao.falhas + p.adjudicacao.falhas + p.fecho48h.falhas === 0,
+        motivo: `valor único: ${p.valorUnico.faria} faria, ${p.valorUnico.pessoa} com uma pessoa${p.valorUnico.falhas ? `, ${p.valorUnico.falhas} falha(s)` : ""} · avaliação: ${p.avaliacao.teria} teria pedido, ${p.avaliacao.esperam} à espera · adjudicação: ${p.adjudicacao.teria} teria enviado, ${p.adjudicacao.comAEquipa} com a equipa · 48 h: ${p.fecho48h.teria} teria perguntado`,
         detalhe: p,
       }),
     );
