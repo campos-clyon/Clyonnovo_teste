@@ -13789,6 +13789,24 @@ async function ensureWhatsappEstadoTables() {
     `ALTER TABLE whatsappInterrompidos ADD COLUMN quem VARCHAR(16) NULL DEFAULT NULL`,
     `ALTER TABLE whatsappInterrompidos ADD COLUMN respostaEm DATETIME NULL DEFAULT NULL`,
     `ALTER TABLE whatsappInterrompidos ADD COLUMN retomadaAteId BIGINT UNSIGNED NULL DEFAULT NULL`,
+    // d197-F0 (03-12-2026): o código do motivo (`motivos-de-passagem.ts`), para contar.
+    `ALTER TABLE whatsappInterrompidos ADD COLUMN codigo VARCHAR(32) NULL DEFAULT NULL`,
+    /*
+     * d197-F0 — O DIÁRIO DAS PASSAGENS. A entrega apaga-se quando a conversa
+     * volta à Vitória; para contar as passagens por motivo, cada entrega nova
+     * (ou com motivo novo) deixa aqui uma linha. Só números e o motivo da
+     * equipa; o telefone fica para juntar ao pedido no painel.
+     */
+    `CREATE TABLE IF NOT EXISTS passagensAEquipa (
+      id        INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      telefone  VARCHAR(32) NOT NULL,
+      codigo    VARCHAR(32) NOT NULL,
+      motivo    VARCHAR(255) NULL,
+      quem      VARCHAR(16) NULL,
+      criadoEm  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_passagens_em (criadoEm),
+      KEY idx_passagens_codigo (codigo, criadoEm)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   ]) {
     await pool.execute(sql).catch(() => {});
   }
@@ -13951,6 +13969,7 @@ export async function interromperNumeroWhatsApp(
   telefone: string,
   motivo?: string,
   quem: "vitoria" | "pessoa" = "vitoria",
+  codigoExplicito?: import("./motivos-de-passagem").CodigoDePassagem | null,
 ): Promise<void> {
   const digitos = soDigitos(telefone);
   if (digitos.length < 9) throw new Error("Número demasiado curto");
@@ -13976,12 +13995,25 @@ export async function interromperNumeroWhatsApp(
     );
     return;
   }
+  const { codigoDoMotivo } = await import("./motivos-de-passagem");
+  const codigo = codigoDoMotivo(agora.motivo, codigoExplicito);
   await pool.execute(
-    `INSERT INTO whatsappInterrompidos (telefone, motivo, quem, respostaEm)
-       VALUES (?, ?, ?, ${porResposta ? "CURRENT_TIMESTAMP" : "NULL"})
-     ON DUPLICATE KEY UPDATE motivo = VALUES(motivo), quem = VALUES(quem), respostaEm = VALUES(respostaEm)`,
-    [digitos, agora.motivo, quem],
+    `INSERT INTO whatsappInterrompidos (telefone, motivo, quem, respostaEm, codigo)
+       VALUES (?, ?, ?, ${porResposta ? "CURRENT_TIMESTAMP" : "NULL"}, ?)
+     ON DUPLICATE KEY UPDATE motivo = VALUES(motivo), quem = VALUES(quem), respostaEm = VALUES(respostaEm), codigo = VALUES(codigo)`,
+    [digitos, agora.motivo, quem, codigo],
   );
+  // d197-F0: uma linha no diário quando a entrega é nova ou o motivo mudou (não conta duas vezes a mesma).
+  if (!jaEstava || (antes?.motivo ?? null) !== agora.motivo) {
+    await pool
+      .execute("INSERT INTO passagensAEquipa (telefone, codigo, motivo, quem) VALUES (?, ?, ?, ?)", [
+        digitos,
+        codigo,
+        agora.motivo ? agora.motivo.slice(0, 255) : null,
+        quem,
+      ])
+      .catch(() => {});
+  }
   if (quem === "vitoria" && !jaEstava) {
     const { avisarAEquipaDaEntrega } = await import("./avisos-a-equipa-na-base");
     await avisarAEquipaDaEntrega(digitos, motivo?.trim() || null);

@@ -105,6 +105,8 @@ export type ResultadoDoAgente = {
   pendente: Pendente | null;
   /** d92: a mensagem ao cliente ao passar à equipa, escrita pelo modelo e revista (null = a frase de sempre). */
   mensagemDeEquipa: string | null;
+  /** d197-F0: o código do motivo da passagem (só com «equipa»). */
+  codigoDaPassagem?: import("../motivos-de-passagem").CodigoDePassagem | null;
 };
 
 export type DependenciasDoAgente = {
@@ -184,6 +186,7 @@ export async function correrOAgente(pedido: PedidoAoAgente, deps: DependenciasDo
     // A acção proposta só conta com uma resposta aceite (que leva a pergunta do SIM / do CANCELAR).
     pendente: r.estado === "ok" ? estado.pendente : null,
     mensagemDeEquipa: r.estado === "equipa" ? estado.mensagemDeEquipa : null,
+    codigoDaPassagem: r.estado === "equipa" ? estado.codigoDaPassagem : null,
     teriaFeito: estado.teriaFeito,
     recusadas: estado.recusadas,
     uso,

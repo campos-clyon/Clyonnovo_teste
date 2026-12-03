@@ -47,6 +47,26 @@ import { condicaoJaIncluida, motivoParaAfirmarOQueInclui, oQueOServicoInclui } f
 import { mensagemEmCartoes } from "../propostas-em-cartoes";
 import { nomeDoServicoDoOrcamento } from "../texto-do-orcamento-da-mesa";
 import { entreAsHoras, janelaDeChegada, PORQUE_DA_JANELA } from "../janela-de-chegada";
+import { codigoDoMotivo, type CodigoDePassagem } from "../motivos-de-passagem";
+
+/** d197-F0: os códigos que a Vitória pode escolher ao passar à equipa (os outros são das regras). */
+export const CODIGOS_DO_AGENTE = [
+  "pediu_pessoa",
+  "queixa",
+  "dinheiro",
+  "nao_sei",
+  "noutra_lingua",
+  "escolha_por_confirmar",
+  "pedido_mudou",
+  "desistencia",
+  "cancelamento",
+  "outro",
+] as const satisfies readonly CodigoDePassagem[];
+
+function eCodigoDoAgente(v: unknown): v is (typeof CODIGOS_DO_AGENTE)[number] {
+  return typeof v === "string" && (CODIGOS_DO_AGENTE as readonly string[]).includes(v);
+}
+
 
 /** O pedido como a base o tem (as colunas que as ferramentas lêem). */
 export type PedidoParaOAgente = PedidoParaOQueFalta & {
@@ -205,9 +225,15 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
     input_schema: objecto(
       {
         motivo: { type: "string", description: "Porquê, numa frase, para a equipa (sem dados pessoais)." },
+        codigo: {
+          type: "string",
+          enum: [...CODIGOS_DO_AGENTE],
+          description:
+            "O motivo, em código: pediu_pessoa, queixa, dinheiro (que as ferramentas não explicam), nao_sei (não sabes responder com o que as ferramentas dão), noutra_lingua, escolha_por_confirmar, pedido_mudou, desistencia, cancelamento, ou outro.",
+        },
         mensagem: { type: "string", description: "A mensagem ao cliente, curta e humana (passa pela mesma revisão)." },
       },
-      ["motivo", "mensagem"],
+      ["motivo", "codigo", "mensagem"],
     ),
     strict: true,
   },
@@ -295,6 +321,8 @@ export type EstadoDaConversa = {
   recusadas: Array<{ texto: string; motivo: string }>;
   /** O motivo, se passou à equipa. */
   passouAEquipa: string | null;
+  /** d197-F0: o código do motivo (`motivos-de-passagem.ts`), se passou à equipa. */
+  codigoDaPassagem: CodigoDePassagem | null;
   /** A mensagem ao cliente ao passar à equipa (escrita pelo modelo, revista), ou null. */
   mensagemDeEquipa: string | null;
   /** O que teria feito (ensaio): uma linha por acção. */
@@ -324,6 +352,7 @@ export function estadoNovo(): EstadoDaConversa {
     respostaAceite: null,
     recusadas: [],
     passouAEquipa: null,
+    codigoDaPassagem: null,
     mensagemDeEquipa: null,
     teriaFeito: [],
     deixarAsRegras: null,
@@ -593,6 +622,7 @@ export async function correrFerramenta(
         const motivo = texto(e.motivo, 200) || "sem motivo";
         const mensagem = texto(e.mensagem, 800);
         estado.passouAEquipa = motivo;
+        estado.codigoDaPassagem = codigoDoMotivo(motivo, eCodigoDoAgente(e.codigo) ? e.codigo : null);
         // A mensagem dele passa pela mesma revisão; se não passar, sai a frase de sempre.
         const bloqueio = mensagem
           ? (motivoParaBloquearOAgente(mensagem, eurosDosResultados(estado.resultados)) ??

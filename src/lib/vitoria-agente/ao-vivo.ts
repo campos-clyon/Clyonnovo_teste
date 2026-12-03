@@ -106,7 +106,7 @@ export type DependenciasAoVivo = {
   /** A porta de sempre (traduz, não repete). */
   enviar: (texto: string) => Promise<boolean>;
   /** Passa a uma pessoa: manda a mensagem (null = nenhuma, já saiu a do agente) e interrompe o número com o motivo. */
-  passarAEquipa: (motivo: string, mensagem: string | null) => Promise<void>;
+  passarAEquipa: (motivo: string, mensagem: string | null, codigo?: import("../motivos-de-passagem").CodigoDePassagem | null) => Promise<void>;
   /** Uma linha no painel «Ensaio da Vitória» (o que saiu a sério). Nunca deve lançar. */
   registar: (l: { estado: string; texto: string | null; motivo: string | null; teriaFeito: string[]; resultado?: ResultadoDoAgente }) => Promise<void>;
 };
@@ -268,7 +268,7 @@ export async function responderAoVivo(conteudo: ConteudoDaRajada, deps: Dependen
     }
     if (r.estado === "equipa") {
       jaSaiu = true;
-      await deps.passarAEquipa(r.motivo ?? "a Vitória passou à equipa", r.mensagemDeEquipa ?? MENSAGEM_DE_PASSAR_A_UMA_PESSOA);
+      await deps.passarAEquipa(r.motivo ?? "a Vitória passou à equipa", r.mensagemDeEquipa ?? MENSAGEM_DE_PASSAR_A_UMA_PESSOA, r.codigoDaPassagem ?? null);
       await deps.registar({ estado: "vivo_equipa", texto: r.mensagemDeEquipa, motivo: r.motivo, teriaFeito: r.teriaFeito, resultado: r });
       return "agente";
     }

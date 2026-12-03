@@ -142,11 +142,11 @@ export async function responderAoClienteAoVivo(
         if (saiu) await (await import("../listas-das-propostas-enviadas-na-base")).gravarAListaEnviada(telefone, texto, "vitoria");
         return saiu;
       },
-      passarAEquipa: async (motivo, mensagem) => {
+      passarAEquipa: async (motivo, mensagem, codigo) => {
         const { enviarTextoWhatsApp } = await import("../whatsapp-cloud");
         const { interromperNumeroWhatsApp } = await import("../db");
         if (mensagem) await enviarTextoWhatsApp(telefone, mensagem);
-        await interromperNumeroWhatsApp(telefone, motivo.slice(0, 480)).catch(() => {});
+        await interromperNumeroWhatsApp(telefone, motivo.slice(0, 480), "vitoria", codigo ?? null).catch(() => {});
       },
       registar: async (l) => {
         try {
