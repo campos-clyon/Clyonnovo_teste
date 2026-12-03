@@ -216,6 +216,21 @@ body {
   line-height: 1.6;
 }
 
+/*
+ * O BACKOFFICE TEM O FUNDO ESCURO ATÉ AO FIM — d206 (03-12-2026).
+ *
+ * O <body> do site é branco. No backoffice só o <main> rola, mas no telefone
+ * o Chrome deixa puxar a página para lá do fim (e a barra do endereço muda a
+ * altura do ecrã): o que aparecia por trás era o branco do <body>. Com a
+ * casca do backoffice na página, o <html> e o <body> ficam da cor dela e a
+ * página não estica ao puxar.
+ */
+html:has(.casca-do-backoffice),
+html:has(.casca-do-backoffice) body {
+  background-color: #020617;
+  overscroll-behavior-y: none;
+}
+
 h1,
 h2,
 h3,

@@ -438,7 +438,7 @@ function TabelaDaPrevisao({ p }: { p: Previsao }) {
                 </span>
               </td>
               <td className="py-1.5 pr-3 text-slate-300">{t.operador}</td>
-              <td className="py-1.5 text-right tabular-nums">
+              <td className="whitespace-nowrap py-1.5 text-right tabular-nums">
                 {FONTE_EM_FALTA.has(t.fonteDoValor) ? (
                   <span className="text-amber-300">0,00 € · {FONTE[t.fonteDoValor]}</span>
                 ) : (
@@ -546,7 +546,7 @@ function RelatorioGeral({ nome, percentagem, r }: { nome: string; percentagem: n
                     {m.trabalhos} trab. · lucro {euros(m.lucro)}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-semibold tabular-nums text-emerald-300">{euros(m.comissao)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-slate-400">
+                  <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-slate-400">
                     {m.previsto > 0 ? `+ ${euros(m.previsto)} previsto` : ""}
                   </td>
                 </tr>
@@ -569,7 +569,7 @@ function RelatorioGeral({ nome, percentagem, r }: { nome: string; percentagem: n
                     <td className="py-1.5 pr-3 text-right tabular-nums text-slate-400">
                       {o.trabalhos} trab. · lucro {euros(o.lucro)}
                     </td>
-                    <td className="py-1.5 text-right font-semibold tabular-nums text-emerald-300">{euros(o.comissao)}</td>
+                    <td className="whitespace-nowrap py-1.5 text-right font-semibold tabular-nums text-emerald-300">{euros(o.comissao)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -721,7 +721,7 @@ function TabelaDeTrabalhos({
                   <EscreverLucro t={t} gerir={gerir} />
                 )}
               </td>
-              <td className="py-1.5 text-right font-semibold tabular-nums text-emerald-300">
+              <td className="whitespace-nowrap py-1.5 text-right font-semibold tabular-nums text-emerald-300">
                 {euros(t.comissaoAssistente)}
               </td>
             </tr>
@@ -734,7 +734,7 @@ function TabelaDeTrabalhos({
             </td>
             <td className="py-1.5 pr-2 text-right tabular-nums">{euros(p.valorTrabalhos)}</td>
             <td className="py-1.5 pr-2 text-right tabular-nums">{euros(p.lucro)}</td>
-            <td className="py-1.5 text-right tabular-nums text-emerald-300">{euros(p.comissaoAssistente)}</td>
+            <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-emerald-300">{euros(p.comissaoAssistente)}</td>
           </tr>
         </tfoot>
       </table>

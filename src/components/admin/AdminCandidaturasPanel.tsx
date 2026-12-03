@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAutoRefresh } from "@/components/admin/useAutoRefresh";
-import { Check, Copy, Inbox, Loader2, Pencil, Save, Send, Truck, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, Inbox, Loader2, Pencil, Save, Send, Trash2, Truck } from "lucide-react";
+import { fraseDoDuplicado, possiveisDuplicados } from "@/lib/candidaturas-duplicadas";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { CATEGORIAS_DOS_PROFISSIONAIS, nomeDaCategoria } from "@/lib/service-categories";
 import { etiquetaDoVeiculo } from "@/lib/convite-profissional";
@@ -246,7 +247,7 @@ export default function AdminCandidaturasPanel({
     }
   }
 
-  async function agir(id: number, accao: "aprovar" | "recusar") {
+  async function agir(id: number, accao: "aprovar" | "excluir") {
     if (!token) return;
     setOcupado(id);
     setErro("");
@@ -291,6 +292,8 @@ export default function AdminCandidaturasPanel({
   const porTratar = candidaturas.filter((c) => c.estado === "nova" || c.estado === "convidada");
   const tratadas = candidaturas.filter((c) => c.estado === "aprovada" || c.estado === "recusada");
   const aMostrar = verTratadas ? tratadas : porTratar;
+  // d206: a mesma empresa com dois emails — o aviso no cartão de cada uma.
+  const duplicados = possiveisDuplicados(candidaturas);
 
   /*
    * O NÚMERO SOBE PARA O SEPARADOR — 01-10-2026.
@@ -320,7 +323,7 @@ export default function AdminCandidaturasPanel({
   }
 
   return (
-    <section className="mb-4 rounded-2xl border border-cyan-500/30 bg-[#06B6D4]/[0.04] p-4">
+    <section className="mb-4 rounded-2xl border border-cyan-500/30 bg-[#06B6D4]/[0.04] p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
           <Inbox className="h-4 w-4 text-cyan-400" aria-hidden="true" />
@@ -521,16 +524,27 @@ export default function AdminCandidaturasPanel({
                   </div>
                 </div>
               ) : (
+              /* d206: no telefone os botões passam para baixo e quebram linha — antes
+                 saíam do cartão e o terceiro ficava cortado. */
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">{c.nome}</p>
+                <div className="min-w-0 flex-1 basis-64">
+                  <p className="break-words text-sm font-semibold text-white">{c.nome}</p>
+                  {(duplicados.get(c.id) ?? []).map((d) => (
+                    <p
+                      key={d.id}
+                      className="mt-1 flex items-start gap-1.5 rounded-md bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-300"
+                    >
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {fraseDoDuplicado(d)}
+                    </p>
+                  ))}
                   <DestaqueDaCandidatura cidade={c.cidade} tipoVeiculo={c.tipoVeiculo} viaturas={c.viaturas ?? null} cobertura={cobertura} />
                   {c.foraDaZona && (
                     <p className="mt-1 inline-block rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
                       ⚠ {linhaDoParceiroForaDaZona(c.foraDaZona)}
                     </p>
                   )}
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-400 [overflow-wrap:anywhere]">
                     {c.email}
                     {/* Abre o WhatsApp de quem se candidatou (21-10-2026). */}
                     {c.telefone && (
@@ -612,7 +626,7 @@ export default function AdminCandidaturasPanel({
                 </div>
 
                 {(c.estado === "nova" || c.estado === "convidada") && (
-                  <div className="flex shrink-0 gap-2">
+                  <div className="flex max-w-full flex-wrap gap-2">
                     {/*
                       EDITAR ANTES DE APROVAR — e antes do botão que aprova.
 
@@ -655,15 +669,20 @@ export default function AdminCandidaturasPanel({
                     </button>
                     <button
                       onClick={() => {
-                        if (window.confirm(`Arrumar a candidatura de ${c.nome}? Não lhe é enviado nada.`)) {
-                          void agir(c.id, "recusar");
+                        /*
+                          EXCLUIR — d206 (03-12-2026). Era «Arrumar», que só a
+                          marcava como recusada. Agora apaga a candidatura e as
+                          fotografias; a rota recusa se já houver conta.
+                        */
+                        if (window.confirm(`Excluir a candidatura de ${c.nome}? Não lhe é enviado nada e não se pode desfazer.`)) {
+                          void agir(c.id, "excluir");
                         }
                       }}
                       disabled={ocupado === c.id}
-                      className="flex items-center gap-1.5 rounded-lg border border-slate-600 px-3 py-2 text-xs text-slate-400 hover:bg-slate-800 disabled:opacity-50"
+                      className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"
                     >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      Arrumar
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Excluir
                     </button>
                   </div>
                 )}

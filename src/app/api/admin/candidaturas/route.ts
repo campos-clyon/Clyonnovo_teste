@@ -4,6 +4,7 @@ import {
   actualizarCandidatura,
   listarCandidaturas,
   candidaturaPorId,
+  excluirCandidatura,
   marcarCandidatura,
 } from "@/lib/candidaturas";
 import { normalizarCategorias } from "@/lib/service-categories";
@@ -15,6 +16,7 @@ import {
   guardarTokenDePalavraPasse,
   consumirConvitesDoEmail,
   guardarFotosDaViatura,
+  apagarFotosDoBlob,
 } from "@/lib/db";
 import { gerarTokenDeAcesso } from "@/lib/pedido-acesso";
 import { enviarEmailDeAprovacao } from "@/lib/email-aprovacao-profissional";
@@ -187,6 +189,42 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Essa candidatura já não existe." }, { status: 404 });
   }
 
+  /*
+   * EXCLUIR — d206 (03-12-2026). «Arrumar» só a marcava como recusada e a
+   * linha ficava; o dono quer que saia de vez. Apaga a candidatura e as
+   * fotografias da carrinha, e fica no registo permanente quem e quando (sem
+   * os dados apagados). Só as que nunca viraram conta de profissional.
+   */
+  if (accao === "excluir") {
+    const jaTemConta = await profissionalPorEmail(candidatura.email).catch(() => null);
+    if (jaTemConta) {
+      return NextResponse.json(
+        { error: "Já há uma conta de profissional com este email — não se exclui; trate-o na ficha do profissional." },
+        { status: 409 },
+      );
+    }
+    try {
+      const r = await excluirCandidatura(id, quem);
+      if (!r.ok) {
+        return NextResponse.json(
+          r.motivo === "tem_conta"
+            ? { error: "Esta candidatura já deu uma conta de profissional — não se exclui; trate-o na ficha do profissional." }
+            : { error: "Essa candidatura já não existe." },
+          { status: r.motivo === "tem_conta" ? 409 : 404 },
+        );
+      }
+      if (r.fotografias.length > 0) {
+        const saiu = await apagarFotosDoBlob(r.fotografias).catch(() => 0);
+        if (saiu < r.fotografias.length) console.error("[admin/candidaturas] fotografias por apagar no Blob:", r.fotografias.length - saiu);
+      }
+      return NextResponse.json({ ok: true, feito: "candidatura excluída" });
+    } catch (e) {
+      console.error("[admin/candidaturas excluir]", e);
+      return NextResponse.json({ error: "Não foi possível excluir." }, { status: 500 });
+    }
+  }
+
+  // «recusar» (o antigo «Arrumar») fica aceite para um ecrã por recarregar.
   if (accao === "recusar") {
     await marcarCandidatura(id, "recusada", quem, null, nota);
     return NextResponse.json({ ok: true, feito: "candidatura arrumada" });

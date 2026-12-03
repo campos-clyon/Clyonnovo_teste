@@ -16883,7 +16883,9 @@ export type Acontecimento =
    * Não afecta nada do que já existe: cada negociação leva a sua taxa gravada
    * desde que nasce.
    */
-  | "taxas_alteradas";
+  | "taxas_alteradas"
+  /* d206: a equipa excluiu uma candidatura que nunca foi conta. Só o número fica — ver `excluirCandidatura`. */
+  | "candidatura_excluida";
 
 export type LinhaDoRegisto = {
   acontecimento: Acontecimento;

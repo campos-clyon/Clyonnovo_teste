@@ -223,7 +223,7 @@ export function FiltroDaOrigemCampos({
         value={valor.origem}
         onChange={(e) => onMudar({ ...valor, origem: e.target.value as ChaveDaOrigem | "todas" })}
         aria-label="Origem do pagamento"
-        className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200"
+        className="max-w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200"
       >
         <option value="todas">Todas as origens</option>
         {ORIGENS.map((o) => (
@@ -232,7 +232,7 @@ export function FiltroDaOrigemCampos({
           </option>
         ))}
       </select>
-      <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+      <label className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-slate-300">
         <input
           type="checkbox"
           checked={valor.soSemComprovativo}
@@ -242,7 +242,7 @@ export function FiltroDaOrigemCampos({
         {quantosDoAdministrador ? `, ${quantosDoAdministrador} do administrador` : ""})
       </label>
       {quantosPorConferir != null && (
-        <label className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+        <label className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-slate-300">
           <input
             type="checkbox"
             checked={valor.soPorConferir === true}

@@ -74,7 +74,7 @@ export default function AdminProfissionaisSeccao() {
   ];
 
   return (
-    <section className="rounded-[28px] border border-slate-700/60 bg-slate-900/80 p-5 shadow-[0_8px_32px_rgba(0,0,0,0.28)]">
+    <section className="rounded-[28px] border border-slate-700/60 bg-slate-900/80 p-3 shadow-[0_8px_32px_rgba(0,0,0,0.28)] sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold text-white">Profissionais</h2>
         {link && (

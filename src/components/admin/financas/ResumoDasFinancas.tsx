@@ -425,7 +425,7 @@ function ListaDeEntradas({
 }) {
   if (entradas.length === 0) return <p className="mt-3 text-sm text-slate-400">Nenhum pagamento entrou na CLYON neste mês.</p>;
   return (
-    <div className="mt-3 max-h-80 overflow-y-auto">
+    <div className="mt-3 max-h-80 overflow-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500">
@@ -444,7 +444,7 @@ function ListaDeEntradas({
                 {NOME_DO_METODO[e.metodo] ?? e.metodo}
                 {e.semConta && <span className="ml-1 text-[11px] text-ambar-texto">sem conta</span>}
               </td>
-              <td className="py-1.5 text-right tabular-nums text-white">{emEuros(e[coluna])}</td>
+              <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-white">{emEuros(e[coluna])}</td>
             </tr>
           ))}
         </tbody>
@@ -544,7 +544,7 @@ function Balanco({
   ];
   const bal = (x: ContasDoMes) => x.lucro;
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+    <section className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60 p-3 sm:p-4">
       <h3 className="text-sm font-semibold text-slate-200">Balanço do mês</h3>
       <table className="mt-2 w-full text-sm">
         <thead>
@@ -558,16 +558,16 @@ function Balanco({
           {linhas.map((l) => (
             <tr key={l.r}>
               <td className="py-1.5 text-slate-300">{l.r}</td>
-              <td className="py-1.5 text-right tabular-nums text-slate-400">{emEuros(l.b)}</td>
-              <td className="py-1.5 text-right tabular-nums text-white">{emEuros(l.a)}</td>
+              <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-slate-400">{emEuros(l.b)}</td>
+              <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-white">{emEuros(l.a)}</td>
             </tr>
           ))}
           <tr>
             <td className="py-2 font-semibold text-slate-100">Balanço</td>
-            <td className={`py-2 text-right font-semibold tabular-nums ${bal(anterior) < 0 ? "text-coral-texto" : "text-slate-300"}`}>
+            <td className={`whitespace-nowrap py-2 text-right font-semibold tabular-nums ${bal(anterior) < 0 ? "text-coral-texto" : "text-slate-300"}`}>
               {emEuros(bal(anterior))}
             </td>
-            <td className={`py-2 text-right font-bold tabular-nums ${bal(c) < 0 ? "text-coral-texto" : "text-esmeralda-texto"}`}>
+            <td className={`whitespace-nowrap py-2 text-right font-bold tabular-nums ${bal(c) < 0 ? "text-coral-texto" : "text-esmeralda-texto"}`}>
               {emEuros(bal(c))}
             </td>
           </tr>
@@ -654,10 +654,10 @@ function Previsao({
                       {ESTADO[m.estado]}
                     </span>
                   </td>
-                  <td className={`py-1.5 text-right tabular-nums ${cor}`}>{emEuros(m.receita)}</td>
-                  <td className={`py-1.5 text-right tabular-nums ${cor}`}>{emEuros(m.gastos)}</td>
-                  {dados.assistentes && <td className={`py-1.5 text-right tabular-nums ${cor}`}>{emEuros(m.assistentes)}</td>}
-                  <td className={`py-1.5 text-right font-semibold tabular-nums ${m.lucro < 0 ? "text-coral-texto" : previsto ? "text-slate-300" : "text-esmeralda-texto"}`}>
+                  <td className={`whitespace-nowrap py-1.5 text-right tabular-nums ${cor}`}>{emEuros(m.receita)}</td>
+                  <td className={`whitespace-nowrap py-1.5 text-right tabular-nums ${cor}`}>{emEuros(m.gastos)}</td>
+                  {dados.assistentes && <td className={`whitespace-nowrap py-1.5 text-right tabular-nums ${cor}`}>{emEuros(m.assistentes)}</td>}
+                  <td className={`whitespace-nowrap py-1.5 text-right font-semibold tabular-nums ${m.lucro < 0 ? "text-coral-texto" : previsto ? "text-slate-300" : "text-esmeralda-texto"}`}>
                     {emEuros(m.lucro)}
                   </td>
                 </tr>
@@ -674,10 +674,10 @@ function Previsao({
                 <td className="py-1.5 font-semibold text-slate-200" colSpan={2}>
                   {x.r}
                 </td>
-                <td className="py-1.5 text-right tabular-nums text-white">{emEuros(x.t.receita)}</td>
-                <td className="py-1.5 text-right tabular-nums text-white">{emEuros(x.t.gastos)}</td>
-                {dados.assistentes && <td className="py-1.5 text-right tabular-nums text-white">{emEuros(x.t.assistentes)}</td>}
-                <td className={`py-1.5 text-right font-bold tabular-nums ${x.t.lucro < 0 ? "text-coral-texto" : "text-esmeralda-texto"}`}>
+                <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-white">{emEuros(x.t.receita)}</td>
+                <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-white">{emEuros(x.t.gastos)}</td>
+                {dados.assistentes && <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-white">{emEuros(x.t.assistentes)}</td>}
+                <td className={`whitespace-nowrap py-1.5 text-right font-bold tabular-nums ${x.t.lucro < 0 ? "text-coral-texto" : "text-esmeralda-texto"}`}>
                   {emEuros(x.t.lucro)}
                 </td>
               </tr>

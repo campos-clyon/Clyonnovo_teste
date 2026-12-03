@@ -393,3 +393,66 @@ export async function candidaturasPorTratar(): Promise<number> {
   )) as [Array<{ n: number }>, unknown];
   return Number(linhas[0]?.n ?? 0);
 }
+
+/**
+ * EXCLUIR UMA CANDIDATURA — d206 (03-12-2026).
+ *
+ * «Arrumar» só a marcava como recusada, e a linha ficava na base com tudo o
+ * que a pessoa escreveu. O dono quer que uma candidatura repetida ou sem
+ * interesse saia de vez: apaga-se a linha e, quem chama, as fotografias da
+ * carrinha no Blob (devolvidas aqui, para sair depois do commit).
+ *
+ * SÓ AS QUE NUNCA FORAM CONTA. Uma candidatura aprovada é o registo de onde
+ * nasceu um profissional — essa não se apaga daqui (`tem_conta`).
+ *
+ * No registo permanente fica quem excluiu, quando e o número da candidatura —
+ * nunca o nome, o email ou o telefone que se apagaram.
+ */
+export type ResultadoDaExclusao =
+  | { ok: true; fotografias: string[] }
+  | { ok: false; motivo: "nao_existe" | "tem_conta" };
+
+export const ACONTECIMENTO_DA_EXCLUSAO = "candidatura_excluida" as const;
+
+export async function excluirCandidatura(id: number, porQuem: string): Promise<ResultadoDaExclusao> {
+  await ensureCandidaturasTable();
+  const { ensureRegistoTable, registarNaTransaccao } = await import("./db");
+  await ensureRegistoTable();
+  const pool = await getPool();
+  if (!pool) throw new Error("DB not available");
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [linhas] = (await conn.execute(
+      "SELECT id, estado, providerId, fotografiasDoVeiculoJson FROM candidaturasProfissionais WHERE id = ? FOR UPDATE",
+      [id],
+    )) as [Array<{ id: number; estado: string; providerId: number | null; fotografiasDoVeiculoJson: string | null }>, unknown];
+    const linha = linhas[0];
+    if (!linha) {
+      await conn.rollback();
+      return { ok: false, motivo: "nao_existe" };
+    }
+    if (linha.providerId != null || linha.estado === "aprovada") {
+      await conn.rollback();
+      return { ok: false, motivo: "tem_conta" };
+    }
+    const fotografias = fotografiasGuardadas(linha.fotografiasDoVeiculoJson);
+    await conn.execute("DELETE FROM candidaturasProfissionais WHERE id = ?", [id]);
+    await registarNaTransaccao(conn, {
+      acontecimento: ACONTECIMENTO_DA_EXCLUSAO,
+      autorTipo: "clyon",
+      autorNome: porQuem,
+      estadoAntes: String(linha.estado),
+      estadoDepois: "excluida",
+      resumo: `Candidatura n.º ${id} excluída por ${porQuem} (d206). Os dados de quem se candidatou foram apagados.`,
+      detalhe: { candidaturaId: id, fotografiasApagadas: fotografias.length },
+    });
+    await conn.commit();
+    return { ok: true, fotografias };
+  } catch (e) {
+    await conn.rollback().catch(() => {});
+    throw e;
+  } finally {
+    conn.release();
+  }
+}

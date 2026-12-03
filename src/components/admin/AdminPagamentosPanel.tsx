@@ -633,11 +633,12 @@ function nomeDoServico(id: string | null): string | null {
 const AINDA_POR_FAZER = "Ainda por fazer";
 const CHAVE_VER_POR_FAZER = "clyon.pagamentos.verAindaPorFazer";
 
-function NumeroDoRegisto({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string }) {
+function NumeroDoRegisto({ rotulo, valor, nota, largo }: { rotulo: string; valor: string; nota?: string; largo?: boolean }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+    // d206: no telefone o primeiro ocupa a linha toda (`largo`) e os valores não partem.
+    <div className={`min-w-0 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2 sm:px-3 ${largo ? "col-span-2 sm:col-span-1" : ""}`}>
       <p className="text-[11px] leading-snug text-slate-400">{rotulo}</p>
-      <p className="mt-0.5 text-sm font-bold tabular-nums text-white">{valor}</p>
+      <p className="mt-0.5 whitespace-nowrap text-sm font-bold tabular-nums text-white">{valor}</p>
       {nota && <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{nota}</p>}
     </div>
   );
@@ -657,8 +658,9 @@ function RegistoDaSeccao({ seccao, registo }: { seccao: Destino; registo: Resumo
     return (
       <div className="mt-auto pt-3">
         {titulo}
-        <div className="mt-1.5 grid grid-cols-3 gap-2">
+        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <NumeroDoRegisto
+            largo
             rotulo="Recebido pela CLYON"
             valor={euros(r.recebidos.total)}
             nota={`${r.recebidos.n} ${r.recebidos.n === 1 ? "pagamento" : "pagamentos"}`}
@@ -682,7 +684,7 @@ function RegistoDaSeccao({ seccao, registo }: { seccao: Destino; registo: Resumo
   return (
     <div className="mt-auto pt-3">
       {titulo}
-      <div className="mt-1.5 grid grid-cols-2 gap-2">
+      <div className="mt-1.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
         <NumeroDoRegisto
           rotulo="Anotados como pagos em mão"
           valor={euros(r.emMao.total)}
@@ -1430,7 +1432,7 @@ function GestorDoDinheiro({
         <div
           role="group"
           aria-label="Separar a lista por"
-          className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 p-0.5 sm:col-span-2 lg:col-span-1"
+          className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 p-0.5 sm:col-span-2 lg:col-span-1"
         >
           <span className="px-1.5 text-[11px] text-slate-500">Separar por</span>
           {AGRUPAMENTOS.map((g) => (
@@ -1584,7 +1586,7 @@ function GestorDoDinheiro({
             <section
               key={seccao}
               aria-labelledby={`seccao-${seccao}`}
-              className={`flex flex-col rounded-xl border p-3 ${COR_DA_SECCAO[seccao].caixa}`}
+              className={`flex min-w-0 flex-col rounded-xl border p-2.5 sm:p-3 ${COR_DA_SECCAO[seccao].caixa}`}
             >
               <h3 id={`seccao-${seccao}`} className={`text-sm font-bold ${COR_DA_SECCAO[seccao].titulo}`}>
                 {SECCOES[seccao].titulo}
@@ -1604,7 +1606,7 @@ function GestorDoDinheiro({
                       role="tab"
                       aria-selected={activo}
                       onClick={() => escolher(c.id)}
-                      className={`rounded-lg border px-3 py-2 text-left transition ${
+                      className={`min-w-0 rounded-lg border px-2.5 py-2 text-left transition sm:px-3 ${
                         activo
                           ? "border-cyan-500/60 bg-cyan-500/10"
                           : "border-slate-800 bg-slate-900/60 hover:border-slate-600"
@@ -1618,7 +1620,7 @@ function GestorDoDinheiro({
                           </span>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-sm font-bold tabular-nums text-white">
+                      <span className="mt-0.5 block whitespace-nowrap text-sm font-bold tabular-nums text-white">
                         {euros(c.soma)}
                       </span>
                       {porCobrar > 0 && (
@@ -1651,7 +1653,7 @@ function GestorDoDinheiro({
                         </span>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-sm font-bold tabular-nums text-white">
+                    <span className="mt-0.5 block whitespace-nowrap text-sm font-bold tabular-nums text-white">
                       {aReceber.dados ? euros(aReceber.dados.totais.devido) : "…"}
                     </span>
                     {aReceber.dados && aReceber.dados.totais.parciais > 0 && (
@@ -1969,7 +1971,7 @@ function GestorDoDinheiro({
                   )}
                   {g.titulo} · {contam(g.linhas).length}
                 </span>
-                <span className="tabular-nums">{euros(somaDe(contam(g.linhas), separador))}</span>
+                <span className="whitespace-nowrap tabular-nums">{euros(somaDe(contam(g.linhas), separador))}</span>
               </p>
             )}
             {subgrupos.map((sg) => {
@@ -2040,7 +2042,7 @@ function GestorDoDinheiro({
                           </button>
                         )}
                       </span>
-                      <span className={`tabular-nums ${corDoGrupo ? "text-sm font-bold text-slate-100" : ""}`}>
+                      <span className={`whitespace-nowrap tabular-nums ${corDoGrupo ? "text-sm font-bold text-slate-100" : ""}`}>
                         {euros(somaDe(contam(sg.linhas), separador))}
                       </span>
                     </p>
@@ -2102,7 +2104,7 @@ function GestorDoDinheiro({
                   <h3 id="trabalhos-a-espera" className="text-sm font-bold text-white">
                     Trabalhos à espera de si · {linhasDaVez.length}
                   </h3>
-                  <p className="text-sm font-bold tabular-nums text-white">{euros(somaDe(linhasDaVez, separador))}</p>
+                  <p className="whitespace-nowrap text-sm font-bold tabular-nums text-white">{euros(somaDe(linhasDaVez, separador))}</p>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-300">Feitos: cada um mostra o que lhe falta — confirmar, receber ou pagar.</p>
                 {daVez.map(desenhar)}

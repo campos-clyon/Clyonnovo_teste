@@ -1896,7 +1896,7 @@ export default function ColaboradorAdminClient({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#07111d_0%,#0b1727_52%,#101d31_100%)] px-5 py-16 text-white">
+      <div className="casca-do-backoffice min-h-screen bg-[linear-gradient(180deg,#07111d_0%,#0b1727_52%,#101d31_100%)] px-5 py-16 text-white">
         <div className="w-full animate-pulse space-y-5">
           <div className="h-10 w-72 rounded-full bg-white/10" />
           <div className="grid gap-4 lg:grid-cols-4">
@@ -1917,7 +1917,17 @@ export default function ColaboradorAdminClient({
        overflow definido, que é o caso aqui. Em vez de caçar esse
        antepassado, a altura fixa resolve o problema na origem: o que está
        fora do <main> não tem para onde rolar. */
-    <div className="flex h-screen overflow-hidden bg-slate-950 text-white">
+    /* O ECRÃ BRANCO NO TELEFONE — d206 (03-12-2026). «Ao puxar a página para
+       cima, a partir de certa altura fica tudo branco por baixo.» A casca não
+       era `relative`: os elementos `absolute` lá de dentro (os `sr-only`
+       das fichas, um por profissional) tinham como referência a página e não
+       a casca, e a altura deles no <main> esticava o documento para lá do ecrã
+       — rolava-se para o <body>, que é branco. Agora: a casca é `relative`
+       (o que é absoluto fica preso nela, e cortado), o <main> também (fica
+       preso ao que rola), a altura é a do ecrã visível (`h-dvh`, a barra do
+       Chrome no Android não a estica) e o <body> por trás é escuro
+       (`casca-do-backoffice` no globals.css). */
+    <div className="casca-do-backoffice relative flex h-dvh overflow-hidden bg-slate-950 text-white [color-scheme:dark]">
       {/* Fundo escuro quando o menu abre em ecrã pequeno */}
       {menuAberto && (
         <div
@@ -2185,7 +2195,7 @@ export default function ColaboradorAdminClient({
           </header>
 
           <ProcuraGlobalContext.Provider value={procuraGlobal}>
-          <main className="min-w-0 flex-1 space-y-5 overflow-y-auto px-3 py-5 lg:px-6">
+          <main className="relative min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5 lg:px-6">
             {error && (
               <div className="rounded-[22px] border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
                 {error}

@@ -4259,7 +4259,7 @@ export default function AdminNegociacoesPanel({
                   <button
                     onClick={() => alternar(n.id)}
                     aria-expanded={abertas.has(n.id)}
-                    className="flex flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-slate-800/60"
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-1 py-1 text-left hover:bg-slate-800/60"
                   >
                     <ChevronDown
                       className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
@@ -7924,7 +7924,8 @@ function TrocaDePropostas({
       ) : (
         <ol className="space-y-1.5">
           {propostas.map((p, i) => (
-            <li key={i} className="flex items-center gap-3 text-xs">
+            // d206: no telefone as quatro colunas quebram linha em vez de sair do cartão.
+            <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
               <span
                 className={`w-24 shrink-0 font-semibold ${
                   p.por === "cliente" ? "text-cyan-300" : "text-amber-300"
@@ -7933,13 +7934,13 @@ function TrocaDePropostas({
                 {p.por === "cliente" ? "Cliente" : "Profissional"}
               </span>
               <span
-                className={`w-20 shrink-0 font-bold ${
+                className={`shrink-0 whitespace-nowrap font-bold sm:w-20 ${
                   p.estado === "pendente" ? "text-white" : "text-slate-500 line-through"
                 }`}
               >
                 {Number(p.valor).toFixed(2).replace(".", ",")} €{sufixoDaBase(lerBase(pedido.baseDoPreco))}
               </span>
-              <span className="w-40 shrink-0 text-slate-500">
+              <span className="text-slate-500 sm:w-40 sm:shrink-0">
                 {ESTADO_DA_PROPOSTA[p.estado] ?? p.estado}
               </span>
               <span className="text-slate-600">{quando(p.criadaEm)}</span>
