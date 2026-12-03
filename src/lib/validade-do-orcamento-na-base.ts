@@ -129,7 +129,7 @@ export const COLUNAS_DO_CANCELAMENTO_PELO_LEMBRETE = [
  * «Lembrar agora» e da Mesa.
  */
 export const CHAVE_DA_REGRA_D201 = "validade_tres_seguidos_d201";
-export const REGRA_D201_POR_OMISSAO: "ensaio" | "ligado" = "ensaio";
+export const REGRA_D201_POR_OMISSAO: "ensaio" | "ligado" = "ligado";
 
 export async function regraDosTresSeguidos(): Promise<"ensaio" | "ligado"> {
   try {
