@@ -12313,6 +12313,17 @@ async function ensureFilaWhatsAppTable() {
      * vai buscá-la ao site e envia-a; nula em todas as outras linhas.
      */
     "ALTER TABLE whatsappFila ADD COLUMN imagemUrl VARCHAR(500) NULL DEFAULT NULL",
+    /*
+     * A EDIÇÃO DA MENSAGEM DAS PROPOSTAS — d208 (03-12-2026). `waId`: o id
+     * que o WhatsApp deu à mensagem quando saiu (a ponte devolve-o no PATCH).
+     * `editarWaId`: esta linha não é uma mensagem nova, é a edição dessa. Se a
+     * edição falhar, sai `seFalhar` (a linha curta) no lugar dela; o
+     * `registoJson` diz o que muda no fio (em português) quando a edição sai.
+     */
+    "ALTER TABLE whatsappFila ADD COLUMN waId VARCHAR(160) NULL DEFAULT NULL",
+    "ALTER TABLE whatsappFila ADD COLUMN editarWaId VARCHAR(160) NULL DEFAULT NULL",
+    "ALTER TABLE whatsappFila ADD COLUMN seFalhar TEXT NULL",
+    "ALTER TABLE whatsappFila ADD COLUMN registoJson TEXT NULL",
   ]) {
     await pool.execute(sql).catch(() => {});
   }
@@ -12406,6 +12417,144 @@ export interface MensagemNaFilaWhatsApp {
   texto: string;
   /** d164: a linha é uma imagem por URL, e o `texto` é a legenda. */
   imagem?: string | null;
+  /** d208: a linha é a EDIÇÃO da mensagem com este id do WhatsApp (o `texto` é o novo). */
+  editar?: string | null;
+}
+
+/** d208: o que muda no fio (em português) quando a edição sai, e a linha curta se falhar. */
+export type RegistoDaEdicaoWhatsApp = { antigoPt: string; novoPt: string; seFalharPt: string };
+
+/**
+ * A EDIÇÃO NA FILA — d208. A ponte vai buscá-la como as outras e, em vez de
+ * enviar, edita a mensagem `waId`. Sem atraso: a janela do WhatsApp é curta.
+ */
+export async function guardarEdicaoNaFilaWhatsApp(
+  telefone: string,
+  waId: string,
+  texto: string,
+  seFalhar: string,
+  registo: RegistoDaEdicaoWhatsApp,
+): Promise<void> {
+  await ensureFilaWhatsAppTable();
+  const pool = await getPool();
+  if (!pool) throw new Error("DB not available");
+  await pool.execute(
+    "INSERT INTO whatsappFila (telefone, texto, editarWaId, seFalhar, registoJson) VALUES (?, ?, ?, ?, ?)",
+    [telefone, texto, waId.slice(0, 160), seFalhar, JSON.stringify(registo)],
+  );
+}
+
+/**
+ * A ÚLTIMA MENSAGEM DE TEXTO QUE SAIU PELA PONTE A ESTE TELEFONE — d208. O id
+ * do WhatsApp (só a ponte nova o devolve), há quantos minutos saiu, e se fala
+ * do pedido. As imagens e as edições não contam. Nunca lança.
+ */
+export async function ultimaSaidaPelaPonteWhatsApp(
+  telefone: string,
+): Promise<{ id: number; waId: string | null; texto: string; haMinutos: number } | null> {
+  try {
+    const t9 = soDigitos(telefone).slice(-9);
+    if (t9.length < 9) return null;
+    await ensureFilaWhatsAppTable();
+    const pool = await getPool();
+    if (!pool) return null;
+    const [rows] = (await pool.execute(
+      `SELECT id, waId, texto, enviadoEm IS NOT NULL AS saiu, TIMESTAMPDIFF(SECOND, enviadoEm, NOW()) AS haS
+         FROM whatsappFila
+        WHERE RIGHT(telefone, 9) = ? AND imagemUrl IS NULL AND editarWaId IS NULL AND descartadaEm IS NULL
+          AND criadoEm >= NOW() - INTERVAL 1 DAY
+        ORDER BY id DESC LIMIT 1`,
+      [t9],
+    )) as [Array<{ id: number; waId: string | null; texto: string; saiu: number; haS: number | string | null }>, unknown];
+    const r = rows[0];
+    if (!r || Number(r.saiu) !== 1 || r.haS == null) return null;
+    return { id: Number(r.id), waId: r.waId ? String(r.waId) : null, texto: String(r.texto ?? ""), haMinutos: Number(r.haS) / 60 };
+  } catch (e) {
+    console.error("[whatsapp/fila] não li a última saída:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+/** d208: os ids que o WhatsApp deu às mensagens que a ponte enviou (fila → waId). Nunca lança. */
+export async function guardarIdsDoWhatsAppNaFila(ids: Record<string, unknown> | null | undefined): Promise<void> {
+  try {
+    const pares = Object.entries(ids ?? {})
+      .map(([id, waId]) => [Number(id), String(waId ?? "").trim()] as const)
+      .filter(([id, waId]) => Number.isInteger(id) && id > 0 && waId.length > 0 && waId.length <= 160);
+    if (pares.length === 0) return;
+    await ensureFilaWhatsAppTable();
+    const pool = await getPool();
+    if (!pool) return;
+    for (const [id, waId] of pares) {
+      await pool.execute("UPDATE whatsappFila SET waId = ? WHERE id = ? AND editarWaId IS NULL", [waId, id]);
+    }
+  } catch (e) {
+    console.error("[whatsapp/fila] não guardei os ids do WhatsApp:", e instanceof Error ? e.message : e);
+  }
+}
+
+/**
+ * A EDIÇÃO SAIU — d208: o fio (em português) passa a dizer o texto novo, no
+ * lugar do antigo, para quem lê a conversa no backoffice. Nunca lança.
+ */
+export async function registarAsEdicoesQueSairam(ids: number[]): Promise<void> {
+  try {
+    const limpos = ids.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    if (limpos.length === 0) return;
+    await ensureFilaWhatsAppTable();
+    const pool = await getPool();
+    if (!pool) return;
+    const [rows] = (await pool.execute(
+      `SELECT id, telefone, registoJson FROM whatsappFila WHERE editarWaId IS NOT NULL AND id IN (${limpos.map(() => "?").join(",")})`,
+      limpos,
+    )) as [Array<{ id: number; telefone: string; registoJson: string | null }>, unknown];
+    for (const r of rows) {
+      const reg = JSON.parse(String(r.registoJson ?? "null")) as RegistoDaEdicaoWhatsApp | null;
+      if (!reg?.antigoPt || !reg?.novoPt) continue;
+      await ensureWhatsappMensagensTable();
+      await pool.execute(
+        `UPDATE whatsappMensagens SET texto = ?
+          WHERE direccao = 'out' AND RIGHT(telefone, 9) = ? AND texto = ? AND criadoEm >= NOW() - INTERVAL 1 DAY
+          ORDER BY id DESC LIMIT 1`,
+        [reg.novoPt.slice(0, 4096), soDigitos(r.telefone).slice(-9), reg.antigoPt.slice(0, 4096)],
+      );
+    }
+  } catch (e) {
+    console.error("[whatsapp/fila] não registei a edição no fio:", e instanceof Error ? e.message : e);
+  }
+}
+
+/**
+ * A EDIÇÃO NÃO SAIU — d208: a linha da edição fica riscada (descartada «pela
+ * ponte», com o porquê) e, no lugar dela, sai a linha curta. Devolve o telefone
+ * e a linha curta em português (para o fio), ou null se não havia nada a fazer.
+ */
+export async function aEdicaoFalhouNaFila(
+  id: number,
+  porque: string,
+): Promise<{ telefone: string; seFalharPt: string } | null> {
+  if (!Number.isInteger(id) || id <= 0) return null;
+  await ensureFilaWhatsAppTable();
+  const pool = await getPool();
+  if (!pool) return null;
+  const [rows] = (await pool.execute(
+    "SELECT id, telefone, seFalhar, registoJson FROM whatsappFila WHERE id = ? AND editarWaId IS NOT NULL AND enviadoEm IS NULL LIMIT 1",
+    [id],
+  )) as [Array<{ id: number; telefone: string; seFalhar: string | null; registoJson: string | null }>, unknown];
+  const r = rows[0];
+  if (!r) return null;
+  // Só uma passagem risca (e só essa põe a linha curta na fila): sem duplicados.
+  const [riscada] = (await pool.execute(
+    `UPDATE whatsappFila SET enviadoEm = NOW(), descartadaEm = NOW(), descartadaPor = 'ponte', descartadaPorque = ?
+      WHERE id = ? AND enviadoEm IS NULL`,
+    [`a edição não saiu: ${porque || "sem motivo"}`.slice(0, 160), id],
+  )) as [{ affectedRows: number }, unknown];
+  if (Number(riscada.affectedRows) !== 1) return null;
+  const seFalhar = String(r.seFalhar ?? "").trim();
+  if (!seFalhar) return null;
+  await pool.execute("INSERT INTO whatsappFila (telefone, texto) VALUES (?, ?)", [r.telefone, seFalhar]);
+  const reg = JSON.parse(String(r.registoJson ?? "null")) as RegistoDaEdicaoWhatsApp | null;
+  return { telefone: r.telefone, seFalharPt: String(reg?.seFalharPt ?? seFalhar) };
 }
 
 /** Uma mensagem da fila ainda por enviar — para o painel a marcar como enviada à mão. */
@@ -12437,7 +12586,7 @@ export async function filaWhatsAppPorEnviar(limite = 20): Promise<MensagemNaFila
   // As atrasadas não estão aqui: têm a caixa delas na Mesa (`filaWhatsAppAtrasadas`, d7).
   const [rows] = (await pool.execute(
     `SELECT id, telefone, texto FROM whatsappFila
-      WHERE enviadoEm IS NULL AND atrasadaEm IS NULL AND imagemUrl IS NULL
+      WHERE enviadoEm IS NULL AND atrasadaEm IS NULL AND imagemUrl IS NULL AND editarWaId IS NULL
         AND (enviarApartirDe IS NULL OR enviarApartirDe <= NOW())
       ORDER BY criadoEm ASC, id ASC
       LIMIT ${Math.max(1, Math.min(100, Math.floor(limite)))}`,
@@ -12463,6 +12612,8 @@ export async function filaWhatsAppParaAPonte(
    * sair uma mensagem vazia.
    */
   comImagens = false,
+  /** d208: a ponte sabe editar (cabeçalho `X-Ponte-Edita`). Uma antiga não recebe as edições. */
+  comEdicoes = false,
 ): Promise<MensagemNaFilaWhatsApp[]> {
   await ensureFilaWhatsAppTable();
   const pool = await getPool();
@@ -12471,16 +12622,25 @@ export async function filaWhatsAppParaAPonte(
   const { horaDeFalar } = await import("./assistente-interruptores");
   await descartarAtrasadasVelhas(pool as never);
   const [rows] = (await pool.execute(
-    `SELECT id, telefone, texto, imagemUrl, (soltaEm IS NOT NULL) AS solta,
+    `SELECT id, telefone, texto, imagemUrl, editarWaId, (soltaEm IS NOT NULL) AS solta,
             TIMESTAMPDIFF(SECOND, COALESCE(soltaEm, criadoEm), NOW()) AS idadeS
        FROM whatsappFila
       WHERE enviadoEm IS NULL AND atrasadaEm IS NULL
         AND (enviarApartirDe IS NULL OR enviarApartirDe <= NOW())
         ${comImagens ? "" : "AND imagemUrl IS NULL"}
+        ${comEdicoes ? "" : "AND editarWaId IS NULL"}
       ORDER BY criadoEm ASC, id ASC
       LIMIT 100`,
   )) as [
-    Array<{ id: number; telefone: string; texto: string; imagemUrl: string | null; solta: number; idadeS: number | string }>,
+    Array<{
+      id: number;
+      telefone: string;
+      texto: string;
+      imagemUrl: string | null;
+      editarWaId?: string | null;
+      solta: number;
+      idadeS: number | string;
+    }>,
     unknown,
   ];
   if (rows.length === 0) return [];
@@ -12522,7 +12682,9 @@ export async function filaWhatsAppParaAPonte(
       sai.push(
         r.imagemUrl
           ? { id: Number(r.id), telefone: r.telefone, texto: r.texto, imagem: r.imagemUrl }
-          : { id: Number(r.id), telefone: r.telefone, texto: r.texto },
+          : r.editarWaId
+            ? { id: Number(r.id), telefone: r.telefone, texto: r.texto, editar: String(r.editarWaId) }
+            : { id: Number(r.id), telefone: r.telefone, texto: r.texto },
       );
     }
   }

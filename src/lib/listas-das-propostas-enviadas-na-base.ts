@@ -64,7 +64,12 @@ export async function gravarAListaEnviada(
     if (!lida || tel.length < 9) return null;
     const { propostasParaEscolherDeVerdade } = await import("./vitoria-agente/accoes-na-base");
     const propostas = await propostasParaEscolherDeVerdade(lida.pedidoId).catch(() => []);
-    const linhas = idsDasLinhas(lida.linhas, propostas);
+    let linhas = idsDasLinhas(lida.linhas, propostas);
+    // d208: a linha curta da proposta que chegou depois só traz as novas — junta-se à lista de antes.
+    if (linhas.length > 0 && !linhas.some((l) => l.n === 1)) {
+      const { juntarALinhaCurtaALista } = await import("./proposta-que-chega-depois");
+      linhas = juntarALinhaCurtaALista(await ultimaListaEnviada(telefone, lida.pedidoId), linhas);
+    }
     const pool = await aTabela();
     if (!pool) return null;
     await pool.execute(

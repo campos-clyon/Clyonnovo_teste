@@ -449,9 +449,9 @@ describe("passo 3: a mesma função do botão", () => {
     expect(painel).toContain("return textoDoOrcamentoDaMesa(p, new Date(), propostas);");
     const naBase = ler("src/lib/envio-das-propostas-ao-cliente-na-base.ts");
     expect(naBase).toContain("const texto = textoDasPropostasDoPedido(");
-    // d152: a lista inteira, também na proposta nova.
+    // d152: a lista inteira (a Mesa mostra-a); d208: a proposta nova sai pela edição ou pela linha curta.
     expect(naBase).toContain("{ nova, variante, novas: porDizer.length }");
-    expect(naBase).toContain("const texto = c.texto;");
+    expect(naBase).toContain("const texto = plano ? plano.linhaCurtaPt : c.texto;");
     expect(naBase).toContain("enviarTextoManualWhatsApp(telefone, texto, { semLinguaErrada: true })");
     expect(naBase).toContain("db.marcarOrcamentoEnviado(pedidoId)");
     expect(naBase).toContain("db.retomarNumeroWhatsApp(telefone)");

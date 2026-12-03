@@ -39,6 +39,7 @@
 import { horaEmLisboa } from "./hora-de-lisboa";
 import { AVISO_DA_GUIA_NO_ENTULHO, lerAPerguntaDaGuia } from "./guia-no-entulho";
 import { ordenarAsPropostas } from "./ordem-das-propostas";
+import { lerALinhaDaPropostaQueChegouDepois } from "./proposta-que-chega-depois";
 import {
   lerOsCartoes,
   mensagemEmCartoes,
@@ -221,6 +222,9 @@ export function lerAMensagemCurtaDasPropostas(texto: string | null | undefined):
   // d152: os cartões primeiro; depois as mensagens de antes (as que ainda estão nas conversas).
   const cartoes = lerOsCartoes(t);
   if (cartoes) return cartoes;
+  // d208: a linha curta da proposta que chegou depois («Chegou mais uma proposta … 4️⃣ …»).
+  const depois = lerALinhaDaPropostaQueChegouDepois(t);
+  if (depois) return depois;
   // d123: as mensagens variadas lêem-se primeiro.
   const variada = lerAMensagemVariada(t);
   if (variada) return variada;

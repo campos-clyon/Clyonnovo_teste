@@ -28,6 +28,8 @@ COPY package.json package-lock.json remendar-wwebjs.mjs ./
 # cobre — melhor um build vermelho do que uma ponte que não arranca.
 RUN npm ci --omit=dev --no-audit --no-fund && node remendar-wwebjs.mjs
 COPY index.js saida-diaria.js ./
+# d208: a edição da mensagem das propostas (separada para se testar sem o Chromium).
+COPY editar-mensagem.js ./
 
 # O emparelhamento fica em /app/auth. O volume monta-se no painel do Railway,
 # que recusa a instrução VOLUME aqui dentro ("use Railway Volumes"). Sem esse

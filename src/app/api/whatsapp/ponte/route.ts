@@ -266,6 +266,14 @@ function ponteComImagens(req: NextRequest): boolean {
   return req.headers.get("x-ponte-imagens") === "1";
 }
 
+/**
+ * A PONTE SABE EDITAR? — d208 (03-12-2026). A ponte nova diz-o no cabeçalho
+ * `X-Ponte-Edita: 1` e só ela recebe as edições da mensagem das propostas.
+ */
+function ponteComEdicoes(req: NextRequest): boolean {
+  return req.headers.get("x-ponte-edita") === "1";
+}
+
 async function portao(req: NextRequest): Promise<NextResponse | null> {
   if (!ponteConfigurada()) {
     return NextResponse.json({ error: "Ponte não configurada" }, { status: 503 });
@@ -338,7 +346,7 @@ export async function GET(req: NextRequest) {
     }
   });
   if (!(await whatsappLigado())) return NextResponse.json({ paraEnviar: [] });
-  return NextResponse.json({ paraEnviar: await filaWhatsAppParaAPonte(20, new Date(), ponteComImagens(req)) });
+  return NextResponse.json({ paraEnviar: await filaWhatsAppParaAPonte(20, new Date(), ponteComImagens(req), ponteComEdicoes(req)) });
 }
 
 export async function POST(req: NextRequest) {
@@ -782,14 +790,21 @@ export async function POST(req: NextRequest) {
     // para o bot de leads, que lhe responderia como a um desconhecido.
     console.error("[whatsapp/ponte]", e);
   }
-  return NextResponse.json({ meu: true, paraEnviar: await filaWhatsAppParaAPonte(20, new Date(), ponteComImagens(req)) });
+  return NextResponse.json({ meu: true, paraEnviar: await filaWhatsAppParaAPonte(20, new Date(), ponteComImagens(req), ponteComEdicoes(req)) });
 }
 
 export async function PATCH(req: NextRequest) {
   const erro = await portao(req);
   if (erro) return erro;
 
-  let corpo: { ids?: unknown; imagemFalhou?: { id?: unknown; porque?: unknown } | null };
+  let corpo: {
+    ids?: unknown;
+    imagemFalhou?: { id?: unknown; porque?: unknown } | null;
+    /** d208: o id que o WhatsApp deu a cada mensagem que saiu (fila → waId). */
+    waIds?: Record<string, unknown> | null;
+    /** d208: a edição da mensagem das propostas não saiu — sai a linha curta no lugar dela. */
+    edicaoFalhou?: { id?: unknown; porque?: unknown } | null;
+  };
   try {
     corpo = await req.json();
   } catch {
@@ -808,7 +823,29 @@ export async function PATCH(req: NextRequest) {
     await descartarDaFilaWhatsApp(id, "ponte", `a imagem não saiu: ${porque || "sem motivo"}`).catch(() => false);
     return NextResponse.json({ ok: true });
   }
+  /*
+   * A EDIÇÃO QUE NÃO SAIU — d208 (03-12-2026). A mensagem já não se deixa
+   * editar (passou o prazo, ou o WhatsApp recusou): a linha da edição fica
+   * riscada e a linha curta da proposta nova entra na fila no lugar dela.
+   */
+  if (corpo.edicaoFalhou && typeof corpo.edicaoFalhou === "object") {
+    const id = Number(corpo.edicaoFalhou.id);
+    const porque = String(corpo.edicaoFalhou.porque ?? "").slice(0, 120);
+    console.error("[whatsapp/ponte] a edição não saiu:", id, porque);
+    const { aEdicaoFalhouNaFila, registarMensagemWhatsApp } = await import("@/lib/db");
+    const curta = await aEdicaoFalhouNaFila(id, porque).catch(() => null);
+    if (curta) await registarMensagemWhatsApp(curta.telefone, "out", curta.seFalharPt).catch(() => null);
+    return NextResponse.json({ ok: true });
+  }
   const ids = Array.isArray(corpo.ids) ? corpo.ids.map(Number) : [];
   await marcarFilaWhatsAppEnviadas(ids);
+  if (corpo.waIds && typeof corpo.waIds === "object") {
+    const { guardarIdsDoWhatsAppNaFila } = await import("@/lib/db");
+    await guardarIdsDoWhatsAppNaFila(corpo.waIds);
+  }
+  if (ids.length > 0) {
+    const { registarAsEdicoesQueSairam } = await import("@/lib/db");
+    await registarAsEdicoesQueSairam(ids);
+  }
   return NextResponse.json({ ok: true });
 }

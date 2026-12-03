@@ -1,5 +1,8 @@
 import { diaEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import { MINUTOS_ATE_A_PRIMEIRA_MENSAGEM } from "./propostas-curtas";
+import { MINUTOS_ATE_A_EDICAO_SAIR, MINUTOS_PARA_PEDIR_A_EDICAO } from "./proposta-que-chega-depois";
+
+export { MINUTOS_PARA_PEDIR_A_EDICAO };
 import {
   aHoraDoDia,
   diaEHoraCurtos,
@@ -161,6 +164,12 @@ export type PedidoParaOEnvio = {
   ultimoEnvioEm?: Date | null;
   /** d123: quantas mensagens de propostas a Vitória mandou hoje (dia de Lisboa) a este pedido. */
   enviosHoje?: number;
+  /**
+   * d208: até quando a mensagem de propostas que saiu ainda se edita (14 min
+   * depois dela, pela ponte) — a proposta nova entra nela, sem esperar as 2 h
+   * nem contar para as 3 por dia. Sem isto, as regras da d123.
+   */
+  editavelAte?: Date | null;
   /** Quantas propostas o cliente ainda não ouviu (pela rotina, pela passagem ou pela conversa). Sem isto, as por enviar. */
   novas?: number;
   /** Já há um parceiro contratado: depois de aceitar, nada mais sobre propostas. */
@@ -207,9 +216,11 @@ export function porqueFicaComUmaPessoa(p: PedidoParaOEnvio): MotivoComUmaPessoa 
  * `estadoDoEnvio`.
  */
 export function devidoDasPropostas(
-  p: Pick<PedidoParaOEnvio, "primeiraEm" | "segundaEm" | "aceitouEm" | "ultimaMudancaEm" | "ultimoEnvioEm">,
+  p: Pick<PedidoParaOEnvio, "primeiraEm" | "segundaEm" | "aceitouEm" | "ultimaMudancaEm" | "ultimoEnvioEm" | "editavelAte">,
 ): Date {
   const depoisDaMudanca = p.ultimaMudancaEm.getTime() + MINUTOS_DEPOIS_DE_MUDAR * 60_000;
+  const edicao = dentroDaEdicao(p);
+  if (edicao) return edicao;
   let devido: number;
   if (p.ultimoEnvioEm) {
     devido = p.ultimoEnvioEm.getTime() + MINUTOS_ENTRE_MENSAGENS_DAS_PROPOSTAS * 60_000;
@@ -221,6 +232,25 @@ export function devidoDasPropostas(
     );
   }
   return new Date(Math.max(devido, depoisDaMudanca));
+}
+
+/**
+ * d208: A PROPOSTA NOVA DENTRO DA JANELA DA EDIÇÃO — o instante em que a edição
+ * pode sair, ou null. A espera dos 10 min depois da mudança mantém-se, mas
+ * acaba a tempo de a edição sair (12 min depois da mensagem); uma proposta que
+ * já não cabe na janela segue as regras da d123 (a linha curta).
+ */
+export function dentroDaEdicao(
+  p: Pick<PedidoParaOEnvio, "ultimaMudancaEm" | "ultimoEnvioEm" | "editavelAte">,
+): Date | null {
+  if (!p.ultimoEnvioEm || !p.editavelAte) return null;
+  const ate = p.editavelAte.getTime();
+  const enviada = p.ultimoEnvioEm.getTime();
+  const chegou = p.ultimaMudancaEm.getTime();
+  if (!(chegou < ate)) return null;
+  const limite = enviada + MINUTOS_ATE_A_EDICAO_SAIR * 60_000;
+  const depoisDaMudanca = chegou + MINUTOS_DEPOIS_DE_MUDAR * 60_000;
+  return new Date(Math.max(enviada, Math.min(depoisDaMudanca, limite)));
 }
 
 export type PorqueEspera = "mudou" | "intervalo" | "tres_por_dia" | "janela" | "prazo" | null;
@@ -258,8 +288,9 @@ export function estadoDoEnvio(p: PedidoParaOEnvio, agora: Date): EstadoDoEnvio {
             : "prazo"
         : "janela";
   }
-  // d123: no máximo 3 por dia — a 4.ª fica para amanhã às 9h.
-  if ((p.enviosHoje ?? 0) >= MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA && diaEmLisboa(quando) === diaEmLisboa(agora)) {
+  // d123: no máximo 3 por dia — a 4.ª fica para amanhã às 9h. d208: a edição não é uma mensagem nova.
+  const eEdicao = p.editavelAte != null && quando.getTime() < p.editavelAte.getTime() && dentroDaEdicao(p) != null;
+  if (!eEdicao && (p.enviosHoje ?? 0) >= MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA && diaEmLisboa(quando) === diaEmLisboa(agora)) {
     quando = aHoraDoDia(somarDiasAoDia(diaEmLisboa(agora), 1), HORA_DO_QUE_FICOU_PARA_DEPOIS);
     porqueEspera = "tres_por_dia";
   }

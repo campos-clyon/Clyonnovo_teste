@@ -565,6 +565,43 @@ export async function enviarTextoManualWhatsApp(
 }
 
 /**
+ * EDITA A MENSAGEM DAS PROPOSTAS QUE JÁ SAIU — d208 (CEO e dono, 03-12-2026).
+ * Só pela ponte (a API da Meta não edita): a edição entra na fila com o id do
+ * WhatsApp da mensagem, o texto novo e a linha curta para o caso de a edição
+ * falhar — os dois na língua da conversa, como o orçamento (sem tradução, não
+ * se edita: devolve false e quem chama manda a linha curta pelo caminho de
+ * sempre). O fio muda quando a edição sai (`registarAsEdicoesQueSairam`).
+ */
+export async function editarMensagemDasPropostasWhatsApp(
+  para: string,
+  waId: string,
+  a: { antigoPt: string; novoPt: string; seFalharPt: string },
+): Promise<boolean> {
+  try {
+    // Pela Meta não se edita: só a ponte (o mesmo interruptor da d5 decide o canal).
+    const pelaMeta = whatsappConfigurado() ? await enviarPelaMeta() : false;
+    if (!waId.trim() || pelaMeta || !ponteConfigurada()) return false;
+    const novoPt = paraTeclado(a.novoPt);
+    const seFalharPt = paraTeclado(a.seFalharPt);
+    const novo = await naLinguaDoClienteOuNada(para, novoPt);
+    const curta = await naLinguaDoClienteOuNada(para, seFalharPt);
+    if (novo.semTraducao || curta.semTraducao) return false;
+    const { guardarEdicaoNaFilaWhatsApp } = await import("@/lib/db");
+    await guardarEdicaoNaFilaWhatsApp(
+      telefoneParaWhatsApp(para),
+      waId,
+      paraTeclado(novo.texto ?? novoPt),
+      paraTeclado(curta.texto ?? seFalharPt),
+      { antigoPt: a.antigoPt, novoPt, seFalharPt },
+    );
+    return true;
+  } catch (e) {
+    console.error("[whatsapp] a edição não entrou na fila:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+/**
  * UM AVISO QUE A PESSOA PEDIU — pedido novo, trabalho de hoje.
  *
  * *«Os pros que activaram não recebem nada.»* — 29-09-2026.

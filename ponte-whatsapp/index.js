@@ -45,6 +45,7 @@ import { execFileSync } from "node:child_process";
 import pkg from "whatsapp-web.js";
 import qrcode from "qrcode-terminal";
 import { deveSairAgora, CODIGO_DA_SAIDA_DIARIA } from "./saida-diaria.js";
+import { editarMensagem, EdicaoQueNaoSaiu, corpoDaConfirmacao } from "./editar-mensagem.js";
 
 const { Client, LocalAuth, MessageMedia } = pkg;
 
@@ -356,7 +357,13 @@ async function site(metodo, corpo) {
   const res = await fetch(`${SITE}/api/whatsapp/ponte`, {
     method: metodo,
     // d164: «sei enviar imagens» — só assim o site nos dá as linhas de imagem da fila.
-    headers: { Authorization: `Bearer ${SEGREDO}`, "Content-Type": "application/json", "X-Ponte-Imagens": "1" },
+    // d208: «sei editar» — só assim o site nos dá as edições da mensagem das propostas.
+    headers: {
+      Authorization: `Bearer ${SEGREDO}`,
+      "Content-Type": "application/json",
+      "X-Ponte-Imagens": "1",
+      "X-Ponte-Edita": "1",
+    },
     body: corpo ? JSON.stringify(corpo) : undefined,
     signal: AbortSignal.timeout(PRAZO_DO_PEDIDO_MS),
   });
@@ -698,6 +705,29 @@ async function enviar(telefone, texto) {
    */
   const t = setTimeout(() => desmarcarAEnviar(chave), 60_000);
   if (typeof t.unref === "function") t.unref();
+  // d208: o id do WhatsApp volta ao site — é por ele que a mensagem das propostas se edita.
+  return m?.id?._serialized ?? null;
+}
+
+/*
+ * A EDIÇÃO DA MENSAGEM DAS PROPOSTAS — d208 (03-12-2026). Com as mesmas
+ * guardas do envio: a marca ANTES (se o WhatsApp Web devolver a edição como
+ * uma mensagem nossa, não é «o dono respondeu à mão») e o id guardado. Ver
+ * `editar-mensagem.js`.
+ */
+async function editar(waId, texto) {
+  if (!client || !ligado) throw new Error("WhatsApp não está ligado");
+  const chave = chaveDoEnvio(texto);
+  marcarAEnviar(chave);
+  let id;
+  try {
+    id = await editarMensagem(client, waId, texto);
+  } finally {
+    const t = setTimeout(() => desmarcarAEnviar(chave), 60_000);
+    if (typeof t.unref === "function") t.unref();
+  }
+  if (id) enviadasPorMim.add(id);
+  return id;
 }
 
 /*
@@ -827,11 +857,21 @@ async function despacharPorOrdem(paraEnviar) {
     if (falhouPara.has(m.telefone)) continue;
     jaDespachadas.add(m.id);
     try {
-      if (m.imagem) await enviarImagem(m.telefone, m.imagem, m.texto);
-      else await enviar(m.telefone, m.texto);
-      await site("PATCH", { ids: [m.id] });
-      log("→", m.telefone, m.imagem ? `[imagem] ${m.imagem}` : m.texto.slice(0, 60).replace(/\n/g, " "));
+      let waId = null;
+      if (m.editar) await editar(m.editar, m.texto);
+      else if (m.imagem) await enviarImagem(m.telefone, m.imagem, m.texto);
+      else waId = await enviar(m.telefone, m.texto);
+      await site("PATCH", corpoDaConfirmacao(m.id, waId));
+      log(m.editar ? "✎" : "→", m.telefone, m.imagem ? `[imagem] ${m.imagem}` : m.texto.slice(0, 60).replace(/\n/g, " "));
     } catch (e) {
+      if (e instanceof EdicaoQueNaoSaiu) {
+        // d208: a edição não sai — o site risca-a e põe a linha curta na fila no lugar dela.
+        log("a edição não saiu para", m.telefone, "-", e.message);
+        await site("PATCH", { edicaoFalhou: { id: m.id, porque: e.message } }).catch((x) =>
+          log("não consegui registar a edição que falhou:", x.message),
+        );
+        continue;
+      }
       if (e instanceof ImagemQueNaoAbriu) {
         // A imagem não abre: risca-se (o site regista porquê) e a conversa segue.
         log("a imagem não saiu para", m.telefone, "-", e.message, "-", m.imagem);

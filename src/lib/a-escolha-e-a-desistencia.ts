@@ -200,10 +200,25 @@ export function idsDasLinhas(
  */
 export function comOsIdsDaListaGravada(linhas: readonly LinhaDaLista[], gravada: readonly LinhaEnviada[] | null | undefined): LinhaDaLista[] {
   if (!gravada || gravada.length === 0) return [...linhas];
-  return linhas.map((l) => {
+  const lidas = linhas.map((l) => {
     const g = gravada.find((x) => x.n === l.n && normalizar(x.parceiro) === normalizar(l.parceiro));
     return g && g.negociacaoId != null ? { ...l, negociacaoId: g.negociacaoId } : { ...l };
   });
+  /*
+   * d208: a linha curta da proposta que chegou depois traz só as novas («4️⃣ …»);
+   * as de antes (1 a 3) são as da lista gravada. Uma lista inteira começa
+   * sempre no 1 — essa fica como está.
+   */
+  if (lidas.length === 0 || lidas.some((l) => l.n === 1)) return lidas;
+  const antes = gravada
+    .filter((g) => !lidas.some((l) => l.n === g.n))
+    .map((g) => ({
+      n: g.n,
+      parceiro: g.parceiro,
+      valor: g.total != null ? `${g.total.toFixed(2).replace(".", ",")} €` : "",
+      negociacaoId: g.negociacaoId ?? null,
+    }));
+  return [...antes, ...lidas].sort((a, b) => a.n - b.n);
 }
 
 /**

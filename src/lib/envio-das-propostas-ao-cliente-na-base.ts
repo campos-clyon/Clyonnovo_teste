@@ -46,6 +46,7 @@ import {
   ESPECIE_DAS_PROPOSTAS_DITAS,
   mensagemDasPropostasVariada,
   oTextoNomeia,
+  pelaMaisBarata,
   tipoDaMensagem,
   type PropostaCurta,
 } from "./propostas-curtas";
@@ -59,6 +60,8 @@ import {
   LINHA_DO_ENVIO_POR_LER,
   historicoDoEnvioAutomatico,
   linhaDoEnvioNaMesa,
+  MINUTOS_ENTRE_MENSAGENS_DAS_PROPOSTAS,
+  MINUTOS_PARA_PEDIR_A_EDICAO,
   MOTIVOS_COM_UMA_PESSOA,
   NOME_DO_INTERRUPTOR_DAS_PROPOSTAS,
   NOTA_DO_ENVIO_PELA_VITORIA,
@@ -225,6 +228,10 @@ export type CandidatoAoEnvio = {
   variante: string;
   /** d123: a conversa está entregue a uma pessoa (que já não prende as propostas): depois de sair, continua com a equipa. */
   comAEquipa: boolean;
+  /** d208: as propostas que o cliente ainda não ouviu (a mais barata primeiro) — as que entram na edição ou na linha curta. */
+  novasCurtas: PropostaCurta[];
+  /** d208: a base do preço em unidade («carga», «hora»), para a linha curta. */
+  unidade: "carga" | "hora" | null;
 };
 
 const digitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
@@ -744,7 +751,14 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
     const tipo = tipoDaMensagem(nova, porDizer.length);
     const anterior = temTelemovel ? await ultimaVarianteDoCliente(pool, telefone) : null;
     const variante = escolherAVariante(tipo, Number(p.id), (linha?.envios ?? 0) + 1, anterior ?? linha?.ultimaVariante ?? null);
-    const texto = textoDasPropostasDoPedido(p, agora, notas, { nova, variante, novas: porDizer.length }, await guiasDosParceiros(pool, p));
+    const guias = await guiasDosParceiros(pool, p);
+    const texto = textoDasPropostasDoPedido(p, agora, notas, { nova, variante, novas: porDizer.length }, guias);
+    // d208: as novas, como a edição e a linha curta as dizem.
+    const idsPorDizer = new Set(porDizer.map((v) => Number(v.negociacaoId)));
+    const novasCurtas = nova
+      ? pelaMaisBarata(propostasCurtasDoPedido(p, notas, guias, agora).filter((x) => x.negociacaoId != null && idsPorDizer.has(Number(x.negociacaoId))))
+      : [];
+    const baseDoPreco = lerBase(p.baseDoPreco);
     const cliente = temTelemovel
       ? await oCliente(pool, telefone, texto)
       : { comUmaPessoa: false, comAEquipa: false, queixa: false, linguaSemTraducao: null, bloqueado: false, naoContactar: false };
@@ -765,6 +779,8 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       jaEnviado: false,
       ultimoEnvioEm,
       enviosHoje: linha?.diaDosEnvios === hoje ? (linha?.enviosNoDia ?? 0) : 0,
+      // d208: a proposta nova até 14 min depois da última mensagem de propostas entra nela (a edição).
+      editavelAte: nova && ultimoEnvioEm ? new Date(ultimoEnvioEm.getTime() + MINUTOS_PARA_PEDIR_A_EDICAO * 60_000) : null,
       novas: porDizer.length,
       fechado: trabalhoFechado(p.negociacoes) != null,
       trabalhoClyon: p.valorFixoClyon != null,
@@ -791,6 +807,8 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       nova,
       variante,
       comAEquipa: cliente.comAEquipa,
+      novasCurtas,
+      unidade: baseDoPreco === "carga" || baseDoPreco === "hora" ? baseDoPreco : null,
     });
   }
   return out;
@@ -1003,9 +1021,24 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
   if (!c.estado.agora) return esperar("ainda não é a hora");
 
   const db = await import("./db");
+  const telefoneDoCliente = String(c.pedido.contactPhone ?? "");
+  /*
+   * d208: A PROPOSTA QUE CHEGA DEPOIS. Até 14 min depois da mensagem das
+   * propostas (pela ponte, e sendo ela a última que lhe saiu), edita-se essa
+   * mensagem; senão sai a linha curta — nunca a lista toda outra vez —, e essa
+   * espera as 2 h da d123 desde a última mensagem de propostas.
+   */
+  const plano = c.nova && c.novasCurtas.length > 0 ? await planoDaPropostaNova(c, telefoneDoCliente) : null;
+  if (plano?.tipo === "linha_curta" && c.envio.ultimoEnvioEm) {
+    const desde = (agora.getTime() - c.envio.ultimoEnvioEm.getTime()) / 60_000;
+    if (desde < MINUTOS_ENTRE_MENSAGENS_DAS_PROPOSTAS) return esperar("2 h depois da última mensagem de propostas");
+  }
   // UMA VEZ SÓ (d47): se o orçamento foi há pouco ao cliente, por qualquer caminho, não sai outra vez (d114: a do dia seguinte sai).
-  const ha = await db.minutosDesdeAPropostaEnviada(pedidoId).catch(() => 0);
-  if (ha != null && ha < db.MINUTOS_PARA_REENVIAR_A_PROPOSTA) return esperar("o orçamento foi há pouco ao cliente");
+  // d208: a edição não é outro envio — é a mesma mensagem.
+  if (plano?.tipo !== "editar") {
+    const ha = await db.minutosDesdeAPropostaEnviada(pedidoId).catch(() => 0);
+    if (ha != null && ha < db.MINUTOS_PARA_REENVIAR_A_PROPOSTA) return esperar("o orçamento foi há pouco ao cliente");
+  }
 
   // Reservar ANTES de sair: só uma passagem ganha.
   const [reserva] = (await pool.execute(
@@ -1014,8 +1047,13 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
   )) as [{ affectedRows: number }, unknown];
   if (Number(reserva.affectedRows) !== 1) return { ok: false, porque: "outra passagem já o reservou" };
 
-  const telefone = String(c.pedido.contactPhone ?? "");
-  const texto = c.texto;
+  const telefone = telefoneDoCliente;
+  if (plano?.tipo === "editar") {
+    const editada = await editarAMensagemDasPropostas(pool, c, telefone, plano);
+    if (editada) return editada;
+    // A edição não entrou na fila (sem tradução, ou sem ponte): sai a linha curta.
+  }
+  const texto = plano ? plano.linhaCurtaPt : c.texto;
   // d123: a proposta nova diz-se como atualização; a 1.ª, como o orçamento.
   const actualizacao = c.nova;
   // Na língua da conversa, ou não sai (d88, o #659): a língua lida fica guardada para o envio a traduzir.
@@ -1050,9 +1088,99 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
   // d114: o cliente ouviu estas propostas — nenhum caminho as volta a dizer sozinho.
   await marcarPropostasDitas(telefone, pedidoId, c.chaves);
   // Urgência 29-11 (o #695): a lista que saiu fica gravada com os ids — a resposta («1») lê-se dela.
+  // d208: a linha curta junta-se à lista de antes (os números que o cliente já viu).
   const { gravarAListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
   await gravarAListaEnviada(telefone, texto, "rotina");
-  const feito = `${historicoDoEnvioAutomatico(c.porDizer, actualizacao)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
+  const feito = plano
+    ? `${HISTORICO_DA_LINHA_CURTA(c.porDizer)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`
+    : `${historicoDoEnvioAutomatico(c.porDizer, actualizacao)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
+  await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
+  return { ok: true, feito };
+}
+
+/* ── d208: a proposta que chega depois — a edição, ou a linha curta ─────── */
+
+const HISTORICO_DA_LINHA_CURTA = (n: number) =>
+  `${n === 1 ? "Proposta nova dita" : `${n} propostas novas ditas`} ao cliente pela Vitória (WhatsApp) numa linha curta, com o número seguinte (d208).`;
+const HISTORICO_DA_EDICAO = (n: number) =>
+  `${n === 1 ? "Proposta nova acrescentada" : `${n} propostas novas acrescentadas`} à mensagem das propostas que já tinha saído (edição pela ponte, d208).`;
+
+type PlanoDaPropostaNova =
+  | { tipo: "editar"; waId: string; antigoPt: string; novoPt: string; linhaCurtaPt: string }
+  | { tipo: "linha_curta"; linhaCurtaPt: string };
+
+/**
+ * EDITA-SE OU SAI A LINHA CURTA — lê a última mensagem que saiu ao cliente (o
+ * fio, em português, e a fila da ponte, com o id do WhatsApp) e numera as novas
+ * a seguir ao maior número que ele já viu (a lista gravada; senão a do texto).
+ */
+async function planoDaPropostaNova(c: CandidatoAoEnvio, telefone: string): Promise<PlanoDaPropostaNova> {
+  const pedidoId = Number(c.pedido.id);
+  const db = await import("./db");
+  const { ultimaListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
+  const { lerAListaDasPropostas } = await import("./a-escolha-e-a-desistencia");
+  const { acrescentarAosCartoes, editaOuLinhaCurta, linhaDaPropostaQueChegouDepois, numerarAsNovas } = await import(
+    "./proposta-que-chega-depois"
+  );
+  const fio = await db.mensagensDoNumeroWhatsApp(telefone, 10).catch(() => []);
+  const ultimaSaida = [...fio].reverse().find((m) => m.direccao === "out" && !String(m.texto ?? "").startsWith("[imagem]")) ?? null;
+  const antigoPt = String(ultimaSaida?.texto ?? "");
+  const lidaDoTexto = lerAListaDasPropostas(antigoPt);
+  const gravada = await ultimaListaEnviada(telefone, pedidoId);
+  const maiores = [
+    ...(gravada ?? []).map((l) => l.n),
+    ...(lidaDoTexto?.pedidoId === pedidoId ? lidaDoTexto.linhas.map((l) => l.n) : []),
+  ];
+  const maior = maiores.length > 0 ? Math.max(...maiores) : Math.max(0, c.propostas - c.novasCurtas.length);
+  const novas = numerarAsNovas(
+    maior,
+    c.novasCurtas.map((p) => ({ parceiro: p.parceiro, total: p.total, semGuia: p.semGuia === true })),
+  );
+  const linhaCurtaPt = linhaDaPropostaQueChegouDepois(pedidoId, novas, c.unidade);
+  const saida = await db.ultimaSaidaPelaPonteWhatsApp(telefone);
+  const eDoPedido = lidaDoTexto?.pedidoId === pedidoId && saida != null && saida.texto.includes(`#${pedidoId}`);
+  const novoPt = eDoPedido ? acrescentarAosCartoes(antigoPt, novas) : null;
+  const decisao = editaOuLinhaCurta({
+    saiuHaMinutos: saida?.haMinutos ?? null,
+    waId: saida?.waId ?? null,
+    eAUltima: eDoPedido,
+    textoEditado: novoPt,
+  });
+  return decisao === "editar" && saida?.waId && novoPt
+    ? { tipo: "editar", waId: saida.waId, antigoPt, novoPt, linhaCurtaPt }
+    : { tipo: "linha_curta", linhaCurtaPt };
+}
+
+/**
+ * A EDIÇÃO: entra na fila da ponte (com a linha curta para o caso de falhar).
+ * Não conta como mensagem nova — nem as 2 h, nem as 3 por dia, nem a hora do
+ * orçamento enviado mudam. As propostas ficam ditas e a lista gravada passa a
+ * ser a da mensagem editada. Devolve null se a edição não entrou na fila.
+ */
+async function editarAMensagemDasPropostas(
+  pool: Pool,
+  c: CandidatoAoEnvio,
+  telefone: string,
+  plano: Extract<PlanoDaPropostaNova, { tipo: "editar" }>,
+): Promise<ResultadoDoEnvio | null> {
+  const pedidoId = Number(c.pedido.id);
+  const { linguaDaConversa } = await import("./lingua-da-conversa");
+  await linguaDaConversa(telefone, { guardar: true }).catch(() => null);
+  const { editarMensagemDasPropostasWhatsApp } = await import("./whatsapp-cloud");
+  const naFila = await editarMensagemDasPropostasWhatsApp(telefone, plano.waId, {
+    antigoPt: plano.antigoPt,
+    novoPt: plano.novoPt,
+    seFalharPt: plano.linhaCurtaPt,
+  }).catch(() => false);
+  if (!naFila) return null;
+  await pool.execute(
+    "UPDATE envioDasPropostasAoCliente SET estado = 'enviado', propostas = ?, enviadoEm = COALESCE(enviadoEm, UTC_TIMESTAMP()) WHERE pedidoId = ?",
+    [Math.min(255, c.propostas), pedidoId],
+  );
+  await marcarPropostasDitas(telefone, pedidoId, c.chaves);
+  const { gravarAListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
+  await gravarAListaEnviada(telefone, plano.novoPt, "rotina");
+  const feito = `${HISTORICO_DA_EDICAO(c.porDizer)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
   await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
   return { ok: true, feito };
 }
