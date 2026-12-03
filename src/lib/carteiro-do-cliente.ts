@@ -39,23 +39,34 @@ export const ROTINAS_DO_CARTEIRO = {
     nome: "Pedido sem propostas (d102)",
     oQue: "O aviso ao cliente de que o pedido ainda não tem propostas, ou não há parceiros na zona.",
     decisao: "d102",
+    podeLigar: true,
   },
   adjudicacao: {
     nome: "Negócio fechado — adjudicação (d197 2.1)",
     oQue: "A mensagem de adjudicação ao cliente quando aceita uma proposta, sem esperar pelo clique da equipa.",
     decisao: "d197",
+    podeLigar: false,
   },
   fecho_48h: {
     nome: "O trabalho já foi feito? — 48 h (d197 2.7)",
     oQue: "A pergunta ao cliente 48 h depois de o parceiro dizer que está feito, por email ou WhatsApp.",
     decisao: "d197",
+    podeLigar: false,
   },
   avaliacao: {
     nome: "Pedir a avaliação (d197 2.8)",
     oQue: "Uma vez, depois de o trabalho estar pago: a avaliação na plataforma e no Google.",
     decisao: "d197",
+    podeLigar: false,
   },
 } as const;
+
+/**
+ * d197-F2: as rotinas novas correm só em ENSAIO (`ensaios-do-carteiro`): o envio
+ * ligado delas ainda não existe, e por isso não se podem ligar. A que se pode
+ * ligar, só com o ensaio limpo (`ensaioLimpo`) — o servidor confere.
+ */
+export const PORQUE_NAO_SE_LIGA = "Esta rotina ainda só corre em ensaio: o envio ligado vem numa decisão própria.";
 
 export type RotinaDoCarteiro = keyof typeof ROTINAS_DO_CARTEIRO;
 export const ROTINAS: readonly RotinaDoCarteiro[] = Object.keys(ROTINAS_DO_CARTEIRO) as RotinaDoCarteiro[];

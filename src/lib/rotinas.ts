@@ -75,6 +75,8 @@ export const ROTINAS: readonly Rotina[] = [
   { nome: "propostas-ao-cliente", titulo: "Propostas ao cliente: o orçamento sai sozinho pela Vitória (interruptor nas Configs)", horario: "2,17,32,47 * * * *", intervaloMin: 15 },
   // 24-11-2026 (d102 (a)): o pedido sem propostas 24 h depois de seguir para os parceiros, ou «sem parceiros na zona» — a Vitória avisa o cliente uma vez (9h–20h).
   { nome: "pedidos-sem-propostas", titulo: "Pedidos sem propostas: a Vitória avisa o cliente uma vez (9h–20h de Lisboa)", horario: "12,27,42,57 * * * *", intervaloMin: 15 },
+  // 03-12-2026 (d197): os ensaios do carteiro — escrevem o que fariam (valor único sozinho, …) e não enviam nada.
+  { nome: "ensaios-do-carteiro", titulo: "Ensaios do carteiro (d197): o que as automações novas fariam — nada sai para clientes nem parceiros", horario: "7,22,37,52 * * * *", intervaloMin: 15 },
   { nome: "weekly-digest", titulo: "Resumo semanal por email", horario: "0 9 * * 1", intervaloMin: 7 * 24 * 60 },
 ];
 

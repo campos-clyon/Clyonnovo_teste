@@ -78,6 +78,10 @@
     {
       "path": "/api/cron/pedidos-sem-propostas",
       "schedule": "12,27,42,57 * * * *"
+    },
+    {
+      "path": "/api/cron/ensaios-do-carteiro",
+      "schedule": "7,22,37,52 * * * *"
     }
   ]
 }

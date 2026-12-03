@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useAdminAuth, useEAdministrador } from "@/hooks/useAdminAuth";
 import { ROTINAS_DO_CARTEIRO, ensaioLimpo, type ModoDaRotina } from "@/lib/carteiro-do-cliente";
 import type { PainelDoCarteiro } from "@/lib/carteiro-do-cliente-na-base";
+import { PORQUES_DO_VALOR_UNICO_SOZINHO } from "@/lib/valor-unico-sozinho";
+
+type ContasDoValorUnico = { faria: number; pessoa: Record<string, number>; limite: number };
 
 /**
  * O CARTEIRO DO CLIENTE — Configs (d197-F1, 03-12-2026).
@@ -19,6 +22,7 @@ export default function CarteiroNasConfigs() {
   const { token, ready } = useAdminAuth();
   const eAdministrador = useEAdministrador();
   const [painel, setPainel] = useState<PainelDoCarteiro | null>(null);
+  const [valorUnico, setValorUnico] = useState<ContasDoValorUnico | null>(null);
   const [palavra, setPalavra] = useState("");
   const [erro, setErro] = useState("");
   const [aMudar, setAMudar] = useState(false);
@@ -27,7 +31,11 @@ export default function CarteiroNasConfigs() {
     if (!token) return;
     try {
       const r = await fetch("/api/admin/carteiro", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-      if (r.ok) setPainel((await r.json()) as PainelDoCarteiro);
+      if (r.ok) {
+        const d = (await r.json()) as PainelDoCarteiro & { valorUnico?: ContasDoValorUnico | null };
+        setPainel(d);
+        setValorUnico(d.valorUnico ?? null);
+      }
     } catch {
       /* fica o que se tinha */
     }
@@ -88,7 +96,8 @@ export default function CarteiroNasConfigs() {
                       <button
                         key={m}
                         type="button"
-                        disabled={aMudar || r.modo === m}
+                        disabled={aMudar || r.modo === m || (m === "ligado" && !ficha.podeLigar)}
+                        title={m === "ligado" && !ficha.podeLigar ? "Ainda só ensaio" : undefined}
                         onClick={() => void mudar(r.rotina, m)}
                         aria-pressed={r.modo === m}
                         className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
@@ -114,6 +123,25 @@ export default function CarteiroNasConfigs() {
             );
           })}
         </ul>
+      )}
+      {valorUnico && (
+        <div className="mt-3 rounded-xl border border-slate-800 p-3">
+          <p className="text-sm font-semibold text-white">Valor único sozinho — só ensaio</p>
+          <p className="mt-1 text-xs text-slate-400">
+            O que a regra faria nos pedidos com 2 ou mais propostas (até 500 € com IVA, sem ser à hora nem fora dos 200 km, com as
+            propostas a menos de {Math.round(valorUnico.limite * 100)} % umas das outras). Nada sai; o valor único continua a ser
+            escrito na Mesa. O limite fica por decidir.
+          </p>
+          <p className="mt-1 text-xs text-slate-300">
+            Últimos 14 dias: {valorUnico.faria} faria sozinho
+            {Object.entries(valorUnico.pessoa).map(([k, n]) => (
+              <span key={k}>
+                {" "}
+                · {PORQUES_DO_VALOR_UNICO_SOZINHO[k] ?? k}: {n}
+              </span>
+            ))}
+          </p>
+        </div>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input
