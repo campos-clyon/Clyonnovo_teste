@@ -107,6 +107,9 @@ const PROFISSIONAIS_E_CONTAS_DE_TESTE = new Set(["Manuel Martins", "Sthefanny Le
  * ou das grandes avenidas que todos conhecem, sempre sem pessoa nenhuma.
  */
 const RUAS_DE_EXEMPLO = new Set<string>([
+  // d200: as ruas inventadas do caderno da Vitória.
+  "das glicinias altas",
+  "dos pinheiros mansos",
   "das flores", "das flores dos santos", "dos jasmins", "da liberdade", "nova", "velha", "do ouro", "da republica",
   "augusta", "nacional", "do sol", "da paz", "de lisboa", "de cima", "sem fim", "do forno", "dos lagares",
   "dos pinheiros", "das oliveiras", "das acacias", "das acacias velhas", "das camelias", "das camelias brancas",
