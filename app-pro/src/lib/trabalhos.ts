@@ -289,7 +289,7 @@ export type Trabalho = {
   agendaDiaMudou?: boolean;
   // ── As horas de um trabalho por hora e os materiais (31-10-2026) ──
   // Opcionais: um site antigo não os manda.
-  /** As horas previstas do pedido (mínimo 3), para o total estimado. `null` fora do «por hora». */
+  /** As horas previstas do pedido (mínimo MINIMO_DE_HORAS), para o total estimado. `null` fora do «por hora». */
   horasPrevistas?: number | null;
   porHora?: HorasNaApp | null;
   materiais?: MateriaisDaProposta | null;
@@ -301,6 +301,11 @@ export type Trabalho = {
    * (`frase-da-base.ts`). Null no valor total ou antes do aceite (aí é o `avisoDaBase`).
    */
   fraseDaBaseAoProfissional?: string | null;
+  /**
+   * d204 (03-12-2026): o aviso da base antes do aceite, dito pelo site — com o mínimo de horas
+   * de hoje, nunca o que a app tinha quando foi compilada. Ausente num site antigo.
+   */
+  avisoDaBaseAoProfissional?: string | null;
   /** d64: os dias do trabalho (um, ou vários), em hora de Lisboa (`varios-dias.ts`). */
   diasDoTrabalho?: DiaDoTrabalho[];
   /** d64: «de segunda, 16, a quarta, 18 de novembro» — null num dia só. */
@@ -1540,11 +1545,13 @@ export function linkDoCalendario(t: Trabalho): string | null {
  * de sempre. Com as horas já confirmadas o valor é o total, e não se diz nada.
  */
 export function avisoDaBaseDoTrabalho(
-  t: Pick<Trabalho, "estado" | "baseDoPreco"> & { fraseDaBaseAoProfissional?: string | null; porHora?: HorasNaApp | null },
+  t: Pick<Trabalho, "estado" | "baseDoPreco"> & { fraseDaBaseAoProfissional?: string | null; avisoDaBaseAoProfissional?: string | null; porHora?: HorasNaApp | null },
 ): string | null {
   const fechado = t.estado === "acordada";
   if (fechado && t.porHora?.confirmadas) return null;
-  return fechado && t.fraseDaBaseAoProfissional ? t.fraseDaBaseAoProfissional : avisoDaBase(lerBase(t.baseDoPreco));
+  if (fechado && t.fraseDaBaseAoProfissional) return t.fraseDaBaseAoProfissional;
+  // d204: o do site, quando o manda (o mínimo de horas é o de hoje); senão o da app.
+  return t.avisoDaBaseAoProfissional !== undefined ? t.avisoDaBaseAoProfissional : avisoDaBase(lerBase(t.baseDoPreco));
 }
 
 /** A frase do painel quando ainda não é o último dia (`Trabalhos.tsx`, d64). */

@@ -676,7 +676,7 @@ export async function pedirEmDemo<T>(caminho: string, metodo: string, corpo: unk
     return { ok: true } as T;
   }
   if (caminho === "/api/profissionais/trabalho/horas") {
-    // Como a rota de 31-10-2026: conta as horas (quarto de hora, mínimo 3) e o total.
+    // Como a rota de 31-10-2026: conta as horas (quarto de hora, mínimo MINIMO_DE_HORAS) e o total.
     const t = trabalhos.find((x) => x.negociacaoId === c.negociacaoId);
     if (!t?.porHora || t.valorAcordado == null) return { ok: false } as T;
     const lido = intervaloDasHoras({ dia: diaEmLisboa(new Date()), inicio: c.inicio, fim: c.fim });

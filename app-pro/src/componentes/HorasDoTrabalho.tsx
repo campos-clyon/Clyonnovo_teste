@@ -18,6 +18,7 @@ import {
 import type { Trabalho } from "../lib/trabalhos";
 import { ESPACO, LETRA, RAIO, useCores } from "../tema";
 import { FolhaDaMudanca } from "./FolhaDaMudanca";
+import { CampoDeHora } from "./CampoDeHora";
 
 /**
  * AS HORAS DO TRABALHO — 31-10-2026, o mesmo bloco do painel.
@@ -26,7 +27,7 @@ import { FolhaDaMudanca } from "./FolhaDaMudanca";
  * de fim (hora de Lisboa, «HH:MM»), dois campos que se escrevem — não é um
  * cronómetro. Um campo vazio, ao tocar, põe a hora de agora, e continua a
  * poder mudar-se. Com os materiais à parte, as quantidades usadas. «OK» grava
- * no site, que conta as horas (ao quarto de hora, para cima, mínimo 3) e o
+ * no site, que conta as horas (ao quarto de hora, para cima, mínimo MINIMO_DE_HORAS) e o
  * total; corrigir é carregar em OK outra vez, enquanto o cliente não as
  * confirmar.
  */
@@ -87,7 +88,7 @@ function HorasSimples({ t }: { t: Trabalho }) {
   const campo = (rotulo: string, valor: string, mudar: (v: string) => void) => (
     <View style={{ flex: 1, gap: 4 }}>
       <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>{rotulo}</Text>
-      <TextInput
+      <CampoDeHora
         value={valor}
         onChangeText={mudar}
         // Vazio, ao tocar, põe a hora de agora (em Lisboa) — e continua editável.
@@ -95,10 +96,8 @@ function HorasSimples({ t }: { t: Trabalho }) {
           if (!valor.trim()) mudar(agoraNoCampo());
         }}
         editable={h.podeMarcar}
-        keyboardType="numbers-and-punctuation"
-        placeholder="HH:MM"
+        placeholder="12:15"
         placeholderTextColor={c.suave}
-        maxLength={5}
         accessibilityLabel={rotulo}
         style={[estilos.campo, { borderColor: c.linha, color: c.tinta, backgroundColor: c.fundo }]}
       />

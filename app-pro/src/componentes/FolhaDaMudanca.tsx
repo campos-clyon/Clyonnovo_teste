@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "./Texto";
+import { CampoDeHora } from "./CampoDeHora";
 import { Botao, Caixa, Mensagem, TituloDaCaixa } from "./ui";
 import { useTrabalhos } from "../estado/Trabalhos";
 import { ErroDaApi, pedir } from "../lib/api";
@@ -200,14 +201,12 @@ export function FolhaDaMudanca({ t }: { t: Trabalho }) {
     <View style={{ flex: 1, gap: 4 }}>
       <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>{rotulo}</Text>
       <View style={{ flexDirection: "row", gap: 6 }}>
-        <TextInput
+        <CampoDeHora
           value={valor}
           onChangeText={mudar}
           editable={editavel}
-          keyboardType="numbers-and-punctuation"
-          placeholder="HH:MM"
+          placeholder="12:15"
           placeholderTextColor={c.suave}
-          maxLength={5}
           accessibilityLabel={rotulo}
           style={[estilos.campo, { flex: 1, borderColor: c.linha, color: c.tinta, backgroundColor: c.fundo }]}
         />
@@ -226,13 +225,11 @@ export function FolhaDaMudanca({ t }: { t: Trabalho }) {
   );
 
   const campoCurto = (valor: string, mudar: (v: string) => void, rotulo: string, largura = 86) => (
-    <TextInput
+    <CampoDeHora
       value={valor}
       onChangeText={mudar}
-      keyboardType="numbers-and-punctuation"
-      placeholder="HH:MM"
+      placeholder="12:15"
       placeholderTextColor={c.suave}
-      maxLength={5}
       accessibilityLabel={rotulo}
       style={[estilos.campo, { width: largura, borderColor: c.linha, color: c.tinta, backgroundColor: c.fundo }]}
     />
