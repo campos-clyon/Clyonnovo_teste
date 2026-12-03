@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, MapPin, Phone } from "lucide-react";
 import CTABlock from "@/components/CTABlock";
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
 import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
+import { GUIAS_D198 } from "@/lib/blog-mudancas-d198";
 import FAQSection from "@/components/service/FAQSection";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
 import { PRESTADOR } from "@/lib/dados-estruturados";
@@ -253,6 +254,16 @@ export default async function MudancasBaratasPage() {
               Quanto custa uma mudança, do T0 ao T4, com as contas feitas
             </Link>
           </p>
+          {/* d198 (03-12-2026): os guias que explicam as horas, a escada e os km. */}
+          <ul className="mt-3 space-y-1 text-sm">
+            {[GUIAS_D198.horas, GUIAS_D198.semElevador, GUIAS_D198.km].map((g) => (
+              <li key={g.href}>
+                <Link href={g.href} className="font-semibold text-emerald-700 hover:underline">
+                  {g.titulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

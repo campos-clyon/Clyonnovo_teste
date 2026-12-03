@@ -41,6 +41,11 @@ const ARTIGO_SERVICO: Record<string, string> = {
   "entulho-sacos-big-bag-ou-contentor": "recolha-entulho",
   "esvaziar-apartamento-para-arrendar-ou-vender": "esvaziamento-casas",
   "mudanca-entre-lisboa-e-a-margem-sul": "mudancas",
+  // Os guias da d198 (03-12-2026).
+  "quanto-custa-uma-mudanca-em-almada-seixal-e-setubal": "mudancas",
+  "mudanca-sem-elevador-tempo-e-preco": "mudancas",
+  "quantas-horas-demora-uma-mudanca-t1-t2-t3": "mudancas",
+  "preco-por-km-numa-mudanca": "mudancas",
 };
 
 /** Os artigos publicados de um serviço — para o bloco de guias no hub dele (14-10-2026). */

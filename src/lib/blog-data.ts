@@ -24,6 +24,7 @@ import { EXTRAS_DA_MUDANCA } from "./tabela-das-mudancas";
 import { MODELO_DA_MUDANCA } from "./modelo-da-mudanca";
 import { SEM_PARCEIROS, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 import { mudancaNoBlog } from "./mudanca-no-blog";
+import { artigosDasMudancasD198 } from "./blog-mudancas-d198";
 import { NA_PROPOSTA_COM_IVA } from "./seo-data";
 
 /*
@@ -1460,6 +1461,8 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
       },
     ],
   },
+  // d198 (03-12-2026): os quatro guias das mudanças — Almada/Seixal/Setúbal, sem elevador, as horas, o km.
+  ...artigosDasMudancasD198(preco),
   ];
 }
 

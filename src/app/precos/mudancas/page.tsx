@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import PaginaDePreco from "@/components/precos/PaginaDePreco";
 import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
+import { GUIAS_D198 } from "@/lib/blog-mudancas-d198";
 import { og } from "@/lib/open-graph";
 import { paginaDePreco } from "@/lib/quanto-custa";
 import { SITE_URL } from "@/lib/seo-data";
@@ -56,6 +57,9 @@ export default async function PrecoDasMudancasPage() {
           { href: "/transporte-de-moveis", titulo: "Transporte de móveis" },
           { href: "/blog/quanto-custa-uma-mudanca-em-lisboa", titulo: "Quanto custa uma mudança em Lisboa" },
           { href: "/blog/mudanca-entre-lisboa-e-a-margem-sul", titulo: "Mudança entre Lisboa e a Margem Sul" },
+          // d198 (03-12-2026): os guias das horas e do km.
+          GUIAS_D198.horas,
+          GUIAS_D198.km,
           { href: "/mudancas-de-escritorio", titulo: "Mudanças de escritório" },
         ],
         oferta: ofertaDaMudanca(preco),

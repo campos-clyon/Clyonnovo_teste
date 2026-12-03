@@ -92,7 +92,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/sobre-nos": "2026-12-01",
   "/trabalhos": "2026-12-01",
   // 18-11-2026 (d8): o guia novo para quem tem carrinha entra na lista dos artigos.
-  "/blog": "2026-11-18",
+  // 03-12-2026 (d198): os quatro guias novos das mudanças.
+  "/blog": "2026-12-03",
   "/servicos": "2026-11-26",
   // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
   "/recolha-de-moveis": "2026-12-01",
@@ -114,7 +115,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 31-10-2026: o sem IVA nunca sozinho — cada preço com o com IVA ao lado (antes,
   // 29-10-2026: «parceiro»; e a garagem, o sótão e a cave na tabela do esvaziamento).
   "/precos/esvaziamento-de-casas": "2026-11-17",
-  "/precos/mudancas": "2026-12-02",
+  // 03-12-2026 (d198): liga aos guias das horas e do km.
+  "/precos/mudancas": "2026-12-03",
   "/contactos": "2026-12-01",
   "/servicos/esvaziamento-apartamento": "2026-11-26",
   "/servicos/manutencao-casa": "2026-11-26",

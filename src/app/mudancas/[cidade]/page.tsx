@@ -52,6 +52,7 @@ import { AO_FIM_DE_SEMANA, O_DIA_DO_TRABALHO_NO_INICIO, PROPOSTAS_EM_ATE, PROMES
 import { deTerra, emTerra, paraTerra } from "@/lib/preposicao-da-terra";
 import { localidadesDaPagina } from "@/lib/localidades-dos-concelhos";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
+import { GUIAS_D198 } from "@/lib/blog-mudancas-d198";
 
 interface Props {
   params: Promise<{ cidade: string }>;
@@ -129,7 +130,22 @@ const GUIAS_DA_CIDADE = {
   preco: { href: "/blog/quanto-custa-uma-mudanca-em-lisboa", titulo: "Quanto custa uma mudança em Lisboa" },
   margemSul: { href: "/blog/mudanca-entre-lisboa-e-a-margem-sul", titulo: "Mudança entre Lisboa e a Margem Sul" },
   organizar: { href: "/blog/como-organizar-uma-mudanca-de-casa", titulo: "Como organizar uma mudança de casa" },
+  // d198 (03-12-2026): os guias das horas, da escada e — em Almada, no Seixal e em Setúbal — o do preço lá.
+  ...GUIAS_D198,
 } as const;
+
+/** d198: as três cidades com guia de preço próprio. */
+const COM_GUIA_DE_PRECO_PROPRIO = new Set(["almada", "seixal", "setubal"]);
+
+/** d198: os guias de uma cidade — o do preço certo, as horas, a escada, como organizar. */
+function guiasDaCidade(c: { slug: string; distrito: string }) {
+  const doPreco = COM_GUIA_DE_PRECO_PROPRIO.has(c.slug)
+    ? GUIAS_DA_CIDADE.almadaSeixalSetubal
+    : c.distrito === "Setúbal"
+      ? GUIAS_DA_CIDADE.margemSul
+      : GUIAS_DA_CIDADE.preco;
+  return [doPreco, GUIAS_DA_CIDADE.horas, GUIAS_DA_CIDADE.semElevador, GUIAS_DA_CIDADE.organizar];
+}
 
 /** Pré-gerar todas as páginas estáticas em build — máxima performance + SEO */
 export function generateStaticParams() {
@@ -568,10 +584,9 @@ export default async function MudancasCidadePage({ params }: Props) {
       {/* ── Para preparar a mudança: os guias e como pagar menos (d196, 03-12-2026) ── */}
       <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <h2 className="text-xl font-bold text-slate-900">Para preparar a mudança</h2>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            c.distrito === "Setúbal" ? GUIAS_DA_CIDADE.margemSul : GUIAS_DA_CIDADE.preco,
-            GUIAS_DA_CIDADE.organizar,
+            ...guiasDaCidade(c),
             { href: "/mudancas-baratas", titulo: `Mudanças baratas: como pagar menos ${emTerra(c.nome)}` },
           ].map((g) => (
             <li key={g.href}>
