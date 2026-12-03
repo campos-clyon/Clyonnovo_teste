@@ -110,6 +110,20 @@ const contactoParaContar = (c: ContactoDaCarta): string | null => {
   return e || null;
 };
 
+/** O ensaio já «teria enviado» hoje (Lisboa) uma carta a este contacto, de qualquer rotina? */
+async function oEnsaioJaTeriaEnviadoHoje(pool: Pool, contacto: string, agora: Date): Promise<boolean> {
+  const { diaEmLisboa } = await import("./hora-de-lisboa");
+  const [rows] = (await pool.execute(
+    "SELECT decididoEm FROM carteiroDoCliente WHERE modo = 'ensaio' AND estado = 'teria_enviado' AND contacto = ? AND decididoEm > UTC_TIMESTAMP() - INTERVAL 30 HOUR",
+    [contacto],
+  )) as [Array<{ decididoEm: Date | string | null }>, unknown];
+  const hoje = diaEmLisboa(agora);
+  return rows.some((r) => {
+    const d = instanteDaBase(r.decididoEm);
+    return d != null && diaEmLisboa(d) === hoje;
+  });
+}
+
 async function appDeClienteActiva(email: string | null | undefined): Promise<boolean> {
   if (!email) return false;
   try {
@@ -193,7 +207,16 @@ export async function porNoCarteiro(carta: Carta, modoForcado?: ModoDaRotina): P
     const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
     const { eParaNaoContactar } = await import("./nao-contactar");
     const naoContactar = carta.contacto.telefone ? await eParaNaoContactar(carta.contacto.telefone).catch(() => true) : false;
-    const jaSaiuHoje = await jaSaiuHojeUmaMensagemAutomatica({ telefone: carta.contacto.telefone ?? null, email: carta.contacto.email ?? null }, agora).catch(() => true);
+    const quemConta = contactoParaContar(carta.contacto);
+    /*
+     * d197-F2: EM ENSAIO, o «já saiu hoje» conta também o que o ensaio TERIA
+     * enviado hoje a este contacto — como, ligado, contaria o que enviou. Sem
+     * isto, o ensaio de uma rotina que varre (avaliação, 48 h) não mostrava o
+     * que a regra de uma por dia faria.
+     */
+    const jaSaiuHoje =
+      (await jaSaiuHojeUmaMensagemAutomatica({ telefone: carta.contacto.telefone ?? null, email: carta.contacto.email ?? null }, agora).catch(() => true)) ||
+      (modo === "ensaio" && quemConta != null && (await oEnsaioJaTeriaEnviadoHoje(pool, quemConta, agora).catch(() => false)));
     const contacto: ContactoDaCarta = {
       ...carta.contacto,
       appActiva: await appDeClienteActiva(carta.contacto.email),
