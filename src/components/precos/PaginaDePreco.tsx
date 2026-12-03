@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ExternalLink, MapPin, Phone } from "lucide-react";
 
@@ -62,6 +63,8 @@ export type ConteudoDaPaginaDePreco = {
   /** A resposta à pergunta do título, com o número — o primeiro parágrafo. */
   resposta: string;
   tabela: { titulo: string; linhas: LinhaDaTabela[] };
+  /** d196b: o que vai logo a seguir à tabela (a calculadora das mudanças). */
+  depoisDaTabela?: ReactNode;
   extras?: { titulo: string; intro?: string; linhas: LinhaDaTabela[] };
   exemplos?: {
     titulo: string;
@@ -301,6 +304,7 @@ export default function PaginaDePreco({ c: dada }: { c: ConteudoDaPaginaDePreco 
             </div>
           )}
           <p className="mt-5 text-sm leading-relaxed text-slate-500">{notaDePrecoCompleta(agoraDoModelo())}</p>
+          {c.depoisDaTabela}
         </div>
       </section>
 

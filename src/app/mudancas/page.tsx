@@ -31,6 +31,7 @@ import {
   PROPOSTAS_EM_ATE,
 } from "@/lib/promessas-publicas";
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
+import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
 import { EXTRAS_DA_MUDANCA, HORAS_COM_TRES_PESSOAS, MINIMO_DE_HORAS, intervaloDeHorasCurto, intervaloDeHorasEmTexto } from "@/lib/tabela-das-mudancas";
 import { IMAGEM_DE_PARTILHA } from "@/lib/open-graph";
 import {
@@ -413,6 +414,8 @@ export default async function MudancasPage() {
             <div className="mt-6">
               <TabelaDasMudancas preco={preco} />
             </div>
+            {/* d196b (03-12-2026): a calculadora, abaixo da tabela. */}
+            <CalculadoraDaMudanca preco={preco} />
             {/* A página «quanto custa», com os exemplos feitos (17-10-2026). */}
             <p className="mt-4 text-sm">
               <Link href="/precos/mudancas" className="font-semibold text-emerald-700 hover:underline">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import PaginaDePreco from "@/components/precos/PaginaDePreco";
+import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
 import { og } from "@/lib/open-graph";
 import { paginaDePreco } from "@/lib/quanto-custa";
 import { SITE_URL } from "@/lib/seo-data";
@@ -58,6 +59,7 @@ export default async function PrecoDasMudancasPage() {
           { href: "/mudancas-de-escritorio", titulo: "Mudanças de escritório" },
         ],
         oferta: ofertaDaMudanca(preco),
+        depoisDaTabela: <CalculadoraDaMudanca preco={preco} />,
         ctaTitulo: "Tem uma mudança para fazer?",
         mensagemWhatsApp: "Olá! Tenho uma mudança para fazer. Podem dar-me um orçamento?",
       }}

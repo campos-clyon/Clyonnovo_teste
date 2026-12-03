@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, MapPin, Phone } from "lucide-react";
 
 import CTABlock from "@/components/CTABlock";
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
+import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
 import FAQSection from "@/components/service/FAQSection";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
 import { PRESTADOR } from "@/lib/dados-estruturados";
@@ -245,6 +246,8 @@ export default async function MudancasBaratasPage() {
           <div className="mt-4">
             <TabelaDasMudancas compacta preco={preco} />
           </div>
+          {/* d196b (03-12-2026): a calculadora, abaixo da tabela. */}
+          <CalculadoraDaMudanca preco={preco} />
           <p className="mt-4 text-sm">
             <Link href="/precos/mudancas" className="font-semibold text-emerald-700 hover:underline">
               Quanto custa uma mudança, do T0 ao T4, com as contas feitas

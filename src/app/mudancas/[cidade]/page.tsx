@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 
 import CTABlock from "@/components/CTABlock";
+import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
 import ProfissionaisComPagina from "@/components/ProfissionaisComPagina";
 import FAQSection from "@/components/service/FAQSection";
 import {
@@ -360,6 +361,11 @@ export default async function MudancasCidadePage({ params }: Props) {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* ── A calculadora (d196b, 03-12-2026), depois do topo ── */}
+      <section className="mx-auto max-w-4xl px-4 sm:px-6">
+        <CalculadoraDaMudanca preco={preco} />
       </section>
 
       {/* ── O texto próprio da cidade (d96, 23-11-2026) ── */}

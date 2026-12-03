@@ -45,6 +45,7 @@ export default async function PequenasMudancasPage() {
   const preco = await precoPublicoDasMudancas();
   return (
     <PaginaDeTipoDeMudanca
+      calculadora
       preco={preco}
       c={{
         caminho: "/pequenas-mudancas",

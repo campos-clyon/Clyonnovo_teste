@@ -1,4 +1,5 @@
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
+import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, MapPin, MessageSquareText, Phone } from "lucide-react";
 
@@ -48,7 +49,16 @@ export type ConteudoDoTipoDeMudanca = {
   mensagemWhatsApp: string;
 };
 
-export default function PaginaDeTipoDeMudanca({ c, preco }: { c: ConteudoDoTipoDeMudanca; preco: PrecoPublicoDasMudancas }) {
+export default function PaginaDeTipoDeMudanca({
+  c,
+  preco,
+  calculadora = false,
+}: {
+  c: ConteudoDoTipoDeMudanca;
+  preco: PrecoPublicoDasMudancas;
+  /** d196b: a calculadora da mudança abaixo da tabela (só nas páginas que a ordem diz). */
+  calculadora?: boolean;
+}) {
   const url = `${SITE_URL}${c.caminho}`;
   const outros = TIPOS_DE_MUDANCA.filter((t) => t.href !== c.caminho);
 
@@ -155,6 +165,7 @@ export default function PaginaDeTipoDeMudanca({ c, preco }: { c: ConteudoDoTipoD
           <div className="mt-4">
             <TabelaDasMudancas compacta preco={preco} />
           </div>
+          {calculadora && <CalculadoraDaMudanca preco={preco} />}
           <p className="mt-4 text-sm text-slate-600">
             O que mais pesa no número de horas e nos extras:
           </p>
