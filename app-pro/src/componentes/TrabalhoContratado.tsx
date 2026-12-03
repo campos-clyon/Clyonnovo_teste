@@ -29,7 +29,7 @@ import { O_PAGAMENTO_VEM_A_CAMINHO_POR_TRANSFERENCIA } from "../../../src/lib/pa
 import { AvisosDoValor } from "./AvisosDoValor";
 import { HorasDoTrabalho } from "./HorasDoTrabalho";
 import { DiasDoTrabalho } from "./DiasDoTrabalho";
-import { MARQUE_AS_HORAS_PRIMEIRO } from "../../../src/lib/horas-do-trabalho";
+import { HOJE_E_O_DIA_DA_FOLHA, MARQUE_AS_HORAS_PRIMEIRO } from "../../../src/lib/horas-do-trabalho";
 import {
   aindaNaoEOUltimoDia,
   estimativaAoLado,
@@ -135,8 +135,16 @@ export function TrabalhoContratado({ t, descricao = null }: { t: Trabalho; descr
    */
   const viajando = !!t.aCaminhoEm;
   const semDia = !t.dataCombinada;
+  /*
+   * d204 (03-12-2026): NO DIA DO TRABALHO, A FOLHA PRIMEIRO. Contratado, o dia
+   * chegou e as horas estão por marcar (o site decide, `porHora.abrirNaFolha`):
+   * o pedido abre na folha; o resto fica por baixo.
+   */
+  const naFolha = t.porHora?.abrirNaFolha === true;
   return (
     <>
+      {naFolha ? <Mensagem tom="aviso" texto={HOJE_E_O_DIA_DA_FOLHA} /> : null}
+      {naFolha ? <HorasDoTrabalho t={t} /> : null}
       <OTrabalhoESeu t={t} />
       {/* d4: como o cliente lhe paga, o que passa à CLYON e até quando (do servidor). */}
       <ComoRecebe t={t} />
@@ -146,7 +154,7 @@ export function TrabalhoContratado({ t, descricao = null }: { t: Trabalho; descr
       {!viajando && semDia ? <ODia t={t} /> : null}
       <Viagem t={t} />
       {/* Por hora (31-10-2026): as horas primeiro, depois o «Está feito». */}
-      {concluirVisivel(t) ? <HorasDoTrabalho t={t} /> : null}
+      {concluirVisivel(t) && !naFolha ? <HorasDoTrabalho t={t} /> : null}
       {/* d64: um trabalho em vários dias — os dias e as cargas de cada um. */}
       <DiasDoTrabalho t={t} />
       {/* d67: o registo real (só leitura), quando a equipa já o tem. */}
@@ -703,8 +711,9 @@ function oUltimo(a: Ajuste, quem: string): string {
  * (`modo="estado"`). Pedir um ajuste novo só depois de «Cheguei», dentro de
  * «Mais opções» (`modo="pedir"`, com a regra do valor que muda no local).
  */
-export function podePedirAjusteAgora(t: Pick<Trabalho, "chegouEm">): boolean {
-  return !!t.chegouEm;
+export function podePedirAjusteAgora(t: Pick<Trabalho, "chegouEm" | "diaDoTrabalhoChegou">): boolean {
+  // d204 (03-12-2026): ou no dia do trabalho, mesmo sem o «Cheguei».
+  return !!t.chegouEm || t.diaDoTrabalhoChegou === true;
 }
 
 export function AjusteNoLocal({ t, modo }: { t: Trabalho; modo: "estado" | "pedir" }) {

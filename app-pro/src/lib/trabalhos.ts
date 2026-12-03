@@ -308,6 +308,8 @@ export type Trabalho = {
   avisoDaBaseAoProfissional?: string | null;
   /** d64: os dias do trabalho (um, ou vários), em hora de Lisboa (`varios-dias.ts`). */
   diasDoTrabalho?: DiaDoTrabalho[];
+  /** d204: o 1.º dia do trabalho já chegou (Lisboa) — horas e ajuste sem o «Cheguei». Ausente num site antigo. */
+  diaDoTrabalhoChegou?: boolean;
   /** d64: «de segunda, 16, a quarta, 18 de novembro» — null num dia só. */
   diasDoTrabalhoTexto?: string | null;
   /** d64: false → o «Está feito» ainda não (só no último dia; a rota dá 409 `soNoUltimoDia`). */
@@ -334,7 +336,16 @@ export type HorasNaApp = {
   contestacao: string | null;
   estadoTexto: string | null;
   resumo: ResumoDasHoras | null;
-  campos: { dia: string | null; inicio: string; fim: string; materiais: Record<string, number> };
+  campos: {
+    dia: string | null;
+    inicio: string;
+    fim: string;
+    materiais: Record<string, number>;
+    /** d204: os dias gravados (vários, ou com pausa); [] ou ausente num dia só. */
+    dias?: Array<{ dia: string; inicio: string; fim: string; pausa: string }>;
+  };
+  /** d204: contratado, o dia chegou e sem horas — o pedido abre na folha. */
+  abrirNaFolha?: boolean;
   podeDarPorFeito: boolean;
   /** A folha da mudança (11-11-2026) — só numa mudança com a lista de parceiros. */
   folha?: FolhaParaOParceiro | null;

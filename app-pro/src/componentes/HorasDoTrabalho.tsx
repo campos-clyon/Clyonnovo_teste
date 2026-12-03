@@ -19,6 +19,18 @@ import type { Trabalho } from "../lib/trabalhos";
 import { ESPACO, LETRA, RAIO, useCores } from "../tema";
 import { FolhaDaMudanca } from "./FolhaDaMudanca";
 import { CampoDeHora } from "./CampoDeHora";
+import {
+  ACRESCENTAR_DIA,
+  REMOVER_DIA,
+  corpoDosDias,
+  diaAcrescentado,
+  diaAnterior,
+  diaCurto,
+  diaSeguinte,
+  diasIniciais,
+  type DiaNoEcra,
+} from "../../../src/lib/dias-das-horas";
+import { diaEmLisboa } from "../../../src/lib/hora-de-lisboa";
 
 /**
  * AS HORAS DO TRABALHO — 31-10-2026, o mesmo bloco do painel.
@@ -41,8 +53,17 @@ function HorasSimples({ t }: { t: Trabalho }) {
   const c = useCores();
   const { recarregar } = useTrabalhos();
   const h = t.porHora;
-  const [inicio, setInicio] = useState(h?.campos.inicio ?? "");
-  const [fim, setFim] = useState(h?.campos.fim ?? "");
+  /*
+   * d204 (03-12-2026): VÁRIOS DIAS, como no painel. O 1.º dia nos dois campos de
+   * sempre; os do «+ Acrescentar dia» em `outros`. O site soma-os e conta as
+   * horas uma vez (dias-das-horas.ts).
+   */
+  const hoje = diaEmLisboa(new Date());
+  const iniciais = diasIniciais(h?.campos ?? { dia: null, inicio: "", fim: "" }, hoje);
+  const [dia1, setDia1] = useState(iniciais[0].dia);
+  const [inicio, setInicio] = useState(iniciais[0].inicio);
+  const [fim, setFim] = useState(iniciais[0].fim);
+  const [outros, setOutros] = useState<DiaNoEcra[]>(iniciais.slice(1));
   const [quantidades, setQuantidades] = useState<Record<string, string>>(() => {
     const q: Record<string, string> = {};
     for (const [id, n] of Object.entries(h?.campos.materiais ?? {})) q[id] = String(n);
@@ -55,7 +76,9 @@ function HorasSimples({ t }: { t: Trabalho }) {
   if (t.baseDoPreco !== "hora" || !h || (!h.podeMarcar && !h.marcadas)) return null;
   const aParte = t.materiais && !t.materiais.incluidos ? t.materiais.itens : [];
   const resumo: ResumoDasHoras | null = h.resumo;
-  const valido = lerHora(inicio) != null && lerHora(fim) != null;
+  const todos: DiaNoEcra[] = [{ dia: dia1, inicio, fim }, ...outros];
+  const mudarOutro = (i: number, m: Partial<DiaNoEcra>) => setOutros(outros.map((d, j) => (j === i ? { ...d, ...m } : d)));
+  const valido = todos.every((d) => lerHora(d.inicio) != null && lerHora(d.fim) != null);
 
   async function gravar() {
     setAEnviar(true);
@@ -70,9 +93,7 @@ function HorasSimples({ t }: { t: Trabalho }) {
         metodo: "POST",
         corpo: {
           negociacaoId: t.negociacaoId,
-          inicio: inicio.trim(),
-          fim: fim.trim(),
-          ...(h?.campos.dia ? { dia: h.campos.dia } : {}),
+          ...corpoDosDias(todos.map((d) => ({ dia: d.dia, inicio: d.inicio.trim(), fim: d.fim.trim() }))),
           ...(Object.keys(materiais).length > 0 ? { materiais } : {}),
         },
       });
@@ -104,6 +125,15 @@ function HorasSimples({ t }: { t: Trabalho }) {
     </View>
   );
 
+  // O dia de cada linha: «‹ qua, 03/12 ›» — sem teclado; nunca depois de hoje.
+  const escolhaDoDia = (dia: string, mudar: (v: string) => void) => (
+    <View style={estilos.linha}>
+      <Botao titulo="‹" tipo="secundario" desactivado={!h.podeMarcar} aoCarregar={() => mudar(diaAnterior(dia))} />
+      <Text style={{ flex: 1, textAlign: "center", color: c.tinta, fontWeight: "700" }}>{diaCurto(dia)}</Text>
+      <Botao titulo="›" tipo="secundario" desactivado={!h.podeMarcar || diaSeguinte(dia) > hoje} aoCarregar={() => mudar(diaSeguinte(dia))} />
+    </View>
+  );
+
   return (
     <Caixa>
       <TituloDaCaixa>{TITULO_DAS_HORAS}</TituloDaCaixa>
@@ -112,10 +142,22 @@ function HorasSimples({ t }: { t: Trabalho }) {
           {porHoraCurto(h.valorPorHora)} sem IVA{h.recebePorHora != null ? ` · recebe ${porHoraCurto(h.recebePorHora)}` : ""}
         </Text>
       ) : null}
+      {outros.length > 0 ? escolhaDoDia(dia1, setDia1) : null}
       <View style={{ flexDirection: "row", gap: ESPACO.s }}>
         {campo(HORA_DE_INICIO, inicio, setInicio)}
         {campo(HORA_DE_FIM, fim, setFim)}
       </View>
+      {outros.map((d, i) => (
+        <View key={i} style={{ gap: ESPACO.s }}>
+          {escolhaDoDia(d.dia, (v) => mudarOutro(i, { dia: v }))}
+          <View style={{ flexDirection: "row", gap: ESPACO.s }}>
+            {campo(HORA_DE_INICIO, d.inicio, (v) => mudarOutro(i, { inicio: v }))}
+            {campo(HORA_DE_FIM, d.fim, (v) => mudarOutro(i, { fim: v }))}
+          </View>
+          {h.podeMarcar ? <Botao titulo={REMOVER_DIA} tipo="secundario" aoCarregar={() => setOutros(outros.filter((_, j) => j !== i))} /> : null}
+        </View>
+      ))}
+      {h.podeMarcar ? <Botao titulo={ACRESCENTAR_DIA} tipo="secundario" aoCarregar={() => setOutros([...outros, diaAcrescentado(todos, hoje)])} /> : null}
       {aParte.length > 0 && h.podeMarcar ? (
         <View style={{ gap: ESPACO.s }}>
           <Text style={{ color: c.tinta, fontWeight: "600" }}>Materiais à parte usados</Text>
