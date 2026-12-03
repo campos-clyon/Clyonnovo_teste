@@ -2778,6 +2778,8 @@ export async function gravarNegociacao(
   // d146b: contratado — as perguntas da Vitória aos parceiros deste pedido (d97, as datas da d136) fecham logo.
   if (r.ok && seAinda && dados.estado === "acordada") {
     await import("./vitoria-agente/perguntas-fecham-com-o-pedido").then((m) => m.fecharAsPerguntasDoPedido(seAinda.pedidoId, "contratado")).catch(() => 0);
+    // d197-F1: o diário de eventos do pedido (quem fez fica «sistema»: a porta não sabe quem carregou).
+    await import("./pedido-eventos").then((m) => m.registarEventoDoPedido(seAinda.pedidoId, "adjudicado", "sistema")).catch(() => 0);
   }
   // d110: a primeira resposta de um parceiro tira o pedido de «precisa info».
   if (r.ok && eRespostaDeParceiro(dados)) await sairDoPrecisaInfoPelaNegociacao(id, "proposta").catch(() => {});
@@ -7579,6 +7581,12 @@ export async function avaliarProfissional(
     ],
   ) as any[];
   const gravou = Number(res.affectedRows ?? 0) > 0;
+  if (gravou) {
+    // d197-F1: o diário de eventos do pedido.
+    await import("./pedido-eventos")
+      .then((m) => m.registarEventoDoPedido(pedidoId, "avaliado", quem.origem === "cliente" ? "cliente" : "equipa"))
+      .catch(() => 0);
+  }
   /*
    * O CONTACTO DO CLIENTE, NESTE MOMENTO — 04-11-2026 (d10.3). Verificado e
    * diferente do do parceiro? Grava-se agora porque o pedido é arquivado ao fim
@@ -16765,6 +16773,8 @@ export type Acontecimento =
   // O fecho do modelo novo (d15, 13-11-2026): a resposta do cliente a «O trabalho já foi feito?» e o interruptor do email.
   | "fecho_respondido"
   | "fecho_interruptor"
+  /* d197-F1 (03-12-2026): o modo de uma rotina do carteiro do cliente (desligado / ensaio / ligado). */
+  | "carteiro_interruptor"
   // A Vitória aos profissionais (d21, 13-11-2026): o interruptor das Configs.
   | "vitoria_profissionais_interruptor"
   // A validade dos orçamentos (d62, 18-11-2026): o interruptor das Configs.

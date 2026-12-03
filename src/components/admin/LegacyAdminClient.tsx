@@ -44,6 +44,7 @@ import GestoraDeContas from "@/components/admin/financas/GestoraDeContas";
 import AdminRetencaoPanel from "@/components/admin/AdminRetencaoPanel";
 import OrigensDosClientes from "@/components/admin/OrigensDosClientes";
 import InterruptorDoEmailDoFecho from "@/components/admin/InterruptorDoEmailDoFecho";
+import CarteiroNasConfigs from "@/components/admin/CarteiroNasConfigs";
 import InterruptorDaVitoriaAosProfissionais from "@/components/admin/InterruptorDaVitoriaAosProfissionais";
 import InterruptorDaValidadeDosOrcamentos from "@/components/admin/InterruptorDaValidadeDosOrcamentos";
 import InterruptorDaReservaDoValorUnico from "@/components/admin/InterruptorDaReservaDoValorUnico";
@@ -3736,6 +3737,9 @@ export default function ColaboradorAdminClient({
 
               {/* O email «O trabalho já foi feito?» do modelo novo (d15): desligado por omissão, só o administrador. */}
               <InterruptorDoEmailDoFecho />
+
+              {/* O carteiro do cliente (d197): cada rotina em desligado, ensaio ou ligado, com as contas do ensaio; só o administrador. */}
+              <CarteiroNasConfigs />
 
               {/* A Vitória aos profissionais (d21): desligada por omissão, só o administrador; liga-se com o sim do dono. */}
               <InterruptorDaVitoriaAosProfissionais />

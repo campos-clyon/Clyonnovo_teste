@@ -27,7 +27,8 @@ import { trabalhoClyonDoNovoModelo } from "@/lib/novo-modelo";
 import FimDoTrabalhoClyon from "@/components/FimDoTrabalhoClyon";
 import EscolhidosSemResposta from "@/components/EscolhidosSemResposta";
 import { escolhidosParaOCliente } from "@/lib/escolhidos-sem-resposta-no-servidor";
-import { FRASE_DO_ESTADO, estadoDoPedidoAoCliente } from "@/lib/estado-do-pedido-ao-cliente";
+// d197-F1: pela fonte única do estado do pedido.
+import { FRASE_DO_ESTADO, estadoDoPedidoAoCliente } from "@/lib/estado-do-pedido";
 
 /**
  * O PEDIDO COMO O CLIENTE O VÊ — e num sítio só.

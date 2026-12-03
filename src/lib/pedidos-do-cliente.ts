@@ -52,7 +52,6 @@ import {
   contratadoDaLinha,
   diaCurtoEmLisboa,
   esperaPeloCliente,
-  estadoDoPedidoParaOCliente,
   isoOuNulo,
   negociacaoParaAApp,
   novidadeDoPedido,
@@ -62,6 +61,7 @@ import {
   textosDaConta,
   type ContratadoDoPedido,
 } from "@/lib/pedido-para-a-app";
+import { estadoDoPedido } from "./estado-do-pedido";
 import { instanteDaBase } from "@/lib/hora-de-lisboa";
 import { precoEmTresLinhas } from "@/lib/preco-em-tres-linhas";
 import { TAXA_IVA } from "@/lib/taxas-plataforma";
@@ -171,6 +171,8 @@ export type PedidoParaOResumo = {
   updatedAt?: Date | string | null;
   /** Para saber se a CLYON espera uma resposta dele (S18). */
   historyJson?: unknown;
+  /** d197-F1: é a CLYON que responde por ele (`quemNegoceia` = «clyon»). Só a Vitória o passa; a app e a conta não. */
+  aClyonResponde?: boolean;
 };
 
 function ms(v: unknown): number {
@@ -191,6 +193,8 @@ export async function resumoDoPedidoParaOCliente(
   agora: Date = new Date(),
 ): Promise<{
   estadoTexto: string;
+  /** d197-F1: a fase da fonte única (`estado-do-pedido.ts`). */
+  fase: import("./estado-do-pedido").FaseDoPedido;
   novidade: string | null;
   ultimaActividade: number;
   visiveis: NegociacaoDoCliente[];
@@ -209,7 +213,8 @@ export async function resumoDoPedidoParaOCliente(
   const precoAceite = trabalhoClyon && !!r.precoAceiteEm;
   const acordada = visiveis.find((n) => n.estado === "acordada") ?? null;
   const precisaDeSi = !cancelado && aClyonPrecisaDeSi(r.status, r.historyJson);
-  const estadoTexto = estadoDoPedidoParaOCliente({
+  // d197-F1: pela fonte única — a frase ao cliente é a da tabela S9, e a fase vem com ela.
+  const estado = estadoDoPedido({
     precisaDeSi,
     status: r.status as string | null,
     canceladoPeloCliente: r.canceladoPeloCliente,
@@ -221,7 +226,9 @@ export async function resumoDoPedidoParaOCliente(
     precoAceite,
     valorUnico: temValorUnico(r.valorUnico),
     valorUnicoAceite: r.valorUnicoAceite === true,
+    aClyonResponde: r.aClyonResponde === true,
   });
+  const estadoTexto = estado.frases.cliente;
   const novidade = cancelado
     ? null
     : novidadeDoPedido({
@@ -239,7 +246,7 @@ export async function resumoDoPedidoParaOCliente(
     ms(r.precoAceiteEm),
     ...cruas.map((n) => ms(n.updatedAt)),
   );
-  return { estadoTexto, novidade, ultimaActividade, visiveis, precisaDeSi };
+  return { estadoTexto, fase: estado.fase, novidade, ultimaActividade, visiveis, precisaDeSi };
 }
 
 /**

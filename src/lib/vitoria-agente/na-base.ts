@@ -541,6 +541,8 @@ export async function ferramentasDeVerdade(
     agora,
     pedidosDoTelefone: async () => (meus ??= await neg.pedidosDoTelefone(telefone)),
     lerPedido: async (id) => ((await db.getSimulatorOrderById(id)) as unknown as PedidoParaOAgente | undefined) ?? null,
+    // d197-F1: a fase e a frase da fonte única, as mesmas do site e da app.
+    estadoDoPedido: async (id) => (await import("../estado-do-pedido-na-base")).estadoDoPedidoDaBase(id),
     lerConversa: async (n): Promise<LinhaLida[]> => conversaAnonimizada(await db.mensagensDoNumeroWhatsApp(telefone, n), quem),
     propostasDoPedido: (id) => neg.ecraDoPedido(id),
     oQueOSiteSabe: () => oQueOSiteSabe(agora),

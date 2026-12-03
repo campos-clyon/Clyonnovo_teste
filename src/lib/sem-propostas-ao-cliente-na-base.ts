@@ -238,6 +238,15 @@ export async function rotinaSemPropostas(agora: Date = new Date()): Promise<Resu
   // d128: fora da zona, o aviso «sem propostas» não sai até a morada estar confirmada.
   const { idsForaDaZona } = await import("./fora-da-zona-na-base");
   const foraDaZona = await idsForaDaZona(candidatos.map((c) => c.pedidoId));
+  /*
+   * d197-F1: O CARTEIRO, UMA ROTINA DE CADA VEZ — esta é a primeira. Em ENSAIO
+   * (por omissão) o aviso sai pelo caminho de sempre e o carteiro só escreve o
+   * que faria, antes do envio (para a «uma por dia» ainda não o contar).
+   * LIGADO, é o carteiro que escolhe o canal e envia, com a chave reservada.
+   * DESLIGADO, o carteiro não é chamado.
+   */
+  const { modoDaRotina, porNoCarteiro } = await import("./carteiro-do-cliente-na-base");
+  const modoDoCarteiro = await modoDaRotina("sem_propostas");
   for (const c of candidatos.sort((a, b) => a.pedidoId - b.pedidoId)) {
     if (foraDaZona.has(c.pedidoId)) {
       r.esperam += 1;
@@ -266,8 +275,43 @@ export async function rotinaSemPropostas(agora: Date = new Date()): Promise<Resu
     vistos.add(contacto);
     if (r.enviados + r.falhados > 0) await espera(INTERVALO_MS);
     const texto = textoSemPropostas(c.motivo, c.pedidoId, d.canal);
-    // d34 (01-12-2026): uma nova tentativa antes de «falhou».
+    const carta = {
+      rotina: "sem_propostas" as const,
+      pedidoId: c.pedidoId,
+      evento: `sem_propostas_${c.motivo}`,
+      versao: 1,
+      contacto: { telefone: cliente.telemovel, email: cliente.email },
+      textos: {
+        whatsapp: cliente.telemovel ? textoSemPropostas(c.motivo, c.pedidoId, "whatsapp") : null,
+        email: cliente.email ? { assunto: assuntoSemPropostas(c.pedidoId), texto: textoSemPropostas(c.motivo, c.pedidoId, "email") } : null,
+      },
+      agora,
+    };
+    if (modoDoCarteiro === "ensaio") await porNoCarteiro(carta, "ensaio");
+    /*
+     * LIGADO: o carteiro escolhe o canal e envia. Se espera (fora da janela, ou
+     * já saiu hoje), a linha volta a «fica» para outra passagem.
+     */
+    let doCarteiro: string | null = null;
+    if (modoDoCarteiro === "ligado") {
+      const resultado = await porNoCarteiro(carta, "ligado");
+      doCarteiro = "estado" in resultado ? String(resultado.estado) : null;
+      if (doCarteiro === "esperar") {
+        await pool.execute("UPDATE semPropostasAoCliente SET estado = 'fica', porque = ? WHERE pedidoId = ? AND estado = 'a_enviar'", [
+          "o carteiro espera pela janela ou pelo dia seguinte",
+          c.pedidoId,
+        ]);
+        r.esperam += 1;
+        continue;
+      }
+    }
+    // d34 (01-12-2026): uma nova tentativa antes de «falhou» (ligado, a nova tentativa é outra vez pelo carteiro).
     const tentar = async (): Promise<boolean> => {
+      if (modoDoCarteiro === "ligado") {
+        const estado = doCarteiro ?? (await porNoCarteiro(carta, "ligado").then((x) => ("estado" in x ? String(x.estado) : null)));
+        doCarteiro = null;
+        return estado === "enviado" || estado === "duplicado";
+      }
       if (d.canal === "whatsapp") {
         const { enviarAvisoWhatsApp } = await import("./whatsapp-cloud");
         return await enviarAvisoWhatsApp(cliente.telemovel!, texto, { semLinguaErrada: true }).catch(() => false);

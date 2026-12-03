@@ -101,7 +101,22 @@ export type DependenciasDasFerramentas = {
   fotografiasAEsperar?: () => Promise<number>;
   /** d159: o trabalho contratado e por fazer do pedido — o dia e a hora que o parceiro marcou. */
   trabalhoContratado?: (pedidoId: number) => Promise<{ dataCombinada: Date | string | null } | null>;
+  /**
+   * d197-F1: o estado do pedido pela fonte única (`estado-do-pedido.ts`) — a fase e a frase
+   * que o site e a app dizem ao cliente. Sem ela (testes antigos), o `status` de sempre.
+   */
+  estadoDoPedido?: (pedidoId: number) => Promise<{ fase: string; frase: string } | null>;
 };
+
+/**
+ * d197-F1: O ESTADO, COMO O SITE E A APP O DIZEM. Antes, o modelo recebia o
+ * `status` cru da base («novo», «aprovado»…) e traduzia-o como sabia; agora
+ * recebe a fase e a frase da fonte única — a mesma da conta e da app.
+ */
+async function estadoParaOModelo(deps: DependenciasDasFerramentas, p: PedidoParaOAgente): Promise<{ estado: string | null; fase: string | null }> {
+  const lido = deps.estadoDoPedido ? await deps.estadoDoPedido(p.id).catch(() => null) : null;
+  return lido ? { estado: lido.frase, fase: lido.fase } : { estado: p.status ?? null, fase: null };
+}
 
 /**
  * d159: A CHEGADA DO PARCEIRO, como se diz ao cliente — a janela (−30/+30) e o
@@ -513,7 +528,7 @@ export async function correrFerramenta(
         const pedidos = [];
         for (const id of ids) {
           const p = await deps.lerPedido(id);
-          if (p) pedidos.push({ pedido: p.id, servico: p.serviceType ?? null, estado: p.status ?? null, localidade: p.city ?? null });
+          if (p) pedidos.push({ pedido: p.id, servico: p.serviceType ?? null, ...(await estadoParaOModelo(deps, p)), localidade: p.city ?? null });
         }
         return guardar(estado, { pedidos }, { doCliente: true });
       }
@@ -523,6 +538,7 @@ export async function correrFerramenta(
         // Só o que a CLYON calcula (a base do preço) fica como origem de euros; o texto do pedido é do cliente.
         const lido = {
           ...comAsQueEstaoAChegar(pedidoSemDadosPessoais(p), await fotografiasAEsperar(deps)),
+          ...(await estadoParaOModelo(deps, p)),
           // d159: a janela de chegada do parceiro (a hora marcada −30/+30), a única hora que se diz ao cliente.
           ...(await chegadaDoParceiro(deps, p.id)),
         };

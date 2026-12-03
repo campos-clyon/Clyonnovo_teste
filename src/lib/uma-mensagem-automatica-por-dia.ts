@@ -92,6 +92,11 @@ export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomat
     tabela: "vitoriaDiaDosContratados",
     colunas: ["tentativa1Em", "tentativa2Em", "tentativa3Em", "passadoEm", "confirmacaoEm"],
   },
+  /*
+   * d197-F1 (03-12-2026): O CARTEIRO DO CLIENTE — o que ele enviou (ligado); o
+   * ensaio não envia nada e não conta.
+   */
+  { rotina: "carteiro do cliente (d197)", tabela: "carteiroDoCliente", colunas: ["enviadoEm"], filtro: "v.estado = 'enviado'" },
 ]);
 
 /** Pura: alguma destas datas é de hoje, em Lisboa? */

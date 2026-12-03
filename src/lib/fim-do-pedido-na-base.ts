@@ -130,6 +130,8 @@ export async function fimDoPedido(
   }
 
   if (o.depoisDeFechar) await o.depoisDeFechar();
+  // d197-F1: o diário de eventos do pedido (cancelado, arquivado ou apagado).
+  await import("./pedido-eventos").then((m) => m.registarEventoDoPedido(pedidoId, o.fim, "sistema")).catch(() => 0);
   // d146b: cancelado, arquivado ou apagado — as perguntas da Vitória aos parceiros fecham logo.
   await import("./vitoria-agente/perguntas-fecham-com-o-pedido").then((m) => m.fecharAsPerguntasDoPedido(pedidoId, "fechado")).catch(() => 0);
 

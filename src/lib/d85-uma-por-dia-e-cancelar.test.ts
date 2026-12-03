@@ -113,6 +113,8 @@ describe("uma mensagem automática por dia, por telefone, comum a todas as rotin
       "assistenteAvisos",
       // d180 (01-12-2026): o dia dos contratados (a Vitória pede o dia ao cliente).
       "vitoriaDiaDosContratados",
+      // d197-F1 (03-12-2026): o carteiro do cliente (só o que enviou, ligado).
+      "carteiroDoCliente",
     ]);
   });
 
