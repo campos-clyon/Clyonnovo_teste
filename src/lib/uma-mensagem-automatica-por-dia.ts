@@ -57,6 +57,8 @@ export const ESPECIES_DO_ASSISTENTE_AO_CLIENTE = Object.freeze([
 /** TODAS as mensagens automáticas a clientes. Uma rotina nova entra aqui. */
 export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomaticas[] = Object.freeze([
   { rotina: "validade dos orçamentos (d62)", tabela: "validadeDosOrcamentos", colunas: ["lembrete1Em", "ultimoAvisoEm", "fechadoEm"] },
+  // d201 (03-12-2026): o 2.º lembrete — à parte, para uma base ainda sem a coluna não esconder as outras três.
+  { rotina: "validade dos orçamentos — 2.º lembrete (d201)", tabela: "validadeDosOrcamentos", colunas: ["lembrete2Em"] },
   { rotina: "lembretes do que falta (d71)", tabela: "lembretesDoQueFalta", colunas: ["lembrete1Em", "lembrete2Em", "lembrete3Em", "arquivadoEm"] },
   { rotina: "seguimento do cliente (d83)", tabela: "seguimentoDoCliente", colunas: ["mensagem1Em", "mensagem2Em", "mensagem3Em", "arquivadoEm"] },
   // d88 (23-11-2026): o orçamento que a Vitória envia sozinha ao cliente.

@@ -102,6 +102,8 @@ describe("uma mensagem automática por dia, por telefone, comum a todas as rotin
   it("a lista tem as rotinas de hoje — e uma nova entra aqui (d88: as propostas ao cliente)", () => {
     expect(FONTES_DAS_MENSAGENS_AUTOMATICAS.map((f) => f.tabela)).toEqual([
       "validadeDosOrcamentos",
+      // d201 (03-12-2026): o 2.º lembrete, à parte.
+      "validadeDosOrcamentos",
       "lembretesDoQueFalta",
       "seguimentoDoCliente",
       "envioDasPropostasAoCliente",

@@ -20,9 +20,9 @@ describe("d197-F2.2 — a passagem à equipa com prazo de 30 min", () => {
   it("avisa só as passagens entre 30 min e 16 h, uma vez por passagem", () => {
     const a = avisosDasPassagensSemResposta(
       [
-        { telefone: "+351 912 000 001", pedidoId: 41, motivo: "Pediu para falar com uma pessoa", desde: ha(31) },
-        { telefone: "+351 912 000 002", pedidoId: null, motivo: null, desde: ha(10) },
-        { telefone: "+351 912 000 003", pedidoId: 7, motivo: "x", desde: ha(17 * 60) },
+        { telefone: "+351 210 000 001", pedidoId: 41, motivo: "Pediu para falar com uma pessoa", desde: ha(31) },
+        { telefone: "+351 210 000 002", pedidoId: null, motivo: null, desde: ha(10) },
+        { telefone: "+351 210 000 003", pedidoId: 7, motivo: "x", desde: ha(17 * 60) },
       ],
       AGORA,
     );
@@ -30,7 +30,7 @@ describe("d197-F2.2 — a passagem à equipa com prazo de 30 min", () => {
     expect(a[0]).toMatchObject({ tipo: "passagem_sem_resposta", pedidoId: 41, titulo: TITULO_DA_PASSAGEM_SEM_RESPOSTA, url: "/admin?section=whatsapp" });
     expect(a[0].corpo).toContain("Pedido #41");
     // A mesma passagem, mais tarde, dá a mesma chave (não avisa duas vezes).
-    const b = avisosDasPassagensSemResposta([{ telefone: "+351 912 000 001", pedidoId: 41, motivo: "y", desde: ha(31) }], new Date(AGORA.getTime() + 20 * 60_000));
+    const b = avisosDasPassagensSemResposta([{ telefone: "+351 210 000 001", pedidoId: 41, motivo: "y", desde: ha(31) }], new Date(AGORA.getTime() + 20 * 60_000));
     expect(b[0].chave).toBe(a[0].chave);
   });
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth-helper";
-import { lembrarAgora, validadeNaMesa } from "@/lib/validade-do-orcamento-na-base";
+import { ensaioDosTresSeguidos, lembrarAgora, validadeNaMesa } from "@/lib/validade-do-orcamento-na-base";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +17,8 @@ export async function GET(req: NextRequest) {
   const { err } = await requireAdmin(req);
   if (err) return err;
   try {
+    // d201: `?ensaio=d201` — o ensaio dos três seguidos, só leitura (o que cada pedido receberia, e quando).
+    if (new URL(req.url).searchParams.get("ensaio") === "d201") return NextResponse.json(await ensaioDosTresSeguidos(new Date()));
     return NextResponse.json(await validadeNaMesa(new Date()));
   } catch (e) {
     console.error("[admin/validade-dos-orcamentos GET]", e instanceof Error ? e.message : e);

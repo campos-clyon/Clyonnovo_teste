@@ -34,7 +34,10 @@ import {
 } from "./db";
 import {
   aUltimaSaidaE,
+  agendaDoCiclo,
   clienteRespondeuNoCiclo,
+  inicioDaEscuta,
+  textoDoLembrete2,
   diaDaSemanaEDia,
   diaDaValidade,
   DIAS_ATE_ANONIMIZAR_O_CANCELADO,
@@ -54,6 +57,7 @@ import {
   type CicloDoOrcamento,
   type PassoDaValidade,
   type PropostaCandidata,
+  type PassoDaAgenda,
 } from "./validade-do-orcamento";
 import { diaEmLisboa } from "./hora-de-lisboa";
 import { estaPropostaEValidaAte } from "./frases-do-pedido";
@@ -109,7 +113,42 @@ export const COLUNAS_DO_CANCELAMENTO_PELO_LEMBRETE = [
   `ALTER TABLE validadeDosOrcamentos ADD COLUMN cancelarPedidoEm DATETIME NULL DEFAULT NULL`,
   `ALTER TABLE validadeDosOrcamentos ADD COLUMN canceladoEm DATETIME NULL DEFAULT NULL`,
   `ALTER TABLE validadeDosOrcamentos ADD COLUMN anonimizarAPartirDe DATETIME NULL DEFAULT NULL`,
+  // d201 (03-12-2026): o 2.º lembrete (D+2) e o retomar depois de uma resposta.
+  `ALTER TABLE validadeDosOrcamentos ADD COLUMN lembrete2Em DATETIME NULL DEFAULT NULL`,
+  `ALTER TABLE validadeDosOrcamentos ADD COLUMN retomadoEm DATETIME NULL DEFAULT NULL`,
 ];
+
+/* ── d201: a regra dos três seguidos — ensaio ou ligada ─────────────────── */
+
+/**
+ * d201 (CEO e dono, 03-12-2026): três mensagens em três dias seguidos, todos os
+ * pedidos à espera do cliente (também os do cliente com email, sem o orçamento
+ * pela CLYON), e a contagem que volta a correr depois de lhe respondermos. Em
+ * ENSAIO corre a d62 de sempre e a regra nova só se lê no ensaio
+ * (`ensaioDosTresSeguidos`); LIGADA, é a regra da rotina, da passagem, do
+ * «Lembrar agora» e da Mesa.
+ */
+export const CHAVE_DA_REGRA_D201 = "validade_tres_seguidos_d201";
+export const REGRA_D201_POR_OMISSAO: "ensaio" | "ligado" = "ensaio";
+
+export async function regraDosTresSeguidos(): Promise<"ensaio" | "ligado"> {
+  try {
+    const db = await import("./db");
+    await db.ensurePlataformaConfiguracoes();
+    const pool = await getPool();
+    if (!pool) return REGRA_D201_POR_OMISSAO;
+    const [rows] = (await pool.execute("SELECT valor FROM plataformaConfiguracoes WHERE chave = ? LIMIT 1", [CHAVE_DA_REGRA_D201])) as [
+      Array<{ valor: string }>,
+      unknown,
+    ];
+    const v = rows[0]?.valor;
+    return v === "ligado" || v === "ensaio" ? v : REGRA_D201_POR_OMISSAO;
+  } catch {
+    return REGRA_D201_POR_OMISSAO;
+  }
+}
+
+const tresLigados = async () => (await regraDosTresSeguidos()) === "ligado";
 
 async function garantirTabelas(): Promise<Pool> {
   const pool = await getPool();
@@ -194,6 +233,8 @@ type LinhaDoCiclo = CicloDoOrcamento & {
   reaberto: boolean;
   porEnviar: PassoDaValidade | null;
   negociacaoId: number | null;
+  /** d201: porque parou (para o retomar: só depois de uma resposta do cliente). */
+  paradoPorque?: string | null;
 };
 
 const data = (v: unknown): Date | null => {
@@ -210,10 +251,13 @@ function lerLinha(l: Record<string, unknown>): LinhaDoCiclo {
     desde: data(l.desde) ?? new Date(0),
     reaberto: Number(l.reaberto) === 1,
     lembrete1Em: data(l.lembrete1Em),
+    lembrete2Em: data(l.lembrete2Em),
     ultimoAvisoEm: data(l.ultimoAvisoEm),
     fechadoEm: data(l.fechadoEm),
     paradoEm: data(l.paradoEm),
-    porEnviar: passo === "lembrete1" || passo === "ultimo_aviso" || passo === "fechar" ? passo : null,
+    retomadoEm: data(l.retomadoEm),
+    paradoPorque: l.paradoPorque == null ? null : String(l.paradoPorque),
+    porEnviar: passo === "lembrete1" || passo === "lembrete2" || passo === "ultimo_aviso" || passo === "fechar" ? passo : null,
     negociacaoId: l.negociacaoId == null ? null : Number(l.negociacaoId),
   };
 }
@@ -244,20 +288,39 @@ type PedidoAEspera = {
   contactName: string | null;
   contactPhone: string | null;
   baseDoPreco: string | null;
+  /** d201: quem responde (`quemNegoceia`): o email e a origem. */
+  contactEmail?: string | null;
+  origem?: string | null;
+  /** d201: o orçamento foi mesmo pela CLYON (`propostaEnviadaEm`); sem ele, o ciclo conta da 1.ª proposta. */
+  enviadoPelaClyon?: boolean;
 };
 
 const numeroOuNull = (v: unknown) => (v == null || v === "" ? null : Number(v));
 
 /** Os pedidos com o orçamento no cliente e ainda na mesa — larga; quem decide é `oQueOClienteTem`. */
-async function pedidosComOOrcamentoNoCliente(pool: Pool, ids?: number[]): Promise<PedidoAEspera[]> {
+async function pedidosComOOrcamentoNoCliente(pool: Pool, ids?: number[], regra: { tres?: boolean } = {}): Promise<PedidoAEspera[]> {
   await ensureSimulatorOrdersTable();
   await ensureNegociacoesTable();
   const filtro = ids && ids.length ? `AND o.id IN (${ids.map(() => "?").join(",")})` : "";
+  /*
+   * d201: com a regra dos três seguidos, entram também os pedidos em que é o
+   * cliente que responde (tem email e não foi registado pela equipa) e que já
+   * têm propostas — recebeu-as pelo email, sem o orçamento pela CLYON (o #715).
+   */
+  const entrada = regra.tres
+    ? `(o.propostaEnviadaEm IS NOT NULL
+         OR (COALESCE(TRIM(o.contactEmail), '') <> ''
+             AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemPedido')), '') <> 'backoffice'
+             AND o.createdAt > NOW() - INTERVAL 60 DAY
+             AND EXISTS (SELECT 1 FROM negociacoes n2 WHERE n2.pedidoId = o.id AND n2.estado = 'aberta'
+                          AND n2.propostasJson LIKE '%"por":"profissional"%')))`
+    : "o.propostaEnviadaEm IS NOT NULL";
   const [rows] = (await pool.execute(
     `SELECT o.id, o.propostaEnviadaEm, o.precoAceiteEm, o.valorFixoClyon, o.taxaClyon, o.precoClienteClyon,
-            o.valorUnicoCliente, o.serviceType, o.contactName, o.contactPhone, o.baseDoPreco
+            o.valorUnicoCliente, o.serviceType, o.contactName, o.contactPhone, o.baseDoPreco, o.contactEmail,
+            JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemPedido')) AS origem
        FROM simulatorOrders o
-      WHERE o.propostaEnviadaEm IS NOT NULL
+      WHERE ${entrada}
         AND o.anonimizadoEm IS NULL
         AND (o.status IS NULL OR o.status NOT IN ('arquivado', 'cancelado', 'concluido', 'rejeitado'))
         AND NOT EXISTS (SELECT 1 FROM negociacoes n WHERE n.pedidoId = o.id AND n.estado = 'acordada')
@@ -279,6 +342,9 @@ async function pedidosComOOrcamentoNoCliente(pool: Pool, ids?: number[]): Promis
     contactName: (r.contactName as string | null) ?? null,
     contactPhone: (r.contactPhone as string | null) ?? null,
     baseDoPreco: (r.baseDoPreco as string | null) ?? null,
+    contactEmail: (r.contactEmail as string | null) ?? null,
+    origem: (r.origem as string | null) ?? null,
+    enviadoPelaClyon: data(r.propostaEnviadaEm) != null,
   }));
 }
 
@@ -300,8 +366,11 @@ export type OQueOClienteTem = {
  *   · valor único: o valor foi, e o cliente ainda não o aceitou;
  *   · negociação: nenhuma proposta chegou depois do envio, e há propostas.
  */
-async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null> {
+async function oQueOClienteTem(p: PedidoAEspera, regra: { tres?: boolean } = {}): Promise<OQueOClienteTem | null> {
   const negs = await negociacoesDoPedido(p.id);
+  // d201: o cliente que responde sozinho recebeu cada proposta pelo email — uma que chegou depois também a viu.
+  const { quemNegoceia } = await import("./quem-negoceia");
+  const doCliente = regra.tres === true && quemNegoceia({ origem: p.origem ?? null, contactEmail: p.contactEmail ?? null }) === "cliente";
   const { parceirosParaOValorUnico } = await import("./db");
   const nota = async (providerIds: number[]) =>
     parceirosParaOValorUnico(providerIds).catch(() => new Map<number, { nota: { media: number; quantas: number } | null }>());
@@ -359,7 +428,8 @@ async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null
   const depois = negs.some((n) =>
     lerPropostas(n.propostasJson).some((x) => x.por === "profissional" && x.criadaEm && new Date(x.criadaEm).getTime() > enviado),
   );
-  if (depois) return null;
+  // d201: só no pedido em que a CLYON responde (a Vitória manda as novas sozinha, d88); o cliente com email já as viu.
+  if (depois && !doCliente) return null;
 
   const { propostasParaOCliente } = await import("./mensagem-das-propostas");
   const { negociacoesNoNovoModelo, regimesDasNegociacoes } = await import("./novo-modelo-no-servidor");
@@ -385,6 +455,18 @@ async function oQueOClienteTem(p: PedidoAEspera): Promise<OQueOClienteTem | null
     agoraDoModelo(),
   );
   if (propostas.length === 0) return null;
+  /*
+   * d201: sem o orçamento pela CLYON, o ciclo conta da 1.ª proposta viva que
+   * ele recebeu (a mais antiga: uma proposta nova não recomeça a contagem).
+   */
+  if (doCliente && !p.enviadoPelaClyon) {
+    const instantes = propostas
+      .map((x) => (x as { chegadaEm?: Date | string | null }).chegadaEm)
+      .map((x) => (x ? new Date(x as string) : null))
+      .filter((x): x is Date => x instanceof Date && !Number.isNaN(x.getTime()));
+    if (instantes.length === 0) return null;
+    p.propostaEnviadaEm = new Date(Math.min(...instantes.map((x) => x.getTime())));
+  }
   const providerDe = new Map(negs.map((n) => [Number(n.id), Number(n.providerId)]));
   const notas = await nota([...new Set(propostas.map((x) => providerDe.get(Number(x.negociacaoId)) ?? 0))]);
   const candidatas = propostas.map((x) => ({
@@ -410,7 +492,7 @@ async function cicloEmDia(pool: Pool, p: PedidoAEspera, antes: LinhaDoCiclo | un
   await pool.execute(
     `INSERT INTO validadeDosOrcamentos (pedidoId, versao, desde, reaberto) VALUES (?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE versao = VALUES(versao), desde = VALUES(desde), reaberto = VALUES(reaberto),
-       lembrete1Em = NULL, ultimoAvisoEm = NULL, fechadoEm = NULL, paradoEm = NULL, paradoPorque = NULL,
+       lembrete1Em = NULL, lembrete2Em = NULL, retomadoEm = NULL, ultimoAvisoEm = NULL, fechadoEm = NULL, paradoEm = NULL, paradoPorque = NULL,
        porEnviar = NULL, porEnviarDesde = NULL, negociacaoId = NULL, ultimaFalha = NULL,
        cancelarPedidoEm = NULL, canceladoEm = NULL, anonimizarAPartirDe = NULL`,
     [p.id, p.propostaEnviadaEm, desde, reaberto ? 1 : 0],
@@ -421,12 +503,68 @@ async function cicloEmDia(pool: Pool, p: PedidoAEspera, antes: LinhaDoCiclo | un
     desde,
     reaberto,
     lembrete1Em: null,
+    lembrete2Em: null,
+    retomadoEm: null,
     ultimoAvisoEm: null,
     fechadoEm: null,
     paradoEm: null,
     porEnviar: null,
     negociacaoId: null,
   };
+}
+
+/** d201: o cliente respondeu (e não decidiu nada) — só estes paragens podem retomar. */
+export const PARAGENS_QUE_RETOMAM = /^(o cliente respondeu|o cliente escreveu|«2»)/;
+
+/**
+ * d201 — A CONTAGEM VOLTA A CORRER. Pura. O ciclo parou porque o cliente
+ * escreveu; nós respondemos depois (Vitória, equipa ou rotina — quem for), ele
+ * não voltou a escrever, e o pedido continua à espera dele: a contagem retoma
+ * do passo em que ia (nada se repete), a partir do dia seguinte à nossa
+ * resposta. Não retoma: um ciclo fechado, um que já mandou o último aviso, um
+ * com o seguimento do cliente (d83/d90) a correr, ou sem a nossa resposta.
+ */
+export function podeRetomar(
+  c: { paradoEm?: Date | null; paradoPorque?: string | null; fechadoEm?: Date | null; ultimoAvisoEm?: Date | null },
+  o: { ultimaDoClienteEm: Date | null | undefined; ultimaNossaEm: Date | null | undefined; seguimentoACorrer: boolean },
+): boolean {
+  if (!c.paradoEm || c.fechadoEm || c.ultimoAvisoEm || o.seguimentoACorrer) return false;
+  if (!PARAGENS_QUE_RETOMAM.test(String(c.paradoPorque ?? ""))) return false;
+  const nossa = o.ultimaNossaEm?.getTime();
+  if (nossa == null || Number.isNaN(nossa)) return false;
+  const dele = o.ultimaDoClienteEm?.getTime();
+  return dele == null || Number.isNaN(dele) || nossa > dele;
+}
+
+/** d201: a nossa última mensagem a este número (qualquer saída: Vitória, equipa, rotina), nos últimos 30 dias. */
+async function ultimaNossaMensagem(pool: Pool, telefone: string | null): Promise<Date | null> {
+  const tel = noveDigitos(telefone);
+  if (!tel) return null;
+  try {
+    const [rows] = (await pool.execute(
+      `SELECT MAX(criadoEm) AS em FROM whatsappMensagens
+        WHERE direccao = 'out' AND criadoEm > NOW() - INTERVAL 30 DAY AND RIGHT(telefone, 9) = ?`,
+      [tel],
+    )) as [Array<{ em: unknown }>, unknown];
+    return data(rows[0]?.em);
+  } catch {
+    return null;
+  }
+}
+
+/** d201: o seguimento do cliente (d83/d90) está a correr neste pedido? Na dúvida, sim (não se retoma). */
+async function seguimentoACorrer(pool: Pool, pedidoId: number): Promise<boolean> {
+  try {
+    const [rows] = (await pool.execute(
+      `SELECT 1 AS x FROM seguimentoDoCliente
+        WHERE pedidoId = ? AND paradoEm IS NULL AND arquivadoEm IS NULL AND canceladoEm IS NULL LIMIT 1`,
+      [pedidoId],
+    )) as [Array<{ x: number }>, unknown];
+    return rows.length > 0;
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    return !(code === "ER_NO_SUCH_TABLE");
+  }
 }
 
 /** A contagem pára (o cliente respondeu, ou a conversa está com uma pessoa). */
@@ -520,7 +658,8 @@ export async function rotinaDaValidade(agora: Date = new Date()): Promise<Result
     return r;
   }
   const pool = await garantirTabelas();
-  const pedidos = await pedidosComOOrcamentoNoCliente(pool);
+  const tres = await tresLigados();
+  const pedidos = await pedidosComOOrcamentoNoCliente(pool, undefined, { tres });
   const ciclos = await ciclosDosPedidos(pool, pedidos.map((p) => p.id));
   const { respostasDoClienteNoWhatsApp } = await import("./db");
   const respostas = await respostasDoClienteNoWhatsApp(pedidos.map((p) => p.contactPhone));
@@ -535,11 +674,37 @@ export async function rotinaDaValidade(agora: Date = new Date()): Promise<Result
     try {
       const tel = noveDigitos(p.contactPhone);
       if (!tel) continue;
-      if (!(await oQueOClienteTem(p))) continue;
+      if (!(await oQueOClienteTem(p, { tres }))) continue;
       const c = await cicloEmDia(pool, p, ciclos.get(p.id), agora);
       r.aEspera += 1;
       const resp = respostas.get(tel);
-      if (!c.paradoEm && clienteRespondeuNoCiclo(c.desde, resp?.ultimaMensagemEm)) {
+      // d201: parou porque ele escreveu, nós respondemos e ele calou — a contagem retoma de onde ia.
+      if (
+        tres &&
+        podeRetomar(c, {
+          ultimaDoClienteEm: resp?.ultimaMensagemEm,
+          ultimaNossaEm: await ultimaNossaMensagem(pool, p.contactPhone),
+          seguimentoACorrer: c.paradoEm ? await seguimentoACorrer(pool, p.id) : true,
+        })
+      ) {
+        const nossa = await ultimaNossaMensagem(pool, p.contactPhone);
+        const [u] = (await pool.execute(
+          `UPDATE validadeDosOrcamentos SET paradoEm = NULL, paradoPorque = NULL, retomadoEm = ?
+            WHERE pedidoId = ? AND paradoEm IS NOT NULL AND fechadoEm IS NULL AND ultimoAvisoEm IS NULL`,
+          [nossa, p.id],
+        )) as [{ affectedRows: number }, unknown];
+        if (Number(u.affectedRows) === 1) {
+          c.paradoEm = null;
+          c.paradoPorque = null;
+          c.retomadoEm = nossa;
+          await appendOrderHistory(p.id, {
+            type: "note",
+            by: null,
+            message: "A contagem dos lembretes voltou a correr: respondemos ao cliente e ele ainda não decidiu (d201).",
+          }).catch(() => {});
+        }
+      }
+      if (!c.paradoEm && clienteRespondeuNoCiclo(inicioDaEscuta(c), resp?.ultimaMensagemEm)) {
         await pararOCiclo(p.id, "o cliente respondeu");
         r.parados += 1;
         continue;
@@ -559,7 +724,7 @@ export async function rotinaDaValidade(agora: Date = new Date()): Promise<Result
     if (jaFalouHoje(lista.map((v) => v.c), agora)) continue;
     if (await outrasMensagensDeHoje(String(lista[0].p.contactPhone ?? ""), agora)) continue;
     for (const v of lista) {
-      const passo = proximoPasso(v.c, agora);
+      const passo = proximoPasso(v.c, agora, { tres });
       if (!passo) continue;
       const [u] = (await pool.execute(
         `UPDATE validadeDosOrcamentos SET porEnviar = ?, porEnviarDesde = NOW(), ultimaFalha = NULL
@@ -634,19 +799,20 @@ async function darOPasso(
   opcoes: { manual: boolean; porQuem?: string },
 ): Promise<ResultadoDoPasso> {
   const pool = await garantirTabelas();
-  const [p] = await pedidosComOOrcamentoNoCliente(pool, [pedidoId]);
+  const tres = await tresLigados();
+  const [p] = await pedidosComOOrcamentoNoCliente(pool, [pedidoId], { tres });
   if (!p) return { ok: false, porque: "o pedido já não está à espera do cliente" };
-  const tem = await oQueOClienteTem(p);
+  const tem = await oQueOClienteTem(p, { tres });
   if (!tem) return { ok: false, porque: "o pedido já não está à espera do cliente" };
   const c = (await ciclosDosPedidos(pool, [pedidoId])).get(pedidoId);
   if (!c) return { ok: false, porque: "sem ciclo" };
   const { respostasDoClienteNoWhatsApp } = await import("./db");
   const resp = (await respostasDoClienteNoWhatsApp([p.contactPhone])).get(noveDigitos(p.contactPhone));
-  if (clienteRespondeuNoCiclo(c.desde, resp?.ultimaMensagemEm)) {
+  if (clienteRespondeuNoCiclo(inicioDaEscuta(c), resp?.ultimaMensagemEm)) {
     await pararOCiclo(pedidoId, "o cliente respondeu");
     return { ok: false, porque: "o cliente respondeu — a contagem parou" };
   }
-  if (proximoPasso(c, agora, { manual: opcoes.manual }) !== passo) return { ok: false, porque: "não é a vez deste passo" };
+  if (proximoPasso(c, agora, { manual: opcoes.manual, tres }) !== passo) return { ok: false, porque: "não é a vez deste passo" };
 
   const telefone = String(p.contactPhone ?? "");
   // d2: nunca duas mensagens automáticas no mesmo dia — contam os ciclos de TODOS os pedidos deste telefone.
@@ -678,8 +844,8 @@ async function darOPasso(
   };
   const quem = opcoes.porQuem ? ` (Lembrar agora, por ${opcoes.porQuem})` : "";
 
-  if (passo === "lembrete1" || passo === "ultimo_aviso") {
-    const texto = passo === "lembrete1" ? textoDoLembrete(dados) : textoDoUltimoAviso(dados);
+  if (passo === "lembrete1" || passo === "lembrete2" || passo === "ultimo_aviso") {
+    const texto = passo === "lembrete1" ? textoDoLembrete(dados) : passo === "lembrete2" ? textoDoLembrete2(dados) : textoDoUltimoAviso(dados);
     /*
      * Como o «Enviar pela CLYON»: sai mesmo com a conversa entregue a uma pessoa
      * (é assim que muitos orçamentos saem, do telemóvel da equipa), nunca para
@@ -692,11 +858,14 @@ async function darOPasso(
      * dar, e quem não a mudou (affectedRows ≠ 1) não envia. Se o envio falhar, a
      * reserva desfaz-se e o passo volta a estar por dar.
      */
-    const coluna = passo === "lembrete1" ? "lembrete1Em" : "ultimoAvisoEm";
+    const coluna = passo === "lembrete1" ? "lembrete1Em" : passo === "lembrete2" ? "lembrete2Em" : "ultimoAvisoEm";
     const [reserva] = (await pool.execute(
       passo === "lembrete1"
         ? `UPDATE validadeDosOrcamentos SET lembrete1Em = NOW(), negociacaoId = ?, ultimaFalha = NULL
             WHERE pedidoId = ? AND lembrete1Em IS NULL AND fechadoEm IS NULL AND paradoEm IS NULL`
+        : passo === "lembrete2"
+          ? `UPDATE validadeDosOrcamentos SET lembrete2Em = NOW(), negociacaoId = ?, ultimaFalha = NULL
+              WHERE pedidoId = ? AND lembrete2Em IS NULL AND lembrete1Em IS NOT NULL AND ultimoAvisoEm IS NULL AND fechadoEm IS NULL AND paradoEm IS NULL`
         : `UPDATE validadeDosOrcamentos SET ultimoAvisoEm = NOW(), negociacaoId = ?, ultimaFalha = NULL
             WHERE pedidoId = ? AND ultimoAvisoEm IS NULL AND lembrete1Em IS NOT NULL AND fechadoEm IS NULL AND paradoEm IS NULL`,
       [tem.proposta.negociacaoId, pedidoId],
@@ -716,7 +885,7 @@ async function darOPasso(
     const { retomarNumeroWhatsApp } = await import("./db");
     await retomarNumeroWhatsApp(telefone).catch(() => {});
     // d179: acabou o A/B da d91 no D+1 — uma variante só, a da segunda oportunidade.
-    const feito = `${passo === "lembrete1" ? "Lembrete do orçamento (2.ª oportunidade)" : "Último aviso do orçamento (última mensagem)"} enviado ao cliente pelo WhatsApp${quem}.`;
+    const feito = `${passo === "lembrete1" ? "Lembrete do orçamento (2.ª oportunidade)" : passo === "lembrete2" ? "2.º lembrete do orçamento (d201)" : "Último aviso do orçamento (última mensagem)"} enviado ao cliente pelo WhatsApp${quem}.`;
     await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
     return { ok: true, feito };
   }
@@ -812,11 +981,12 @@ export async function lembrarAgora(pedidoId: number, porQuem: string, agora: Dat
     return { ok: false, porque: "O interruptor «Validade dos orçamentos» está desligado nas Configs: nada sai." };
   }
   const pool = await garantirTabelas();
-  const [p] = await pedidosComOOrcamentoNoCliente(pool, [pedidoId]);
-  if (!p || !(await oQueOClienteTem(p))) return { ok: false, porque: "Este pedido já não está à espera do cliente." };
+  const tres = await tresLigados();
+  const [p] = await pedidosComOOrcamentoNoCliente(pool, [pedidoId], { tres });
+  if (!p || !(await oQueOClienteTem(p, { tres }))) return { ok: false, porque: "Este pedido já não está à espera do cliente." };
   const c = await cicloEmDia(pool, p, (await ciclosDosPedidos(pool, [pedidoId])).get(pedidoId), agora);
-  const passo = proximoPasso(c, agora, { manual: true });
-  if (passo !== "lembrete1" && passo !== "ultimo_aviso") {
+  const passo = proximoPasso(c, agora, { manual: true, tres });
+  if (passo !== "lembrete1" && passo !== "lembrete2" && passo !== "ultimo_aviso") {
     return { ok: false, porque: "Não há lembrete por enviar hoje (já saiu um hoje, ou já saíram os dois)." };
   }
   // d2: nunca duas mensagens automáticas no mesmo dia — também as dos outros pedidos deste telefone.
@@ -883,7 +1053,14 @@ export async function validadeDosPedidosParaOCliente(ids: number[], agora: Date 
 export async function validadeNaMesa(agora: Date = new Date()): Promise<{ ligado: boolean; pedidos: ValidadeNaMesa[] }> {
   const { ligado } = await interruptorDaValidade();
   const pool = await garantirTabelas();
-  const pedidos = await pedidosComOOrcamentoNoCliente(pool);
+  const tres = await tresLigados();
+  const todos = await pedidosComOOrcamentoNoCliente(pool, undefined, { tres });
+  // d201: os do cliente sem o orçamento pela CLYON só entram com propostas (e contam da 1.ª).
+  const pedidos: PedidoAEspera[] = [];
+  for (const p of todos) {
+    if (p.enviadoPelaClyon) pedidos.push(p);
+    else if (await oQueOClienteTem(p, { tres }).catch(() => null)) pedidos.push(p);
+  }
   const ciclos = await ciclosDosPedidos(pool, pedidos.map((p) => p.id));
   const [falhas] = (await pool.execute(
     "SELECT pedidoId, ultimaFalha FROM validadeDosOrcamentos WHERE ultimaFalha IS NOT NULL",
@@ -901,7 +1078,7 @@ export async function validadeNaMesa(agora: Date = new Date()): Promise<{ ligado
         : { desde: p.propostaEnviadaEm, lembrete1Em: null, ultimoAvisoEm: null, fechadoEm: null, paradoEm: null };
       const resp = respostas.get(noveDigitos(p.contactPhone));
       // d146: o bloco sai do ciclo gravado e da resposta do cliente — as mensagens da Vitória depois não o mudam.
-      const { linha, lembrar, parado } = validadeDoPedidoNaMesa(c, resp?.ultimaMensagemEm, ligado, agora);
+      const { linha, lembrar, parado } = validadeDoPedidoNaMesa(c, resp?.ultimaMensagemEm, ligado, agora, { tres });
       return {
         pedidoId: p.id,
         linha,
@@ -1230,4 +1407,120 @@ export async function anonimizarOsCanceladosPeloLembrete(opcoes: { aSerio: boole
     }
   }
   return feitos;
+}
+
+/* ── d201: o ensaio dos três seguidos (só leitura) ───────────────────────── */
+
+export type LinhaDoEnsaioD201 = {
+  pedidoId: number;
+  /** O que receberia e quando (dias de Lisboa), ou porque não. */
+  agenda: PassoDaAgenda[];
+  estado: "segue" | "retomaria" | "parado" | "fora" | "fechado";
+  porque: string | null;
+};
+
+/**
+ * O ENSAIO DA d201 — SÓ LEITURA. Para cada pedido à espera do cliente (pela
+ * regra nova), o que receberia e quando, sem escrever nada: nem ciclos, nem
+ * retomas, nem filas. As contas: passos fora da janela (domingo, ou antes de
+ * hoje) e duplicados (um passo que já saiu, de novo; dois ao mesmo número no
+ * mesmo dia).
+ */
+export async function ensaioDosTresSeguidos(agora: Date = new Date()): Promise<{
+  regra: "ensaio" | "ligado";
+  linhas: LinhaDoEnsaioD201[];
+  foraDaJanela: number;
+  duplicados: number;
+  mesmoNumeroNoMesmoDia: number;
+}> {
+  const pool = await garantirTabelas();
+  const pedidos = await pedidosComOOrcamentoNoCliente(pool, undefined, { tres: true });
+  const ciclos = await ciclosDosPedidos(pool, pedidos.map((p) => p.id));
+  const { respostasDoClienteNoWhatsApp } = await import("./db");
+  const respostas = await respostasDoClienteNoWhatsApp(pedidos.map((p) => p.contactPhone)).catch(() => new Map());
+  const { idsForaDaZona } = await import("./fora-da-zona-na-base");
+  const foraDaZona = await idsForaDaZona(pedidos.map((p) => p.id)).catch(() => new Set<number>());
+  const linhas: LinhaDoEnsaioD201[] = [];
+  const porNumeroEDia = new Map<string, number>();
+  let duplicados = 0;
+  let foraDaJanela = 0;
+  const hoje = diaEmLisboa(agora);
+  for (const p of pedidos) {
+    const tel = noveDigitos(p.contactPhone);
+    if (foraDaZona.has(p.id)) {
+      linhas.push({ pedidoId: p.id, agenda: [], estado: "fora", porque: "fora da zona (d128): fica com a equipa" });
+      continue;
+    }
+    if (!tel) {
+      linhas.push({ pedidoId: p.id, agenda: [], estado: "fora", porque: "sem telemóvel" });
+      continue;
+    }
+    const tem = await oQueOClienteTem(p, { tres: true }).catch(() => null);
+    if (!tem) continue;
+    const antes = ciclos.get(p.id);
+    const mesma = antes && Math.abs(antes.versao.getTime() - p.propostaEnviadaEm.getTime()) <= 1000;
+    const reaberto = mesma && antes!.fechadoEm != null;
+    const c: LinhaDoCiclo =
+      mesma && !reaberto
+        ? { ...antes! }
+        : {
+            pedidoId: p.id,
+            versao: p.propostaEnviadaEm,
+            desde: reaberto ? agora : p.propostaEnviadaEm,
+            reaberto: Boolean(reaberto),
+            lembrete1Em: null,
+            lembrete2Em: null,
+            ultimoAvisoEm: null,
+            fechadoEm: null,
+            paradoEm: null,
+            retomadoEm: null,
+            porEnviar: null,
+            negociacaoId: null,
+          };
+    const resp = respostas.get(tel);
+    let estado: LinhaDoEnsaioD201["estado"] = "segue";
+    let porque: string | null = null;
+    if (
+      podeRetomar(c, {
+        ultimaDoClienteEm: resp?.ultimaMensagemEm,
+        ultimaNossaEm: await ultimaNossaMensagem(pool, p.contactPhone),
+        seguimentoACorrer: c.paradoEm ? await seguimentoACorrer(pool, p.id) : true,
+      })
+    ) {
+      c.paradoEm = null;
+      c.retomadoEm = await ultimaNossaMensagem(pool, p.contactPhone);
+      estado = "retomaria";
+    }
+    if (!c.paradoEm && clienteRespondeuNoCiclo(inicioDaEscuta(c), resp?.ultimaMensagemEm)) {
+      c.paradoEm = resp?.ultimaMensagemEm ?? agora;
+      c.paradoPorque = "o cliente respondeu";
+    }
+    if (c.fechadoEm) {
+      linhas.push({ pedidoId: p.id, agenda: [], estado: "fechado", porque: "o ciclo já fechou" });
+      continue;
+    }
+    if (c.paradoEm) {
+      const seg = await seguimentoACorrer(pool, p.id);
+      porque = seg
+        ? "o seguimento do cliente (d83/d90) está a correr: é ele que fala"
+        : `parado: ${c.paradoPorque ?? "o cliente respondeu"} — fica com a equipa até lhe respondermos`;
+      linhas.push({ pedidoId: p.id, agenda: [], estado: "parado", porque });
+      continue;
+    }
+    const agenda = agendaDoCiclo(c, agora);
+    for (const a of agenda) {
+      const [y, m, d] = a.dia.split("-").map(Number);
+      if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0 || a.dia < hoje) foraDaJanela += 1;
+      if (a.passo !== "fechar") {
+        const k = `${tel}|${a.dia}`;
+        porNumeroEDia.set(k, (porNumeroEDia.get(k) ?? 0) + 1);
+      }
+      const jaSaiu =
+        (a.passo === "lembrete1" && c.lembrete1Em) || (a.passo === "lembrete2" && c.lembrete2Em) || (a.passo === "ultimo_aviso" && c.ultimoAvisoEm);
+      if (jaSaiu) duplicados += 1;
+    }
+    linhas.push({ pedidoId: p.id, agenda, estado, porque });
+  }
+  const mesmoNumeroNoMesmoDia = [...porNumeroEDia.values()].reduce((s2, n) => s2 + Math.max(0, n - 1), 0);
+  return { regra: await regraDosTresSeguidos(), linhas, foraDaJanela, duplicados, mesmoNumeroNoMesmoDia };
 }

@@ -51,15 +51,36 @@ export const JANELA_DA_VALIDADE = { das: JANELA_DE_CONTACTO.abre, as: JANELA_DE_
 /** «Até 10 % mais cara, com melhor avaliação» — a escolha da proposta do lembrete. */
 export const MARGEM_PARA_A_MELHOR_AVALIADA = 0.1;
 
-export type PassoDaValidade = "lembrete1" | "ultimo_aviso" | "fechar";
+export type PassoDaValidade = "lembrete1" | "lembrete2" | "ultimo_aviso" | "fechar";
+
+/**
+ * d201 (CEO e dono, 03-12-2026) — TRÊS MENSAGENS, TRÊS DIAS SEGUIDOS. *«Todos
+ * os pedidos que estão à espera do cliente devem ter o mesmo processo:
+ * enviamos 3 mensagens, 3 dias seguidos, dando nível de prioridade. Após esse
+ * período, o pedido é arquivado caso o cliente não responda.»* Com a regra da
+ * d201 (`tres`): o lembrete no D+1, o 2.º lembrete no D+2, o último aviso no
+ * D+3 e o fecho no D+4 às 18h — cada passo sempre num dia depois do anterior,
+ * nunca ao domingo (a janela). Um ciclo que já ia no último aviso não volta
+ * atrás; um que ia no 1.º continua no 2.º. Sem a regra, a d62 de sempre.
+ */
+export type RegraDoCiclo = { tres?: boolean };
 
 /** Um ciclo de um pedido: de onde conta, e o que já saiu. Datas como instantes. */
 export type CicloDoOrcamento = {
   /** O início da contagem: o envio do orçamento, ou o momento em que o pedido foi reaberto. */
   desde: Date;
   lembrete1Em?: Date | null;
+  /** d201: o 2.º lembrete (D+2). */
+  lembrete2Em?: Date | null;
   ultimoAvisoEm?: Date | null;
   fechadoEm?: Date | null;
+  /**
+   * d201: a contagem voltou a correr depois de o cliente responder e de nós lhe
+   * respondermos (Vitória, equipa ou rotina) — o instante da nossa última
+   * mensagem. Os passos que faltam só a partir do dia seguinte; uma mensagem
+   * do cliente depois disto pára outra vez.
+   */
+  retomadoEm?: Date | null;
   /** O cliente respondeu (ou o pedido saiu por outro lado): a contagem parou. */
   paradoEm?: Date | null;
 };
@@ -100,6 +121,8 @@ export type DatasDoCiclo = {
   diaDoEnvio: string;
   /** O dia do lembrete: o planeado, ou o que saiu. */
   diaDoLembrete: string;
+  /** d201: o dia do 2.º lembrete (planeado ou o que saiu) — null sem a regra da d201, ou num ciclo que já passou dele. */
+  diaDoLembrete2: string | null;
   /** O dia do último aviso: o planeado, ou o que saiu. */
   diaDoUltimoAviso: string;
   /** O instante do fecho: às 18h de Lisboa do dia a seguir ao último aviso. */
@@ -107,8 +130,9 @@ export type DatasDoCiclo = {
 };
 
 /** Pura. As datas de um ciclo, contadas em dias de Lisboa. */
-export function datasDoCiclo(c: CicloDoOrcamento): DatasDoCiclo {
+export function datasDoCiclo(c: CicloDoOrcamento, regra: RegraDoCiclo = {}): DatasDoCiclo {
   const diaDoEnvio = diaEmLisboa(c.desde);
+  if (regra.tres) return datasDoCicloDeTres(c, diaDoEnvio);
   const diaDoLembrete = c.lembrete1Em ? diaEmLisboa(c.lembrete1Em) : somarDiasAoDia(diaDoEnvio, DIAS_ATE_AO_LEMBRETE);
   // O último aviso: no D+3, e nunca antes de dois dias depois do lembrete (um lembrete atrasado empurra-o).
   const diaDoUltimoAviso = c.ultimoAvisoEm
@@ -116,7 +140,33 @@ export function datasDoCiclo(c: CicloDoOrcamento): DatasDoCiclo {
     : maior(somarDiasAoDia(diaDoEnvio, DIAS_ATE_AO_ULTIMO_AVISO), somarDiasAoDia(diaDoLembrete, 2));
   const fecho =
     instanteEmLisboa(`${somarDiasAoDia(diaDoUltimoAviso, 1)}T${dois(HORA_DO_FECHO)}:00`) ?? new Date(Number.NaN);
-  return { diaDoEnvio, diaDoLembrete, diaDoUltimoAviso, fecho };
+  return { diaDoEnvio, diaDoLembrete, diaDoLembrete2: null, diaDoUltimoAviso, fecho };
+}
+
+/** d201: o 2.º lembrete no D+2 — sempre num dia depois do 1.º. */
+export const DIAS_ATE_AO_LEMBRETE2 = 2;
+
+/** d201: as datas com os três lembretes seguidos; um retomar empurra o que falta para o dia seguinte. Pura. */
+function datasDoCicloDeTres(c: CicloDoOrcamento, diaDoEnvio: string): DatasDoCiclo {
+  const minimo = c.retomadoEm ? somarDiasAoDia(diaEmLisboa(c.retomadoEm), 1) : null;
+  const peloMenos = (dia: string) => (minimo ? maior(dia, minimo) : dia);
+  const diaDoLembrete = c.lembrete1Em ? diaEmLisboa(c.lembrete1Em) : peloMenos(somarDiasAoDia(diaDoEnvio, DIAS_ATE_AO_LEMBRETE));
+  const diaDoLembrete2 = c.lembrete2Em
+    ? diaEmLisboa(c.lembrete2Em)
+    : c.ultimoAvisoEm
+      ? null
+      : peloMenos(maior(somarDiasAoDia(diaDoEnvio, DIAS_ATE_AO_LEMBRETE2), somarDiasAoDia(diaDoLembrete, 1)));
+  const diaDoUltimoAviso = c.ultimoAvisoEm
+    ? diaEmLisboa(c.ultimoAvisoEm)
+    : peloMenos(maior(somarDiasAoDia(diaDoEnvio, DIAS_ATE_AO_ULTIMO_AVISO), somarDiasAoDia(diaDoLembrete2 ?? diaDoLembrete, 1)));
+  const fecho =
+    instanteEmLisboa(`${somarDiasAoDia(diaDoUltimoAviso, 1)}T${dois(HORA_DO_FECHO)}:00`) ?? new Date(Number.NaN);
+  return { diaDoEnvio, diaDoLembrete, diaDoLembrete2, diaDoUltimoAviso, fecho };
+}
+
+/** d201: de onde se conta a resposta do cliente — o início do ciclo, ou o retomar (o mais recente). Pura. */
+export function inicioDaEscuta(c: CicloDoOrcamento): Date {
+  return c.retomadoEm && c.retomadoEm.getTime() > c.desde.getTime() ? c.retomadoEm : c.desde;
 }
 
 /** Na janela de contacto (9h–20h de Lisboa)? */
@@ -128,7 +178,7 @@ export function naJanelaDaValidade(agora: Date): boolean {
 
 /** O dia (Lisboa) da última mensagem automática deste ciclo, ou null. */
 export function diaDaUltimaMensagem(c: CicloDoOrcamento): string | null {
-  const dias = [c.ultimoAvisoEm, c.lembrete1Em].filter((d): d is Date => d instanceof Date).map(diaEmLisboa);
+  const dias = [c.ultimoAvisoEm, c.lembrete2Em, c.lembrete1Em].filter((d): d is Date => d instanceof Date).map(diaEmLisboa);
   return dias.length ? dias.sort().at(-1)! : null;
 }
 
@@ -145,12 +195,27 @@ export function diaDaUltimaMensagem(c: CicloDoOrcamento): string | null {
  * (`manual`) salta a janela e o dia do lembrete, mas não manda dois avisos no
  * mesmo dia, e não fecha.
  */
-export function proximoPasso(c: CicloDoOrcamento, agora: Date, opcoes: { manual?: boolean } = {}): PassoDaValidade | null {
+export function proximoPasso(c: CicloDoOrcamento, agora: Date, opcoes: { manual?: boolean; tres?: boolean } = {}): PassoDaValidade | null {
   if (c.fechadoEm || c.paradoEm) return null;
   const manual = opcoes.manual === true;
   if (!manual && !naJanelaDaValidade(agora)) return null;
   const hoje = diaEmLisboa(agora);
-  const d = datasDoCiclo(c);
+  const d = datasDoCiclo(c, { tres: opcoes.tres });
+  if (opcoes.tres) {
+    // d201: o retomar só deixa falar no dia seguinte (também no «Lembrar agora»).
+    if (c.retomadoEm && diaEmLisboa(c.retomadoEm) === hoje) return null;
+    if (!c.lembrete1Em) return manual || hoje >= d.diaDoLembrete ? "lembrete1" : null;
+    if (!c.lembrete2Em && !c.ultimoAvisoEm) {
+      if (diaEmLisboa(c.lembrete1Em) === hoje) return null;
+      return manual || (d.diaDoLembrete2 != null && hoje >= d.diaDoLembrete2) ? "lembrete2" : null;
+    }
+    if (!c.ultimoAvisoEm) {
+      if (c.lembrete2Em && diaEmLisboa(c.lembrete2Em) === hoje) return null;
+      return manual || hoje >= d.diaDoUltimoAviso ? "ultimo_aviso" : null;
+    }
+    if (manual) return null;
+    return agora.getTime() >= d.fecho.getTime() ? "fechar" : null;
+  }
   if (!c.lembrete1Em) return manual || hoje >= d.diaDoLembrete ? "lembrete1" : null;
   if (!c.ultimoAvisoEm) {
     if (diaEmLisboa(c.lembrete1Em) === hoje) return null;
@@ -168,7 +233,7 @@ export function proximoPasso(c: CicloDoOrcamento, agora: Date, opcoes: { manual?
 export function jaFalouHoje(ciclosDoTelefone: CicloDoOrcamento[], agora: Date, outrasMensagensHoje: Date[] = []): boolean {
   const hoje = diaEmLisboa(agora);
   const dias = [
-    ...ciclosDoTelefone.flatMap((c) => [c.lembrete1Em, c.ultimoAvisoEm, c.fechadoEm]),
+    ...ciclosDoTelefone.flatMap((c) => [c.lembrete1Em, c.lembrete2Em, c.ultimoAvisoEm, c.fechadoEm]),
     ...outrasMensagensHoje,
   ]
     .filter((d): d is Date => d instanceof Date && !Number.isNaN(d.getTime()))
@@ -396,6 +461,24 @@ export function textoDoLembrete(d: DadosDoLembrete): string {
   );
 }
 
+/**
+ * D+2 — O 2.º LEMBRETE (d201): mais prioridade do que o 1.º, menos do que o
+ * último. A proposta, a regra da base, até quando o valor está garantido, que
+ * o próximo é o último, e as três opções no fim (`aUltimaSaidaE`).
+ */
+export const O_PROXIMO_E_O_ULTIMO = "O próximo lembrete é o último; depois disso, o pedido é arquivado.";
+export function textoDoLembrete2(d: DadosDoLembrete): string {
+  return juntar(
+    olaENome(d.nome),
+    `O seu pedido #${d.pedidoId} (${d.servico}) continua à espera da sua resposta.`,
+    oParceiroFazPor(d),
+    aRegraDaBase(d),
+    garantidoAte(d),
+    O_PROXIMO_E_O_ULTIMO,
+    AS_TRES_OPCOES,
+  );
+}
+
 /** d179: o prazo do arquivo, com a hora do fecho (`HORA_DO_FECHO`). */
 export const SE_NAO_TIVERMOS_RESPOSTA = `Sem resposta até amanhã às ${HORA_DO_FECHO}h, o pedido é arquivado e, para avançar, terá de o abrir de novo.`;
 
@@ -519,8 +602,9 @@ export function respostaEConnosco(r: {
 export function linhaDaMesa(
   c: CicloDoOrcamento & { reaberto?: boolean; vitoriaRespondeu?: boolean },
   ligado: boolean,
+  regra: RegraDoCiclo = {},
 ): string {
-  const d = datasDoCiclo(c);
+  const d = datasDoCiclo(c, regra);
   const inicio = `${c.reaberto ? "reaberto" : "orçamento enviado"} ${ddmm(d.diaDoEnvio)}`;
   if (c.fechadoEm) return `${inicio} · fechado a ${ddmm(diaEmLisboa(c.fechadoEm))} por falta de resposta`;
   // d119: com a Vitória a responder-lhe depois, a contagem parou mas não é connosco.
@@ -533,13 +617,21 @@ export function linhaDaMesa(
     ? `último aviso enviado a ${ddmm(d.diaDoUltimoAviso)}`
     : `último aviso a ${ddmm(d.diaDoUltimoAviso)}`;
   const fecho = `${ligado ? "fecha" : "fecharia"} a ${ddmm(diaEmLisboa(d.fecho))} às ${HORA_DO_FECHO}h`;
-  return [inicio, lembrete, aviso, fecho].join(" · ");
+  // d201: o 2.º lembrete, e o retomar depois de uma resposta.
+  const lembrete2 = d.diaDoLembrete2
+    ? c.lembrete2Em
+      ? `lembrete 2 enviado a ${ddmm(d.diaDoLembrete2)}`
+      : `lembrete 2 a ${ddmm(d.diaDoLembrete2)}`
+    : "";
+  const retomado = c.retomadoEm ? `retomado a ${ddmm(diaEmLisboa(c.retomadoEm))}` : "";
+  return [inicio, retomado, lembrete, lembrete2, aviso, fecho].filter(Boolean).join(" · ");
 }
 
 /** O passo que o «Lembrar agora» mandaria, em palavras — ou null (não há botão). */
-export function rotuloDoLembrarAgora(c: CicloDoOrcamento, agora: Date): string | null {
-  const p = proximoPasso(c, agora, { manual: true });
+export function rotuloDoLembrarAgora(c: CicloDoOrcamento, agora: Date, regra: RegraDoCiclo = {}): string | null {
+  const p = proximoPasso(c, agora, { manual: true, tres: regra.tres });
   if (p === "lembrete1") return "Lembrar agora";
+  if (p === "lembrete2") return "Lembrar agora (2.º lembrete)";
   if (p === "ultimo_aviso") return "Lembrar agora (último aviso)";
   return null;
 }
@@ -559,13 +651,14 @@ export function validadeDoPedidoNaMesa(
   ultimaDoClienteEm: Date | null | undefined,
   ligado: boolean,
   agora: Date,
+  regra: RegraDoCiclo = {},
 ): { linha: string; lembrar: string | null; parado: boolean } {
   const paradoEm =
-    c.paradoEm ?? (ultimaDoClienteEm instanceof Date && clienteRespondeuNoCiclo(c.desde, ultimaDoClienteEm) ? ultimaDoClienteEm : null);
+    c.paradoEm ?? (ultimaDoClienteEm instanceof Date && clienteRespondeuNoCiclo(inicioDaEscuta(c), ultimaDoClienteEm) ? ultimaDoClienteEm : null);
   const vista = { ...c, paradoEm };
   return {
-    linha: linhaDaMesa(vista, ligado),
-    lembrar: ligado && !paradoEm ? rotuloDoLembrarAgora(vista, agora) : null,
+    linha: linhaDaMesa(vista, ligado, regra),
+    lembrar: ligado && !paradoEm ? rotuloDoLembrarAgora(vista, agora, regra) : null,
     parado: Boolean(paradoEm),
   };
 }
@@ -643,4 +736,43 @@ export function aUltimaSaidaE(texto: string | null | undefined, pedidoId: number
 
 function normalizarFrase(s: string): string {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+/* ── d201: a agenda do que falta, para o ensaio ──────────────────────────── */
+
+export type PassoDaAgenda = { passo: PassoDaValidade; dia: string };
+
+/**
+ * O QUE O CLIENTE RECEBERIA, E QUANDO — d201. Pura. Os passos que faltam deste
+ * ciclo, pela regra dos três seguidos: cada um no seu dia ou depois, nunca
+ * antes de hoje (nem hoje, se a janela de hoje já fechou), um dia depois do
+ * anterior, e nunca ao domingo. Não conta os outros pedidos do mesmo número
+ * (a rotina dá um passo por número e por dia).
+ */
+export function agendaDoCiclo(c: CicloDoOrcamento, agora: Date): PassoDaAgenda[] {
+  if (c.fechadoEm || c.paradoEm) return [];
+  const d = datasDoCiclo(c, { tres: true });
+  const hoje = diaEmLisboa(agora);
+  const aindaHoje = naJanelaDaValidade(agora) && !(c.retomadoEm && diaEmLisboa(c.retomadoEm) === hoje);
+  let minimo = aindaHoje ? hoje : somarDiasAoDia(hoje, 1);
+  const semDomingo = (dia: string) => {
+    const [a, m, dd] = dia.split("-").map(Number);
+    return new Date(Date.UTC(a, m - 1, dd)).getUTCDay() === 0 ? somarDiasAoDia(dia, 1) : dia;
+  };
+  const ultimoEnviado = [c.ultimoAvisoEm, c.lembrete2Em, c.lembrete1Em].find((x): x is Date => x instanceof Date) ?? null;
+  if (ultimoEnviado && diaEmLisboa(ultimoEnviado) >= minimo) minimo = somarDiasAoDia(diaEmLisboa(ultimoEnviado), 1);
+  const out: PassoDaAgenda[] = [];
+  const marcar = (passo: PassoDaValidade, planeado: string) => {
+    const dia = semDomingo(maior(planeado, minimo));
+    out.push({ passo, dia });
+    minimo = somarDiasAoDia(dia, 1);
+  };
+  if (!c.lembrete1Em) marcar("lembrete1", d.diaDoLembrete);
+  if (!c.lembrete2Em && !c.ultimoAvisoEm) marcar("lembrete2", d.diaDoLembrete2 ?? d.diaDoLembrete);
+  if (!c.ultimoAvisoEm) marcar("ultimo_aviso", d.diaDoUltimoAviso);
+  // O fecho: às 18h do dia a seguir ao último aviso (ou do planeado), nunca ao domingo.
+  const ultimo = out.find((x) => x.passo === "ultimo_aviso")?.dia ?? d.diaDoUltimoAviso;
+  const diaDoFecho = semDomingo(maior(somarDiasAoDia(ultimo, 1), aindaHoje ? hoje : somarDiasAoDia(hoje, 1)));
+  out.push({ passo: "fechar", dia: diaDoFecho });
+  return out;
 }
