@@ -1,6 +1,7 @@
 import { JANELA_DE_CONTACTO, naJanelaDeContacto } from "./janela-de-contacto";
 import { pecasEmLisboa, diaMesEHoraEmLisboa, diaEmLisboa, horaEmLisboa, instanteDaBase, instanteEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import { pedidoFechado } from "./pedido-arrumado";
+import { notaQueSegura } from "./nota-que-segura";
 import { eDeTeste } from "./lembrete-do-que-falta";
 import { arrumarAsFaltas, type ChaveDaFalta } from "./mensagem-do-que-falta";
 import { IDS_DA_LISTA } from "./servicos-da-vitoria";
@@ -409,7 +410,8 @@ export function porqueFicaComUmaPessoa(c: CandidatoDasOrigensNovas): MotivoDoEnv
   if (preenchido(c.propostaEnviadaEm)) return "proposta_enviada";
   if (preenchido(c.escolhaDosParceirosJson)) return "escolhidos_pelo_cliente";
   if (Number(c.assignedToId) > 0) return "atribuido";
-  if (typeof c.notasInternas === "string" && c.notasInternas.trim() !== "") return "com_nota";
+  // d197-F2.9: «Info: …» só informa; as outras notas seguram (na dúvida, segura).
+  if (notaQueSegura(c.notasInternas)) return "com_nota";
   if (c.estimativaComIva != null && c.estimativaComIva > TECTO_COM_IVA_DO_ENVIO_AUTOMATICO) return "acima_de_500";
   return null;
 }

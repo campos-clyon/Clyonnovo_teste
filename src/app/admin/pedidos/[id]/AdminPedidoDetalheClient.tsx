@@ -1,5 +1,6 @@
 "use client";
 
+import { DICA_DA_NOTA_INFORMATIVA } from "@/lib/nota-que-segura";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import VisorDeFotos from "@/components/VisorDeFotos";
 import { CartaoDoDocumento } from "@/components/Anexo";
@@ -1213,6 +1214,7 @@ export default function AdminPedidoDetalheClient({ id }: { id: number }) {
 
               <Field label="Notas internas sobre o orçamento">
                 <textarea rows={4} value={editNotasInternas} onChange={(e) => setEditNotasInternas(e.target.value)} className={inputCls} placeholder="Notas internas (não visíveis pelo cliente)..." />
+                <p className="mt-1 text-[11px] text-slate-500">{DICA_DA_NOTA_INFORMATIVA}</p>
               </Field>
 
               <div className="flex flex-wrap gap-2 justify-end">
@@ -1303,6 +1305,7 @@ export default function AdminPedidoDetalheClient({ id }: { id: number }) {
               </div>
               <Field label="Notas internas (visíveis apenas no backoffice)">
                 <textarea rows={4} value={editNotasInternas} onChange={(e) => setEditNotasInternas(e.target.value)} className={inputCls} placeholder="Notas para o equipa..." />
+                <p className="mt-1 text-[11px] text-slate-500">{DICA_DA_NOTA_INFORMATIVA}</p>
               </Field>
               <div className="flex justify-end">
                 <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 rounded-2xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:opacity-60 transition">
