@@ -335,6 +335,31 @@ function dependencias(agora: Date): DependenciasDosAvisos {
       const { propostasComUmaPessoaNaBase } = await import("./envio-das-propostas-ao-cliente-na-base");
       return propostasComUmaPessoaNaBase(agora);
     },
+    /*
+     * d197-F2.2: as passagens da Vitória sem resposta de uma pessoa há 30 min
+     * (a entrega ainda em vigor, sem `respostaEm`). Com o n.º do pedido em curso.
+     */
+    lerPassagensSemResposta: async () => {
+      const db = await import("./db");
+      const pool = await db.getPool();
+      if (!pool) return [];
+      const [rows] = (await pool.execute(
+        `SELECT telefone, motivo, criadoEm FROM whatsappInterrompidos
+          WHERE quem = 'vitoria' AND respostaEm IS NULL
+            AND criadoEm <= CURRENT_TIMESTAMP - INTERVAL 30 MINUTE
+            AND criadoEm >= CURRENT_TIMESTAMP - INTERVAL 16 HOUR
+          LIMIT 50`,
+      )) as [Array<{ telefone: string; motivo: string | null; criadoEm: Date | string }>, unknown];
+      const { pedidosDoTelefone } = await import("./whatsapp-negociacao");
+      const out = [];
+      for (const r of rows) {
+        const desde = instanteDaBase(r.criadoEm);
+        if (!desde) continue;
+        const pedidos = await pedidosDoTelefone(r.telefone).catch(() => [] as number[]);
+        out.push({ telefone: r.telefone, pedidoId: pedidos[0] ?? null, motivo: r.motivo, desde });
+      }
+      return out;
+    },
     reservar,
     entregasPorEnviar,
     aindaEntregue: async (telefone) => (await import("./db")).numeroInterrompidoWhatsApp(telefone),

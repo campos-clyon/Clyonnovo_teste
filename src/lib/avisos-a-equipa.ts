@@ -51,6 +51,16 @@ export const PRAZO_DO_NOSSO_LADO_S = 2 * 3600;
  * depois de o cliente ter sido avisado, ou quando ele pede à CLYON que procure.
  */
 export const PRAZO_SEM_RESPOSTA_S = 0;
+/**
+ * d197-F2.2 (03-12-2026): A PASSAGEM COM PRAZO. Uma conversa que a Vitória
+ * passou a uma pessoa e que ninguém respondeu em 30 minutos volta a avisar a
+ * equipa do WhatsApp — uma vez por passagem. Antes, o aviso saía só no momento
+ * da entrega, e a seguir só às 2 h, pelo «Do nosso lado».
+ */
+export const PRAZO_DA_PASSAGEM_S = 30 * 60;
+/** Uma passagem com mais disto já não é «há 30 min»: é o «Do nosso lado» que fala. */
+export const PASSAGEM_VALE_S = 16 * 3600;
+
 /** Mais de 1 h no «Orçamentos novos». */
 export const PRAZO_DO_POR_DECIDIR_S = 3600;
 
@@ -70,7 +80,7 @@ export const ENTREGA_VALE_MS = 16 * 3600 * 1000;
 export type SeccaoDoAviso = "mesa" | "whatsapp" | "contactos" | "suporte";
 
 /** «proposta_pessoa» (d25): propostas que a rotina não envia, paradas desde antes das 9h. */
-export type TipoDoAviso = "nosso_lado" | "por_decidir" | "entregue" | "contacto" | "suporte" | "proposta_pessoa";
+export type TipoDoAviso = "nosso_lado" | "por_decidir" | "entregue" | "contacto" | "suporte" | "proposta_pessoa" | "passagem_sem_resposta";
 
 export type AvisoAEquipa = {
   /** Única por pedido e por estado — ver `chaveDoAviso`. */
@@ -219,6 +229,40 @@ export function avisoDaEntrega(dados: {
   };
 }
 
+/** Uma conversa passada pela Vitória e ainda sem resposta de uma pessoa (d197-F2.2). */
+export type PassagemSemResposta = {
+  telefone: string;
+  pedidoId: number | null;
+  motivo: string | null;
+  /** Quando a Vitória a passou. */
+  desde: Date;
+};
+
+export const TITULO_DA_PASSAGEM_SEM_RESPOSTA = "Conversa passada há 30 min sem resposta";
+
+/** Os avisos das passagens com 30 min sem resposta: um por passagem (a chave leva o minuto da entrega). */
+export function avisosDasPassagensSemResposta(linhas: readonly PassagemSemResposta[], agora: Date): AvisoAEquipa[] {
+  const out: AvisoAEquipa[] = [];
+  for (const l of linhas) {
+    const espera = (agora.getTime() - l.desde.getTime()) / 1000;
+    if (!(espera >= PRAZO_DA_PASSAGEM_S && espera <= PASSAGEM_VALE_S)) continue;
+    const quem = l.pedidoId != null ? `Pedido #${l.pedidoId} (${telefoneLegivel(l.telefone)})` : `Conversa ${telefoneLegivel(l.telefone)}`;
+    const motivo = (l.motivo ?? "").trim();
+    out.push({
+      chave: `passagem_30:t${nove(l.telefone)}:${Math.floor(l.desde.getTime() / 60000)}`,
+      tipo: "passagem_sem_resposta",
+      pedidoId: l.pedidoId,
+      telefone: l.telefone,
+      desde: l.desde,
+      seccao: "whatsapp",
+      titulo: TITULO_DA_PASSAGEM_SEM_RESPOSTA,
+      corpo: `${quem}${motivo ? `: ${motivo.slice(0, 140)}` : ""}. O cliente está à espera — responda no WhatsApp.`,
+      url: "/admin?section=whatsapp",
+    });
+  }
+  return out;
+}
+
 /* ── A passagem ─────────────────────────────────────────────────────────── */
 
 export type DependenciasDosAvisos = {
@@ -227,6 +271,8 @@ export type DependenciasDosAvisos = {
   lerPorDecidir: () => Promise<PedidoPorDecidir[]>;
   /** Os contactos da caixa «Contactos» fora do «Do nosso lado» acima do prazo (d85). Sem ela, não se lêem. */
   lerContactos?: () => Promise<ContactoParaOAviso[]>;
+  /** d197-F2.2: as conversas passadas pela Vitória ainda sem resposta. Sem ela, não se lêem. */
+  lerPassagensSemResposta?: () => Promise<PassagemSemResposta[]>;
   /** d25: as propostas que a rotina não envia ao cliente, com o motivo e desde quando. Sem ela, não se lêem. */
   lerPropostasComUmaPessoa?: () => Promise<PropostaComUmaPessoa[]>;
   /**
@@ -327,6 +373,12 @@ export async function correrOsAvisosDaEquipa(
       .then((l) => avisos.push(...avisosDasPropostasComUmaPessoa(l, agora)))
       .catch((e) => r.falhas.push(`propostas com uma pessoa: ${e instanceof Error ? e.message : String(e)}`));
   }
+  if (deps.lerPassagensSemResposta) {
+    await deps
+      .lerPassagensSemResposta()
+      .then((l) => avisos.push(...avisosDasPassagensSemResposta(l, agora)))
+      .catch((e) => r.falhas.push(`passagens sem resposta: ${e instanceof Error ? e.message : String(e)}`));
+  }
   r.acimaDosPrazos = avisos.length;
 
   for (const a of avisos) {
@@ -339,7 +391,7 @@ export async function correrOsAvisosDaEquipa(
       await deps.marcarEnviado(a.chave, "enviado");
       r.enviados++;
       r.linhas.push(
-        `${a.tipo === "por_decidir" ? "Orçamentos novos" : a.tipo === "contacto" ? "Contactos" : a.tipo === "proposta_pessoa" ? "Propostas por enviar" : "Do nosso lado"}: ${
+        `${a.tipo === "por_decidir" ? "Orçamentos novos" : a.tipo === "contacto" ? "Contactos" : a.tipo === "proposta_pessoa" ? "Propostas por enviar" : a.tipo === "passagem_sem_resposta" ? "Passagem sem resposta" : "Do nosso lado"}: ${
           a.pedidoId != null ? `#${a.pedidoId}` : a.tipo === "contacto" ? "contacto sem pedido" : "conversa sem pedido"
         }.`,
       );
