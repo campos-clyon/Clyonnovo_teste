@@ -134,6 +134,8 @@ export async function recolherPedidoPorWhatsApp(
     comAgradecimentoDasImagens,
     primeiraPerguntaDoServico,
     servicosDaListaNoFio,
+    listaRecenteNoFio,
+    eUmNumeroSolto,
     lerAsPartesDaRajada,
     ditosDestaRecolha,
   } = await import("@/lib/whatsapp-recolha");
@@ -374,7 +376,7 @@ export async function recolherPedidoPorWhatsApp(
      */
     const { linguaPedida, semPedidoDeLingua } = await import("@/lib/lingua-do-cliente");
     const soALingua = linguaPedida(lido) != null && !semPedidoDeLingua(lido).trim();
-    const c = soALingua ? null : await compreender(lido, e.dados as Record<string, unknown>, agora, pendente, fio);
+    let c = soALingua ? null : await compreender(lido, e.dados as Record<string, unknown>, agora, pendente, fio);
     /*
      * O CUMPRIMENTO SAI UMA VEZ POR CONVERSA, e quem sabe isso e o fio.
      *
@@ -391,7 +393,13 @@ export async function recolherPedidoPorWhatsApp(
     const explicado = jaExplicouOPreco(fio);
     // E a lista numerada que ele tem à frente: o número dele é dessa lista
     // (25-10-2026) — ver `servicosDaListaNoFio`.
-    const lista = servicosDaListaNoFio(fio);
+    // d207: só a lista de uma das últimas mensagens; sem ela, um número solto não é serviço.
+    const lista = listaRecenteNoFio(fio) ?? servicosDaListaNoFio(fio);
+    if (lista && lista.length === 0 && eUmNumeroSolto(texto) && c?.campos?.servico) {
+      const { servico: _semServico, ...semServico } = c.campos;
+      void _semServico;
+      c = { ...c, campos: semServico };
+    }
     /*
      * ANTES DE CADA PERGUNTA, RELÊ-SE A CONVERSA — 14-11-2026 (d25 v2). O que
      * ele já escreveu nesta recolha (o «já com IVA», a garagem, a limpeza, o
@@ -2325,7 +2333,7 @@ async function completarOPedidoAberto(
     jaSeApresentou: wr.jaCumprimentouNesteFio(fio),
     jaDisseOPedido: opcoes.jaDisseOPedido,
     compreensao,
-    lista: wr.servicosDaListaNoFio(fio),
+    lista: wr.listaRecenteNoFio(fio),
     visto: opcoes.visto,
     imagensNovas,
     jaExplicouOPreco: wr.jaExplicouOPreco(fio),
@@ -3276,6 +3284,54 @@ export async function tratarMensagemDoCliente(
         await enviarTextoWhatsApp(telefone, chegada.CHEGADA_CONFIRMADA);
         await avisarProfissionalDaChegadaConfirmada(quem);
         return;
+      }
+    }
+
+    /*
+     * A RESPOSTA AO ARQUIVO DA VALIDADE — d207 (CEO e dono, 03-12-2026). A
+     * última mensagem da CLYON foi «o pedido #N foi arquivado… responda e
+     * abrimo-lo de novo», e ele respondeu (um «2» ao menu do último lembrete
+     * começava um pedido novo de «recolha de monos»). A resposta é a ESSE
+     * pedido: «1» reabre e avança, «2» reabre e pergunta a dúvida ou a data,
+     * «3» confirma que fica arquivado, o resto reabre e segue. Só um pedido
+     * claramente novo passa. Ver `arquivado-pela-validade.ts`.
+     */
+    if (!soImagens && conteudo.texto.trim().length <= 300) {
+      const { respostaAoArquivado, perguntaDepoisDeReabrir, avisoDeReaberto, ficaArquivado } = await import("@/lib/arquivado-pela-validade");
+      const { mensagensDoNumeroWhatsApp } = await import("@/lib/db");
+      const fioDoArquivo = await mensagensDoNumeroWhatsApp(telefone, 4).catch(() => []);
+      const ultimaSaida = [...fioDoArquivo].reverse().find((m) => m.direccao === "out") ?? null;
+      const aoArquivo = respostaAoArquivado(ultimaSaida?.texto ?? null, conteudo.texto);
+      if (aoArquivo) {
+        const naBase = await import("@/lib/arquivado-pela-validade-na-base");
+        const arquivado = await naBase.arquivadoPelaValidadeDoTelefone(telefone, aoArquivo.pedidoId).catch(() => null);
+        if (arquivado) {
+          if (aoArquivo.leitura === "cancelar") {
+            await enviarTextoWhatsApp(telefone, ficaArquivado(arquivado.pedidoId));
+            return;
+          }
+          const reaberto = await naBase.reabrirOArquivadoPelaResposta(arquivado.pedidoId).catch((err) => {
+            console.error("[whatsapp] o pedido arquivado não reabriu:", err instanceof Error ? err.message : err);
+            return false;
+          });
+          if (!reaberto) {
+            await passarAUmaPessoa(telefone, `Pedido #${arquivado.pedidoId}: respondeu ao arquivo da validade — reabrir à mão`);
+            return;
+          }
+          if (aoArquivo.leitura === "avancar") {
+            // O «1» como ao lembrete: o fecho de sempre, pela proposta do lembrete.
+            await responderAoLembreteDoOrcamento(telefone, conteudo.texto, [
+              { ...arquivado, parceiro: null, aEsperaDeCancelar: false },
+            ]);
+            return;
+          }
+          if (aoArquivo.leitura === "duvidas") {
+            await enviarTextoWhatsApp(telefone, perguntaDepoisDeReabrir(arquivado.pedidoId));
+            return;
+          }
+          // Outra coisa: reaberto, e a mensagem dele segue o caminho de sempre, já com o pedido aberto.
+          await enviarTextoWhatsApp(telefone, avisoDeReaberto(arquivado.pedidoId));
+        }
       }
     }
 

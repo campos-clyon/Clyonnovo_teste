@@ -470,8 +470,36 @@ export function servicosDaListaNoFio(
   return null;
 }
 
-/** O serviço do número N na lista que ele viu — a de agora, quando não se sabe qual viu. */
+/**
+ * A LISTA QUE ELE TEM À FRENTE AGORA — d207 (03-12-2026). Só conta a lista
+ * numerada de uma das últimas mensagens da CLYON: um «2» ao menu do lembrete
+ * («1 avançar, 2 dúvidas, 3 já não preciso») era lido pela lista dos serviços
+ * e começava um pedido novo de «recolha de monos». Com conversa e sem lista
+ * recente devolve `[]` — e um número solto não é serviço nenhum; sem conversa
+ * nenhuma, null (a lista de agora, como sempre).
+ */
+export function listaRecenteNoFio(
+  fio: Array<{ direccao?: string; texto?: string }> | null | undefined,
+  ultimas = 3,
+): string[] | null {
+  if (!Array.isArray(fio) || fio.length === 0) return null;
+  const saidas = fio.filter((m) => m?.direccao === "out").slice(-ultimas);
+  if (saidas.length === 0) return null;
+  for (let i = saidas.length - 1; i >= 0; i--) {
+    const lista = servicosDaLista(saidas[i].texto);
+    if (lista) return lista;
+  }
+  return [];
+}
+
+/** Um número solto («2», «3.») — que só é serviço com a lista à frente. */
+export function eUmNumeroSolto(texto: string): boolean {
+  return /^\s*\d{1,2}\s*[.)]?\s*$/.test(texto);
+}
+
+/** O serviço do número N na lista que ele viu — a de agora, quando não se sabe qual viu; com `[]` (d207), nenhum. */
 function servicoDoNumero(numero: number, lista?: readonly string[] | null): string | null {
+  if (lista && lista.length === 0) return null;
   const ids = lista && lista.length > 0 ? lista : IDS_DA_LISTA;
   return ids[numero - 1] ?? null;
 }
