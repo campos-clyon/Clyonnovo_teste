@@ -16,7 +16,7 @@ import {
 } from "@/lib/seo-data";
 import { PRECOS, etiquetaDoEsvaziamento } from "@/lib/precos-publicos";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
-import { NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
+import { ATENDIMENTO, NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
 import { PERFIL_DO_GOOGLE_VERIFICADO } from "@/lib/avaliacoes-publicas";
 
 export const metadata: Metadata = {
@@ -132,7 +132,7 @@ export default async function FAQPage() {
                   Fale connosco e ajudamos a preparar o pedido.
                 </h2>
                 <p className="mt-3 text-sm text-white/60">
-                  Atendimento por WhatsApp de segunda a sábado, das 08:00 às 20:00.
+                  Atendimento por WhatsApp {ATENDIMENTO}.
                 </p>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">

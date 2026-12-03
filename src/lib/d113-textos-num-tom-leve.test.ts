@@ -113,8 +113,8 @@ describe("os oito textos, como ficaram", () => {
   });
 
   it("7. passar a uma pessoa: combinado, vou chamar uma pessoa da equipa — com o horário de todo o lado", () => {
-    expect(MENSAGEM_DE_PASSAR_A_UMA_PESSOA).toBe("Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (de segunda a sábado, das 8h às 20h).");
-    expect(ler("src/lib/promessas-publicas.ts")).toMatch(/segunda a sábado, das 0?8[h:]0?0? às 20[h:]/);
+    expect(MENSAGEM_DE_PASSAR_A_UMA_PESSOA).toBe("Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (de segunda a sábado, das 9h às 20h).");
+    expect(ler("src/lib/promessas-publicas.ts")).toContain("ATENDIMENTO = ATENDIMENTO_POR_EXTENSO");
   });
 
   it("8. a proposta nova: chegou uma proposta para o serviço certo; serve-lhe, ou prefere propor outro valor?", () => {

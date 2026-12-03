@@ -14,7 +14,7 @@ import {
 import { PRECOS, etiquetaDoEsvaziamento } from "./precos-publicos";
 import { A_DESLOCACAO_NO_PRECO, DESDE_UMA_PECA, MOVEIS_POR_PECA_COM_OS_ANDARES } from "./preco-de-referencia";
 import { IDENTIFICACAO } from "./identificacao-legal";
-import { NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "./promessas-publicas";
+import { ATENDIMENTO, NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "./promessas-publicas";
 import { KM_DA_ZONA_POR_OMISSAO } from "./fora-da-zona";
 import { A_PROPOSTA_VALE, O_ARQUIVADO_E_APAGADO } from "./validade-do-orcamento";
 
@@ -102,7 +102,7 @@ export const PERGUNTAS_FREQUENTES = [
       },
       {
         q: "Fazem esvaziamento ao fim de semana em Lisboa?",
-        a: "O atendimento da CLYON é de segunda a sábado, das 08:00 às 20:00. Trabalhos ao domingo dependem de haver parceiro disponível; qualquer acréscimo vem na proposta.",
+        a: `O atendimento da CLYON é ${ATENDIMENTO}. Trabalhos ao domingo dependem de haver parceiro disponível; qualquer acréscimo vem na proposta.`,
       },
       {
         q: "Recolhem tudo numa casa — do mobiliário ao lixo?",

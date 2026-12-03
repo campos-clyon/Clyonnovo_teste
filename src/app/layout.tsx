@@ -28,6 +28,7 @@ import { ID_DO_NEGOCIO, LOCALIDADES_SERVIDAS } from "@/lib/dados-estruturados";
 import { IMAGEM_DE_PARTILHA } from "@/lib/open-graph";
 import { novoModeloEmVigor } from "@/lib/novo-modelo";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
+import { ATENDIMENTO_ABRE_HHMM, ATENDIMENTO_FECHA_HHMM, DIAS_COM_ATENDIMENTO_NO_SCHEMA } from "@/lib/horario-de-atendimento";
 
 /*
  * A meta description global deixou de levar o preço da recolha de móveis
@@ -251,16 +252,9 @@ const localBusinessSchema = {
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-      ],
-      opens: "08:00",
-      closes: "20:00",
+      dayOfWeek: DIAS_COM_ATENDIMENTO_NO_SCHEMA,
+      opens: ATENDIMENTO_ABRE_HHMM,
+      closes: ATENDIMENTO_FECHA_HHMM,
     },
   ],
   contactPoint: {

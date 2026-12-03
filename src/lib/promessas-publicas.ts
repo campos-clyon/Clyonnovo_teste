@@ -1,4 +1,5 @@
 import { PRAZO_DE_RESPOSTA } from "./seo-data";
+import { ATENDIMENTO_POR_EXTENSO } from "./horario-de-atendimento";
 import { DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta } from "./pagar-ao-parceiro";
 
 /**
@@ -22,8 +23,12 @@ import { DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta } from "./paga
  * IVA de TAXA_IVA. `mudancas-cidades.ts` é a excepção, e a razão está lá.
  */
 
-/** Horário de atendimento da CLYON — quem atende, não quem executa. */
-export const ATENDIMENTO = "de segunda a sábado, das 08:00 às 20:00";
+/**
+ * Horário de atendimento da CLYON — quem atende, não quem executa.
+ * «de segunda a sábado, das 9h às 20h» (d202, 03-12-2026); os números estão em
+ * `horario-de-atendimento.ts`, e daqui lê o site, a Vitória e o schema.
+ */
+export const ATENDIMENTO = ATENDIMENTO_POR_EXTENSO;
 
 /** "em menos de 6 horas" — para meio de frase. */
 export const PROPOSTAS_EM_ATE = `em menos de ${PRAZO_DE_RESPOSTA.porExtenso}`;

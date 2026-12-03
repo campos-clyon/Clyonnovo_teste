@@ -249,33 +249,34 @@ describe("as respostas — o texto do CEO, na voz da equipa", () => {
 });
 
 describe("o horário de atendimento — hora de Lisboa", () => {
-  it("é o que se promete: de segunda a sábado, das 8h às 20h", () => {
-    expect(ATENDIMENTO).toBe(`de segunda a sábado, das 0${ATENDIMENTO_ABRE_AS}:00 às ${ATENDIMENTO_FECHA_AS}:00`);
+  it("é o que se promete: de segunda a sábado, das 9h às 20h (d202)", () => {
+    expect(ATENDIMENTO).toBe("de segunda a sábado, das 9h às 20h");
     expect(MENSAGEM_DE_PASSAR_A_UMA_PESSOA).toContain(`de segunda a sábado, das ${ATENDIMENTO_ABRE_AS}h às ${ATENDIMENTO_FECHA_AS}h`);
   });
   it("lê a hora de Lisboa, não a da máquina", () => {
     expect(emHorarioDeAtendimento(DEPOIS_EM_HORARIO)).toBe(true);
     expect(emHorarioDeAtendimento(DEPOIS_AS_22H)).toBe(false);
-    expect(emHorarioDeAtendimento(new Date("2026-11-16T07:59:00Z"))).toBe(false);
-    expect(emHorarioDeAtendimento(new Date("2026-11-16T08:00:00Z"))).toBe(true);
+    expect(emHorarioDeAtendimento(new Date("2026-11-16T08:59:00Z"))).toBe(false);
+    expect(emHorarioDeAtendimento(new Date("2026-11-16T09:00:00Z"))).toBe(true);
     expect(emHorarioDeAtendimento(new Date("2026-11-16T19:59:00Z"))).toBe(true);
     expect(emHorarioDeAtendimento(new Date("2026-11-16T20:00:00Z"))).toBe(false);
-    // No Verão Lisboa é UTC+1: 07:30Z são 08:30 em Lisboa.
-    expect(emHorarioDeAtendimento(new Date("2026-07-06T07:30:00Z"))).toBe(true);
+    // No Verão Lisboa é UTC+1: 08:30Z são 09:30 em Lisboa (e 07:30Z, 08:30, ainda fechado — d202).
+    expect(emHorarioDeAtendimento(new Date("2026-07-06T08:30:00Z"))).toBe(true);
+    expect(emHorarioDeAtendimento(new Date("2026-07-06T07:30:00Z"))).toBe(false);
     // Domingo, fechado.
     expect(emHorarioDeAtendimento(new Date("2026-11-15T12:00:00Z"))).toBe(false);
   });
-  it("a noite começa quando fechou — e de sábado às 20h a segunda às 8h é uma só", () => {
+  it("a noite começa quando fechou — e de sábado às 20h a segunda às 9h é uma só", () => {
     expect(inicioDoFecho(DEPOIS_EM_HORARIO)).toBeNull();
     expect(inicioDoFecho(DEPOIS_AS_22H)?.toISOString()).toBe("2026-11-16T20:00:00.000Z");
     expect(inicioDoFecho(new Date("2026-11-17T03:10:00Z"))?.toISOString()).toBe("2026-11-16T20:00:00.000Z");
     expect(inicioDoFecho(new Date("2026-11-15T12:00:00Z"))?.toISOString()).toBe("2026-11-14T20:00:00.000Z");
   });
   it("diz quando se responde", () => {
-    expect(quandoSeResponde(DEPOIS_AS_22H)).toBe("amanhã, a partir das 8h");
-    expect(quandoSeResponde(new Date("2026-11-17T03:10:00Z"))).toBe("hoje, a partir das 8h");
-    expect(quandoSeResponde(new Date("2026-11-21T21:00:00Z"))).toBe("na segunda-feira, a partir das 8h");
-    expect(quandoSeResponde(new Date("2026-11-22T12:00:00Z"))).toBe("amanhã, a partir das 8h");
+    expect(quandoSeResponde(DEPOIS_AS_22H)).toBe("amanhã, a partir das 9h");
+    expect(quandoSeResponde(new Date("2026-11-17T03:10:00Z"))).toBe("hoje, a partir das 9h");
+    expect(quandoSeResponde(new Date("2026-11-21T21:00:00Z"))).toBe("na segunda-feira, a partir das 9h");
+    expect(quandoSeResponde(new Date("2026-11-22T12:00:00Z"))).toBe("amanhã, a partir das 9h");
   });
 });
 
@@ -354,8 +355,8 @@ describe("o teste da conversa — com a data e o interruptor ligado (só no test
     if (d.tipo !== "fora_de_horas") return;
     expect(d.texto).toBe(respostaForaDeHoras(PRO.nome, DEPOIS_AS_22H));
     expect(d.texto).toBe(
-      "Obrigada pela sua mensagem, Telmo. Neste momento estamos fora do horário de atendimento (de segunda a sábado, das 8h às 20h). " +
-        "Uma pessoa da equipa responde-lhe amanhã, a partir das 8h, por aqui.",
+      "Obrigada pela sua mensagem, Telmo. Neste momento estamos fora do horário de atendimento (de segunda a sábado, das 9h às 20h). " +
+        "Uma pessoa da equipa responde-lhe amanhã, a partir das 9h, por aqui.",
     );
     expect(d.texto?.startsWith(COMECO_DA_RESPOSTA_FORA_DE_HORAS)).toBe(true);
 

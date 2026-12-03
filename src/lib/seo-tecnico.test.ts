@@ -24,6 +24,7 @@ import {
   getRegionCities,
 } from "./seo-data";
 import { caminhoDoServicoNaCidade } from "./caminho-da-cidade";
+import { ATENDIMENTO_ABRE_HHMM, ATENDIMENTO_FECHA_HHMM } from "./horario-de-atendimento";
 
 /**
  * SEO TÉCNICO — o que a revisão de 29-09-2026 corrigiu, e aqui fica preso.
@@ -365,12 +366,15 @@ describe("dados estruturados: uma CLYON só, com o prestador por @id", () => {
     expect(semComentarios(ler("src/app/layout.tsx"))).toContain("areaServed: LOCALIDADES_SERVIDAS.map(");
   });
 
-  it("o horário é o mesmo em todo o lado: 08:00–20:00", () => {
-    const horarios = paginasDoSite().flatMap(({ f, codigo }) =>
-      [...codigo.matchAll(/closes:\s*"([^"]+)"/g)].map((m) => `${f}: ${m[1]}`),
+  it("o horário é o mesmo em todo o lado: lê-se de horario-de-atendimento (d202, 9h–20h)", () => {
+    const aMao = paginasDoSite().flatMap(({ f, codigo }) =>
+      [...codigo.matchAll(/(opens|closes):\s*["'`]([^"'`]+)["'`]/g)].map((m) => `${f}: ${m[1]} ${m[2]}`),
     );
-    expect(horarios.length).toBeGreaterThan(0);
-    expect(horarios.filter((h) => !h.endsWith(": 20:00"))).toEqual([]);
+    expect(aMao).toEqual([]);
+    const comHorario = paginasDoSite().filter(({ codigo }) => /closes:\s*ATENDIMENTO_FECHA_HHMM/.test(codigo));
+    expect(comHorario.length).toBeGreaterThan(0);
+    expect(ATENDIMENTO_ABRE_HHMM).toBe("09:00");
+    expect(ATENDIMENTO_FECHA_HHMM).toBe("20:00");
   });
 
   it("nenhum preço declarado caduca: a validade é calculada", () => {

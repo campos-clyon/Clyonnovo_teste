@@ -100,7 +100,7 @@ describe("d41 — o campo podePropor do cartão do trabalho", () => {
 
 describe("d42 (b) — o horário do orçamento é o do atendimento", () => {
   it("os prompts leem promessas-publicas, sem 08h00–18h00", () => {
-    expect(ATENDIMENTO).toBe("de segunda a sábado, das 08:00 às 20:00");
+    expect(ATENDIMENTO).toBe("de segunda a sábado, das 9h às 20h");
     for (const f of ["src/lib/prompt-do-orcamento.ts", "src/lib/pricing-helper.ts"]) {
       const t = ler(f);
       expect(t).toContain("${ATENDIMENTO}");

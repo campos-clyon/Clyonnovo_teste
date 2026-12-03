@@ -41,7 +41,7 @@ import { IDENTIFICACAO, QUEM_FACTURA_EM_PALAVRAS, QUEM_FATURA_NO_NOVO_MODELO } f
 import { etiquetaComOIvaAoLado, MOVEIS_POR_PECA } from "@/lib/preco-de-referencia";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import { SERVICOS_PUBLICOS } from "@/lib/service-categories";
-import { PRECO_FECHADO } from "@/lib/promessas-publicas";
+import { ATENDIMENTO, PRECO_FECHADO } from "@/lib/promessas-publicas";
 import { DUAS_FATURAS_POR_TRABALHO, DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta, PAGA_DIRETAMENTE_AO_PARCEIRO } from "@/lib/pagar-ao-parceiro";
 import { comAsFaturasDeHoje } from "@/lib/faturas-nos-textos";
 import { getCitiesByRegion } from "@/lib/city-content";
@@ -360,7 +360,7 @@ const faqs = [
   },
   {
     question: "Onde fica a CLYON?",
-    answer: `A CLYON tem morada em ${IDENTIFICACAO.morada}. Atende por telefone e WhatsApp (${BUSINESS_PHONE}) e por email (${BUSINESS_EMAIL}), de segunda a sábado, das 08:00 às 20:00.`,
+    answer: `A CLYON tem morada em ${IDENTIFICACAO.morada}. Atende por telefone e WhatsApp (${BUSINESS_PHONE}) e por email (${BUSINESS_EMAIL}), ${ATENDIMENTO}.`,
   },
   {
     question: "Quero ser parceiro. Como posso trabalhar com a CLYON?",
@@ -827,7 +827,7 @@ export default async function SobreNosPage() {
               <MessageCircle className="mt-0.5 h-4 w-4 text-acao" />
               <span>
                 <span className="block text-sm font-semibold text-tinta">Horário</span>
-                <span className="block text-sm text-slate-600">De segunda a sábado, das 08:00 às 20:00</span>
+                <span className="block text-sm text-slate-600">{ATENDIMENTO.charAt(0).toUpperCase() + ATENDIMENTO.slice(1)}</span>
               </span>
             </div>
           </div>

@@ -37,10 +37,10 @@ describe("d42: a véspera sai da fonte", () => {
       expect(src, f).not.toMatch(/14 de dezembro/);
     }
   });
-  it("o horário dito pela Vitória é o das promessas públicas (seg–sáb 08–20)", () => {
-    expect(ATENDIMENTO).toBe("de segunda a sábado, das 08:00 às 20:00");
+  it("o horário dito pela Vitória é o das promessas públicas (seg–sáb 9h–20h, d202)", () => {
+    expect(ATENDIMENTO).toBe("de segunda a sábado, das 9h às 20h");
     const voz = readFileSync(join(__dirname, "voz-da-vitoria.ts"), "utf8");
-    expect(voz).toContain("das 8h às 20h");
+    expect(voz).toContain("ATENDIMENTO_POR_EXTENSO");
     expect(voz).not.toMatch(/8h(00)?\s*(às|-|–)\s*18h/);
   });
 });

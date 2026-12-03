@@ -160,7 +160,7 @@ describe("as duas frases ao cliente que prometiam o que não acontece", () => {
   it("a Vitória passa a uma pessoa da CLYON, sem prometer «já de seguida»", () => {
     // d113: no tom do dia a dia, com o mesmo horário de todo o lado.
     expect(MENSAGEM_DE_PASSAR_A_UMA_PESSOA).toBe(
-      "Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (de segunda a sábado, das 8h às 20h).",
+      "Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (de segunda a sábado, das 9h às 20h).",
     );
     expect(MENSAGEM_DE_PASSAR_A_UMA_PESSOA).not.toMatch(/já de seguida|de imediato|agora mesmo/);
     const negociacao = ler("src/lib/whatsapp-negociacao.ts");
@@ -170,9 +170,9 @@ describe("as duas frases ao cliente que prometiam o que não acontece", () => {
 
   it("com a tradução fixa nas três línguas", () => {
     expect(traducaoFixa(MENSAGEM_DE_PASSAR_A_UMA_PESSOA, "en")).toBe(
-      "All right, I'll call a person from the team, who will reply to you here (Monday to Saturday, 8am to 8pm).",
+      "All right, I'll call a person from the team, who will reply to you here (Monday to Saturday, 9am to 8pm).",
     );
-    expect(traducaoFixa(MENSAGEM_DE_PASSAR_A_UMA_PESSOA, "fr")).toContain("du lundi au samedi, de 8h à 20h");
-    expect(traducaoFixa(MENSAGEM_DE_PASSAR_A_UMA_PESSOA, "es")).toContain("de lunes a sábado, de 8:00 a 20:00");
+    expect(traducaoFixa(MENSAGEM_DE_PASSAR_A_UMA_PESSOA, "fr")).toContain("du lundi au samedi, de 9h à 20h");
+    expect(traducaoFixa(MENSAGEM_DE_PASSAR_A_UMA_PESSOA, "es")).toContain("de lunes a sábado, de 9:00 a 20:00");
   });
 });

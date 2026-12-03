@@ -39,6 +39,7 @@
 
 import { semAcentos } from "./leitor-da-recolha";
 import { faturaUnicaEmVigor } from "./taxas-plataforma";
+import { ATENDIMENTO_POR_EXTENSO } from "./horario-de-atendimento";
 
 export const NOME_DA_ASSISTENTE = "Vitória";
 
@@ -167,9 +168,10 @@ export const PERGUNTA_ANOTADA =
  * pessoa da CLYON, por aqui, no horário de atendimento. Tem tradução fixa.
  * d113 (25-11-2026): no tom do dia a dia, e com o mesmo horário de todo o lado
  * (`horario-de-atendimento.ts`, `ATENDIMENTO` das promessas públicas).
+ * d202 (03-12-2026): lê o horário da fonte (9h–20h), já não o escreve à mão.
  */
 export const MENSAGEM_DE_PASSAR_A_UMA_PESSOA =
-  "Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (de segunda a sábado, das 8h às 20h).";
+  `Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (${ATENDIMENTO_POR_EXTENSO}).`;
 
 /**
  * «DO YOU SPEAK ENGLISH?» — «Yes, of course!» — 28-10-2026 (decisão d35).

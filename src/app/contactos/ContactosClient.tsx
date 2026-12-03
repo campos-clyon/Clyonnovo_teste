@@ -8,6 +8,7 @@ import {
 import { contarPedidoNoGoogleAds } from "@/lib/conversao-do-anuncio";
 import { origemDaVisita } from "@/lib/origem-da-visita";
 import { PRAZO_DE_RESPOSTA } from "@/lib/seo-data";
+import { ATENDIMENTO_CURTO } from "@/lib/horario-de-atendimento";
 import { MORADA_DA_CLYON } from "@/lib/identificacao-legal";
 import { problemaDoTelefone } from "@/lib/telefone-do-cliente";
 import { TELEFONE_DA_CLYON, TELEFONE_DA_CLYON_LEGIVEL, TEL_DA_CLYON, WHATSAPP_DA_CLYON } from "@/lib/telefone-da-clyon";
@@ -189,7 +190,7 @@ export default function ContactosClient() {
                 </span>
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-widest text-acao">Horário</p>
-                  <p className="text-sm text-slate-700">Seg–Sáb 08:00–20:00</p>
+                  <p className="text-sm text-slate-700">{ATENDIMENTO_CURTO}</p>
                   <p className="text-xs text-tinta-fraca">Domingo: por mensagem</p>
                 </div>
               </li>

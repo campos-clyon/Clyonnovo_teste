@@ -4,6 +4,8 @@ import { og } from "@/lib/open-graph";
 import Link from "next/link";
 import { MapPin, Clock3, Camera, Ruler, DoorOpen, FileText } from "lucide-react";
 import ContactosClient from "./ContactosClient";
+import { ATENDIMENTO } from "@/lib/promessas-publicas";
+import { ATENDIMENTO_ABRE_HHMM, ATENDIMENTO_FECHA_HHMM, DIAS_COM_ATENDIMENTO_NO_SCHEMA } from "@/lib/horario-de-atendimento";
 import {
   SITE_URL,
   BUSINESS_NAME,
@@ -105,7 +107,7 @@ const PERGUNTAS = [
      * Um pedido de domingo só é conferido na segunda (a revisão é humana, ver
      * a rota do simulador), e por isso o domingo continua dito.
      */
-    a: `As propostas dos parceiros chegam em menos de ${PRAZO_DE_RESPOSTA.porExtenso}. A equipa da CLYON atende de segunda a sábado, das 08:00 às 20:00 — pelo WhatsApp e por telefone costuma ser mais rápido. Um pedido feito ao domingo segue na segunda de manhã.`,
+    a: `As propostas dos parceiros chegam em menos de ${PRAZO_DE_RESPOSTA.porExtenso}. A equipa da CLYON atende ${ATENDIMENTO} — pelo WhatsApp e por telefone costuma ser mais rápido. Um pedido feito ao domingo segue na segunda de manhã.`,
   },
   {
     q: "Pedir um orçamento custa alguma coisa?",
@@ -125,7 +127,7 @@ const PERGUNTAS = [
   },
   {
     q: "Qual é o horário de atendimento?",
-    a: "Segunda a sábado, das 08:00 às 20:00. Ao domingo pode deixar mensagem por WhatsApp ou pelo formulário; é respondida na segunda de manhã.",
+    a: `${ATENDIMENTO.charAt(0).toUpperCase()}${ATENDIMENTO.slice(1)}. Ao domingo pode deixar mensagem por WhatsApp ou pelo formulário; é respondida na segunda de manhã.`,
   },
   {
     q: "É a CLYON que faz o trabalho?",
@@ -221,9 +223,9 @@ const contactPageSchema = {
     availableLanguage: ["Portuguese"],
     hoursAvailable: {
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-      opens: "08:00",
-      closes: "20:00",
+      dayOfWeek: DIAS_COM_ATENDIMENTO_NO_SCHEMA,
+      opens: ATENDIMENTO_ABRE_HHMM,
+      closes: ATENDIMENTO_FECHA_HHMM,
     },
   },
 };

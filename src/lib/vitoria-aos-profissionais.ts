@@ -4,7 +4,7 @@ import {
 } from "./novo-modelo";
 import { NADA_A_PAGAR_AGORA_NO_NOVO_MODELO } from "./aviso-de-oferta-clyon";
 import { PAGAR_O_VALOR_EM_ATRASO } from "./valor-em-atraso";
-import { ATENDIMENTO_ABRE_AS, ATENDIMENTO_FECHA_AS, emHorarioDeAtendimento, quandoSeResponde } from "./horario-de-atendimento";
+import { ATENDIMENTO_POR_EXTENSO, emHorarioDeAtendimento, quandoSeResponde } from "./horario-de-atendimento";
 import {
   ENTRAR_E_PALAVRA_PASSE,
   ETIQUETA_DO_GMAIL_DO_TESTE,
@@ -414,7 +414,7 @@ function comONome(nome: string | null | undefined): string {
 export function respostaForaDeHoras(nome: string | null | undefined, agora: Date): string {
   return (
     `Obrigada pela sua mensagem${comONome(nome)}. ` +
-    `Neste momento estamos fora do horário de atendimento (de segunda a sábado, das ${ATENDIMENTO_ABRE_AS}h às ${ATENDIMENTO_FECHA_AS}h). ` +
+    `Neste momento estamos fora do horário de atendimento (${ATENDIMENTO_POR_EXTENSO}). ` +
     `Uma pessoa da equipa responde-lhe ${quandoSeResponde(agora)}, por aqui.`
   );
 }

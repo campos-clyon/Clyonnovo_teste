@@ -1,4 +1,4 @@
-import { ATENDIMENTO_ABRE_AS, ATENDIMENTO_FECHA_AS } from "./horario-de-atendimento";
+import { ATENDIMENTO_POR_EXTENSO } from "./horario-de-atendimento";
 
 /**
  * OS TEXTOS DOS PARCEIROS QUE A VITÓRIA E A AJUDA DIZEM IGUAL — d10 (CEO e dono,
@@ -10,8 +10,8 @@ import { ATENDIMENTO_ABRE_AS, ATENDIMENTO_FECHA_AS } from "./horario-de-atendime
  * «Parceiro» ao cliente e ao público; sem «no próprio dia», sem garantias.
  */
 
-/** «de segunda a sábado, das 8h às 20h» — o horário de atendimento (`ATENDIMENTO`, em horas). */
-export const HORARIO_DE_RESPOSTA = `de segunda a sábado, das ${ATENDIMENTO_ABRE_AS}h às ${ATENDIMENTO_FECHA_AS}h`;
+/** «de segunda a sábado, das 9h às 20h» — o horário de atendimento (`ATENDIMENTO`). */
+export const HORARIO_DE_RESPOSTA = ATENDIMENTO_POR_EXTENSO;
 
 /** Quando respondem — a pergunta da Ajuda e a resposta da Vitória. */
 export const QUANDO_RESPONDEM =
