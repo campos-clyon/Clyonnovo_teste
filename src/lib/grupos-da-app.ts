@@ -3,7 +3,7 @@ import { ENTULHO_ATE_10_SACOS, minimoDe } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
 import { SEM_PARCEIROS, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 import { desdeDaMudanca, ivaDoIsento } from "./tabela-das-mudancas";
-import { faturaUnicaEmVigor, novoModeloEmVigor } from "./novo-modelo";
+import { FATURA_UNICA_DESDE, novoModeloEmVigor } from "./novo-modelo";
 import { PAGA_AO_PARCEIRO_NO_FIM, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 import { PRAZO_DE_RESPOSTA } from "./seo-data";
 import { passosDeComoFunciona } from "./como-funciona";
@@ -137,9 +137,16 @@ const APROVADOS: FactoDeConfianca = {
  * (no fim do trabalho, salvo se combinarem outra coisa — a frase da
  * adjudicação) e recebe duas faturas; antes da data, só os parceiros
  * aprovados (o pagamento era outro). Desde 16-12-2026 (d163), uma só fatura.
+ *
+ * d54 (03-12-2026): a frase das faturas é a do TRABALHO e não a de hoje. Com
+ * `dataDoTrabalho` (quando foi contratado), um trabalho de antes de
+ * `FATURA_UNICA_DESDE` continua com «duas faturas» mesmo que se abra a app
+ * depois do corte; sem ela (o Início genérico, para quem ainda vai pedir), vale
+ * `agora`, porque o que se pedir hoje é contratado hoje.
  */
-export function confiancaDoInicio(agora: Date = new Date()): FactoDeConfianca[] {
-  if (!novoModeloEmVigor(agora)) return [APROVADOS];
+export function confiancaDoInicio(agora: Date = new Date(), dataDoTrabalho?: Date | null): FactoDeConfianca[] {
+  const dia = dataDoTrabalho instanceof Date && !Number.isNaN(dataDoTrabalho.getTime()) ? dataDoTrabalho : agora;
+  if (!novoModeloEmVigor(dia)) return [APROVADOS];
   return [
     APROVADOS,
     {
@@ -147,7 +154,7 @@ export function confiancaDoInicio(agora: Date = new Date()): FactoDeConfianca[] 
       texto: `${SALVO_SE_COMBINAREM.charAt(0).toUpperCase()}${SALVO_SE_COMBINAREM.slice(1)}. Por transferência, MB WAY ou dinheiro, só pelos dados que aparecem no seu pedido.`,
     },
     // d163: desde 16-12-2026, uma só fatura, do parceiro, pelo total.
-    faturaUnicaEmVigor(agora)
+    dia.getTime() >= FATURA_UNICA_DESDE.getTime()
       ? { titulo: "Uma só fatura, junta ao pedido", texto: "A do parceiro, pelo valor total que paga." }
       : { titulo: "Duas faturas, juntas ao pedido", texto: "A do trabalho, emitida pelo parceiro, e a da taxa da plataforma." },
   ];

@@ -492,7 +492,7 @@ export async function middleware(request: NextRequest) {
   if (nextUrl.pathname.startsWith("/mudancas-") && !PAGINAS_DE_TIPO_DE_MUDANCA.includes(nextUrl.pathname)) {
     // Uma terra que se juntou ao concelho (d13) vai à página do concelho. O
     // next.config já a apanha antes; isto é para os dois dizerem o mesmo.
-    const city = cidadeDaPaginaDeMudancas(nextUrl.pathname.substring(10)); // Remove "/mudancas-"
+    const city = cidadeDaPaginaDeMudancas(nextUrl.pathname.substring(10).replace(/^em-/, "")); // Remove "/mudancas-" (e o «em-» de /mudancas-em-<cidade>, d54)
     if (MUDANCAS_CITIES_WITH_PAGE.includes(city)) {
       return redireccionarComOsParametros(request, `/mudancas/${city}`);
     }

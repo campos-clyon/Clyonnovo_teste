@@ -56,7 +56,8 @@ export const AJUDA_DO_VALOR_DESEJADO =
   "Não entra no cálculo. O valor do orçamento é calculado a partir do que nos disse e não muda por causa do que escrever aqui.";
 export const SEM_FOTOGRAFIAS = "Sem fotografias, o preço pode mudar no local. Quer continuar sem elas?";
 
-export function catalogoDaApp() {
+/** `dataDoTrabalho` (d54): quando o trabalho foi contratado, para a frase das faturas do Início; sem ela, vale hoje. */
+export function catalogoDaApp(dataDoTrabalho?: Date | null) {
   return {
     ok: true as const,
     servicos: SERVICOS_PUBLICOS.map((c) => ({
@@ -132,7 +133,7 @@ export function catalogoDaApp() {
       promessaDoPrazo: PROMESSA_DO_PRAZO,
       pedidoUrgente: PEDIDO_URGENTE,
       // O Início (d148): o que dá confiança, só factos, pela data do modelo.
-      confianca: confiancaDoInicio(agoraDoModelo()),
+      confianca: confiancaDoInicio(agoraDoModelo(), dataDoTrabalho),
       passosDoInicio: passosDoInicio(agoraDoModelo()),
     },
     ficheiros: { maximo: 20, tipos: ["image/jpeg", "image/png", "image/webp", "image/heic"] },

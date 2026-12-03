@@ -37,7 +37,7 @@
  */
 
 import { horaEmLisboa } from "./hora-de-lisboa";
-import { AVISO_DA_GUIA_NO_ENTULHO } from "./guia-no-entulho";
+import { AVISO_DA_GUIA_NO_ENTULHO, TALAO_DO_CENTRO_DE_RESIDUOS } from "./guia-no-entulho";
 import { diaDaValidade } from "./validade-do-orcamento";
 
 /** Os números em tecla, de 1 a 10 (hoje há até 7 propostas num pedido). */
@@ -204,6 +204,11 @@ export function mensagemEmCartoes(d: DadosDosCartoes): string {
     linhas.push(`${RECUO}*${eurosNoCartao(p.total)}*${p.comGuia && temOsDois ? ", com guia" : ""}`);
     if (p.semGuia) linhas.push(`${RECUO}${AVISO_DA_GUIA_NO_ENTULHO}`);
   });
+  // d52b: o talão do centro de resíduos, uma vez, quando há entulho nos cartões.
+  if (lista.some((p) => p.semGuia)) {
+    linhas.push("");
+    linhas.push(TALAO_DO_CENTRO_DE_RESIDUOS);
+  }
   linhas.push("");
   linhas.push(uma ? RESPONDA_1_PARA_ACEITAR : RESPONDA_COM_O_NUMERO_NO_CARTAO);
   linhas.push(NADA_ADIANTADO_NO_CARTAO);

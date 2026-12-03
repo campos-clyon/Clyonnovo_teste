@@ -89,7 +89,7 @@ export const MODELO_DO_CONVITE_POR_EMAIL: ModeloDeEmailDaApp = {
       ],
     },
     { botao: "Ver como instalar", destino: "link" },
-    "A ligação mostra o passo-a-passo, em menos de 2 minutos. Se alguma coisa não correr bem, diga-nos lá em que passo ficou e nós ajudamos.",
+    "A ligação mostra o passo a passo, em menos de 2 minutos. Se alguma coisa não correr bem, diga-nos lá em que passo ficou e nós ajudamos.",
     "A app é opcional: no site faz tudo na mesma. Ainda está em teste na Google Play e, por agora, é só para Android.",
   ],
 };
@@ -113,7 +113,7 @@ export const MODELO_DO_LEMBRETE_POR_EMAIL: ModeloDeEmailDaApp = {
   assunto: "Conseguiu instalar a app CLYON?",
   preCabecalho: "Se ficou a meio, diga-nos num toque.",
   blocos: [
-    "Há uns dias enviámos-lhe a ligação para acompanhar os seus pedidos na app CLYON (Android). Se ainda quer experimentar, o passo-a-passo está aqui: {ligacao}",
+    "Há uns dias enviámos-lhe a ligação para acompanhar os seus pedidos na app CLYON (Android). Se ainda quer experimentar, o passo a passo está aqui: {ligacao}",
     "Se não deu, diga-nos porquê num toque:",
     { botao: "Tentei e não consegui", destino: "r1" },
     { botao: "Não tenho Android", destino: "r2" },
@@ -169,7 +169,7 @@ export function modeloDoConviteAosVoluntarios(quem: VoluntarioDaApp): ModeloDeEm
       "Estamos a testar a app CLYON para clientes na Google Play e procuramos pessoas com Android que a usem a sério durante 14 dias: explorar, simular um orçamento, ver como o cliente vê as propostas.",
       quem === "profissional" ? "É voluntário. Aceitar ou não, não muda nada nos pedidos que recebe." : "É voluntário.",
       "Não há nada em troca. E pedimos-lhe que não faça pedidos a fingir na plataforma: se quiser experimentar um pedido do princípio ao fim, diga-nos e damos-lhe uma conta de teste.",
-      "Se quiser ajudar, o passo-a-passo está aqui: {ligacao}",
+      "Se quiser ajudar, o passo a passo está aqui: {ligacao}",
     ],
     assinatura: "Obrigado,\nEquipa CLYON",
   };

@@ -24,6 +24,15 @@ export const AVISO_DA_GUIA_NO_ENTULHO =
   "Este parceiro compromete-se a entregar o entulho num centro de resíduos autorizado, mas não emite guia de resíduos (e-GAR). " +
   "Se precisar de guia, por exemplo para uma empresa ou uma obra com licença, diga-me e passo a uma pessoa da equipa.";
 
+/**
+ * O TALÃO DO CENTRO DE RESÍDUOS — 03-12-2026 (d52b, Jurídico). Quem guarda o
+ * comprovativo de entrega e quem o pode pedir. Vai no cartão das propostas de
+ * entulho e na mensagem da adjudicação. Sem «operador licenciado»: a CLYON só
+ * está inscrita no SILiAmb. Não vai para anúncios nem posts.
+ */
+export const TALAO_DO_CENTRO_DE_RESIDUOS =
+  "O parceiro entrega o entulho num centro de resíduos autorizado e deve guardar o talão ou recibo de entrega. Se precisar dele, peça-o ao parceiro ou diga-nos.";
+
 /** O motivo da entrega à equipa — e o que a Mesa mostra. */
 export const MOTIVO_DA_GUIA = "Precisa de guia de resíduos";
 

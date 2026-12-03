@@ -9,6 +9,7 @@ import { lerBase, type BaseDoPreco } from "./base-do-preco";
 import { fraseDaBase } from "./frase-da-base";
 import { diasPorExtenso, type DiaDoTrabalho } from "./varios-dias";
 import { telefoneLegivel } from "./telefone-legivel";
+import { TALAO_DO_CENTRO_DE_RESIDUOS } from "./guia-no-entulho";
 import { NO_FIM_DO_TRABALHO, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 
 /**
@@ -377,6 +378,8 @@ export function mensagemDeAdjudicacao(t: TrabalhoAdjudicado, agora: Date): strin
           .filter(Boolean)
           .join(" "),
     quemFaz,
+    // d52b: no entulho, quem guarda o talão do centro de resíduos.
+    t.servico === "recolha_entulho" ? TALAO_DO_CENTRO_DE_RESIDUOS : null,
     ...(t.formas?.novoModelo
       ? // O modelo de 15-11 (d17): o texto D, que já diz para guardar o comprovativo.
         [blocoDoPagamentoAoParceiro(t.formas.novoModelo, empresa, t.formas.link)]

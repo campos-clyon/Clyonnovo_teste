@@ -35,7 +35,7 @@ describe("o convite da app de cliente (v3 da d107, aprovada à letra a 24-11-202
         "",
         `Ver como instalar: ${NOSSO}`,
         "",
-        "A ligação mostra o passo-a-passo, em menos de 2 minutos. Se alguma coisa não correr bem, diga-nos lá em que passo ficou e nós ajudamos.",
+        "A ligação mostra o passo a passo, em menos de 2 minutos. Se alguma coisa não correr bem, diga-nos lá em que passo ficou e nós ajudamos.",
         "",
         "A app é opcional: no site faz tudo na mesma. Ainda está em teste na Google Play e, por agora, é só para Android.",
         "",

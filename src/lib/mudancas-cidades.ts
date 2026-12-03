@@ -199,7 +199,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     landmarks: [
       "Centro histórico — casas baixas com bom acesso de carrinha",
       "Zona ribeirinha — cuidado com estacionamento em época estival",
-      "Passil e São Francisco — trajectos rurais",
+      "Passil e São Francisco — trajetos rurais",
       "Freeport Outlet e áreas comerciais — acessos rápidos pela A12",
     ],
     desafio:
@@ -521,7 +521,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças Corroios → Lisboa?",
         resposta:
-          "Sim, pela ponte 25 de Abril o trajecto é rápido e a portagem entra na proposta. O valor depende do volume e dos acessos nas duas moradas — diga os dados e recebe propostas em menos de 6 horas.",
+          "Sim, pela ponte 25 de Abril o trajeto é rápido e a portagem entra na proposta. O valor depende do volume e dos acessos nas duas moradas — diga os dados e recebe propostas em menos de 6 horas.",
       },
     ],
     testemunho: null,
@@ -824,7 +824,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       "Corroios — torres com elevador no Miratejo; moradias com garagem em Santa Marta do Pinhal e Vale de Milhaços",
     ],
     desafio:
-      "O Seixal é dos concelhos onde mais vezes se encosta a carrinha à porta: bairros de moradias e ruas largas. O que pesa é o contrário — o concelho é espalhado, e de Fernão Ferro a Paio Pires ainda é trajecto. Diga as duas moradas no pedido.",
+      "O Seixal é dos concelhos onde mais vezes se encosta a carrinha à porta: bairros de moradias e ruas largas. O que pesa é o contrário — o concelho é espalhado, e de Fernão Ferro a Paio Pires ainda é trajeto. Diga as duas moradas no pedido.",
     faqs: [
       {
         pergunta: "Mudar do Seixal para Lisboa custa mais por causa da ponte?",
@@ -906,7 +906,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Setúbal para Lisboa?",
         resposta:
-          "Sim. O trajecto e as portagens entram na proposta. Propostas em menos de 6 horas; o trabalho faz-se no dia que combinar com o parceiro.",
+          "Sim. O trajeto e as portagens entram na proposta. Propostas em menos de 6 horas; o trabalho faz-se no dia que combinar com o parceiro.",
       },
       {
         pergunta: "E no centro histórico, com trânsito condicionado?",
@@ -985,7 +985,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Cascais para Lisboa?",
         resposta:
-          "Sim, pela A5 ou pela Marginal, conforme a hora — o trajecto entra na proposta. Diga as duas moradas e os acessos: recebe propostas grátis em menos de 6 horas.",
+          "Sim, pela A5 ou pela Marginal, conforme a hora — o trajeto entra na proposta. Diga as duas moradas e os acessos: recebe propostas grátis em menos de 6 horas.",
       },
       {
         pergunta: "E no Verão, junto à baía?",
@@ -1269,7 +1269,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Loures para Lisboa?",
         resposta:
-          "Sim, e no sentido contrário também. O trajecto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de 6 horas.",
+          "Sim, e no sentido contrário também. O trajeto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de 6 horas.",
       },
       {
         pergunta: "Casa antiga com escada interior estreita — dá?",
@@ -1318,7 +1318,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Monte Abraão para Lisboa?",
         resposta:
-          "Sim. O trajecto entra na proposta; diga as duas moradas, os andares e se há elevador, e recebe propostas grátis em menos de 6 horas.",
+          "Sim. O trajeto entra na proposta; diga as duas moradas, os andares e se há elevador, e recebe propostas grátis em menos de 6 horas.",
       },
       {
         pergunta: "Quanto custa uma mudança em Monte Abraão?",
@@ -1362,7 +1362,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Queluz para Lisboa?",
         resposta:
-          "Sim. O trajecto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de 6 horas.",
+          "Sim. O trajeto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de 6 horas.",
       },
       {
         pergunta: "Quanto custa uma mudança em Queluz?",

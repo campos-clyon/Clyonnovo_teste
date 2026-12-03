@@ -243,6 +243,9 @@ const nextConfig: NextConfig = {
        * outras famílias. As cidades SEM página não entram aqui: seguem para o
        * middleware, que as manda para o balcão geral /mudancas.
        */
+      // d54: /mudancas-em-<cidade> (links antigos, anúncios) vai à página da cidade, e não ao balcão geral.
+      ...paraAsCidades("/mudancas-em-"),
+      ...paraAsMudancasDoConcelho("/mudancas-em-"),
       ...paraAsCidades("/mudancas-"),
       ...paraAsMudancasDoConcelho("/mudancas-"),
       // URLs 404 identificadas - redirecionar para páginas relevantes
