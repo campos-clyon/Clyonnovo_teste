@@ -184,6 +184,8 @@ export async function trabalhosParaGerir(soA?: number): Promise<TrabalhoParaGeri
             n.createdAt AS negociacaoCriadaEm, n.semFactura, n.motivoSemFactura,
             -- O acordo final com o cliente, abaixo do pago ao profissional (d78).
             n.acordoFinalCliente, n.acordoFinalMotivo,
+            -- d204: à hora, o valor por hora e as horas confirmadas (o preço do Trabalho CLYON é por hora).
+            n.valorPorHora, n.horasConfirmadasEm,
             -- O cliente paga à CLYON, por decisão do administrador (d82).
             n.clientePagaAClyonEm, n.clientePagaAClyonPor, n.clientePagaAClyonMotivo,
             -- A CLYON assume o IVA da taxa (d188): o parceiro passa só a taxa.

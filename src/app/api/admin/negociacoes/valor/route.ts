@@ -95,7 +95,9 @@ export async function POST(req: NextRequest) {
               n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.createdAt,
               p.name AS profissionalNome, p.regimeIva,
               -- O preço do Trabalho CLYON acompanha a correcção (19-10-2026).
-              n.ofertaClyon, o.valorFixoClyon, o.taxaClyon, o.precoClienteClyon, o.serviceType
+              n.ofertaClyon, o.valorFixoClyon, o.taxaClyon, o.precoClienteClyon, o.serviceType,
+              -- d204: à hora com as horas confirmadas, o preço por hora do pedido fica.
+              n.valorPorHora, n.horasConfirmadasEm
          FROM negociacoes n JOIN providers p ON p.id = n.providerId
          LEFT JOIN simulatorOrders o ON o.id = n.pedidoId
         WHERE n.id = ? LIMIT 1`,
@@ -118,6 +120,8 @@ export async function POST(req: NextRequest) {
         valorFixoClyon: string | null;
         taxaClyon: string | null;
         precoClienteClyon: string | null;
+        valorPorHora: string | null;
+        horasConfirmadasEm: Date | null;
         serviceType: string | null;
       }>,
       unknown,

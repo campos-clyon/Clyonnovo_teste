@@ -124,3 +124,16 @@ describe("d204 — o #725: o mínimo de horas vem do site, não da app compilada
     expect(avisoDaBase("hora")).toContain(`mínimo ${MINIMO_DE_HORAS} horas`);
   });
 });
+
+describe("d204 — à hora, o preço por hora do Trabalho CLYON não se troca pelo total", () => {
+  it("com as horas confirmadas não há «valor desalinhado» nem o preço do pedido acompanha", async () => {
+    const { precoClyonAcompanha, precoClyonDesalinhado, precoDoTrabalhoClyonDaLinha } = await import("./corrigir-trabalho-clyon");
+    const linha = { ofertaClyon: "x", valorFixoClyon: "58.00", taxaClyon: "0.10", precoClienteClyon: "58.00", valorPorHora: "58.00", horasConfirmadasEm: new Date() };
+    const t = precoDoTrabalhoClyonDaLinha(linha);
+    expect(precoClyonDesalinhado(t, 159.5)).toBe(false);
+    expect(precoClyonAcompanha(t, 170)).toBeNull();
+    // Sem as horas confirmadas, como sempre.
+    const antes = precoDoTrabalhoClyonDaLinha({ ...linha, horasConfirmadasEm: null });
+    expect(precoClyonDesalinhado(antes, 159.5)).toBe(true);
+  });
+});
