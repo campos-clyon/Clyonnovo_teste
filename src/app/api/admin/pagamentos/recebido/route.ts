@@ -7,7 +7,7 @@ import { avisarProfissionalClientePagouPorPush } from "@/lib/avisar-por-push";
 import { requireAdminGeral } from "@/lib/admin-auth-helper";
 import { getPool, appendOrderHistory, registarSemFalhar, ensureNegociacoesTable } from "@/lib/db";
 import { configuracaoDoEupago } from "@/lib/eupago";
-import { contaDoCliente, taxasDaNegociacao } from "@/lib/taxas-plataforma";
+import { contaDoCliente, taxasDaNegociacao, comSemFatura } from "@/lib/taxas-plataforma";
 import { modeloDaLinha, paraQueDaLinha } from "@/lib/sem-factura";
 import { dividaDoProfissional, temDividaDoProfissional } from "@/lib/divida-do-profissional";
 import {
@@ -190,7 +190,8 @@ export async function POST(req: NextRequest) {
     const taxaDoNovo = novoModelo
       ? taxaAPassarAClyon(
           Number(l.valorAcordado),
-          taxasDaNegociacao(l),
+          // d205: marcado «Sem fatura», a taxa leva o IVA por dentro.
+          comSemFatura(taxasDaNegociacao(l), l.semFactura),
           "normal",
           (await reservasDe([negociacaoId])).get(negociacaoId) ?? 0,
           // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passa só a taxa.

@@ -20408,6 +20408,20 @@ export async function mudarAFacturaDaNegociacao(
     } catch {
       /* sem tabela, sem pagamento */
     }
+    /*
+     * d205 (03-12-2026): no modelo de 15-11 a taxa paga-se em partes (IVA e taxa,
+     * `cobrancasAoProfissional`). Uma parte já marcada como paga prende a fatura,
+     * como o pagamento registado — o que ele pagou foi pela conta de antes.
+     */
+    try {
+      const [partes] = (await conn.execute(
+        "SELECT 1 FROM cobrancasAoProfissional WHERE negociacaoId = ? AND activa = 1 LIMIT 1",
+        [negociacaoId],
+      )) as [unknown[], unknown];
+      if (partes.length > 0) return recusar("ja_entrou");
+    } catch {
+      /* sem tabela, sem partes pagas */
+    }
     if ((Number(n.semFactura) === 1) === semFactura) return recusar("ja_esta");
     const antes = taxasDaNegociacao(n);
     // Sem factura juntam-se as taxas (se ainda não estão); com factura ficam como estão (22-10-2026).

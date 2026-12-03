@@ -4,6 +4,9 @@ import { EMPRESA_PARCEIRA } from "./contas-do-trabalho-clyon";
 import { emEuros, type ContaDoPagamento } from "./conta-do-pagamento";
 import { diaEmLisboa } from "./hora-de-lisboa";
 import type { DeQuemEAFatura } from "./faturas-do-trabalho";
+import { NOTA_AO_PARCEIRO_SEM_FATURA } from "./valor-final-para-o-parceiro";
+
+export { NOTA_AO_PARCEIRO_SEM_FATURA };
 
 /**
  * AS DUAS FATURAS DO TRABALHO, COMO A EQUIPA AS LÊ — d49 (CEO e dono, 16-11-2026).
@@ -55,6 +58,29 @@ export function linhasDasFaturas(
   if (!c) return null;
   const doParceiro = c.faturaDoProfissionalCent / 100;
   const daClyon = c.faturaDaClyonCent / 100;
+  if (c.semFatura) {
+    /*
+     * d205: «Sem fatura» — o cliente paga o valor do trabalho, sem IVA por cima.
+     * A obrigação de faturar o trabalho continua a ser do parceiro; a taxa da
+     * plataforma leva o IVA por dentro, entregue ao Estado.
+     */
+    return [
+      {
+        deQuem: "parceiro",
+        nome: NOME_DA_FATURA_DO_PARCEIRO,
+        valor: doParceiro,
+        valorPorExtenso: `${emEuros(doParceiro)} — sem IVA por cima (marcado sem fatura)`,
+        quemJunta: NOTA_AO_PARCEIRO_SEM_FATURA,
+      },
+      {
+        deQuem: "clyon",
+        nome: c.reservaCent !== 0 ? `${NOME_DA_FATURA_DA_CLYON} e reserva` : NOME_DA_FATURA_DA_CLYON,
+        valor: daClyon,
+        valorPorExtenso: `${emEuros(daClyon)} — IVA incluído (${emEuros(c.ivaDaTaxaCent / 100)})`,
+        quemJunta: `Emite-a a ${EMPRESA_PARCEIRA}; junta-a a equipa, aqui.`,
+      },
+    ];
+  }
   if (c.faturaUnica) {
     // d163: a do parceiro leva o total (o trabalho e a taxa); a da CLYON vai ao parceiro, sem IVA.
     return [

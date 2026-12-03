@@ -1,6 +1,6 @@
 import { A_CARTEIRA_VERIFICA_TODOS_OS_TRABALHOS } from "./pagamento-na-plataforma";
 import { contaDoValorAcordado } from "./pagamento-directo";
-import { quantoOProfissionalRecebe, taxasDaNegociacao } from "./taxas-plataforma";
+import { quantoOProfissionalRecebe, taxasDaNegociacao, comSemFatura } from "./taxas-plataforma";
 import { estaLibertado, faseDoTrabalho, quandoLiberta, type Trabalho } from "./trabalho";
 import { modeloDaNegociacao } from "./iva-incluido";
 import { dividaDoProfissional, temDividaDoProfissional } from "./divida-do-profissional";
@@ -167,6 +167,11 @@ export type TrabalhoNaCarteira = Trabalho & {
   reservaCent?: number | null;
   /** d188: a CLYON assume o IVA da taxa neste trabalho — o parceiro passa só a taxa (`iva-da-taxa-assumido.ts`). */
   ivaDaTaxaAssumido?: boolean;
+  /**
+   * d205: marcado «Sem fatura» (1) — lido por `taxasDaNegociacao`: a taxa leva o
+   * IVA por dentro e o parceiro passa só a taxa (`pagamento-directo.ts`).
+   */
+  semFactura?: number | null;
   /** O método da linha que fechou a dívida inteira em `pagamentos`, quando fechou. */
   dividaFechadaPor?: string | null;
   /**
@@ -290,7 +295,7 @@ export function creditoDaReservaDe(t: TrabalhoNaCarteira, agora: Date): number {
   if (faseDoTrabalho(t) === "a_negociar" || !estaLibertado(t, agora)) return 0;
   const v = t.valorAcordado;
   if (v == null || !Number.isFinite(v)) return 0;
-  const c = contaDoValorAcordado(v, taxasDaNegociacao(t), "normal", t.reservaCent);
+  const c = contaDoValorAcordado(v, comSemFatura(taxasDaNegociacao(t), t.semFactura), "normal", t.reservaCent);
   return c ? c.creditoAoProfissionalCent / 100 : 0;
 }
 
@@ -846,7 +851,8 @@ export function dividasDe(trabalhos: TrabalhoNaCarteira[], agora: Date): DividaN
       if (v == null || !Number.isFinite(v)) continue;
       // A parte da CLYON leva a reserva do valor único (d39); abaixo de zero, o crédito vai para a carteira.
       // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passa só a taxa.
-      const d = taxaAPassarAClyon(v, taxasDaNegociacao(t), "normal", t.reservaCent ?? 0, t.ivaDaTaxaAssumido === true);
+      // d205: marcado «Sem fatura», a taxa leva o IVA por dentro.
+      const d = taxaAPassarAClyon(v, comSemFatura(taxasDaNegociacao(t), t.semFactura), "normal", t.reservaCent ?? 0, t.ivaDaTaxaAssumido === true);
       if (!d || d.total <= 0) continue;
       saida.push({
         negociacaoId: t.negociacaoId,

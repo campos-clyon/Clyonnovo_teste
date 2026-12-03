@@ -115,12 +115,13 @@ describe("d31 — um trabalho de cada modelo nos Pagamentos", () => {
     for (const d of novo.conta!.degraus) expect(d.rotulo).not.toMatch(PROIBIDOS);
   });
 
-  it("o que se recebe é a taxa + IVA dele; sem comprovativo, fatura nem correcção do cliente", () => {
+  // d205 (03-12-2026): o «Com fatura / Sem fatura» voltou ao modelo de 15-11, enquanto a taxa não foi paga.
+  it("o que se recebe é a taxa + IVA dele; sem comprovativo nem correcção do cliente; a fatura muda-se até a taxa entrar", () => {
     expect(novo.dividaDoProfissional).toBe(43.05);
     expect(novo.clientePaga).toBe(430.5);
     expect(novo.profissionalRecebe).toBe(387.45);
     expect(novo.recebido).toBe(false);
-    expect(novo.podeMudarFactura).toBe(false);
+    expect(novo.podeMudarFactura).toBe(true);
     expect(novo.correccao).toBeNull();
     expect(novo.taxaEmMao).toMatchObject({ valor: 43.05, cobrada: false });
   });

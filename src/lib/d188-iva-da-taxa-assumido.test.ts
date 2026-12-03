@@ -122,7 +122,7 @@ describe("as Finanças: o IVA a entregar fica igual, e o que a CLYON assumiu é 
 
   it("a passagem das Finanças leva o IVA de sempre e o que se assumiu (financas-na-base.ts)", () => {
     const f = ler("src/lib/financas-na-base.ts");
-    expect(f).toMatch(/taxaAPassarAClyon\(acordado, taxasDaNegociacao\(l\), "normal", reservas\.get\(id\) \?\? 0, ivaAssumido\.has\(id\)\)/);
+    expect(f).toMatch(/taxaAPassarAClyon\(acordado, comSemFatura\(taxasDaNegociacao\(l\), l\.semFactura\), "normal", reservas\.get\(id\) \?\? 0, ivaAssumido\.has\(id\)\)/);
     expect(f).toContain("{ iva: t.iva + assumido, comissao: t.comissao, ivaAssumido: assumido }");
   });
 });

@@ -8,7 +8,7 @@ import { ensureNegociacoesTable, ensureSimulatorOrdersTable, getPool } from "@/l
 import { taxaAbaixoDoEscalao, taxaPeloValor } from "@/lib/oferta-clyon";
 import { faseDoDinheiro, recebidoDoCliente } from "@/lib/dinheiro-do-trabalho";
 import { lerComoPagou, lerParaQue, valorDoPagamento, type ComoPagou, type ParaQue } from "@/lib/pagamento-declarado";
-import { quantoOProfissionalRecebe, taxasDaNegociacao, contaDoCliente, type Taxas } from "@/lib/taxas-plataforma";
+import { quantoOProfissionalRecebe, taxasDaNegociacao, comSemFatura, contaDoCliente, type Taxas } from "@/lib/taxas-plataforma";
 import { eSemFactura, modeloDaLinha, pagouSemFactura, paraQueDaLinha } from "@/lib/sem-factura";
 import { dividaDoProfissional, temDividaDoProfissional } from "@/lib/divida-do-profissional";
 import { lerForma } from "@/lib/forma-de-pagamento";
@@ -76,6 +76,12 @@ export type TrabalhoParaGerir = {
   semFactura: boolean;
   podeMudarFactura: boolean;
   porqueNaoMudaFactura: string | null;
+  /**
+   * d205: no modelo de 15-11, a conta «Sem fatura» deste trabalho (o cliente paga
+   * o valor; o IVA da taxa por dentro): o que se mostra antes de marcar. Ausente
+   * fora do modelo de 15-11.
+   */
+  seSemFatura?: { total: number; iva: number; clyon: number; profissional: number } | null;
   /**
    * O CLIENTE PAGOU SEM FACTURA, e porquê — 25-10-2026 (d19). Marcada nos
    * Pagamentos ou declarada ao confirmar (`pagouSemFactura`); o motivo é nulo
@@ -452,15 +458,33 @@ export function noNovoModelo<T extends TrabalhoParaGerir>(
       fase: faseDoDinheiro(base),
       recebido: false,
       podeMudarFactura: false,
-      porqueNaoMudaFactura:
-        "No modelo de 15/11 o cliente paga ao profissional, e a fatura do trabalho é dele — aqui não se muda.",
+      porqueNaoMudaFactura: "O pagamento do cliente ao profissional já está registado — para mudar agora, corrija o valor.",
       conta: contaDoRegistoNoNovoModelo(d, linha.taxas.cliente + linha.taxas.profissional, taxaPaga),
     };
   }
+  // d205: marcado «Sem fatura», a conta do modelo de 15-11 leva o IVA da taxa por dentro.
+  if (linha.semFactura) linha = { ...linha, taxas: comSemFatura(linha.taxas, true) };
   const regime = regimeDaNegociacao(l);
   // A reserva do valor único (d39), lida à parte e posta na linha por quem chama.
   const reserva = reservaDaLinha(l);
-  const c = contaDoValorAcordado(acordado, linha.taxas, regime, reserva);
+    const c = contaDoValorAcordado(acordado, linha.taxas, regime, reserva);
+  // d205: a conta «Sem fatura», para o botão dizer o que muda antes de se marcar.
+  const sf = contaDoValorAcordado(acordado, { ...linha.taxas, semFatura: true }, regime, reserva);
+  const seSemFatura = sf
+    ? {
+        total: sf.totalAoClienteCent / 100,
+        iva: sf.ivaDaTaxaCent / 100,
+        clyon: sf.baseDaFaturaDaClyonCent / 100,
+        profissional: sf.ficaAoProfissionalCent / 100,
+      }
+    : null;
+  /*
+   * d205 (CEO e dono, 03-12-2026): o «Com fatura / Sem fatura» volta no modelo de
+   * 15-11, com as travas de sempre — nunca em dinheiro, nem depois de o parceiro
+   * ter pago a taxa (toda ou uma parte): o que pagou foi pela conta de antes.
+   */
+  const emDinheiro = lerForma(linha.formaDePagamento) === "dinheiro";
+  const taxaJaEntrou = linha.clientePagouEm != null || jaPagoEmPartes > 0;
   // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passa só a taxa.
   const taxa = taxaAPassarAClyon(acordado, linha.taxas, regime, reserva, ivaDaTaxaAssumidoDaLinha(l));
   const divida = taxa ? taxa.total : null;
@@ -481,9 +505,13 @@ export function noNovoModelo<T extends TrabalhoParaGerir>(
     profissionalRecebe: c ? c.ficaAoProfissionalCent / 100 : linha.profissionalRecebe,
     fase: faseDoDinheiro(base),
     recebido: false,
-    podeMudarFactura: false,
-    porqueNaoMudaFactura:
-      "No modelo de 15/11 o cliente paga ao profissional, e a fatura do trabalho é dele — aqui não se muda.",
+    podeMudarFactura: !emDinheiro && !taxaJaEntrou,
+    porqueNaoMudaFactura: emDinheiro
+      ? "Em dinheiro o profissional recebe em mão — aqui não se muda."
+      : taxaJaEntrou
+        ? "O parceiro já pagou a taxa deste trabalho (ou parte dela) — para mudar agora, corrija o valor."
+        : null,
+    seSemFatura,
     conta: contaDoNovoModelo(acordado, linha.taxas, regime, linha.clientePagouEm != null, reserva, ivaDaTaxaAssumidoDaLinha(l)),
     taxaEmMao: taxaDoPagoEmMao({
       formaDePagamento: linha.formaDePagamento,

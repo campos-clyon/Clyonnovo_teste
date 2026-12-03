@@ -74,7 +74,7 @@ import { lerMotivoSemFactura, taxasSemFactura } from "@/lib/sem-factura";
 import { fraseDoSemFacturaNoMes, semFacturaNoMes } from "@/lib/sem-factura-no-mes";
 import CampoDoMotivoSemFactura from "@/components/admin/CampoDoMotivoSemFactura";
 import type { ContaDoPagamento as Conta } from "@/lib/conta-do-pagamento";
-import { TAXA_POR_RECEBER_DO_PARCEIRO, TAXA_RECEBIDA_DO_PARCEIRO } from "@/lib/conta-do-pagamento";
+import { TAXA_POR_RECEBER_DO_PARCEIRO, TAXA_RECEBIDA_DO_PARCEIRO, fraseDaContaSemFatura } from "@/lib/conta-do-pagamento";
 import ContaDoPagamento from "@/components/ContaDoPagamento";
 import BotaoDoComprovativo, { BotaoEnviarComprovativo } from "@/components/admin/BotaoDoComprovativo";
 import {
@@ -371,6 +371,8 @@ type Trabalho = {
   semFactura?: boolean;
   podeMudarFactura?: boolean;
   porqueNaoMudaFactura?: string | null;
+  /** d205: no modelo de 15-11, a conta «Sem fatura» (o IVA da taxa por dentro) — para dizer o que muda. */
+  seSemFatura?: { total: number; iva: number; clyon: number; profissional: number } | null;
   /** O cliente pagou sem factura, e o motivo escrito — nulo nos de antes (25-10-2026, d19). */
   pagouSemFactura?: boolean;
   motivoSemFactura?: string | null;
@@ -2910,7 +2912,18 @@ function Linha({
                 })}
               </div>
               <p className="mt-1 text-[11px] text-slate-400">
-                {t.taxas.cliente === 0
+                {t.novoModelo
+                  ? /*
+                     * d205 (CEO e dono, 03-12-2026): sem fatura, o cliente paga o valor
+                     * do trabalho; a taxa da plataforma leva o IVA por dentro, que vai
+                     * ao Estado. O parceiro recebe o mesmo; a fatura do trabalho é dele.
+                     */
+                    t.semFactura && t.conta?.semFatura
+                    ? `${fraseDaContaSemFatura(t.conta)}. ${t.profissional} recebe o mesmo; a obrigação de faturar o trabalho continua a ser dele.`
+                    : t.seSemFatura
+                      ? `Sem fatura: ${fraseDaContaSemFatura(t.seSemFatura)}. ${t.profissional} recebe o mesmo (${euros(t.seSemFatura.profissional)}); o IVA da taxa sai do que fica à CLYON, e a obrigação de faturar o trabalho continua a ser dele.`
+                      : null
+                  : t.taxas.cliente === 0
                   ? // As taxas já estão juntas (ou é um Trabalho CLYON): só muda o IVA (22-10-2026).
                     t.semFactura
                     ? `Sem fatura: o cliente paga ${euros(t.conta ? t.conta.semIva : contaDoCliente(t.valorAcordado, t.taxas).semIva)}, sem IVA. Com fatura soma-se o IVA, que vai para o Estado — o profissional e a CLYON recebem o mesmo.`

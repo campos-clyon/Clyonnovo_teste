@@ -65,6 +65,15 @@ export type Taxas = {
    * se faz; ausente = as duas faturas de antes.
    */
   faturaUnica?: boolean;
+  /**
+   * d205 (CEO e dono, 03-12-2026): o trabalho do modelo de 15-11 marcado «Sem
+   * fatura» nos Pagamentos (`negociacoes.semFactura`). O cliente paga o valor do
+   * trabalho, sem IVA por cima; a taxa da plataforma sai dele com o IVA da taxa
+   * POR DENTRO (taxa × 23/123), que continua a ser entregue ao Estado — diminui o
+   * que fica à CLYON, nunca o que o parceiro recebe (`pagamento-directo.ts`).
+   * Viaja com as taxas, como a fatura única; ausente = com fatura.
+   */
+  semFatura?: boolean;
 };
 
 export const TAXAS_DE_ORIGEM: Taxas = {
@@ -229,6 +238,16 @@ export function taxasDaNegociacao(
    */
   if (linha && faturaUnicaDaNegociacao(linha, agora)) taxas.faturaUnica = true;
   return taxas;
+}
+
+/**
+ * AS TAXAS DE UM TRABALHO DO MODELO DE 15-11 MARCADO «SEM FATURA» — d205.
+ * `marca` é a da negociação (`negociacoes.semFactura`: 1, ou `true`). Põe-se
+ * só nas contas do modelo de 15-11 (`contaDoPagamentoDirecto`); as do modelo
+ * antigo seguem `sem-factura.ts` e nunca a levam.
+ */
+export function comSemFatura<T extends Taxas>(taxas: T, marca: unknown): T {
+  return marca === true || Number(marca) === 1 ? { ...taxas, semFatura: true } : taxas;
 }
 
 /**

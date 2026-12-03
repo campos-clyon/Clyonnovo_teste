@@ -11,6 +11,7 @@ import {
   comissaoDaClyon,
   contaDoCliente,
   taxasDaNegociacao,
+  comSemFatura,
 } from "@/lib/taxas-plataforma";
 import { PAGAR_ANTES_DO_CLIENTE, podePagarAoProfissional } from "@/lib/pagar-antes-do-cliente";
 import { precoDoCliente } from "@/lib/preco-do-cliente";
@@ -417,7 +418,7 @@ export async function GET(req: NextRequest) {
       const divida = daCarteira
         ? daCarteira.total
         : novo
-          ? (taxaAPassarAClyon(acordado, taxas, "normal", reservas.get(Number(l.negociacaoId)) ?? 0, ivaAssumido.has(Number(l.negociacaoId)))?.total ?? null)
+          ? (taxaAPassarAClyon(acordado, comSemFatura(taxas, l.semFactura), "normal", reservas.get(Number(l.negociacaoId)) ?? 0, ivaAssumido.has(Number(l.negociacaoId)))?.total ?? null)
           : comDivida
           ? dividaDoProfissional(acordado, taxas).total
           : emMaoRegistado
@@ -493,7 +494,7 @@ export async function GET(req: NextRequest) {
           ? new Date((l.feitoEm ?? l.execucaoEnviadaEm) as string).toISOString()
           : null,
         clientePaga: novo
-          ? (contaDoValorAcordado(acordado, taxas, regimeDaNegociacao(l), reservas.get(Number(l.negociacaoId)) ?? 0)?.totalAoClienteCent ?? 0) / 100
+          ? (contaDoValorAcordado(acordado, comSemFatura(taxas, l.semFactura), regimeDaNegociacao(l), reservas.get(Number(l.negociacaoId)) ?? 0)?.totalAoClienteCent ?? 0) / 100
           : precoDoCliente(acordado, taxas, modelo).aPagar,
         ivaIncluido: modelo === "iva_incluido",
         dividaDoProfissional: divida,
@@ -516,10 +517,11 @@ export async function GET(req: NextRequest) {
           true,
         ),
       };
+      // d205: marcado «Sem fatura», o IVA da taxa vai por dentro (comSemFatura).
       // O modelo de 15-11 (d31): a conta do modelo novo — a taxa por receber dele, nunca «a pagar ao profissional».
       if (novo) trabalho.conta = contaDoNovoModelo(
           acordado,
-          taxas,
+          comSemFatura(taxas, l.semFactura),
           regimeDaNegociacao(l),
           dividaPaga === true,
           reservas.get(Number(l.negociacaoId)) ?? 0,

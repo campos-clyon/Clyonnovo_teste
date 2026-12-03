@@ -164,7 +164,7 @@ export type TrabalhoParaODinheiro = {
   clientePagou?: boolean | null;
   valorAcordado?: number | string | null;
   /** As taxas DESTA negociação (`taxas` na rota). Sem elas, as de origem. */
-  taxas?: { cliente?: unknown; profissional?: unknown; faturaUnica?: boolean } | null;
+  taxas?: { cliente?: unknown; profissional?: unknown; faturaUnica?: boolean; semFatura?: boolean } | null;
   /** Quando a negociação abriu (`criadaEm`): decide se há IVA incluído. */
   criadaEm?: Date | string | null;
   pagoEm?: Date | string | null;
@@ -193,7 +193,9 @@ export function ondeEstaODinheiro(
     t.taxas ? { taxaCliente: t.taxas.cliente, taxaProfissional: t.taxas.profissional } : null,
   );
   // d163: a fatura única vem com as taxas da negociação (`taxasDaNegociacao`, pela data do contrato).
-  const taxas = t.taxas?.faturaUnica ? { ...validas, faturaUnica: true } : validas;
+  const comUnica = t.taxas?.faturaUnica ? { ...validas, faturaUnica: true } : validas;
+  // d205: e a marca «Sem fatura» (o IVA da taxa por dentro).
+  const taxas = t.taxas?.semFatura ? { ...comUnica, semFatura: true } : comUnica;
   const noNovoModelo = t.noNovoModelo === true;
   // No modelo de 15-11 (d17) é como em mão: o cliente pagou-lhe, e a taxa da plataforma é da CLYON.
   const emDinheiro = noNovoModelo || lerForma(t.formaDePagamento) === "dinheiro";

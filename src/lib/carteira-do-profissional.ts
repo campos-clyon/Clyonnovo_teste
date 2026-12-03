@@ -6,7 +6,7 @@ import {
   type PagamentoQueFecha,
 } from "./pagamentos-na-base";
 import { reservasDe } from "./reserva-na-base";
-import { ivaDaTaxaAssumidoDe } from "./iva-da-taxa-assumido-lido";
+import { ivaDaTaxaAssumidoDe, semFaturaDe } from "./iva-da-taxa-assumido-lido";
 import { transferidoAntesDasFolhasFinais } from "./folha-final-na-base";
 import { verificaOPagamento, type TrabalhoNaCarteira } from "./carteira";
 import { modeloDaNegociacao } from "./iva-incluido";
@@ -249,6 +249,8 @@ export async function trabalhosDaCarteira(
   const reservas = await reservasDe(linhas.map((l) => Number(l.id))).catch(() => new Map<number, number>());
   // d188: onde a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa.
   const ivaAssumido = await ivaDaTaxaAssumidoDe(linhas.map((l) => Number(l.id))).catch(() => new Set<number>());
+  // d205: os marcados «Sem fatura» — a taxa leva o IVA por dentro.
+  const semFatura = await semFaturaDe(linhas.map((l) => Number(l.id))).catch(() => new Set<number>());
 
   const agora = agoraDoModelo();
   const vale = novoModeloEmVigor(agora);
@@ -348,6 +350,7 @@ export async function trabalhosDaCarteira(
     pagoAoProfissionalValor: l.pagoEm != null ? (transferidos.get(Number(l.id)) ?? null) : null,
     reservaCent: reservas.get(Number(l.id)) ?? null,
     ivaDaTaxaAssumido: ivaAssumido.has(Number(l.id)),
+    semFactura: semFatura.has(Number(l.id)) ? 1 : 0,
     };
   });
 }

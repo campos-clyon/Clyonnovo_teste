@@ -20,7 +20,7 @@ const PORQUE: Record<string, [string, number]> = {
   nao_existe: ["Trabalho não encontrado.", 404],
   nao_fechado: ["Este trabalho ainda não está fechado.", 409],
   em_dinheiro: ["Em dinheiro o profissional recebe em mão — aqui não se muda.", 409],
-  ja_entrou: ["O pagamento do cliente já está registado — para mudar agora, corrija o valor.", 409],
+  ja_entrou: ["O pagamento já está registado (do cliente, ou a taxa do parceiro) — para mudar agora, corrija o valor.", 409],
   pro_ja_pago: ["Já se pagou ao profissional, e sem fatura as taxas juntam-se — ele receberia outro valor. Para mudar agora, corrija o valor.", 409],
   ja_esta: ["Já está assim.", 409],
 };

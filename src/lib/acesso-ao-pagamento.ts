@@ -6,7 +6,7 @@ import {
 import { reservaDaLinha } from "./reserva";
 import { hashDeToken, verificarTokenDeAcesso } from "./pedido-acesso";
 import { ligacaoDoPedidoValida } from "./ligacoes-do-pedido";
-import { regimeDeIva, taxasDaNegociacao, type RegimeIva, type Taxas } from "./taxas-plataforma";
+import { regimeDeIva, taxasDaNegociacao, comSemFatura, type RegimeIva, type Taxas } from "./taxas-plataforma";
 import { lerForma, type FormaDePagamento } from "./forma-de-pagamento";
 import type { ModeloDoPreco } from "./iva-incluido";
 import { eSemFactura, modeloDaLinha } from "./sem-factura";
@@ -301,7 +301,8 @@ export async function trabalhoQueSePodePagar(
       profissionalNome: linha.profissionalNome,
       acordado,
       regime: regimeDeIva(linha.regimeIva),
-      taxas: taxasDaNegociacao(linha),
+      // d205: no modelo de 15-11, marcado «Sem fatura», a taxa leva o IVA por dentro.
+      taxas: novoModelo ? comSemFatura(taxasDaNegociacao(linha), eSemFactura(linha)) : taxasDaNegociacao(linha),
       formaDePagamento: lerForma((linha as { formaDePagamento?: unknown }).formaDePagamento),
       // Sem factura (21-10-2026): sem IVA — ver `sem-factura.ts`.
       modelo: modeloDaLinha(linha, linha.createdAt),

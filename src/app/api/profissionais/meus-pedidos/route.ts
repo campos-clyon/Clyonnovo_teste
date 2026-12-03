@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { reservasDe } from "@/lib/reserva-na-base";
-import { ivaDaTaxaAssumidoDe } from "@/lib/iva-da-taxa-assumido-lido";
+import { ivaDaTaxaAssumidoDe, semFaturaDe } from "@/lib/iva-da-taxa-assumido-lido";
+import { NOTA_AO_PARCEIRO_SEM_FATURA } from "@/lib/valor-final-para-o-parceiro";
 import { negociacoesDoProfissional, getPool, custosEBaseDoProfissional, mudancasEscolhidasDoProfissional } from "@/lib/db";
 import { mudancaEscolhida, semDerrubar, taxasDaMudancaEscolhida } from "@/lib/mudanca-escolhida-pelo-cliente";
 import type { MudancaEscolhidaNaBase } from "@/lib/db";
@@ -15,7 +16,7 @@ import {
 import { tokenDoProfissional } from "@/lib/profissional-auth";
 import { sessaoActivaDoProfissional } from "@/lib/sessao-activa-do-profissional";
 import { vistaParaOEstado } from "@/lib/pedido-valores";
-import { quantoOProfissionalRecebe, taxasDaNegociacao } from "@/lib/taxas-plataforma";
+import { quantoOProfissionalRecebe, taxasDaNegociacao, comSemFatura } from "@/lib/taxas-plataforma";
 import { lerForma } from "@/lib/forma-de-pagamento";
 import { modoDaOferta } from "@/lib/oferta-clyon";
 import { pedidoArrumado } from "@/lib/pedido-arrumado";
@@ -176,6 +177,8 @@ export async function GET(req: NextRequest) {
     const reservas = await reservasDe([...doNovoModelo]).catch(() => new Map<number, number>());
     // d188: onde a CLYON assumiu o IVA da taxa — o parceiro passa só a taxa.
     const ivaAssumido = await ivaDaTaxaAssumidoDe([...doNovoModelo]).catch(() => new Set<number>());
+    // d205: os marcados «Sem fatura» — a taxa leva o IVA por dentro, e a fatura do trabalho continua a ser dele.
+    const semFatura = await semFaturaDe([...doNovoModelo]).catch(() => new Set<number>());
 
     const agora = new Date();
 
@@ -455,7 +458,7 @@ export async function GET(req: NextRequest) {
       // d5: numa mudança escolhida pela lista, o «recebe por hora» é o da tarifa congelada, em todo o lado.
       const escolhidaDela = escolhidas.get(Number(l.id));
       const daMudanca = escolhidaDela ? taxasDaMudancaEscolhida(escolhidaDela.tarifaCongeladaJson, gravadasDela) : gravadasDela;
-      const taxasDela = faturaUnicaDela ? { ...daMudanca, faturaUnica: true } : daMudanca;
+      const taxasDela = comSemFatura(faturaUnicaDela ? { ...daMudanca, faturaUnica: true } : daMudanca, semFatura.has(Number(l.id)));
       const fase = faseDoTrabalho(l as never);
 
       /*
@@ -554,7 +557,13 @@ export async function GET(req: NextRequest) {
          * cliente escolheu pagar-lhe, quanto passa à CLYON e até quando.
          * Nulos fora do modelo de 15-11.
          */
-        fraseDoValorNoNovoModelo: doNovoModelo.has(Number(l.id)) ? `${fraseDoQueFicaEPassa(faturaUnicaDela)} · o valor é sem IVA` : null,
+        fraseDoValorNoNovoModelo: doNovoModelo.has(Number(l.id))
+          ? semFatura.has(Number(l.id))
+            ? `${NOTA_AO_PARCEIRO_SEM_FATURA} A taxa da plataforma passa à CLYON com o IVA incluído.`
+            : `${fraseDoQueFicaEPassa(faturaUnicaDela)} · o valor é sem IVA`
+          : null,
+        // d205: marcado «Sem fatura» nos Pagamentos (a conta leva o IVA da taxa por dentro).
+        semFatura: semFatura.has(Number(l.id)),
         comoRecebe:
           doNovoModelo.has(Number(l.id)) && l.estado === "acordada"
             ? (() => {

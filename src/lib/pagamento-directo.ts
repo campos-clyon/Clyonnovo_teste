@@ -61,6 +61,8 @@ export type EntradaDoPagamentoDirecto = {
    * `taxas.faturaUnica`; sem as duas, as duas faturas de antes.
    */
   faturaUnica?: boolean;
+  /** d205: «Sem fatura» (IVA da taxa por dentro). Sem ele, vale o de `taxas.semFatura`. */
+  semFatura?: boolean;
 };
 
 export type ContaDoPagamentoDirecto = {
@@ -106,6 +108,12 @@ export type ContaDoPagamentoDirecto = {
   regime: RegimeDoProfissional;
   /** d163: a conta da fatura única (contratado a partir de 16-12-2026)? */
   faturaUnica: boolean;
+  /**
+   * d205: a conta «Sem fatura» — o cliente paga o valor (sem IVA por cima); a
+   * parte da CLYON leva o IVA da taxa POR DENTRO (`ivaDaTaxaCent` = parte × 23/123),
+   * `baseDaFaturaDaClyonCent` = parte − esse IVA, e o parceiro não soma IVA.
+   */
+  semFatura: boolean;
 };
 
 /** Valores acima disto (em cêntimos) recusam-se: 100 000 € é um erro de escrita. */
@@ -119,6 +127,16 @@ function emPontos(p: number): number {
 /** `cent × pontos / 10000`, com o meio cêntimo para cima, só com inteiros. */
 function partePorPontos(cent: number, pontos: number): number {
   return Math.floor((cent * pontos + 5000) / 10000);
+}
+
+/**
+ * O IVA QUE JÁ ESTÁ DENTRO DE UM VALOR — d205: `cent × iva / (1 + iva)`, com o
+ * meio cêntimo para cima, só com inteiros (23 %: × 23/123).
+ */
+export function ivaPorDentro(cent: number, pontosDoIva: number): number {
+  if (!(cent > 0) || !(pontosDoIva > 0)) return 0;
+  const divisor = 10000 + pontosDoIva;
+  return Math.floor((2 * cent * pontosDoIva + divisor) / (2 * divisor));
 }
 
 export function contaDoPagamentoDirecto(
@@ -164,6 +182,45 @@ export function contaDoPagamentoDirecto(
    * parte dela sem IVA (art. 53.º). Nas duas faturas de antes, o IVA da taxa ia
    * na fatura da taxa, ao cliente.
    */
+  /*
+   * d205 — SEM FATURA (CEO e dono, 03-12-2026). O cliente paga o valor do
+   * trabalho, sem IVA por cima. A parte da CLYON sai desse valor e é tratada
+   * como COM IVA INCLUÍDO: o IVA da taxa calcula-se por dentro dela e continua a
+   * ser entregue ao Estado. O parceiro fica com o mesmo (a base dele), sem IVA a
+   * somar; a fatura do trabalho continua a ser dele. Tem precedência sobre a
+   * fatura única.
+   */
+  const semFatura = e.semFatura ?? e.taxas.semFatura === true;
+  if (semFatura) {
+    const ivaDentro = ivaPorDentro(baseDaFaturaDaClyon, pbIva);
+    const faturaDaClyonSF = baseDaFaturaDaClyon;
+    const totalSF = base + faturaDaClyonSF;
+    return {
+      ok: true,
+      conta: {
+        servicoCent: servico,
+        materialCent: material,
+        taxaCent: taxa,
+        reservaCent: reserva,
+        baseDaFaturaDaClyonCent: baseDaFaturaDaClyon - ivaDentro,
+        creditoAoProfissionalCent: credito,
+        ivaDaTaxaCent: ivaDentro,
+        faturaDaClyonCent: faturaDaClyonSF,
+        baseDoProfissionalCent: base,
+        baseDaFaturaDoProfissionalCent: base,
+        ivaDoProfissionalCent: 0,
+        faturaDoProfissionalCent: base,
+        totalAoClienteCent: totalSF,
+        aPassarAClyonCent: faturaDaClyonSF,
+        ficaAoProfissionalCent: totalSF - faturaDaClyonSF,
+        liquidoDoProfissionalCent: liquido,
+        ficaAClyonCent: parteDaClyon - ivaDentro,
+        regime: e.regime,
+        faturaUnica: false,
+        semFatura: true,
+      },
+    };
+  }
   const faturaUnica = e.faturaUnica ?? e.taxas.faturaUnica === true;
   const ivaDaTaxa = faturaUnica ? 0 : partePorPontos(baseDaFaturaDaClyon, pbIva);
   const faturaDaClyon = baseDaFaturaDaClyon + ivaDaTaxa;
@@ -194,6 +251,7 @@ export function contaDoPagamentoDirecto(
       ficaAClyonCent: parteDaClyon,
       regime: e.regime,
       faturaUnica,
+      semFatura: false,
     },
   };
 }
@@ -205,8 +263,8 @@ export function emCentimos(euros: number): number {
 
 /** A conta em euros, para ecrãs e mensagens. */
 export type ContaDoPagamentoDirectoEmEuros = {
-  [K in keyof Omit<ContaDoPagamentoDirecto, "regime" | "faturaUnica"> as K extends `${infer N}Cent` ? N : never]: number;
-} & { regime: RegimeDoProfissional; faturaUnica: boolean };
+  [K in keyof Omit<ContaDoPagamentoDirecto, "regime" | "faturaUnica" | "semFatura"> as K extends `${infer N}Cent` ? N : never]: number;
+} & { regime: RegimeDoProfissional; faturaUnica: boolean; semFatura: boolean };
 
 export function emEurosDaConta(c: ContaDoPagamentoDirecto): ContaDoPagamentoDirectoEmEuros {
   const e = (v: number) => v / 100;
@@ -230,6 +288,7 @@ export function emEurosDaConta(c: ContaDoPagamentoDirecto): ContaDoPagamentoDire
     ficaAClyon: e(c.ficaAClyonCent),
     regime: c.regime,
     faturaUnica: c.faturaUnica,
+    semFatura: c.semFatura,
   };
 }
 

@@ -1,7 +1,7 @@
 import { negociacoesDoPedido, perfilDoProfissional } from "@/lib/db";
 import { avisarTrabalhoConfirmado } from "@/lib/email-proposta";
 import { avisarProfissionalConfirmadoPorPush } from "@/lib/avisar-por-push";
-import { quantoOProfissionalRecebe, taxasDaNegociacao } from "@/lib/taxas-plataforma";
+import { quantoOProfissionalRecebe, taxasDaNegociacao, comSemFatura } from "@/lib/taxas-plataforma";
 import { destinoDoValorConcluido, type DestinoDoValor, type TrabalhoNaCarteira } from "@/lib/carteira";
 import { dividaDoRegistoEmMao, pagoAoProfissionalRegistado } from "@/lib/pago-em-mao";
 import { casoDoDestino } from "@/lib/fim-do-trabalho";
@@ -67,7 +67,8 @@ export async function avisarProfissionalTrabalhoConfirmado(dados: {
       console.error("[avisar-confirmacao] não li a carteira:", err);
     }
 
-    const taxas = taxasDaNegociacao(n);
+    // d205: no modelo de 15-11, a marca «Sem fatura» vem com a carteira (a leitura de `n` pode não a trazer).
+    const taxas = lido?.noNovoModelo === true ? comSemFatura(taxasDaNegociacao(n), lido.semFactura) : taxasDaNegociacao(n);
     const modelo = modeloDaNegociacao(n.createdAt);
     /*
      * PAGO EM MÃO NUM TRABALHO DA PLATAFORMA — 04-11-2026 (d9, dono). *«Hoje

@@ -36,7 +36,8 @@ export function taxaAPassarAClyon(
 ): (DividaDoProfissional & { ivaAssumidoPelaClyon?: number }) | null {
   const c = contaDoValorAcordado(acordado, taxas, regime, reservaCent);
   if (!c) return null;
-  const assumido = ivaDaTaxaAssumido === true ? c.ivaDaTaxaCent : 0;
+  // d205: sem fatura, o IVA da taxa já vem por dentro dela — não há IVA a assumir à parte.
+  const assumido = ivaDaTaxaAssumido === true && !c.semFatura ? c.ivaDaTaxaCent : 0;
   return {
     recebidoDoCliente: c.totalAoClienteCent / 100,
     liquido: (c.ficaAoProfissionalCent + assumido) / 100,

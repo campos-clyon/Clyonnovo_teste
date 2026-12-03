@@ -38,6 +38,12 @@ export const FICA_PARA_SI = "Fica para si";
 export const PASSA_A_CLYON = "Passa à CLYON";
 /** d188: a frase quando a CLYON assumiu o IVA da taxa. */
 export const O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON = "taxa da plataforma; o IVA dela fica por conta da CLYON";
+/** d205: as frases de um trabalho marcado «Sem fatura». */
+export const TAXA_COM_IVA_INCLUIDO = "taxa da plataforma, IVA incluído";
+export const SEM_FATURA_AO_LADO = "(sem fatura — sem IVA por cima)";
+/** d205: a nota ao parceiro num trabalho marcado «Sem fatura». */
+export const NOTA_AO_PARCEIRO_SEM_FATURA =
+  "Marcado sem fatura: o cliente paga o valor do trabalho, sem IVA por cima. A obrigação de faturar o trabalho continua a ser do parceiro.";
 
 export type ValorFinalParaOParceiro = {
   /** O que o cliente lhe paga, com IVA quando o há — o valor final do trabalho. */
@@ -65,6 +71,12 @@ export type ValorFinalParaOParceiro = {
   ivaAssumidoPelaClyon: number;
   regime: RegimeDoProfissional;
   faturaUnica: boolean;
+  /**
+   * d205: marcado «Sem fatura» — o cliente paga o valor, sem IVA por cima; o que
+   * passa à CLYON é a taxa com o IVA dela por dentro. A obrigação de faturar o
+   * trabalho continua a ser dele.
+   */
+  semFatura?: boolean;
 };
 
 /**
@@ -84,7 +96,8 @@ export function valorFinalParaOParceiro(
   const c = contaDoValorAcordado(valor, taxas, regime, reservaCent);
   if (!c) return null;
   // d188: o mesmo número da carteira e da referência (`taxaAPassarAClyon` com a marca).
-  const assumidoCent = ivaDaTaxaAssumido === true ? c.ivaDaTaxaCent : 0;
+  // d205: sem fatura o IVA da taxa já vem por dentro — nada a assumir à parte.
+  const assumidoCent = ivaDaTaxaAssumido === true && !c.semFatura ? c.ivaDaTaxaCent : 0;
   const semIvaCent = c.baseDoProfissionalCent + c.baseDaFaturaDaClyonCent;
   return {
     clientePaga: c.totalAoClienteCent / 100,
@@ -99,6 +112,7 @@ export function valorFinalParaOParceiro(
     ivaAssumidoPelaClyon: assumidoCent / 100,
     regime: c.regime,
     faturaUnica: c.faturaUnica,
+    ...(c.semFatura ? { semFatura: true } : {}),
   };
 }
 
@@ -130,7 +144,9 @@ export type TextosDoValorFinal = {
  */
 export function textosDoValorFinal(v: ValorFinalParaOParceiro, unidade = ""): TextosDoValorFinal {
   const e = (n: number) => `${emEurosDoParceiro(n)}${unidade}`;
-  const deQue = v.comReserva
+  const deQue = v.semFatura
+    ? TAXA_COM_IVA_INCLUIDO
+    : v.comReserva
     ? PARTE_DA_CLYON_COM_RESERVA
     : (v.ivaAssumidoPelaClyon ?? 0) > 0
       ? `${O_IVA_DA_TAXA_FICA_POR_CONTA_DA_CLYON}: ${e(v.ivaAssumidoPelaClyon)}`
@@ -139,7 +155,7 @@ export function textosDoValorFinal(v: ValorFinalParaOParceiro, unidade = ""): Te
       : "taxa da plataforma, sem IVA";
   return {
     clientePaga: e(v.clientePaga),
-    semIvaAoLado: v.comIva ? `(${e(v.clientePagaSemIva)} + IVA)` : "(isento de IVA)",
+    semIvaAoLado: v.semFatura ? SEM_FATURA_AO_LADO : v.comIva ? `(${e(v.clientePagaSemIva)} + IVA)` : "(isento de IVA)",
     ficaParaSi: e(v.ficaParaSi),
     passaAClyon: `${PASSA_A_CLYON}: ${e(v.passaAClyon)} (${deQue})`,
     ivaDaSuaFatura: v.ivaDaSuaFatura > 0 ? `IVA da sua fatura: ${e(v.ivaDaSuaFatura)}, que entrega ao Estado` : null,

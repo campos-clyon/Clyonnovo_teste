@@ -25,7 +25,7 @@ import { explicacaoDoStandBy, PAGAR_O_VALOR_EM_ATRASO, prazoDoValorEmAtraso } fr
 import { faixaDoValorAPassar, linhaDoValorAPassar } from "@/lib/como-recebe-no-novo-modelo";
 import { trabalhosDaCarteira } from "@/lib/carteira-do-profissional";
 import { faseDoTrabalho } from "@/lib/trabalho";
-import { quantoOProfissionalRecebe, taxasDaNegociacao } from "@/lib/taxas-plataforma";
+import { quantoOProfissionalRecebe, taxasDaNegociacao, comSemFatura } from "@/lib/taxas-plataforma";
 import { ibanEncurtado } from "@/lib/iban";
 import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 import { contaDaCarteira } from "@/lib/trabalhos-da-carteira";
@@ -337,7 +337,7 @@ export async function GET(req: NextRequest) {
       const valorFinal =
         t && n
           ? valorFinalDoTrabalho(
-              { noNovoModelo: true, regimeParaAConta: regimesDaCarteira.get(l.negociacaoId) ?? "normal", taxas: taxasDaNegociacao(n), reservaCent: t.reservaCent ?? 0, ivaDaTaxaAssumido: t.ivaDaTaxaAssumido === true },
+              { noNovoModelo: true, regimeParaAConta: regimesDaCarteira.get(l.negociacaoId) ?? "normal", taxas: comSemFatura(taxasDaNegociacao(n), t.semFactura), reservaCent: t.reservaCent ?? 0, ivaDaTaxaAssumido: t.ivaDaTaxaAssumido === true },
               l.valor,
               true,
             )

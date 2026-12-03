@@ -5,7 +5,7 @@ import { contaDaLinha } from "./conta-do-pagamento";
 import { dividirEntrada, type EntradaDaPlataforma, type PagamentoAAssistente } from "./financas-do-mes";
 import { diaEmLisboa, instanteDaBase } from "./hora-de-lisboa";
 import { canalCurtoDoPedido } from "./canal-do-pedido";
-import { quantoOProfissionalRecebe, taxasDaNegociacao } from "./taxas-plataforma";
+import { quantoOProfissionalRecebe, taxasDaNegociacao, comSemFatura } from "./taxas-plataforma";
 import { classificarPagamento } from "./a-quem-foi-o-dinheiro";
 import { NOVO_MODELO_DESDE } from "./novo-modelo";
 import { taxaAPassarAClyon } from "./taxa-a-passar-a-clyon";
@@ -633,7 +633,8 @@ async function passagensDoNovoModelo(
       const l = porNegociacao.get(id);
       const acordado = Number(l?.valorAcordado);
       if (!l || !Number.isFinite(acordado)) continue;
-      const t = taxaAPassarAClyon(acordado, taxasDaNegociacao(l), "normal", reservas.get(id) ?? 0, ivaAssumido.has(id));
+      // d205: marcado «Sem fatura», o IVA da taxa por dentro — continua a ir ao Estado.
+      const t = taxaAPassarAClyon(acordado, comSemFatura(taxasDaNegociacao(l), l.semFactura), "normal", reservas.get(id) ?? 0, ivaAssumido.has(id));
       if (!t) continue;
       /*
        * d188: com a marca, o parceiro passa só a taxa, mas a fatura da CLYON

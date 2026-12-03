@@ -11,7 +11,7 @@ import type { ModeloDoPreco } from "./iva-incluido";
 import { dividaDoProfissional } from "./divida-do-profissional";
 import { lerForma } from "./forma-de-pagamento";
 import { eSemFactura, modeloDaLinha, paraQueDaLinha } from "./sem-factura";
-import { contaDoValorAcordado, type RegimeDoProfissional } from "./pagamento-directo";
+import { contaDoValorAcordado, type ContaDoPagamentoDirecto, type RegimeDoProfissional } from "./pagamento-directo";
 import { comAcordoFinal, lerAcordoFinal } from "./acordo-final";
 
 /**
@@ -89,6 +89,13 @@ export type ContaDoPagamento = {
    * taxa. Ausente = nenhum.
    */
   ivaAssumidoPelaClyon?: number;
+  /**
+   * d205 (CEO e dono, 03-12-2026): o trabalho do modelo de 15-11 marcado «Sem
+   * fatura». `total` é o valor do trabalho (o cliente não paga IVA por cima);
+   * `iva` é o IVA da taxa, POR DENTRO dela, a entregar ao Estado; `clyon` o
+   * que fica à CLYON. Ausente = com fatura.
+   */
+  semFatura?: true;
 };
 
 export const aosCentimos = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -534,6 +541,7 @@ export function contaDoNovoModelo(
 ): ContaDoPagamento | null {
   const c = contaDoValorAcordado(acordado, taxas, regime, reservaCent);
   if (!c) return null;
+  if (c.semFatura) return contaSemFaturaDoNovoModelo(c, taxas, taxaPaga);
   const e = (v: number) => v / 100;
   // d188: o mesmo número da carteira e da referência (`taxaAPassarAClyon` com a marca).
   const assumido = ivaDaTaxaAssumido === true ? e(c.ivaDaTaxaCent) : 0;
@@ -615,6 +623,87 @@ export function contaDoNovoModelo(
     notas: credito > 0
       ? [`Valor único abaixo do que o parceiro pediu: a fatura da CLYON fica a zero e a CLYON paga-lhe ${emEuros(credito)} por crédito na carteira.`]
       : [],
+  };
+}
+
+/** d205: o rótulo e a frase da conta «Sem fatura» — um teste confere-os. */
+export const CLIENTE_PAGA_SEM_FATURA = "O cliente paga ao profissional, sem fatura";
+export const IVA_INCLUIDO_NA_TAXA = "IVA incluído na taxa da plataforma";
+
+/**
+ * A FRASE DA CONTA «SEM FATURA» — d205: «Cliente paga X (IVA incluído na taxa
+ * da plataforma) · IVA a entregar ao Estado: Y · Fica para a CLYON: Z».
+ */
+export function fraseDaContaSemFatura(c: { total: number; iva: number; clyon: number }): string {
+  return `Cliente paga ${emEuros(c.total)} (${IVA_INCLUIDO_NA_TAXA}) · IVA a entregar ao Estado: ${emEuros(c.iva)} · Fica para a CLYON: ${emEuros(c.clyon)}`;
+}
+
+/**
+ * A CONTA DE UM TRABALHO DO MODELO DE 15-11 «SEM FATURA» — d205 (CEO e dono,
+ * 03-12-2026). O cliente paga ao parceiro o valor do trabalho, sem IVA por cima.
+ * O parceiro fica com o mesmo de sempre (a base dele) e passa à CLYON a taxa da
+ * plataforma, que leva o IVA POR DENTRO (taxa × 23/123): esse IVA continua a ser
+ * entregue ao Estado — diminui o que fica à CLYON, não o que o Estado recebe.
+ * A fatura do trabalho continua a ser do parceiro. Os números são os de
+ * `contaDoValorAcordado` (com `taxas.semFatura`), os da carteira e da referência.
+ */
+function contaSemFaturaDoNovoModelo(c: ContaDoPagamentoDirecto, taxas: Taxas, taxaPaga: boolean): ContaDoPagamento {
+  const e = (v: number) => v / 100;
+  const total = e(c.totalAoClienteCent);
+  const iva = e(c.ivaDaTaxaCent);
+  const clyon = e(c.baseDaFaturaDaClyonCent);
+  const doProfissional = e(c.ficaAoProfissionalCent);
+  const aPassar = e(c.aPassarAClyonCent);
+  const taxa = e(c.taxaCent);
+  const reserva = e(c.reservaCent);
+  const credito = e(c.creditoAoProfissionalCent);
+  const comReserva = c.reservaCent !== 0;
+  const percentagem = aosCentimos((taxas.cliente + taxas.profissional) * 10000) / 10000;
+  const daReserva = comReserva
+    ? ` ${reserva >= 0 ? "+" : "−"} ${emEuros(Math.abs(reserva))} de reserva para imprevistos (valor único)`
+    : "";
+  return {
+    total,
+    iva,
+    semIva: aosCentimos(total - iva),
+    taxas: comReserva
+      ? [
+          { rotulo: "Taxa da plataforma (IVA incluído)", percentagem, valor: taxa },
+          { rotulo: "Reserva para imprevistos", percentagem: null, valor: reserva },
+        ]
+      : [{ rotulo: "Taxa da plataforma (IVA incluído)", percentagem, valor: taxa }],
+    clyon,
+    profissional: doProfissional,
+    novoModelo: true,
+    semFatura: true,
+    parceiro: { semIva: e(c.baseDoProfissionalCent), comIva: null },
+    degraus: [
+      {
+        tipo: "inicio",
+        rotulo: CLIENTE_PAGA_SEM_FATURA,
+        valor: total,
+        nota: `o valor do trabalho, sem IVA por cima — ${IVA_INCLUIDO_NA_TAXA}`,
+      },
+      {
+        tipo: "menos",
+        rotulo: "Fica com o profissional",
+        valor: doProfissional,
+        nota: "o mesmo de sempre — a obrigação de faturar o trabalho é dele",
+      },
+      {
+        tipo: "igual",
+        rotulo: taxaPaga ? TAXA_RECEBIDA_DO_PARCEIRO : TAXA_POR_RECEBER_DO_PARCEIRO,
+        valor: aPassar,
+        nota: `${emEuros(taxa)} de taxa da plataforma${daReserva}, IVA incluído: ${emEuros(iva)} de IVA a entregar ao Estado + ${emEuros(clyon)} para a CLYON — paga pelo profissional, por referência`,
+        final: true,
+      },
+    ],
+    notas: [
+      `Sem fatura: ${fraseDaContaSemFatura({ total, iva, clyon })}.`,
+      ...(credito > 0
+        ? [`Valor único abaixo do que o parceiro pediu: a parte da CLYON fica a zero e a CLYON paga-lhe ${emEuros(credito)} por crédito na carteira.`]
+        : []),
+    ],
   };
 }
 

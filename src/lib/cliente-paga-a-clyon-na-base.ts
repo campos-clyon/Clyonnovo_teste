@@ -1,6 +1,6 @@
 import { ensureNegociacoesTable, ensureSimulatorOrdersTable, getPool } from "./db";
 import { garantirTabelaDasCobrancas } from "./marcas-da-divida-na-base";
-import { taxasDaNegociacao } from "./taxas-plataforma";
+import { taxasDaNegociacao, comSemFatura } from "./taxas-plataforma";
 import { eSemFactura, taxasSemFactura } from "./sem-factura";
 import { contaDaLinha, eTrabalhoClyon } from "./conta-do-pagamento";
 import { taxaAPassarAClyon } from "./taxa-a-passar-a-clyon";
@@ -122,7 +122,7 @@ function contaDoAntes(n: Linha): OAntes {
   // d188: com a marca, a CLYON assume o IVA da taxa — o parceiro passava só a taxa.
   const d =
     acordado != null
-      ? taxaAPassarAClyon(acordado, taxasDaNegociacao(n), regimeDaNegociacao(n), 0, ivaDaTaxaAssumidoDaLinha(n))
+      ? taxaAPassarAClyon(acordado, comSemFatura(taxasDaNegociacao(n), n.semFactura), regimeDaNegociacao(n), 0, ivaDaTaxaAssumidoDaLinha(n))
       : null;
   return {
     clientePagavaAoParceiro: d?.recebidoDoCliente ?? null,

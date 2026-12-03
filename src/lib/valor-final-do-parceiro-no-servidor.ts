@@ -30,6 +30,11 @@ export async function valorFinalDoParceiroNoServidor(
     const assumido = doAcordado
       ? (await (await import("./iva-da-taxa-assumido-lido")).ivaDaTaxaAssumidoDe([id]).catch(() => new Set<number>())).has(id)
       : false;
+    // d205: marcado «Sem fatura» — a taxa leva o IVA por dentro (só no acordado, como a reserva).
+    const semFatura = doAcordado
+      ? (await (await import("./iva-da-taxa-assumido-lido")).semFaturaDe([id]).catch(() => new Set<number>())).has(id)
+      : false;
+    if (semFatura) taxas = { ...taxas, semFatura: true };
     return valorFinalParaOParceiro(valor, taxas, regime, reserva, assumido);
   } catch (err) {
     console.error("[valor-final-do-parceiro-no-servidor]", err instanceof Error ? err.message : err);
