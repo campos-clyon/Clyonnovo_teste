@@ -185,16 +185,38 @@ let versaoDaPaginaCarregada = null;
  * (nome e mensagem), para o registo dizer mais do que uma letra. A
  * biblioteca fica como segunda tentativa (`descarregarComTentativas`).
  */
+/**
+ * O ID DA MENSAGEM, MESMO QUANDO A BIBLIOTECA NÃO O DÁ — d200 (03-12-2026).
+ * A 03-12 todas as fotografias falharam com «sem página ou sem id», e depois
+ * «r» na segunda tentativa: na página 2.3000.x do WhatsApp Web o `msg.id`
+ * pode vir sem o `_serialized`. Vai-se buscar aos dados crus (`_data.id`), ou
+ * monta-se com as três partes (fromMe_remote_id), como o WhatsApp o escreve.
+ * Devolve também o id curto, para a página procurar a mensagem por ele.
+ */
+function idDaMensagem(msg) {
+  const id = msg?.id ?? msg?._data?.id ?? null;
+  const serializado = msg?.id?._serialized ?? msg?._data?.id?._serialized ?? null;
+  const curto = id?.id ?? null;
+  const remoto = typeof id?.remote === "string" ? id.remote : id?.remote?._serialized ?? null;
+  const montado = !serializado && curto && remoto ? `${id.fromMe ? "true" : "false"}_${remoto}_${curto}` : null;
+  return { completo: serializado ?? montado, curto };
+}
+
 async function descarregarPelaPagina(msg) {
   const pagina = client?.pupPage;
-  const id = msg?.id?._serialized;
-  if (!pagina || !id) return { erro: "sem página ou sem id" };
+  const { completo, curto } = idDaMensagem(msg);
+  if (!pagina) return { erro: "sem página" };
+  if (!completo && !curto) return { erro: "sem id (nem em msg.id, nem em _data.id)" };
   return pagina
-    .evaluate(async (msgId) => {
+    .evaluate(async (msgId, idCurto) => {
       const porExtenso = (e) => [e?.name, e?.message, e?.status].filter(Boolean).join(" ") || String(e);
       try {
         const Colecoes = window.require("WAWebCollections");
-        const m = Colecoes.Msg.get(msgId) || (await Colecoes.Msg.getMessagesById([msgId]))?.messages?.[0];
+        const m =
+          (msgId && Colecoes.Msg.get(msgId)) ||
+          (msgId && (await Colecoes.Msg.getMessagesById([msgId]))?.messages?.[0]) ||
+          // Pelo id curto, entre as mensagens que a página já tem.
+          (idCurto && (Colecoes.Msg.getModelsArray?.() ?? []).find((x) => x?.id?.id === idCurto));
         if (!m) return { erro: "mensagem não encontrada na página" };
         if (!m.directPath || !m.mediaKey) {
           // Ainda sem os dados do ficheiro: pede-se à página que os vá buscar.
@@ -225,7 +247,7 @@ async function descarregarPelaPagina(msg) {
       } catch (e) {
         return { erro: porExtenso(e) };
       }
-    }, id)
+    }, completo, curto)
     .catch((e) => ({ erro: e?.message ?? String(e) }));
 }
 
