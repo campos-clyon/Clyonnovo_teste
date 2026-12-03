@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+/* Os nomes e os telefones destes testes são INVENTADOS (regras de sem-telemoveis-de-pessoas e sem-dados-de-clientes-no-codigo). */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chaveDoNome, chaveDoTelefone, fraseDoDuplicado, possiveisDuplicados } from "./candidaturas-duplicadas";
@@ -76,15 +77,15 @@ describe("d206 — «Excluir» nas candidaturas", () => {
 
 describe("d206 — possível duplicado", () => {
   const lista = [
-    { id: 11, nome: "Exemplo Gold Serviços", telefone: "+351 912 000 862" },
-    { id: 12, nome: "Outra Coisa", telefone: "912000862" },
+    { id: 11, nome: "Modelo Inventado", telefone: "+351 910 000 123" },
+    { id: 12, nome: "Teste Modelo", telefone: "910000123" },
     { id: 13, nome: "Transportes Exemplo, Lda.", telefone: null },
-    { id: 14, nome: "transportes exemplo", telefone: "913 111 111" },
-    { id: 15, nome: "Sem Par", telefone: "914 000 000" },
+    { id: 14, nome: "transportes exemplo", telefone: "911 111 111" },
+    { id: 15, nome: "Ana Silva", telefone: "920 000 456" },
   ];
   const m = possiveisDuplicados(lista);
   it("o mesmo telefone, escrito de outra maneira", () => {
-    expect(m.get(11)).toEqual([{ id: 12, nome: "Outra Coisa", porque: "telefone" }]);
+    expect(m.get(11)).toEqual([{ id: 12, nome: "Teste Modelo", porque: "telefone" }]);
     expect(m.get(12)?.[0]?.id).toBe(11);
   });
   it("o mesmo nome, sem «Lda», maiúsculas nem pontuação", () => {
@@ -98,8 +99,8 @@ describe("d206 — possível duplicado", () => {
     expect(chaveDoNome("Lda")).toBeNull();
   });
   it("a frase", () => {
-    expect(fraseDoDuplicado({ id: 12, nome: "Outra Coisa", porque: "telefone" })).toBe(
-      "Possível duplicado de Outra Coisa (n.º 12) — o mesmo telefone",
+    expect(fraseDoDuplicado({ id: 12, nome: "Teste Modelo", porque: "telefone" })).toBe(
+      "Possível duplicado de Teste Modelo (n.º 12) — o mesmo telefone",
     );
   });
 });
