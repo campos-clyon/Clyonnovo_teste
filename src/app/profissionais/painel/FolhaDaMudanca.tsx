@@ -1,4 +1,5 @@
 "use client";
+import CampoDeHora from "@/components/CampoDeHora";
 
 import { useMemo, useState } from "react";
 import { ClipboardList, Loader2, Plus, X } from "lucide-react";
@@ -93,11 +94,10 @@ export function FolhaDaMudanca({ pedido, onGravou }: { pedido: Pedido; onGravou:
     <label className="flex flex-1 flex-col gap-1">
       <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{rotulo}</span>
       <div className="flex gap-1.5">
-        <input
-          type="time"
-          value={valor}
+        <CampoDeHora
+          valor={valor}
           disabled={!editavel}
-          onChange={(e) => mudar(e.target.value)}
+          muda={mudar}
           className="min-h-[48px] w-full rounded-xl border-2 border-cyan-200 bg-white px-3 text-lg font-semibold text-slate-900 outline-none focus:border-cyan-500 disabled:opacity-60"
         />
         {editavel && (
@@ -140,19 +140,17 @@ export function FolhaDaMudanca({ pedido, onGravou }: { pedido: Pedido; onGravou:
             <div key={i} className="flex items-end gap-2">
               <label className="flex flex-1 flex-col gap-1">
                 <span className="text-xs font-semibold text-slate-500">Pausa {i + 1}: início</span>
-                <input
-                  type="time"
-                  value={p.inicio}
-                  onChange={(e) => setPausas(pausas.map((x, k) => (k === i ? { ...x, inicio: e.target.value } : x)))}
+                <CampoDeHora
+                  valor={p.inicio}
+                  muda={(v) => setPausas(pausas.map((x, k) => (k === i ? { ...x, inicio: v } : x)))}
                   className="min-h-[44px] rounded-xl border-2 border-cyan-200 bg-white px-3 font-semibold text-slate-900"
                 />
               </label>
               <label className="flex flex-1 flex-col gap-1">
                 <span className="text-xs font-semibold text-slate-500">fim</span>
-                <input
-                  type="time"
-                  value={p.fim}
-                  onChange={(e) => setPausas(pausas.map((x, k) => (k === i ? { ...x, fim: e.target.value } : x)))}
+                <CampoDeHora
+                  valor={p.fim}
+                  muda={(v) => setPausas(pausas.map((x, k) => (k === i ? { ...x, fim: v } : x)))}
                   className="min-h-[44px] rounded-xl border-2 border-cyan-200 bg-white px-3 font-semibold text-slate-900"
                 />
               </label>

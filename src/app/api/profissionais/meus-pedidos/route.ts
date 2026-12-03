@@ -25,7 +25,7 @@ import { fimParaOProfissional } from "@/lib/fim-do-pedido";
 import { avisosDoFimDoProfissional, motivosDoFimDoProfissional } from "@/lib/fim-do-pedido-na-base";
 import { cargaParaEste, fraseDaCarga } from "@/lib/carga-da-carrinha";
 import { viaturaDaCargaParaOParceiro } from "@/lib/viaturas";
-import { lerBase } from "@/lib/base-do-preco";
+import { avisoDaBase, lerBase } from "@/lib/base-do-preco";
 import { fraseDaBaseAoProfissional } from "@/lib/frase-da-base";
 import { cargasFeitasNoTotal, diasDoTrabalho, diasPorExtenso, podeDarPorFeitoNoDia } from "@/lib/varios-dias";
 import { horasFeitas, registoRealDeJson, registoRealEmPalavras } from "@/lib/registo-real";
@@ -650,7 +650,7 @@ export async function GET(req: NextRequest) {
               contestadas: horasContestadas(l),
               contestacao: horasContestadas(l) ? (l.horasContestacao ?? null) : null,
               estadoTexto: estadoDasHorasParaQuemFez(l),
-              resumo: resumoDaLinha(l),
+              resumo: resumoDaLinha(l, modeloDaMudanca(Number(l.id))),
               campos: {
                 dia: inicioGravado ? diaEmLisboa(inicioGravado) : null,
                 inicio: horaNoCampo(l.horasInicioEm),
@@ -782,6 +782,12 @@ export async function GET(req: NextRequest) {
             horasFeitas: real.length ? horasFeitas(real) : null,
           };
         })(),
+        /*
+         * d204 (03-12-2026, #725): o aviso da base ANTES do aceite («POR HORA (mínimo 2 horas)…»),
+         * dito pelo site. A app escrevia-o com o mínimo com que foi compilada: uma app instalada
+         * antes da d192 dizia «mínimo 3 horas». Agora o mínimo vem sempre do site.
+         */
+        avisoDaBaseAoProfissional: avisoDaBase(lerBase((l as unknown as { baseDoPreco?: string | null }).baseDoPreco)),
         fraseDaBaseAoProfissional:
           l.estado === "acordada"
             ? fraseDaBaseAoProfissional(

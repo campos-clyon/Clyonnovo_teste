@@ -101,12 +101,13 @@ export async function GET(req: NextRequest) {
   const linha = await oTrabalho(Number(p.get("pedidoId")), Number(p.get("negociacaoId")));
   if (!linha) return NextResponse.json({ error: "Trabalho não encontrado." }, { status: 404 });
   try {
-    const resumo = resumoDaLinha(linha as never);
+    // d3 (18-11-2026): o modelo de 15-11 e o regime congelado — a folha mostra-se e refaz-se com eles.
+    const modeloDaFolha = await modeloDaFolhaNoServidor(linha as never);
+    // d204: o «cliente paga» das horas sai da mesma conta (o regime do parceiro), não do IVA cheio.
+    const resumo = resumoDaLinha(linha as never, modeloDaFolha);
     let acerto: ReturnType<typeof acertoDasHoras> = null;
     const acesso = await trabalhoVistoPeloBackoffice(Number(linha.id));
     if (acesso.ok) acerto = acertoDasHoras(acesso.trabalho, await pagamentosDaNegociacao(Number(linha.id)));
-    // d3 (18-11-2026): o modelo de 15-11 e o regime congelado — a folha mostra-se e refaz-se com eles.
-    const modeloDaFolha = await modeloDaFolhaNoServidor(linha as never);
     const m = lerMateriaisDaProposta((linha as { materiaisJson?: string | null }).materiaisJson ?? null);
     return NextResponse.json({
       marcadas: horasMarcadas(linha as never),
@@ -153,6 +154,8 @@ export async function GET(req: NextRequest) {
         const inicioGravado = instanteDaBase((linha as { horasInicioEm?: Date | string | null }).horasInicioEm ?? null);
         return {
           pode,
+          // d204: num Trabalho CLYON a folha da equipa confirma-se no mesmo passo (é o valor do trabalho).
+          trabalhoClyon: (linha as { ofertaClyon?: unknown }).ofertaClyon != null,
           valorPorHora: valorPorHoraDe(linha as never),
           dia: inicioGravado ? diaEmLisboa(inicioGravado) : diaDoInicio(l.chegouEm ?? null, agora),
           inicio: resumo?.inicio ?? "",
@@ -330,6 +333,34 @@ export async function POST(req: NextRequest) {
           acordoDasPessoasAMais: corpo.acordoDasPessoasAMais,
         },
       });
+      /*
+       * d204 (03-12-2026, o #717): NUM TRABALHO CLYON, A FOLHA DA EQUIPA É O VALOR.
+       * O cliente de um Trabalho CLYON fala com a CLYON e não tem porta para
+       * validar as horas (`agirComoCliente` recusa-lhe tudo menos aceitar o preço
+       * e avaliar); a folha ficava «por validar» para sempre e o dinheiro (a
+       * conta do pedido, os Pagamentos, a carteira e a taxa a cobrar ao
+       * parceiro) continuava na estimativa do mínimo. Quem preenche é a CLYON —
+       * que é quem combina com o cliente —, por isso confirma no mesmo passo,
+       * pela porta de sempre (`confirmarAsHoras`): o total passa a ser o valor
+       * do trabalho em todo o lado. Fora de um Trabalho CLYON, nada muda.
+       */
+      if (r.status === 200 && trabalhoClyon && papel === "admin") {
+        const relida = await oTrabalho(pedidoId, negociacaoId);
+        if (relida && horasMarcadas(relida as never) && !horasConfirmadas(relida as never)) {
+          const c = await confirmarAsHoras({
+            negociacaoId,
+            pedidoId,
+            providerId: Number(relida.providerId),
+            por: "clyon",
+            onde: `no backoffice por ${porQuem}, com a folha preenchida pela equipa (Trabalho CLYON)`,
+            autorNome: porQuem,
+            linha: relida as never,
+            marcaVista: marcaDaFolha((relida as { folhaJson?: string | null }).folhaJson ?? null),
+          });
+          if (c.status !== 200) return NextResponse.json({ ...r.corpo, confirmada: false, avisoDaConfirmacao: c.corpo.error ?? null }, { status: 200 });
+          return NextResponse.json({ ...r.corpo, confirmada: true }, { status: 200 });
+        }
+      }
       return NextResponse.json(r.corpo, { status: r.status });
     } catch (e) {
       console.error("[admin/negociacoes/horas POST preencher]", e);

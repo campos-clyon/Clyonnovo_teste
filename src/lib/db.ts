@@ -1625,7 +1625,7 @@ async function alargarATaxaDoProfissional(pool: mysql.Pool): Promise<void> {
 // Sobe sempre que a lista de colunas cresce. Sem isto, um processo já quente
 // nunca corria as migrações novas — o guarda booleano sozinho garantia que só
 // arranques frios as viam.
-const VERSAO_DAS_NEGOCIACOES = 30;
+const VERSAO_DAS_NEGOCIACOES = 31;
 let versaoDasNegociacoes = 0;
 
 /**
@@ -2003,6 +2003,13 @@ export async function ensureNegociacoesTable(): Promise<void> {
     `ALTER TABLE negociacoes ADD COLUMN ivaDaTaxaAssumidoPelaClyonEm DATETIME NULL DEFAULT NULL`,
     `ALTER TABLE negociacoes ADD COLUMN ivaDaTaxaAssumidoPelaClyonPor VARCHAR(120) NULL DEFAULT NULL`,
     `ALTER TABLE negociacoes ADD COLUMN ivaDaTaxaAssumidoPelaClyonMotivo VARCHAR(300) NULL DEFAULT NULL`,
+    /*
+     * v31 (03-12-2026, d204) — AS HORAS EM VÁRIOS DIAS (`dias-das-horas.ts`): cada dia
+     * com o início, o fim e a pausa (instantes ISO), quando quem fez o trabalho os
+     * escreve. As colunas de sempre ficam com a soma (o 1.º início, o último fim, os
+     * minutos trabalhados). Nula = um dia só, como antes. Aditiva.
+     */
+    `ALTER TABLE negociacoes ADD COLUMN horasDiasJson TEXT NULL DEFAULT NULL`,
   ];
   await correrMigracoes(pool, "negociacoes", colunas, "negociacoes");
   await alargarATaxaDoProfissional(pool);
@@ -2057,6 +2064,8 @@ export type NegociacaoNaBase = {
   horasConfirmadasPor?: string | null;
   horasContestadasEm?: Date | string | null;
   horasContestacao?: string | null;
+  /** d204: os dias das horas (JSON), ou nulo com um dia só. */
+  horasDiasJson?: string | null;
   materiaisJson?: string | null;
   materiaisUsadosJson?: string | null;
   chegouEm?: Date | string | null;
@@ -2564,7 +2573,7 @@ export async function criarNegociacao(
        acessoTokenExpiraEm = VALUES(acessoTokenExpiraEm),
        execucaoEnviadaEm = NULL, provaJson = NULL, feitoEm = NULL,
        aCaminhoEm = NULL, proximoEm = NULL, chegouEm = NULL, chegadaConfirmadaEm = NULL, ajustesJson = NULL,
-       valorPorHora = NULL, horasInicioEm = NULL, horasFimEm = NULL, horasMinutos = NULL, horasFaturadas = NULL, valorDasHoras = NULL, horasMarcadasEm = NULL, horasConfirmadasEm = NULL, horasConfirmadasPor = NULL, horasContestadasEm = NULL, horasContestacao = NULL, materiaisUsadosJson = NULL, materiaisJson = NULL,
+       valorPorHora = NULL, horasInicioEm = NULL, horasFimEm = NULL, horasMinutos = NULL, horasFaturadas = NULL, valorDasHoras = NULL, horasMarcadasEm = NULL, horasConfirmadasEm = NULL, horasConfirmadasPor = NULL, horasContestadasEm = NULL, horasContestacao = NULL, horasDiasJson = NULL, materiaisUsadosJson = NULL, materiaisJson = NULL,
        folhaJson = NULL, folhaHistoricoJson = NULL, folhaLembrete2hEm = NULL, folhaLembrete24hEm = NULL, folhaNaMesaEm = NULL, folhaRascunhoJson = NULL,
        confirmadoEm = NULL, pagoEm = NULL,
        estrelas = NULL, comentario = NULL, avaliadoEm = NULL,
@@ -3371,7 +3380,7 @@ export async function pedidosComNegociacoes(limite = 30, soOPedido?: number): Pr
             n.vistoPeloClienteEm,
             -- As horas de um trabalho por hora e os materiais da proposta (v14, 31-10-2026).
             n.valorPorHora, n.horasInicioEm, n.horasFimEm, n.horasMinutos, n.horasFaturadas, n.valorDasHoras,
-            n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao,
+            n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao, n.horasDiasJson,
             n.materiaisJson, n.materiaisUsadosJson,
             -- A viagem, para o cartão saber da chegada por confirmar (d3, 31-10-2026).
             n.aCaminhoEm, n.chegouEm, n.chegadaConfirmadaEm,
@@ -5231,7 +5240,7 @@ export async function passarOTrabalhoAOutroProfissional(
               formaDePagamento = ?, acrescimoPagamento = ?, dataCombinada = ?, duracaoMinutos = ?,
               execucaoEnviadaEm = NULL, provaJson = NULL, feitoEm = NULL, confirmadoEm = NULL, pagoEm = NULL,
               aCaminhoEm = NULL, proximoEm = NULL, chegouEm = NULL, chegadaConfirmadaEm = NULL, ajustesJson = NULL,
-              valorPorHora = NULL, horasInicioEm = NULL, horasFimEm = NULL, horasMinutos = NULL, horasFaturadas = NULL, valorDasHoras = NULL, horasMarcadasEm = NULL, horasConfirmadasEm = NULL, horasConfirmadasPor = NULL, horasContestadasEm = NULL, horasContestacao = NULL, materiaisUsadosJson = NULL,
+              valorPorHora = NULL, horasInicioEm = NULL, horasFimEm = NULL, horasMinutos = NULL, horasFaturadas = NULL, valorDasHoras = NULL, horasMarcadasEm = NULL, horasConfirmadasEm = NULL, horasConfirmadasPor = NULL, horasContestadasEm = NULL, horasContestacao = NULL, horasDiasJson = NULL, materiaisUsadosJson = NULL,
               folhaJson = NULL, folhaHistoricoJson = NULL, folhaLembrete2hEm = NULL, folhaLembrete24hEm = NULL, folhaNaMesaEm = NULL, folhaRascunhoJson = NULL
         WHERE id = ?`,
       [...comoEstava, paraId],
@@ -5835,6 +5844,7 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
     horasConfirmadasPor: string | null;
     horasContestadasEm: Date | null;
     horasContestacao: string | null;
+    horasDiasJson: string | null;
     materiaisJson: string | null;
     materiaisUsadosJson: string | null;
     /** A tipologia e a desmontagem do pedido, em JSON pequeno — para as horas previstas. */
@@ -5942,7 +5952,7 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
             n.execucaoEnviadaEm, n.feitoEm, n.provaJson, n.confirmadoEm, n.confirmadoPor, n.pagoEm,
             n.aCaminhoEm, n.proximoEm, n.chegouEm, n.chegadaConfirmadaEm, n.ajustesJson,
             n.valorPorHora, n.horasInicioEm, n.horasFimEm, n.horasMinutos, n.horasFaturadas, n.valorDasHoras,
-            n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao,
+            n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao, n.horasDiasJson,
             n.materiaisJson, n.materiaisUsadosJson, n.semFactura,
             -- d4: como o cliente paga ao parceiro (modelo de 15-11), para o «Como recebe».
             n.pagarAoParceiroPor,
@@ -7893,6 +7903,8 @@ export async function gravarHorasDoTrabalho(
     valorPorHora: number;
     valorDasHoras: number;
     materiaisUsadosJson: string | null;
+    /** d204: os dias (JSON de `DiaReal[]`), ou nulo com um dia só sem pausa. */
+    diasJson?: string | null;
   },
 ): Promise<boolean> {
   await ensureNegociacoesTable();
@@ -7901,7 +7913,7 @@ export async function gravarHorasDoTrabalho(
   const [res] = (await pool.execute(
     `UPDATE negociacoes
         SET horasInicioEm = ?, horasFimEm = ?, horasMinutos = ?, horasFaturadas = ?,
-            valorPorHora = ?, valorDasHoras = ?, materiaisUsadosJson = ?,
+            valorPorHora = ?, valorDasHoras = ?, materiaisUsadosJson = ?, horasDiasJson = ?,
             horasMarcadasEm = NOW(), horasContestadasEm = NULL, horasContestacao = NULL,
             ${FEITO_EM_COM_AS_HORAS}
       WHERE id = ? AND providerId = ? AND estado = 'acordada'
@@ -7914,6 +7926,7 @@ export async function gravarHorasDoTrabalho(
       h.valorPorHora,
       h.valorDasHoras,
       h.materiaisUsadosJson,
+      h.diasJson ?? null,
       negociacaoId,
       providerId,
     ],
@@ -8088,7 +8101,7 @@ export async function gravarFolhaDoTrabalho(
     `UPDATE negociacoes
         SET horasInicioEm = ?, horasFimEm = ?, horasMinutos = ?, horasFaturadas = ?,
             valorPorHora = ?, valorDasHoras = ?, materiaisUsadosJson = NULL,
-            horasMarcadasEm = NOW(), horasContestadasEm = NULL, horasContestacao = NULL,
+            horasMarcadasEm = NOW(), horasContestadasEm = NULL, horasContestacao = NULL, horasDiasJson = NULL,
             ${FEITO_EM_COM_AS_HORAS},
             folhaJson = ?, folhaLembrete2hEm = NULL, folhaLembrete24hEm = NULL, folhaNaMesaEm = NULL, folhaRascunhoJson = NULL,
             ${HISTORICO_DA_FOLHA_MAIS}
@@ -8327,6 +8340,7 @@ export type NegociacaoNoTerreno = {
   horasConfirmadasPor?: string | null;
   horasContestadasEm?: Date | null;
   horasContestacao?: string | null;
+  horasDiasJson?: string | null;
   materiaisJson?: string | null;
   materiaisUsadosJson?: string | null;
   semFactura?: number | null;
@@ -8355,7 +8369,7 @@ export async function negociacaoNoTerreno(negociacaoId: number): Promise<Negocia
             n.execucaoEnviadaEm, n.confirmadoEm, n.pagoEm, n.formaDePagamento,
             n.aCaminhoEm, n.proximoEm, n.chegouEm, n.chegadaConfirmadaEm,
             n.valorPorHora, n.horasInicioEm, n.horasFimEm, n.horasMinutos, n.horasFaturadas, n.valorDasHoras,
-            n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao,
+            n.horasMarcadasEm, n.horasConfirmadasEm, n.horasConfirmadasPor, n.horasContestadasEm, n.horasContestacao, n.horasDiasJson,
             n.materiaisJson, n.materiaisUsadosJson, n.semFactura,
             n.taxaCliente, n.taxaProfissional, n.contratadaEm, n.atribuidaEm, n.createdAt, n.ofertaClyon,
             p.name AS profissionalNome, p.email AS profissionalEmail, p.phone AS profissionalTelefone,

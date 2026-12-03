@@ -1,4 +1,5 @@
 "use client";
+import CampoDeHora from "@/components/CampoDeHora";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
@@ -117,8 +118,8 @@ export default function RegistoReal({
             return (
               <div key={i} className="flex flex-wrap items-center gap-2">
                 <input type="date" value={l.dia} onChange={(e) => setLinhas((ls) => ls.map((x, k) => (k === i ? { ...x, dia: e.target.value } : x)))} className={campo} aria-label={`Dia ${i + 1}`} />
-                <input placeholder="início 13:00" value={l.inicio} onChange={(e) => setLinhas((ls) => ls.map((x, k) => (k === i ? { ...x, inicio: e.target.value } : x)))} className={`${campo} w-24`} aria-label={`Início do dia ${i + 1}`} />
-                <input placeholder="fim 19:00" value={l.fim} onChange={(e) => setLinhas((ls) => ls.map((x, k) => (k === i ? { ...x, fim: e.target.value } : x)))} className={`${campo} w-24`} aria-label={`Fim do dia ${i + 1}`} />
+                <CampoDeHora placeholder="início 13:00" valor={l.inicio} muda={(v) => setLinhas((ls) => ls.map((x, k) => (k === i ? { ...x, inicio: v } : x)))} className={`${campo} w-24`} aria-label={`Início do dia ${i + 1}`} />
+                <CampoDeHora placeholder="fim 19:00" valor={l.fim} muda={(v) => setLinhas((ls) => ls.map((x, k) => (k === i ? { ...x, fim: v } : x)))} className={`${campo} w-24`} aria-label={`Fim do dia ${i + 1}`} />
                 <input placeholder="pausa 1 h" value={l.pausa} onChange={(e) => setLinhas((ls) => ls.map((x, k) => (k === i ? { ...x, pausa: e.target.value } : x)))} className={`${campo} w-24`} aria-label={`Pausa do dia ${i + 1}`} />
                 <span className="text-xs text-slate-400">
                   {lido.ok ? `→ ${horasEmPalavrasCurtas(horasDoDia(lido.dia))}` : Number.isNaN(pausaEmMinutos(l.pausa)) ? "pausa?" : ""}

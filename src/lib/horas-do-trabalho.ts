@@ -37,9 +37,12 @@
 
 import { MINIMO_DE_HORAS, desmontagemSoPelaTabela, horasEscritas, horasEstimadas, tipologiaDoTexto, type Tipologia } from "./tabela-das-mudancas";
 import { tarifaCongeladaDeJson } from "./conta-da-mudanca";
-import { diaEmLisboa, horaEmLisboa, instanteDaBase, instanteEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
+import { diaEmLisboa, horaEmLisboa, instanteDaBase, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
+import type { DiaReal } from "./registo-real";
 import { precoDoCliente, type PrecoDoCliente } from "./preco-do-cliente";
 import { lerHorasDaFolha } from "./horas-escritas-na-folha";
+import { lerHoraEscrita } from "./hora-escrita";
+import { contaDoPagamentoDirecto, emCentimos, type RegimeDoProfissional } from "./pagamento-directo";
 import { TAXA_IVA, quantoOProfissionalRecebe, type Taxas } from "./taxas-plataforma";
 import type { ModeloDoPreco } from "./iva-incluido";
 import {
@@ -119,15 +122,13 @@ const tem = (v: Date | string | null | undefined): boolean => instanteDaBase(v ?
  * AS CONTAS
  * ────────────────────────────────────────────────────────────────────────── */
 
-/** «09:05» → { h: 9, m: 5 }. Só HH:MM (ou H:MM), 00:00 a 23:59. */
+/**
+ * «09:05» → { h: 9, m: 5 }. Desde a d204 (03-12-2026) lê também «9», «12h»,
+ * «1215», «12h15», «12.15», «12,15» — a hora escrita à mão (hora-escrita.ts).
+ */
 export function lerHora(v: unknown): { h: number; m: number } | null {
   if (typeof v !== "string") return null;
-  const m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(v);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  return { h, m: min };
+  return lerHoraEscrita(v);
 }
 
 const dois = (n: number) => String(n).padStart(2, "0");
@@ -278,6 +279,8 @@ export type HorasNaBase = {
   horasConfirmadasPor?: string | null;
   horasContestadasEm?: Date | string | null;
   horasContestacao?: string | null;
+  /** d204: os dias (JSON de `DiaReal[]`) quando há vários, ou pausas; nulo = um dia. */
+  horasDiasJson?: string | null;
   valorPorHora?: number | string | null;
   valorDasHoras?: number | string | null;
   materiaisJson?: string | null;
@@ -490,6 +493,8 @@ export type ResumoDasHoras = {
   contestadas: boolean;
   contestacao: string | null;
   contestadasEm: Date | null;
+  /** d204: os dias, quando há vários (ou pausas); [] num dia só. */
+  dias: DiaReal[];
   /** «O parceiro marcou das 09:00 às 13:10 = 4,25 h → total 212,50 € + IVA (261,38 € com IVA).» */
   textoParaOCliente: string;
   /** «Das 09:00 às 13:10 = 4,25 h × 47,62 €/hora = 202,39 € sem IVA (recebe 180,13 €).» */
@@ -506,6 +511,12 @@ export function resumoDasHoras(
   t: HorasNaBase & { valorAcordado?: number | string | null },
   taxas: Taxas | undefined,
   modelo: ModeloDoPreco,
+  /**
+   * d204 (03-12-2026, o #717): no modelo de 15-11 o cliente paga ao parceiro, e o
+   * IVA é o do regime DELE (isento: só a taxa leva IVA). Com isto o «cliente paga»
+   * sai da conta de todo o lado (`contaDoPagamentoDirecto`), e não do IVA cheio.
+   */
+  novoModelo?: { regime: RegimeDoProfissional; faturaUnica?: boolean } | null,
 ): ResumoDasHoras | null {
   if (!horasMarcadas(t)) return null;
   const inicioEm = instanteDaBase(t.horasInicioEm ?? null);
@@ -520,16 +531,26 @@ export function resumoDasHoras(
   const m = lerMateriaisDaProposta(t.materiaisJson ?? null);
   const usados = materiaisUsados(m, lerQuantidadesUsadas(t.materiaisUsadosJson ?? null, m));
   const valorPorHora = numero(t.valorPorHora) ?? (horasConfirmadas(t) ? null : numero(t.valorAcordado));
-  const cliente = precoDoCliente(total, taxas, modelo);
+  const cliente = clienteDasHoras(total, taxas, modelo, novoModelo ?? null);
   const recebe = quantoOProfissionalRecebe(total, taxas);
   const fimDito = passaDaMeiaNoite ? `${fim} (do dia seguinte)` : fim;
+  // d204: em vários dias (ou com pausas), dia a dia.
+  const dias = diasDasHorasDeJson(t.horasDiasJson ?? null);
+  const variosDias = dias.length > 1 || dias.some((d) => d.pausaMin > 0);
+  const listaDosDias = `${dias.length > 1 ? `em ${dias.length} dias: ` : ""}${dias.map(diaEmPalavras).join("; ")}`;
   const comMateriais = usados.linhas.length > 0 ? ` e materiais (${quantidadesEmPalavras(usados.linhas)})` : "";
-  const totalAoCliente = cliente.ivaIncluido
+  const totalAoCliente = novoModelo
+    ? `${eur(cliente.total)}`
+    : cliente.ivaIncluido
     ? `${eur(cliente.semIva)} + IVA (${eur(cliente.total)} com IVA)`
     : `${eur(cliente.semIva)} + IVA`;
   const contas = valorPorHora != null ? ` × ${porHoraCurto(valorPorHora)}` : "";
   const dosMateriais = usados.total > 0 ? ` + ${eur(usados.total)} de materiais` : "";
   const confirmadasPor = lerQuemConfirmouAsHoras(t.horasConfirmadasPor);
+  // d204: no modelo de 15-11 não se inventa um «com IVA» cheio — diz-se o que o cliente paga.
+  // d204: no modelo de 15-11 o «com IVA» é o que o cliente paga pela conta do pagamento (só a taxa leva IVA se o parceiro é isento).
+  const valorComIva = novoModelo ? cliente.total : arred(total * (1 + TAXA_IVA));
+  const comTaxa = novoModelo ? ", com a taxa" : "";
   return {
     inicio,
     fim,
@@ -549,14 +570,78 @@ export function resumoDasHoras(
     contestadas: horasContestadas(t),
     contestacao: t.horasContestacao ?? null,
     contestadasEm: instanteDaBase(t.horasContestadasEm ?? null),
-    textoParaOCliente: `O parceiro marcou das ${inicio} às ${fimDito} = ${horasEmPalavras(horas)}${comMateriais} → total ${totalAoCliente}.`,
+    dias: variosDias ? dias : [],
+    textoParaOCliente: `O parceiro marcou ${variosDias ? listaDosDias : `das ${inicio} às ${fimDito}`} = ${horasEmPalavras(horas)}${comMateriais} → total ${totalAoCliente}.`,
     textoParaQuemFez:
-      `Das ${inicio} às ${fimDito} (${duracaoEmPalavras(minutos)}) = ${horasEmPalavras(horas)}${contas}${dosMateriais} = ` +
-      `${eur(total)} sem IVA (${eur(arred(total * (1 + TAXA_IVA)))} com IVA), e recebe ${eur(recebe)}.`,
+      `${variosDias ? `${listaDosDias} (total ${duracaoEmPalavras(minutos)})` : `Das ${inicio} às ${fimDito} (${duracaoEmPalavras(minutos)})`} = ${horasEmPalavras(horas)}${contas}${dosMateriais} = ` +
+      `${eur(total)} sem IVA (${eur(valorComIva)} com IVA${comTaxa}), e recebe ${eur(recebe)}.`,
     textoParaAEquipa:
-      `Das ${inicio} às ${fimDito} (${duracaoEmPalavras(minutos)}) = ${horasEmPalavras(horas)}${contas}${dosMateriais} = ` +
-      `${eur(total)} sem IVA (${eur(arred(total * (1 + TAXA_IVA)))} com IVA), e o cliente paga ${totalAoCliente}.`,
+      `${variosDias ? `${listaDosDias} (total ${duracaoEmPalavras(minutos)})` : `Das ${inicio} às ${fimDito} (${duracaoEmPalavras(minutos)})`} = ${horasEmPalavras(horas)}${contas}${dosMateriais} = ` +
+      `${eur(total)} sem IVA (${eur(valorComIva)} com IVA${comTaxa}), e o cliente paga ${totalAoCliente}.`,
   };
+}
+
+/**
+ * O QUE O CLIENTE PAGA PELAS HORAS — d204. No modelo antigo, `precoDoCliente`
+ * (o IVA da fatura inteira). No de 15-11, a conta de todo o lado
+ * (`contaDoPagamentoDirecto`, com o regime do parceiro): o total ao cliente e o
+ * IVA que lá vai (só o da taxa, com o parceiro isento).
+ */
+export function clienteDasHoras(
+  total: number,
+  taxas: Taxas | undefined,
+  modelo: ModeloDoPreco,
+  novoModelo: { regime: RegimeDoProfissional; faturaUnica?: boolean } | null,
+): PrecoDoCliente {
+  const base = precoDoCliente(total, taxas, modelo);
+  if (!novoModelo || !taxas || !(total > 0)) return base;
+  const r = contaDoPagamentoDirecto({
+    servicoCent: emCentimos(total),
+    taxas,
+    regime: novoModelo.regime,
+    ...(novoModelo.faturaUnica ? { faturaUnica: true } : {}),
+  });
+  if (!r.ok) return base;
+  const totalAoCliente = r.conta.totalAoClienteCent / 100;
+  return { ...base, total: totalAoCliente, aPagar: totalAoCliente, iva: arred(totalAoCliente - base.semIva), ivaIncluido: true };
+}
+
+/* ── d204: os dias das horas (`horasDiasJson`) ─────────────────────────── */
+
+/** Os dias gravados (`horasDiasJson`), ou [] — um JSON estragado lê-se vazio. */
+export function diasDasHorasDeJson(json: string | null | undefined): DiaReal[] {
+  if (!json || typeof json !== "string") return [];
+  try {
+    const l = JSON.parse(json);
+    if (!Array.isArray(l)) return [];
+    return l.filter(
+      (d): d is DiaReal =>
+        d && typeof d.dia === "string" && typeof d.inicio === "string" && typeof d.fim === "string" && Number.isFinite(Number(d.pausaMin)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** «HH:MM» em Lisboa de um instante ISO. */
+export const horaDoDia = (iso: string) => {
+  const p = pecasEmLisboa(new Date(iso));
+  return `${String(p.hora).padStart(2, "0")}:${String(p.minuto).padStart(2, "0")}`;
+};
+
+/** Minutos de um dia, sem a pausa. */
+export function minutosDoDia(d: DiaReal): number {
+  return Math.max(0, Math.round((new Date(d.fim).getTime() - new Date(d.inicio).getTime()) / 60_000) - d.pausaMin);
+}
+
+/** «03/12, 12:15–14:57 (2 h 42)» — uma linha por dia, para os textos. */
+export function diaEmPalavras(d: DiaReal): string {
+  const m = minutosDoDia(d);
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  const dur = h === 0 ? `${r} min` : r === 0 ? `${h} h` : `${h} h ${r}`;
+  const pausa = d.pausaMin ? `, ${d.pausaMin} min de pausa` : "";
+  return `${d.dia.slice(8, 10)}/${d.dia.slice(5, 7)}, ${horaDoDia(d.inicio)}–${horaDoDia(d.fim)}${pausa} (${dur})`;
 }
 
 /** Quem confirmou, dito ao cliente e à equipa. */

@@ -65,7 +65,7 @@ describe("os materiais na proposta", () => {
 describe("o bloco das horas e o «Está feito»", () => {
   it("dois campos editáveis que grava pela rota das horas — sem cronómetro", () => {
     expect(HORAS).toContain('fetch("/api/profissionais/trabalho/horas"');
-    expect(HORAS.match(/type="time"/g)?.length).toBe(1); // um `campo` usado duas vezes
+    expect(HORAS.match(/<CampoDeHora/g)?.length).toBe(1); // um `campo` usado duas vezes (d204: o campo tolerante, não type="time")
     expect(HORAS).toContain("campo(HORA_DE_INICIO, inicio, setInicio)");
     expect(HORAS).toContain("campo(HORA_DE_FIM, fim, setFim)");
     expect(HORAS).toContain("if (!valor) mudar(agoraNoCampo());");

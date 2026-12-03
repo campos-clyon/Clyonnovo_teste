@@ -1,4 +1,5 @@
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa } from "./hora-de-lisboa";
+import { horaEscritaNormalizada } from "./hora-escrita";
 
 /**
  * O QUE ACONTECEU, À PARTE DO QUE SE PLANEOU — d67 (CEO e dono, 18-11-2026).
@@ -33,19 +34,10 @@ export const MAXIMO_DE_DIAS_REAIS = 14;
 export const MAXIMO_DE_HORAS_NUM_DIA = 18;
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
-const HORA = /^(\d{1,2})[:h.](\d{2})$/;
 
-/** «13:00», «13h00», «13.00», «13» → «13:00». Null se não se lê. */
+/** «13:00», «13h00», «13.00», «13», «1300» → «13:00». Null se não se lê (d204: a mesma leitura em todo o lado). */
 export function horaEscrita(v: unknown): string | null {
-  if (typeof v !== "string" && typeof v !== "number") return null;
-  const t = String(v).trim().toLowerCase().replace(/\s/g, "");
-  if (!t) return null;
-  const m = HORA.exec(t) ?? (/^(\d{1,2})h?$/.exec(t) ? ([t, t.replace("h", ""), "00"] as unknown as RegExpExecArray) : null);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (!Number.isInteger(h) || h < 0 || h > 23 || !Number.isInteger(min) || min < 0 || min > 59) return null;
-  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  return horaEscritaNormalizada(v);
 }
 
 /** «1 h», «60», «1:00», «1h30», «90 min», «0» → minutos. Vazio → 0. Lixo → NaN. */

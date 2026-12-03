@@ -111,7 +111,7 @@ describe("o início e o fim, em hora de Lisboa", () => {
   });
 
   it("recusa horas mal escritas, iguais (seriam 24 h), longas demais ou um fim que ainda não chegou", () => {
-    expect(intervaloDasHoras({ dia: "2026-11-03", inicio: "9h", fim: "13:00" }, AGORA).ok).toBe(false);
+    expect(intervaloDasHoras({ dia: "2026-11-03", inicio: "9x", fim: "13:00" }, AGORA).ok).toBe(false); // d204: «9h» lê-se; «9x» não
     expect(intervaloDasHoras({ dia: "2026-11-03", inicio: "25:00", fim: "13:00" }, AGORA).ok).toBe(false);
     expect(intervaloDasHoras({ dia: "03/11/2026", inicio: "09:00", fim: "13:00" }, AGORA).ok).toBe(false);
     expect(intervaloDasHoras({ dia: "2026-11-03", inicio: "09:00", fim: "09:00" }, AGORA).ok).toBe(false);

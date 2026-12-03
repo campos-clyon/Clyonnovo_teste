@@ -1,4 +1,5 @@
 "use client";
+import CampoDeHora from "@/components/CampoDeHora";
 
 import { diaEmLisboa, horaEmLisboa } from "@/lib/hora-de-lisboa";
 import { horasDoDia, horasEmPalavrasCurtas, lerDiaReal, type DiaReal } from "@/lib/registo-real";
@@ -295,8 +296,8 @@ export default function FolhaFinalDaMudanca({
                     return (
                       <div key={i} className="mt-1 flex flex-wrap items-center gap-1">
                         <input type="date" value={x.dia} onChange={(e) => mudaDia({ dia: e.target.value })} className="rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white" aria-label={`Dia ${i + 1}`} />
-                        <input placeholder="13:00" value={x.inicio} onChange={(e) => mudaDia({ inicio: e.target.value })} className="w-16 rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white" aria-label={`Início do dia ${i + 1}`} />
-                        <input placeholder="19:00" value={x.fim} onChange={(e) => mudaDia({ fim: e.target.value })} className="w-16 rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white" aria-label={`Fim do dia ${i + 1}`} />
+                        <CampoDeHora placeholder="13:00" valor={x.inicio} muda={(v) => mudaDia({ inicio: v })} className="w-16 rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white" aria-label={`Início do dia ${i + 1}`} />
+                        <CampoDeHora placeholder="19:00" valor={x.fim} muda={(v) => mudaDia({ fim: v })} className="w-16 rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white" aria-label={`Fim do dia ${i + 1}`} />
                         <input placeholder="pausa 1 h" value={x.pausa} onChange={(e) => mudaDia({ pausa: e.target.value })} className="w-20 rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white" aria-label={`Pausa do dia ${i + 1}`} />
                         <span className={lido.ok ? "text-emerald-300" : "text-slate-500"}>{lido.ok ? `→ ${horasEmPalavrasCurtas(horasDoDia(lido.dia))}` : ""}</span>
                         {form.dias.length > 1 && (

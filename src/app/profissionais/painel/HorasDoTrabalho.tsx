@@ -1,4 +1,5 @@
 "use client";
+import CampoDeHora from "@/components/CampoDeHora";
 
 import { useState } from "react";
 import { Clock, Loader2 } from "lucide-react";
@@ -73,15 +74,14 @@ export function HorasDoTrabalho({ pedido, onGravou }: { pedido: Pedido; onGravou
   const campo = (rotulo: string, valor: string, mudar: (v: string) => void) => (
     <label className="flex flex-1 flex-col gap-1">
       <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{rotulo}</span>
-      <input
-        type="time"
-        value={valor}
+      <CampoDeHora
+        valor={valor}
         disabled={!editavel}
         // Vazio, ao tocar põe a hora de agora (Lisboa) — e continua editável.
         onFocus={() => {
           if (!valor) mudar(agoraNoCampo());
         }}
-        onChange={(e) => mudar(e.target.value)}
+        muda={mudar}
         className="min-h-[48px] w-full rounded-xl border-2 border-cyan-200 bg-white px-3 text-lg font-semibold text-slate-900 outline-none focus:border-cyan-500 disabled:opacity-60"
       />
     </label>

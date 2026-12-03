@@ -10,10 +10,19 @@
  */
 export function sePagaPelaNegociacao(
   pedido: { valorFixoClyon?: unknown; taxaClyon?: unknown },
-  linha: { valorAcordado?: unknown },
+  linha: { valorAcordado?: unknown; valorPorHora?: unknown; horasConfirmadasEm?: unknown },
 ): boolean {
   if (pedido.valorFixoClyon == null || pedido.taxaClyon == null) return false;
   const fixo = Number(pedido.valorFixoClyon);
-  const acordado = Number(linha.valorAcordado);
-  return Number.isFinite(fixo) && Number.isFinite(acordado) && fixo > 0 && Math.abs(fixo - acordado) < 0.005;
+  const igual = (v: unknown) => {
+    const n = Number(v);
+    return v != null && Number.isFinite(fixo) && Number.isFinite(n) && fixo > 0 && Math.abs(fixo - n) < 0.005;
+  };
+  /*
+   * d204 (03-12-2026): À HORA, COM AS HORAS CONFIRMADAS, o valor da negociação
+   * passa a ser o total das horas (`confirmarHorasDoTrabalho`) e o valor fixo do
+   * pedido continua a ser o preço de UMA hora — o que confere é o valor por hora.
+   */
+  if (linha.horasConfirmadasEm != null && igual(linha.valorPorHora)) return true;
+  return igual(linha.valorAcordado);
 }

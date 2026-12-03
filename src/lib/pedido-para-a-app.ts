@@ -212,7 +212,16 @@ export function horasParaOCliente(n: NegociacaoDoCliente, emCima: number | null,
   const modelo = modeloDaLinha(n, n.criadaEm);
   const h = { ...(n.horas ?? {}), valorAcordado: n.valorAcordado };
   const valorPorHora = n.estado === "acordada" ? valorPorHoraDe(h) : emCima;
-  const r = resumoDasHoras(h, taxas, modelo);
+  /*
+   * d204 (03-12-2026, o #717): no modelo de 15-11 o «total» das horas é o da conta
+   * do regime do parceiro (`precoDaNegociacao`), o mesmo do bloco «Pagar a …» —
+   * com o parceiro isento só a taxa leva IVA.
+   */
+  const r0 = resumoDasHoras(h, taxas, modelo);
+  const pNovo = r0 && n.novoModelo ? precoDaNegociacao(r0.total, n) : null;
+  const r = r0 && pNovo
+    ? { ...r0, cliente: pNovo, textoParaOCliente: r0.textoParaOCliente.replace(/→ total .*$/, `→ total ${emEuros(pNovo.aPagar)}.`) }
+    : r0;
   const comMateriais = (r?.materiais.length ?? 0) > 0;
   // Numa mudança da lista, o mínimo é o do parceiro (d7, 11-11-2026); nas outras, null (o da casa).
   const minimoDaTarifa = minimoDoParceiro(h);

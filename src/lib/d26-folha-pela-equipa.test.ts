@@ -206,7 +206,8 @@ describe("d26 — a conta é a mesma da app", () => {
     expect(fimPelasHoras("09:00", "4,5")).toBe("13:30");
     expect(fimPelasHoras("22:00", 3)).toBe("01:00");
     expect(fimPelasHoras("09:00", "")).toBeNull();
-    expect(fimPelasHoras("9h", 3)).toBeNull();
+    expect(fimPelasHoras("9h", 3)).toBe("12:00"); // d204: «9h» lê-se
+    expect(fimPelasHoras("9x", 3)).toBeNull();
     expect(fimPelasHoras("09:00", 30)).toBeNull();
   });
 });

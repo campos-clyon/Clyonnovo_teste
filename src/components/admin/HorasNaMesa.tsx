@@ -1,4 +1,5 @@
 "use client";
+import CampoDeHora from "@/components/CampoDeHora";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Clock, Loader2 } from "lucide-react";
@@ -54,6 +55,8 @@ type Resposta = {
   acerto: { aPagar: number; aDevolver: number; pagoAteAgora: number; final: number; aDevolverTexto: string | null } | null;
   /** Para a equipa preencher a folha a pedido de quem fez o trabalho (d26, 15-11-2026). */
   preencher?: {
+    /** d204: num Trabalho CLYON a folha confirma-se no mesmo passo. */
+    trabalhoClyon?: boolean;
     pode: boolean;
     valorPorHora: number | null;
     dia: string;
@@ -202,7 +205,7 @@ export default function HorasNaMesa({
   async function preencher() {
     if (!token || !form || !r?.preencher) return;
     const corpo = corpoDoFormulario(form, r.preencher.folha?.campos.pausas ?? []);
-    if (!window.confirm(`Gravar a folha a pedido do profissional?${previa && "texto" in previa ? `\n\n${previa.texto}` : ""}\n\nO cliente valida-a como sempre.`)) return;
+    if (!window.confirm(`Gravar a folha a pedido do profissional?${previa && "texto" in previa ? `\n\n${previa.texto}` : ""}\n\n${r.preencher.trabalhoClyon ? "Trabalho CLYON: a folha fica confirmada pela CLYON e o total passa a ser o valor do trabalho (conta do pedido, Pagamentos e carteira)." : "O cliente valida-a como sempre."}`)) return;
     setAEnviar("preencher");
     setErro("");
     try {
@@ -329,11 +332,11 @@ export default function HorasNaMesa({
           </label>
           <label className="flex flex-col gap-0.5 text-slate-400">
             Início
-            <input value={form.inicio} onChange={(e) => setForm({ ...form, inicio: e.target.value })} placeholder="09:00" inputMode="numeric" className={`${campo} w-20`} />
+            <CampoDeHora valor={form.inicio} muda={(v) => setForm({ ...form, inicio: v })} placeholder="09:00" className={`${campo} w-20`} />
           </label>
           <label className="flex flex-col gap-0.5 text-slate-400">
             Fim
-            <input value={form.fim} onChange={(e) => setForm({ ...form, fim: e.target.value })} placeholder="13:00" inputMode="numeric" className={`${campo} w-20`} />
+            <CampoDeHora valor={form.fim} muda={(v) => setForm({ ...form, fim: v, horas: v.trim() ? "" : form.horas })} placeholder="13:00" className={`${campo} w-20`} />
           </label>
           <label className="flex flex-col gap-0.5 text-slate-400">
             ou total de horas
@@ -612,21 +615,19 @@ export default function HorasNaMesa({
             <>
               <label className="flex items-center gap-1 text-slate-400">
                 Início
-                <input
-                  value={inicio}
-                  onChange={(e) => setInicio(e.target.value)}
+                <CampoDeHora
+                  valor={inicio}
+                  muda={setInicio}
                   placeholder="09:00"
-                  inputMode="numeric"
                   className="h-8 w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 text-white outline-none focus:border-cyan-600"
                 />
               </label>
               <label className="flex items-center gap-1 text-slate-400">
                 Fim
-                <input
-                  value={fim}
-                  onChange={(e) => setFim(e.target.value)}
+                <CampoDeHora
+                  valor={fim}
+                  muda={setFim}
                   placeholder="13:00"
-                  inputMode="numeric"
                   className="h-8 w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 text-white outline-none focus:border-cyan-600"
                 />
               </label>

@@ -52,6 +52,7 @@ import {
 } from "@/lib/folha-no-servidor";
 import { conferirMarcaDaFolha, FOLHA_MUDOU, FOLHA_SEM_MARCA, marcaDaFolha } from "@/lib/o-que-o-cliente-viu";
 import { resumoDaFolha } from "@/lib/folha-da-mudanca";
+import type { RegimeDoProfissional } from "@/lib/pagamento-directo";
 
 export type Resposta = { status: number; corpo: Record<string, unknown> };
 
@@ -65,9 +66,22 @@ type LinhaComHoras = HorasNaBase & {
   createdAt?: Date | string | null;
 };
 
-/** O resumo das horas de uma linha da base, com as taxas e o modelo DELA. */
-export function resumoDaLinha(l: LinhaComHoras): ResumoDasHoras | null {
-  return resumoDasHoras(l, taxasDaNegociacao(l), modeloDaLinha(l, l.createdAt ?? null));
+/**
+ * O resumo das horas de uma linha da base, com as taxas e o modelo DELA. Com
+ * `novoModelo` (d204: `modeloDaFolhaNoServidor`), o «cliente paga» é o da conta
+ * do modelo de 15-11 com o regime do parceiro.
+ */
+export function resumoDaLinha(
+  l: LinhaComHoras,
+  novoModelo?: { regime: RegimeDoProfissional; faturaUnica?: boolean } | null,
+): ResumoDasHoras | null {
+  return resumoDasHoras(l, taxasDaNegociacao(l), modeloDaLinha(l, l.createdAt ?? null), novoModelo ?? null);
+}
+
+/** O mesmo, a ler o modelo da base (d204). Nunca lança: sem leitura, o resumo de antes. */
+export async function resumoDaLinhaNoServidor(l: LinhaComHoras & { id?: unknown }): Promise<ResumoDasHoras | null> {
+  const m = await modeloDaFolhaNoServidor(l as never).catch(() => null);
+  return resumoDaLinha(l, m ? { regime: m.regime, ...(m.faturaUnica ? { faturaUnica: true } : {}) } : null);
 }
 
 /* ── Marcar (quem faz o trabalho) ───────────────────────────────────────── */
@@ -240,7 +254,7 @@ async function gravarAsHoras(a: {
     horasContestadasEm: null,
     horasContestacao: null,
   };
-  const resumo = resumoDaLinha(marcada);
+  const resumo = await resumoDaLinhaNoServidor({ ...marcada, id: negociacaoId } as never);
   const quem = (a.nome ?? "").trim() || `Prestador #${a.providerId}`;
   const eq = a.pelaEquipa;
   const linhaDaEquipa = eq
@@ -365,7 +379,7 @@ export async function confirmarAsHoras(a: {
     return falha(409, "As horas já não estão à espera de confirmação.");
   }
 
-  const resumo = resumoDaLinha({ ...a.linha, horasConfirmadasEm: new Date(), horasConfirmadasPor: a.por, valorAcordado: a.linha.valorDasHoras });
+  const resumo = await resumoDaLinhaNoServidor({ ...a.linha, id: a.negociacaoId, horasConfirmadasEm: new Date(), horasConfirmadasPor: a.por, valorAcordado: a.linha.valorDasHoras } as never);
   const frase = daFolha
     ? `Folha da mudança confirmada ${a.por === "clyon" ? "pela CLYON" : "pelo cliente"} (negociação #${a.negociacaoId}, ${a.onde}): ` +
       `${resumoDaFolha(daFolha.folha)} Passa a ser o valor do trabalho.`
