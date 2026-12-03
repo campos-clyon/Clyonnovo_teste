@@ -156,9 +156,14 @@ export async function pedidoDaContaParaOEcra<T extends Record<string, unknown>>(
        * formas de pagar e, depois de feito, a avaliação — a mesma lista fechada
        * de campos do link e da app (`fim-do-trabalho-clyon.ts`).
        */
-      const fimClyon = fimDoTrabalhoClyonParaOCliente(
-        completo as unknown as Parameters<typeof fimDoTrabalhoClyonParaOCliente>[0],
-        (await negociacoesDoPedido(Number(pedido.id))) as unknown as LinhaDoTrabalhoClyon[],
+      const linhasDoPedido = await negociacoesDoPedido(Number(pedido.id));
+      // d204: com as horas do Trabalho CLYON à hora, quando marcadas.
+      const fimClyon = await (await import("@/lib/horas-no-servidor")).comAsHorasDoTrabalhoClyon(
+        fimDoTrabalhoClyonParaOCliente(
+          completo as unknown as Parameters<typeof fimDoTrabalhoClyonParaOCliente>[0],
+          linhasDoPedido as unknown as LinhaDoTrabalhoClyon[],
+        ),
+        linhasDoPedido as unknown as Array<Record<string, unknown>>,
       );
       return { precoClyon, fimClyon };
     })()),

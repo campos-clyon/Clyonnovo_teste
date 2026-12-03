@@ -87,6 +87,8 @@ import HistoricoDaNegociacao from "@/components/HistoricoDaNegociacao";
 import { dataEHora, diaEMes } from "@/lib/historico-negociacao";
 import { MARQUE_AS_HORAS_PRIMEIRO, totalEstimadoCurto } from "@/lib/horas-do-trabalho";
 import { HorasDoTrabalho } from "./HorasDoTrabalho";
+import { AjusteNoPainel } from "./AjusteNoPainel";
+import { HOJE_E_O_DIA_DA_FOLHA } from "@/lib/horas-do-trabalho";
 import { FolhaDaMudanca } from "./FolhaDaMudanca";
 import { ComoRecebeDoTrabalho } from "./ComoRecebeDoTrabalho";
 import { PagamentoDoCliente } from "./PagamentoDoCliente";
@@ -1570,9 +1572,33 @@ function DetalheDoTrabalho({
     }
   }
 
+  /*
+   * d204 (03-12-2026): A FOLHA PRIMEIRO, NO DIA DO TRABALHO. Contratado, o dia
+   * chegou e as horas estão por marcar: o pedido abre na folha (o servidor
+   * decide, `porHora.abrirNaFolha`); o resto do pedido fica por baixo.
+   */
+  const naFolha = fechado && pedido.porHora?.abrirNaFolha === true;
+  const folhaDoTrabalho = (
+    <>
+      {fechado && pedido.porHora && (pedido.porHora.podeMarcar || pedido.porHora.marcadas) && pedido.porHora.folha && (
+        <FolhaDaMudanca pedido={pedido} onGravou={onRecarregar} />
+      )}
+      {fechado && pedido.porHora && (pedido.porHora.podeMarcar || pedido.porHora.marcadas) && !pedido.porHora.folha && (
+        <HorasDoTrabalho pedido={pedido} onGravou={onRecarregar} />
+      )}
+    </>
+  );
+
   return (
     <>
       <CabecalhoDeEcra titulo={servicoDe(pedido)} onVoltar={onVoltar} />
+
+      {naFolha && (
+        <div id="folha-do-trabalho" className="mb-4">
+          <p className="text-sm font-bold text-cyan-900">{HOJE_E_O_DIA_DA_FOLHA}</p>
+          {folhaDoTrabalho}
+        </div>
+      )}
 
       {/* d41: o impedimento no topo — a frase vem do servidor, a mesma da app Pro. */}
       {impedimento && !fechado && (
@@ -2060,6 +2086,10 @@ function DetalheDoTrabalho({
           */}
           <div className="mt-2.5 rounded-lg border border-amber-400 bg-white/70 px-3 py-2 text-sm leading-relaxed text-amber-900">
             <p className="font-semibold">{VALOR_QUE_MUDA_NO_LOCAL}</p>
+            {/* d204: no dia do trabalho (ou depois do «Cheguei»), o ajuste também no painel. */}
+            {pedido.negociacaoId && pedido.ajuste && (pedido.chegouEm || pedido.diaDoTrabalhoChegou) ? (
+              <AjusteNoPainel pedido={pedido} onGravou={onRecarregar} />
+            ) : null}
             <p className="mt-1">
               {AJUSTE_FORA_DA_APP}{" "}
               <a
@@ -2589,12 +2619,7 @@ function DetalheDoTrabalho({
 
       {/* AS HORAS DO TRABALHO — 31-10-2026: num trabalho por hora, antes do «Está feito». */}
       {/* A FOLHA DA MUDANÇA — 11-11-2026: numa mudança com a lista de parceiros, em vez das horas simples. */}
-      {fechado && pedido.porHora && (pedido.porHora.podeMarcar || pedido.porHora.marcadas) && pedido.porHora.folha && (
-        <FolhaDaMudanca pedido={pedido} onGravou={onRecarregar} />
-      )}
-      {fechado && pedido.porHora && (pedido.porHora.podeMarcar || pedido.porHora.marcadas) && !pedido.porHora.folha && (
-        <HorasDoTrabalho pedido={pedido} onGravou={onRecarregar} />
-      )}
+      {!naFolha && folhaDoTrabalho}
 
       {/* d64: um trabalho em vários dias — os dias, e as cargas de cada um. */}
       {fechado && pedido.negociacaoId && pedido.diasDoTrabalho && pedido.diasDoTrabalho.length > 1 && (

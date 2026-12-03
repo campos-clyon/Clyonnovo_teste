@@ -638,7 +638,13 @@ export async function pedidoDoClienteParaAApp(
    * O pagamento é o mesmo estado das outras portas, no preço dele com IVA; o
    * convidado não paga (R15).
    */
-  const fim = trabalhoClyon ? fimDoTrabalhoClyonParaOCliente(o as { valorFixoClyon?: unknown; taxaClyon?: unknown }, cruas as unknown as LinhaDoTrabalhoClyon[]) : null;
+  // d204: com as horas do Trabalho CLYON à hora, quando marcadas.
+  const fim = trabalhoClyon
+    ? await (await import("@/lib/horas-no-servidor")).comAsHorasDoTrabalhoClyon(
+        fimDoTrabalhoClyonParaOCliente(o as { valorFixoClyon?: unknown; taxaClyon?: unknown }, cruas as unknown as LinhaDoTrabalhoClyon[]),
+        cruas as unknown as Array<Record<string, unknown>>,
+      )
+    : null;
   const fimClyon = fim
     ? {
         ...fim,

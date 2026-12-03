@@ -103,7 +103,7 @@ describe("«Mais opções»: o ajuste do valor (depois de «Cheguei»), o histó
   });
 
   it("pedir ajuste do valor só depois de «Cheguei»; um ajuste a decorrer fica à vista em cima", () => {
-    expect(C).toContain("return !!t.chegouEm;");
+    expect(C).toContain("return !!t.chegouEm || t.diaDoTrabalhoChegou === true;"); // d204: ou no dia do trabalho
     expect(C).toContain('if (modo === "pedir" && !podePedirAjusteAgora(t)) return null;');
     expect(C).toContain('if (modo === "estado" && !aPedir) return null;');
     expect(C).toContain('if (situacao === "pendente" && modo === "pedir") return null;');

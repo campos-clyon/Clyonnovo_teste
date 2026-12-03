@@ -328,6 +328,9 @@ export function podeDarPorFeitoComAsHoras(porHora: boolean, t: HorasNaBase): boo
  * trabalho não usa a app, a equipa preenche a folha no quadro «Folha do
  * trabalho», a pedido dele.
  */
+/** d204: o título por cima da folha quando o pedido abre nela (painel e app Pro). */
+export const HOJE_E_O_DIA_DA_FOLHA = "É o dia do trabalho: preencha a folha (início e fim de cada dia).";
+
 export const FALTA_A_FOLHA =
   "Num trabalho à hora, a folha do trabalho tem de estar preenchida antes de o dar por feito. Use «Preencher a folha» no quadro «Folha do trabalho».";
 
@@ -673,6 +676,29 @@ export function estadoDasHorasParaQuemFez(t: HorasNaBase): string | null {
 }
 
 /** O motivo do «Não concordo», validado. */
+/**
+ * O «NÃO CONCORDO» LINHA A LINHA — d204 (03-12-2026). O cliente diz de que
+ * linha discorda — as horas de um dia, o material, ou outra coisa — e porquê.
+ * Junta-se numa só frase (a coluna de sempre, `horasContestacao`):
+ * «Dia 03/12: saíram às 14h · Material: só 2 caixas». Sem linhas, o motivo de
+ * sempre.
+ */
+export const LINHAS_DA_CONTESTACAO = ["horas", "material", "outro"] as const;
+export function motivoPorLinhas(linhas: unknown, motivo: unknown): unknown {
+  if (!Array.isArray(linhas) || linhas.length === 0) return motivo;
+  const partes: string[] = [];
+  for (const l of linhas.slice(0, 20)) {
+    if (!l || typeof l !== "object") continue;
+    const o = l as { qual?: unknown; dia?: unknown; motivo?: unknown };
+    const porque = typeof o.motivo === "string" ? o.motivo.replace(/\s+/g, " ").trim() : "";
+    if (!porque) continue;
+    const dia = typeof o.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.dia) ? `Dia ${o.dia.slice(8, 10)}/${o.dia.slice(5, 7)}` : null;
+    const rotulo = o.qual === "material" ? "Material" : o.qual === "horas" ? (dia ?? "Horas") : "Outro";
+    partes.push(`${rotulo}: ${porque}`);
+  }
+  return partes.length ? partes.join(" · ") : motivo;
+}
+
 export function lerMotivoDaContestacao(v: unknown): { ok: true; motivo: string } | { ok: false; erro: string } {
   const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   if (t.length < MOTIVO_MINIMO_DA_CONTESTACAO) return { ok: false, erro: "Diga em poucas palavras porque não concorda." };

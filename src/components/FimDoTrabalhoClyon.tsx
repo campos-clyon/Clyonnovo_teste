@@ -1,4 +1,5 @@
 "use client";
+import HorasDoTrabalhoClyonNoEcra from "@/components/HorasDoTrabalhoClyon";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Star } from "lucide-react";
@@ -100,6 +101,10 @@ export default function FimDoTrabalhoClyon({
       <p className="text-sm font-semibold text-tinta">{fim.textos.quemFaz}</p>
       <p className="mt-2 text-sm text-slate-700">{fim.textos.dia}</p>
       {fim.textos.aClyonConfirma && <p className="mt-2 text-sm text-slate-600">{fim.textos.aClyonConfirma}</p>}
+      {/* d204: as horas de um Trabalho CLYON à hora — confirmar, ou não concordar linha a linha. */}
+      {fim.horas && (
+        <HorasDoTrabalhoClyonNoEcra horas={fim.horas} pedidoId={pedidoId} negociacaoId={fim.negociacaoId} token={token} soParaVer={soParaVer} />
+      )}
       {confirmado && fim.confirmadoEmTexto && (
         <p className="mt-2 text-sm font-semibold text-emerald-800">Confirmado pela CLYON a {fim.confirmadoEmTexto}.</p>
       )}

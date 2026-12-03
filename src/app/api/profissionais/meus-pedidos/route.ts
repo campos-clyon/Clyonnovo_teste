@@ -27,7 +27,8 @@ import { cargaParaEste, fraseDaCarga } from "@/lib/carga-da-carrinha";
 import { viaturaDaCargaParaOParceiro } from "@/lib/viaturas";
 import { avisoDaBase, lerBase } from "@/lib/base-do-preco";
 import { fraseDaBaseAoProfissional } from "@/lib/frase-da-base";
-import { cargasFeitasNoTotal, diasDoTrabalho, diasPorExtenso, podeDarPorFeitoNoDia } from "@/lib/varios-dias";
+import { cargasFeitasNoTotal, diasDoTrabalho, diasPorExtenso, jaEODiaDoTrabalho, podeDarPorFeitoNoDia } from "@/lib/varios-dias";
+import { diasDasHorasDeJson, diasParaOsCampos } from "@/lib/dias-das-horas";
 import { horasFeitas, registoRealDeJson, registoRealEmPalavras } from "@/lib/registo-real";
 import {
   diaDoInicio,
@@ -623,8 +624,17 @@ export async function GET(req: NextRequest) {
           };
           if (!porHora) return { horasPrevistas: null, porHora: null, ...materiais };
           const trabalhoClyon = l.ofertaClyon != null || l.valorFixoClyon != null;
-          // Num Trabalho CLYON o valor é o da CLYON, e as horas ficam fora (ver horas-no-servidor.ts).
-          const comHoras = !trabalhoClyon;
+          /*
+           * d204 (03-12-2026, o #717): num Trabalho CLYON à hora também se marcam
+           * as horas — e no dia do trabalho sem o «Cheguei». O «Está feito» de um
+           * Trabalho CLYON continua a não esperar por elas (a CLYON confirma).
+           */
+          const comHoras = true;
+          const x = l as unknown as { dataCombinada?: Date | string | null; dataAgendada?: Date | string | null; diasDoTrabalhoJson?: string | null };
+          const jaEODia = jaEODiaDoTrabalho(
+            diasDoTrabalho({ dataCombinada: x.dataCombinada ?? null, dataAgendada: x.dataAgendada ?? null, diasDoTrabalhoJson: x.diasDoTrabalhoJson ?? null }),
+            agora,
+          );
           const valorHora = valorPorHoraDe(l);
           const inicioGravado = instanteDaBase(l.horasInicioEm ?? null);
           return {
@@ -641,9 +651,15 @@ export async function GET(req: NextRequest) {
                 estado: l.estado,
                 confirmadoEm: l.confirmadoEm,
                 pagoEm: l.pagoEm,
-                chegadaOk: podeMostrarConcluir(l, trabalhoClyon),
+                chegadaOk: jaEODia || podeMostrarConcluir(l, trabalhoClyon),
                 horas: l,
               }),
+              /*
+               * d204: ABRIR O PEDIDO NA FOLHA. Contratado, o dia já chegou (ou
+               * passou) e as horas ainda não estão marcadas: a app e o painel
+               * abrem o pedido directamente na folha do trabalho.
+               */
+              abrirNaFolha: l.estado === "acordada" && l.confirmadoEm == null && jaEODia && !horasMarcadas(l),
               marcadas: horasMarcadas(l),
               confirmadas: horasConfirmadas(l),
               confirmadasPor: l.horasConfirmadasPor ?? null,
@@ -655,6 +671,8 @@ export async function GET(req: NextRequest) {
                 dia: inicioGravado ? diaEmLisboa(inicioGravado) : null,
                 inicio: horaNoCampo(l.horasInicioEm),
                 fim: horaNoCampo(l.horasFimEm),
+                // d204: os dias gravados (vários, ou com pausa); [] num dia só.
+                dias: diasParaOsCampos(diasDasHorasDeJson(l.horasDiasJson ?? null)),
                 materiais: (() => {
                   try {
                     return l.materiaisUsadosJson ? (JSON.parse(l.materiaisUsadosJson) as Record<string, number>) : {};
@@ -663,7 +681,7 @@ export async function GET(req: NextRequest) {
                   }
                 })(),
               },
-              podeDarPorFeito: podeDarPorFeitoComAsHoras(comHoras, l),
+              podeDarPorFeito: podeDarPorFeitoComAsHoras(!trabalhoClyon, l),
               /*
                * A FOLHA DA MUDANÇA — 11-11-2026. Numa mudança com a lista de
                * parceiros: o contexto (a tarifa DELE congelada, a equipa, os km do
@@ -773,6 +791,8 @@ export async function GET(req: NextRequest) {
           const real = registoRealDeJson((l as unknown as { registoRealJson?: string | null }).registoRealJson ?? null);
           return {
             diasDoTrabalho: dias,
+            // d204: o 1.º dia já chegou (Lisboa) — marca as horas e pede o ajuste sem o «Cheguei».
+            diaDoTrabalhoChegou: jaEODiaDoTrabalho(dias, agora),
             diasDoTrabalhoTexto: dias.length > 1 ? diasPorExtenso(dias) : null,
             podeDarPorFeitoHoje: podeDarPorFeitoNoDia(dias, agora),
             cargasFeitasNoTotal: cargasFeitasNoTotal(dias),

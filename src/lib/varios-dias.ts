@@ -160,6 +160,16 @@ export function podeDarPorFeitoNoDia(dias: DiaDoTrabalho[], agora: Date): boolea
   return diaEmLisboa(agora) >= u.dia;
 }
 
+/**
+ * JÁ É O DIA DO TRABALHO? — d204 (03-12-2026). O 1.º dia (Lisboa) já chegou,
+ * ou já passou. É o que deixa o parceiro marcar as horas e pedir o ajuste sem
+ * o «Cheguei» (o #717: não tocou em «Cheguei» e ficou sem folha). Sem dia, não.
+ */
+export function jaEODiaDoTrabalho(dias: DiaDoTrabalho[], agora: Date): boolean {
+  const d = dias[0]?.dia;
+  return typeof d === "string" && d <= diaEmLisboa(agora);
+}
+
 /* ── As frases ───────────────────────────────────────────────────────────── */
 
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];

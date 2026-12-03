@@ -14057,6 +14057,34 @@ export async function interromperNumeroWhatsApp(
   }
 }
 
+/**
+ * UMA PASSAGEM À EQUIPA QUE NÃO VEM DA CONVERSA — d204 (03-12-2026): a
+ * contestação das horas. Uma linha no diário das passagens (d197-F0), pelo
+ * telefone do pedido, com o código. Nunca lança.
+ */
+export async function registarPassagemDoPedido(
+  pedidoId: number,
+  codigo: import("./motivos-de-passagem").CodigoDePassagem,
+  motivo: string,
+): Promise<void> {
+  try {
+    await ensureWhatsappEstadoTables();
+    const pool = await getPool();
+    if (!pool) return;
+    const [l] = (await pool.execute("SELECT contactPhone FROM simulatorOrders WHERE id = ? LIMIT 1", [pedidoId])) as any[];
+    const digitos = soDigitos(String(l?.[0]?.contactPhone ?? ""));
+    if (digitos.length < 9) return;
+    await pool.execute("INSERT INTO passagensAEquipa (telefone, codigo, motivo, quem) VALUES (?, ?, ?, ?)", [
+      digitos,
+      codigo,
+      motivo.slice(0, 255),
+      "pessoa",
+    ]);
+  } catch {
+    /* um diário avariado não impede a contestação */
+  }
+}
+
 export async function retomarNumeroWhatsApp(telefone: string): Promise<void> {
   await ensureWhatsappEstadoTables();
   const pool = await getPool();

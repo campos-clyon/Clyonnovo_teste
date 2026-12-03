@@ -18,10 +18,13 @@ import {
   gravarHorasDoTrabalho,
   negociacaoNoTerreno,
   negociacoesDoProfissional,
+  registarPassagemDoPedido,
   registarSemFalhar,
 } from "@/lib/db";
 import { lerBase } from "@/lib/base-do-preco";
 import { podeMostrarConcluir } from "@/lib/viagem-ate-ao-cliente";
+import { diasDoTrabalho, jaEODiaDoTrabalho } from "@/lib/varios-dias";
+import { diasParaGravar, lerDiasDasHoras } from "@/lib/dias-das-horas";
 import { taxasDaNegociacao } from "@/lib/taxas-plataforma";
 import { modeloDaLinha } from "@/lib/sem-factura";
 import {
@@ -122,12 +125,15 @@ export async function marcarHorasPeloProfissional(a: {
   if (!porHora) return falha(409, "Este trabalho não é por hora: não há horas a marcar.");
   const trabalhoClyon = linha.ofertaClyon != null || linha.valorFixoClyon != null;
   /*
-   * UM TRABALHO CLYON FICA DE FORA, por agora: o cliente desses fala com a
-   * CLYON, o dinheiro conta-se pelo valor fixo da CLYON (não pelo da
-   * negociação) e quem confirma é a CLYON nos Trabalhos CLYON. O «Está feito»
-   * deles não espera pelas horas.
+   * d204 (03-12-2026, o #717): UM TRABALHO CLYON À HORA TAMBÉM TEM FOLHA. Antes
+   * ficava de fora e o valor ficava no mínimo. Agora o parceiro marca as horas
+   * como nos outros; o cliente confirma ou contesta no link, na conta ou na
+   * app, e a CLYON pode confirmar no backoffice.
+   *
+   * E NO DIA DO TRABALHO NÃO É PRECISO O «CHEGUEI»: o dia (Lisboa) já chegou
+   * chega para marcar as horas.
    */
-  if (trabalhoClyon) return falha(409, "Num Trabalho CLYON as horas combinam-se com a CLYON.");
+  const jaEODia = jaEODiaDoTrabalho(diasDoTrabalho(linha as never), agora);
 
   /*
    * O RASCUNHO DA FOLHA (11-11-2026): `rascunho: true` guarda o que ele tem
@@ -140,12 +146,12 @@ export async function marcarHorasPeloProfissional(a: {
     const daFolha = await folhaDaNegociacao(negociacaoId);
     if (!daFolha || !contextoDaLinha(daFolha, linha, agora)) return falha(409, "Este trabalho não tem folha da mudança.");
     if (linha.estado !== "acordada" || linha.confirmadoEm != null) return falha(409, "Este trabalho já não está à espera das horas.");
-    if (linha.chegouEm == null) return falha(409, "Marque primeiro que chegou.");
+    if (linha.chegouEm == null && !jaEODia) return falha(409, "Marque primeiro que chegou.");
     if (horasConfirmadas(linha)) return falha(409, "As horas já estão confirmadas.");
     return guardarRascunhoDaFolha({ providerId: a.providerId, negociacaoId, corpo: a.corpo, agora });
   }
 
-  const chegadaOk = podeMostrarConcluir(linha, trabalhoClyon);
+  const chegadaOk = jaEODia || podeMostrarConcluir(linha, trabalhoClyon);
   if (
     !podeMarcarHoras({
       porHora,
@@ -213,13 +219,28 @@ async function gravarAsHoras(a: {
     });
   }
 
-  const dia =
-    typeof a.corpo.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.corpo.dia)
-      ? a.corpo.dia
-      : diaDoInicio(linha.chegouEm, agora);
-  const lido = intervaloDasHoras({ dia, inicio: a.corpo.inicio, fim: a.corpo.fim }, agora);
-  if (!lido.ok) return falha(400, lido.erro);
-  const { intervalo } = lido;
+  /*
+   * d204: VÁRIOS DIAS (`dias: [{ dia, inicio, fim, pausa }]`), cada um com o
+   * início e o fim, e as horas faturadas sobre a soma (dias-das-horas.ts). Sem
+   * dias, um dia só, como sempre.
+   */
+  let intervalo: { inicioEm: Date; fimEm: Date; minutos: number; horasFaturadas: number };
+  let diasJson: string | null = null;
+  const diasEscritos = (a.corpo as { dias?: unknown }).dias;
+  if (Array.isArray(diasEscritos) && diasEscritos.length > 0) {
+    const lidos = lerDiasDasHoras(diasEscritos, agora);
+    if (!lidos.ok) return falha(400, lidos.erro);
+    intervalo = lidos.horas;
+    diasJson = diasParaGravar(lidos.horas);
+  } else {
+    const dia =
+      typeof a.corpo.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.corpo.dia)
+        ? a.corpo.dia
+        : diaDoInicio(linha.chegouEm, agora);
+    const lido = intervaloDasHoras({ dia, inicio: a.corpo.inicio, fim: a.corpo.fim }, agora);
+    if (!lido.ok) return falha(400, lido.erro);
+    intervalo = lido.intervalo;
+  }
 
   const valorPorHora = valorPorHoraDe(linha);
   if (valorPorHora == null || valorPorHora <= 0) return falha(409, "Este trabalho não tem valor por hora acordado.");
@@ -238,6 +259,7 @@ async function gravarAsHoras(a: {
     valorPorHora,
     valorDasHoras,
     materiaisUsadosJson: Object.keys(quantidades).length > 0 ? JSON.stringify(quantidades) : null,
+    diasJson,
   });
   if (!gravou) return falha(409, "As horas já não se podem mudar neste trabalho.");
 
@@ -253,6 +275,7 @@ async function gravarAsHoras(a: {
     horasMarcadasEm: agora,
     horasContestadasEm: null,
     horasContestacao: null,
+    horasDiasJson: diasJson,
   };
   const resumo = await resumoDaLinhaNoServidor({ ...marcada, id: negociacaoId } as never);
   const quem = (a.nome ?? "").trim() || `Prestador #${a.providerId}`;
@@ -287,7 +310,8 @@ async function gravarAsHoras(a: {
 
   after(async () => {
     await avisarOClienteDoPedido(linha.pedidoId, "horas", { nome: a.nome, negociacaoId });
-    if (!trabalhoClyon && resumo) {
+    // d204: num Trabalho CLYON também (o cliente confirma); não quando a equipa a preencheu (a CLYON confirma logo).
+    if (!(trabalhoClyon && a.pelaEquipa) && resumo) {
       const n = await negociacaoNoTerreno(negociacaoId).catch(() => null);
       if (n) await avisarClienteDasHoras(n, resumo.textoParaOCliente, agora);
     }
@@ -437,6 +461,42 @@ export async function contestarAsHoras(a: {
     autorNome: a.autorNome,
     resumo: frase,
   });
-  after(() => avisarProfissional(a.providerId, "horas_contestadas", { pedidoId: a.pedidoId, negociacaoId: a.negociacaoId }));
+  after(async () => {
+    await avisarProfissional(a.providerId, "horas_contestadas", { pedidoId: a.pedidoId, negociacaoId: a.negociacaoId });
+    /*
+     * d204: PASSA À EQUIPA, COM CÓDIGO (d197-F0, «queixa») — conta-se no diário
+     * das passagens — e a equipa é avisada já (o mesmo aviso do Suporte).
+     */
+    await registarPassagemDoPedido(a.pedidoId, "queixa", `Horas contestadas (pedido #${a.pedidoId})`).catch(() => {});
+    const { avisarAEquipaDoSuporte } = await import("@/lib/avisos-a-equipa-na-base");
+    await avisarAEquipaDoSuporte({
+      chave: `horas:n${a.negociacaoId}`,
+      tipo: "suporte",
+      pedidoId: a.pedidoId,
+      telefone: null,
+      desde: new Date(),
+      seccao: "mesa",
+      titulo: `Pedido #${a.pedidoId}: o cliente não concorda com as horas`,
+      corpo: lido.motivo,
+      url: "/admin?section=mesa",
+    }).catch(() => {});
+  });
   return { status: 200, corpo: { ok: true, horasContestadas: true } };
+}
+
+/**
+ * d204: AS HORAS DE UM TRABALHO CLYON NO FIM DELE, para o cliente (link, conta
+ * e app). Junta-as ao `fimClyon` pela negociação contratada; null antes de
+ * marcadas. A conta é a do servidor (modelo e regime do parceiro).
+ */
+export async function comAsHorasDoTrabalhoClyon<F extends { negociacaoId: number }>(
+  fim: F | null,
+  linhas: ReadonlyArray<Record<string, unknown>>,
+): Promise<(F & { horas: import("@/lib/horas-do-trabalho-clyon").HorasDoTrabalhoClyon | null }) | null> {
+  if (!fim) return null;
+  const { horasDoTrabalhoClyonParaOCliente } = await import("@/lib/horas-do-trabalho-clyon");
+  const l = linhas.find((x) => Number(x.id) === fim.negociacaoId) as (LinhaComHoras & { id?: unknown; estado?: unknown }) | undefined;
+  if (!l || !horasMarcadas(l)) return { ...fim, horas: null };
+  const resumo = await resumoDaLinhaNoServidor(l).catch(() => null);
+  return { ...fim, horas: horasDoTrabalhoClyonParaOCliente(l, resumo) };
 }

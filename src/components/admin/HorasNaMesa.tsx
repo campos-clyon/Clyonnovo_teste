@@ -19,6 +19,7 @@ import {
   type FolhaNoEcra,
 } from "@/lib/folha-da-mudanca";
 import { materiaisUsados } from "@/lib/materiais-da-proposta";
+import { ACRESCENTAR_DIA, REMOVER_DIA, diaAcrescentado, lerDiasDasHoras, type DiaNoEcra } from "@/lib/dias-das-horas";
 import {
   CAIXA_DO_ACORDO_DAS_PESSOAS_A_MAIS,
   PESSOAS_DA_FOLHA,
@@ -88,6 +89,8 @@ type Formulario = {
   km: string;
   motivoDosKm: string;
   materiais: Record<string, string>;
+  /** d204: os outros dias («+ Acrescentar dia»), fora de uma folha da mudança. */
+  outros: DiaNoEcra[];
 };
 
 function corpoDoFormulario(f: Formulario, pausas: Array<{ inicio: string; fim: string }>) {
@@ -103,6 +106,8 @@ function corpoDoFormulario(f: Formulario, pausas: Array<{ inicio: string; fim: s
     motivoDosKm: f.motivoDosKm,
     pausas,
     materiais: Object.fromEntries(Object.entries(f.materiais).filter(([, v]) => v.trim() !== "")),
+    // d204: com mais dias, vão todos (o 1.º com o fim escrito ou pelo total de horas).
+    ...(f.outros.length > 0 ? { dias: [{ dia: f.dia, inicio: f.inicio.trim(), fim }, ...f.outros] } : {}),
   };
 }
 
@@ -161,6 +166,7 @@ export default function HorasNaMesa({
       materiais: c
         ? { ...c.materiais }
         : Object.fromEntries(Object.entries(p.quantidades ?? {}).map(([k, v]) => [k, String(v).replace(".", ",")])),
+      outros: [],
     });
     setAPreencher(true);
   }
@@ -183,7 +189,9 @@ export default function HorasNaMesa({
       const ecra = folhaNoEcra(lida.folha, "parceiro", ctx.tarifa.minimoHoras);
       return { texto: `${ecra.totalTexto}${ecra.recebeTexto ? ` · ${ecra.recebeTexto}` : ""}`, linhas: ecra.linhas };
     }
-    const lido = intervaloDasHoras({ dia: form.dia, inicio: corpo.inicio, fim: corpo.fim });
+    const varios = corpo.dias ? lerDiasDasHoras(corpo.dias) : null;
+    if (varios && !varios.ok) return { erro: varios.erro };
+    const lido = varios && varios.ok ? { ok: true as const, intervalo: varios.horas } : intervaloDasHoras({ dia: form.dia, inicio: corpo.inicio, fim: corpo.fim });
     if (!lido.ok) return { erro: lido.erro };
     if (p.valorPorHora == null || p.valorPorHora <= 0) return { erro: "Este trabalho não tem valor por hora acordado." };
     const quantidades: Record<string, number> = {};
@@ -391,6 +399,44 @@ export default function HorasNaMesa({
             </>
           )}
         </div>
+        {/* d204: «+ Acrescentar dia» — um trabalho em vários dias, cada um com o início e o fim. */}
+        {!r.preencher.folha && (
+          <div className="mt-1.5 space-y-1.5">
+            {form.outros.map((d, i) => {
+              const mudar = (m: Partial<DiaNoEcra>) => setForm({ ...form, outros: form.outros.map((x, j) => (j === i ? { ...x, ...m } : x)) });
+              return (
+                <div key={i} className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-0.5 text-slate-400">
+                    Dia {i + 2}
+                    <input type="date" value={d.dia} onChange={(e) => mudar({ dia: e.target.value })} className={campo} />
+                  </label>
+                  <label className="flex flex-col gap-0.5 text-slate-400">
+                    Início
+                    <CampoDeHora valor={d.inicio} muda={(v) => mudar({ inicio: v })} placeholder="09:00" className={`${campo} w-20`} />
+                  </label>
+                  <label className="flex flex-col gap-0.5 text-slate-400">
+                    Fim
+                    <CampoDeHora valor={d.fim} muda={(v) => mudar({ fim: v })} placeholder="13:00" className={`${campo} w-20`} />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, outros: form.outros.filter((_, j) => j !== i) })}
+                    className="h-8 rounded-lg border border-red-800 px-2 text-red-300"
+                  >
+                    {REMOVER_DIA}
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, outros: [...form.outros, diaAcrescentado([{ dia: form.dia, inicio: form.inicio, fim: form.fim }, ...form.outros], form.dia)] })}
+              className="h-8 rounded-lg border border-dashed border-cyan-700 px-3 font-semibold text-cyan-300"
+            >
+              {ACRESCENTAR_DIA}
+            </button>
+          </div>
+        )}
         {r.preencher.folha &&
           r.preencher.folha.campos.kmDoPercurso != null &&
           Math.abs(Number(form.km.replace(",", ".")) - r.preencher.folha.campos.kmDoPercurso) >= FOLGA_DOS_KM && (

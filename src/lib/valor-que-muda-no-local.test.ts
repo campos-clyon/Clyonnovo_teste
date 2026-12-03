@@ -25,7 +25,7 @@ describe("a regra, dita uma vez", () => {
       "Se o valor mudar no local, corrige-se na plataforma, com registo — nunca combinado por fora.",
     );
     expect(AJUSTE_FORA_DA_APP).toBe(
-      "Se o valor mudar no local, peça o ajuste na app CLYON Pro ou fale connosco pelo WhatsApp.",
+      "Se o valor mudar no local, peça o ajuste aqui (no dia do trabalho), na app CLYON Pro ou pelo WhatsApp.", // d204: o painel tem o ajuste
     );
   });
 

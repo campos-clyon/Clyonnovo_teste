@@ -101,6 +101,11 @@ export type Pedido = {
   fraseDaBaseAoProfissional?: string | null;
   /** d64: os dias do trabalho (vários, ou um), o texto e se já se pode dar por feito. */
   diasDoTrabalho?: import("@/lib/varios-dias").DiaDoTrabalho[];
+  /** d204: o 1.º dia do trabalho já chegou (Lisboa). */
+  diaDoTrabalhoChegou?: boolean;
+  /** O ajuste no local (meus-pedidos) — d204: também no painel. */
+  ajuste?: import("@/lib/ajuste-no-local").VistaDoAjuste | null;
+  chegouEm?: string | null;
   diasDoTrabalhoTexto?: string | null;
   podeDarPorFeitoHoje?: boolean;
   cargasFeitasNoTotal?: number | null;
@@ -215,7 +220,16 @@ export type Pedido = {
     contestacao: string | null;
     estadoTexto: string | null;
     resumo: ResumoDasHoras | null;
-    campos: { dia: string | null; inicio: string; fim: string; materiais: Record<string, number> };
+    campos: {
+      dia: string | null;
+      inicio: string;
+      fim: string;
+      materiais: Record<string, number>;
+      /** d204: os dias gravados (vários, ou com pausa); [] ou ausente num dia só. */
+      dias?: Array<{ dia: string; inicio: string; fim: string; pausa: string }>;
+    };
+    /** d204: contratado, o dia chegou e sem horas — o pedido abre na folha. */
+    abrirNaFolha?: boolean;
     podeDarPorFeito: boolean;
     /** A folha da mudança (11-11-2026) — só numa mudança com a lista de parceiros. Ver folha-da-mudanca.ts. */
     folha?: FolhaParaOParceiro | null;

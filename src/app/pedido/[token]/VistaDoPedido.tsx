@@ -136,11 +136,15 @@ export default async function VistaDoPedido({
    * O FIM DE UM TRABALHO CLYON (d6, 31-10-2026): o dia, o pagamento, «a CLYON
    * confirma» e a avaliação — a mesma lista fechada de campos que a app recebe.
    */
+  const linhasDoPedido = pedido.valorFixoClyon != null ? await negociacoesDoPedido(pedido.id) : [];
   const fimClyon =
     pedido.valorFixoClyon != null
-      ? fimDoTrabalhoClyonParaOCliente(
-          pedido as unknown as { valorFixoClyon?: unknown; taxaClyon?: unknown },
-          (await negociacoesDoPedido(pedido.id)) as unknown as LinhaDoTrabalhoClyon[],
+      ? await (await import("@/lib/horas-no-servidor")).comAsHorasDoTrabalhoClyon(
+          fimDoTrabalhoClyonParaOCliente(
+            pedido as unknown as { valorFixoClyon?: unknown; taxaClyon?: unknown },
+            linhasDoPedido as unknown as LinhaDoTrabalhoClyon[],
+          ),
+          linhasDoPedido as unknown as Array<Record<string, unknown>>,
         )
       : null;
 

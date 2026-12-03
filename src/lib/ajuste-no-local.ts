@@ -42,7 +42,7 @@ export const VALOR_QUE_MUDA_NO_LOCAL =
  * CLYON Pro, ou pelo WhatsApp da CLYON.
  */
 export const AJUSTE_FORA_DA_APP =
-  "Se o valor mudar no local, peça o ajuste na app CLYON Pro ou fale connosco pelo WhatsApp.";
+  "Se o valor mudar no local, peça o ajuste aqui (no dia do trabalho), na app CLYON Pro ou pelo WhatsApp.";
 
 export const MAXIMO_DE_AJUSTES = 2;
 export const MAXIMO_DE_FOTOS_DO_AJUSTE = 8;

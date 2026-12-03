@@ -11,6 +11,8 @@ import {
   TITULO_DAS_HORAS,
   agoraNoCampo,
 } from "@/lib/horas-do-trabalho";
+import { ACRESCENTAR_DIA, REMOVER_DIA, corpoDosDias, diaAcrescentado, diasIniciais, type DiaNoEcra } from "@/lib/dias-das-horas";
+import { diaEmLisboa } from "@/lib/hora-de-lisboa";
 import type { Pedido } from "./tipos";
 
 /**
@@ -21,12 +23,25 @@ import type { Pedido } from "./tipos";
  * põem a hora de agora, mas ficam sempre editáveis: não é um cronómetro que
  * continua a contar depois de acabar (o dono não o quer). Com os materiais à
  * parte, a quantidade de cada um. «OK» grava; o site conta as horas (ao
- * quarto de hora, para cima, mínimo 3) e o total, e o cliente confirma.
+ * quarto de hora, para cima, com o mínimo) e o total, e o cliente confirma.
+ * d204: «+ Acrescentar dia» para um trabalho em vários dias.
  */
 export function HorasDoTrabalho({ pedido, onGravou }: { pedido: Pedido; onGravou: () => void }) {
   const h = pedido.porHora!;
-  const [inicio, setInicio] = useState(h.campos.inicio);
-  const [fim, setFim] = useState(h.campos.fim);
+  /*
+   * d204 (03-12-2026): VÁRIOS DIAS. O 1.º dia nos dois campos de sempre; os
+   * outros (do «+ Acrescentar dia») em `outros`, cada um com o dia, o início e o
+   * fim. O site soma-os e conta as horas uma vez (dias-das-horas.ts).
+   */
+  const hoje = diaEmLisboa(new Date());
+  const iniciais = diasIniciais(h.campos, hoje);
+  const [dia1, setDia1] = useState(iniciais[0].dia);
+  const [inicio, setInicio] = useState(iniciais[0].inicio);
+  const [fim, setFim] = useState(iniciais[0].fim);
+  const [outros, setOutros] = useState<DiaNoEcra[]>(iniciais.slice(1));
+  const todos: DiaNoEcra[] = [{ dia: dia1, inicio, fim }, ...outros];
+  const mudarOutro = (i: number, m: Partial<DiaNoEcra>) => setOutros(outros.map((d, j) => (j === i ? { ...d, ...m } : d)));
+  const completos = todos.every((d) => d.dia && d.inicio && d.fim);
   const [quantidades, setQuantidades] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(h.campos.materiais ?? {}).map(([k, v]) => [k, String(v)])),
   );
@@ -51,9 +66,7 @@ export function HorasDoTrabalho({ pedido, onGravou }: { pedido: Pedido; onGravou
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           negociacaoId: pedido.negociacaoId,
-          inicio,
-          fim,
-          ...(h.campos.dia ? { dia: h.campos.dia } : {}),
+          ...corpoDosDias(todos),
           ...(aParte.length > 0 ? { materiais } : {}),
         }),
       });
@@ -87,6 +100,19 @@ export function HorasDoTrabalho({ pedido, onGravou }: { pedido: Pedido; onGravou
     </label>
   );
 
+  const campoDoDia = (valor: string, mudar: (v: string) => void) => (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Dia</span>
+      <input
+        type="date"
+        value={valor}
+        max={hoje}
+        onChange={(e) => mudar(e.target.value)}
+        className="min-h-[44px] w-full rounded-xl border-2 border-cyan-200 bg-white px-3 text-base font-semibold text-slate-900 outline-none focus:border-cyan-500"
+      />
+    </label>
+  );
+
   return (
     <section className="mt-3 rounded-2xl border border-cyan-200 bg-cyan-50 p-4">
       <h2 className="flex items-center gap-2 text-base font-bold text-cyan-900">
@@ -106,10 +132,34 @@ export function HorasDoTrabalho({ pedido, onGravou }: { pedido: Pedido; onGravou
 
       {editavel && (
         <>
+          {outros.length > 0 && campoDoDia(dia1, setDia1)}
           <div className="mt-3 flex gap-3">
             {campo(HORA_DE_INICIO, inicio, setInicio)}
             {campo(HORA_DE_FIM, fim, setFim)}
           </div>
+          {outros.map((d, i) => (
+            <div key={i} className="mt-3 rounded-xl border border-cyan-200 bg-white/60 p-3">
+              {campoDoDia(d.dia, (v) => mudarOutro(i, { dia: v }))}
+              <div className="mt-2 flex gap-3">
+                {campo(HORA_DE_INICIO, d.inicio, (v) => mudarOutro(i, { inicio: v }))}
+                {campo(HORA_DE_FIM, d.fim, (v) => mudarOutro(i, { fim: v }))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setOutros(outros.filter((_, j) => j !== i))}
+                className="mt-2 text-sm font-semibold text-red-700 underline underline-offset-2"
+              >
+                {REMOVER_DIA}
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setOutros([...outros, diaAcrescentado(todos, hoje)])}
+            className="mt-3 min-h-[44px] w-full rounded-xl border-2 border-dashed border-cyan-300 text-sm font-bold text-cyan-900"
+          >
+            {ACRESCENTAR_DIA}
+          </button>
           {aParte.length > 0 && (
             <div className="mt-3 space-y-2">
               <p className="text-sm font-semibold text-cyan-900">Materiais à parte usados</p>
@@ -134,7 +184,7 @@ export function HorasDoTrabalho({ pedido, onGravou }: { pedido: Pedido; onGravou
           {mensagem && <p className="mt-2 text-sm font-semibold text-emerald-800">{mensagem}</p>}
           <button
             onClick={gravar}
-            disabled={aEnviar || !inicio || !fim}
+            disabled={aEnviar || !completos}
             className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-acao text-base font-bold text-white transition active:bg-acao-hover disabled:opacity-40"
           >
             {aEnviar && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}

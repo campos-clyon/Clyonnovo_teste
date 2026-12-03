@@ -36,6 +36,8 @@ export default function RegistoReal({
 }) {
   const { token } = useAdminAuth();
   const [dias, setDias] = useState<DiaReal[] | null>(null);
+  // d204: o que o parceiro marcou (as horas de cada dia) e o estado — do servidor.
+  const [doParceiro, setDoParceiro] = useState<{ texto: string; estado: string | null } | null>(null);
   const [aberto, setAberto] = useState(false);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [erro, setErro] = useState("");
@@ -48,8 +50,10 @@ export default function RegistoReal({
     try {
       const r = await fetch(`/api/admin/pedidos/${pedidoId}/registo-real`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
       if (r.ok) {
-        const lidos = ((await r.json()) as { dias: DiaReal[] }).dias ?? [];
+        const corpo = (await r.json()) as { dias: DiaReal[]; doParceiro?: { texto: string; estado: string | null } | null };
+        const lidos = corpo.dias ?? [];
         setDias(lidos);
+        setDoParceiro(corpo.doParceiro ?? null);
         avisar.current?.(lidos);
       }
     } catch {
@@ -104,6 +108,12 @@ export default function RegistoReal({
           <span className="font-semibold">Registo real</span>
           {texto ? <>: {texto}</> : <span className="text-slate-400"> — ainda sem início e fim registados</span>}
         </p>
+        {doParceiro && (
+          <p className="basis-full text-xs text-cyan-200">
+            <span className="font-semibold">O parceiro marcou:</span> {doParceiro.texto}
+            {doParceiro.estado ? <span className="text-amber-200"> — {doParceiro.estado}</span> : null}
+          </p>
+        )}
         {!aberto && (
           <button type="button" onClick={abrir} className="text-xs font-semibold underline underline-offset-2">
             {texto ? "Corrigir" : "Registar início e fim"}

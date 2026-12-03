@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { diasParaGravar, lerDiasDasHoras } from "@/lib/dias-das-horas";
 import { requireAdmin, requireAdminGeral } from "@/lib/admin-auth-helper";
 import { assumirPedidoSeLivre } from "@/lib/assistentes";
 import { folhaDaNegociacao, getSimulatorOrderById, gravarHorasDoTrabalho, negociacoesDoPedido } from "@/lib/db";
@@ -331,13 +332,15 @@ export async function POST(req: NextRequest) {
           motivoDosKm: corpo.motivoDosKm,
           materiais: corpo.materiais,
           acordoDasPessoasAMais: corpo.acordoDasPessoasAMais,
-        },
+          // d204: vários dias (`[{ dia, inicio, fim }]`) — dias-das-horas.ts.
+          ...(Array.isArray((corpo as { dias?: unknown }).dias) ? { dias: (corpo as { dias?: unknown }).dias } : {}),
+        } as never,
       });
       /*
        * d204 (03-12-2026, o #717): NUM TRABALHO CLYON, A FOLHA DA EQUIPA É O VALOR.
-       * O cliente de um Trabalho CLYON fala com a CLYON e não tem porta para
-       * validar as horas (`agirComoCliente` recusa-lhe tudo menos aceitar o preço
-       * e avaliar); a folha ficava «por validar» para sempre e o dinheiro (a
+       * O cliente de um Trabalho CLYON fala com a CLYON (até à d204 não tinha porta
+       * para validar as horas; hoje tem, para as que o parceiro marca); a folha da
+       * equipa ficava «por validar» e o dinheiro (a
        * conta do pedido, os Pagamentos, a carteira e a taxa a cobrar ao
        * parceiro) continuava na estimativa do mínimo. Quem preenche é a CLYON —
        * que é quem combina com o cliente —, por isso confirma no mesmo passo,
@@ -419,8 +422,15 @@ export async function POST(req: NextRequest) {
         typeof corpo.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(corpo.dia)
           ? corpo.dia
           : diaEmLisboa(inicioGravado ?? instanteDaBase((linha as { chegouEm?: Date | string | null }).chegouEm ?? null) ?? new Date());
-      const lido = intervaloDasHoras({ dia, inicio: corpo.inicio, fim: corpo.fim });
+      // d204: vários dias — dias-das-horas.ts; sem eles, um dia, como sempre.
+      const diasEscritos = (corpo as { dias?: unknown }).dias;
+      const variosLidos = Array.isArray(diasEscritos) && diasEscritos.length > 0 ? lerDiasDasHoras(diasEscritos) : null;
+      if (variosLidos && !variosLidos.ok) return NextResponse.json({ error: variosLidos.erro }, { status: 400 });
+      const lido = variosLidos && variosLidos.ok
+        ? { ok: true as const, intervalo: variosLidos.horas }
+        : intervaloDasHoras({ dia, inicio: corpo.inicio, fim: corpo.fim });
       if (!lido.ok) return NextResponse.json({ error: lido.erro }, { status: 400 });
+      const diasJson = variosLidos && variosLidos.ok ? diasParaGravar(variosLidos.horas) : null;
       const valorPorHora = valorPorHoraDe(linha as never);
       if (valorPorHora == null || valorPorHora <= 0) {
         return NextResponse.json({ error: "Este trabalho não tem valor por hora acordado." }, { status: 409 });
@@ -438,6 +448,7 @@ export async function POST(req: NextRequest) {
         valorPorHora,
         valorDasHoras,
         materiaisUsadosJson,
+        diasJson,
       });
       if (!gravou) return NextResponse.json({ error: "As horas já não se podem mudar." }, { status: 409 });
       comHoras = {
@@ -449,6 +460,7 @@ export async function POST(req: NextRequest) {
         valorPorHora,
         valorDasHoras,
         materiaisUsadosJson,
+        horasDiasJson: diasJson,
         horasMarcadasEm: new Date(),
         horasContestadasEm: null,
         horasContestacao: null,

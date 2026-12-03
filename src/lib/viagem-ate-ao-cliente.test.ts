@@ -227,8 +227,8 @@ describe("o «Está feito»: ligada, só depois das duas confirmações; desliga
     expect(rota).toContain("if (!podeDarPorFeitoComAsHoras(porHora, trabalho)) {");
     expect(rota).toContain("if (ajustePendente(ajustesDe(trabalho.ajustesJson), new Date())) {");
     // As horas e o painel no navegador também (chegadaOk = podeMostrarConcluir).
-    expect(ler("src/lib/horas-no-servidor.ts")).toContain("const chegadaOk = podeMostrarConcluir(linha, trabalhoClyon);");
-    expect(ler("src/app/api/profissionais/meus-pedidos/route.ts")).toContain("chegadaOk: podeMostrarConcluir(l, trabalhoClyon),");
+    expect(ler("src/lib/horas-no-servidor.ts")).toContain("const chegadaOk = jaEODia || podeMostrarConcluir(linha, trabalhoClyon);");
+    expect(ler("src/app/api/profissionais/meus-pedidos/route.ts")).toContain("chegadaOk: jaEODia || podeMostrarConcluir(l, trabalhoClyon),");
   });
 
   it("a app Pro pergunta o mesmo (`podeMostrarConcluir`) antes de mostrar o «Está feito»", () => {

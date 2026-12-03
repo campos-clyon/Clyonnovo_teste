@@ -82,3 +82,56 @@ export function diasParaOsCampos(dias: DiaReal[]): Array<{ dia: string; inicio: 
   return dias.map((d) => ({ dia: d.dia, inicio: hhmm(d.inicio), fim: hhmm(d.fim), pausa: d.pausaMin ? String(d.pausaMin) : "" }));
 }
 
+
+/* ── Os ecrãs (painel, app Pro, backoffice) — d204 ───────────────────────── */
+
+export type DiaNoEcra = { dia: string; inicio: string; fim: string };
+
+/** «AAAA-MM-DD» do dia seguinte (para o «+ Acrescentar dia»). */
+export function diaSeguinte(dia: string): string {
+  const t = Date.parse(`${dia}T12:00:00Z`);
+  if (!Number.isFinite(t)) return dia;
+  return new Date(t + 86_400_000).toISOString().slice(0, 10);
+}
+
+/** «AAAA-MM-DD» do dia anterior. */
+export function diaAnterior(dia: string): string {
+  const t = Date.parse(`${dia}T12:00:00Z`);
+  if (!Number.isFinite(t)) return dia;
+  return new Date(t - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** «qua, 03/12» — o dia num botão curto (app Pro). */
+export function diaCurto(dia: string): string {
+  const t = Date.parse(`${dia}T12:00:00Z`);
+  if (!Number.isFinite(t)) return dia;
+  const semana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(t).getUTCDay()];
+  return `${semana}, ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+}
+
+/** O dia novo do «+ Acrescentar dia»: o seguinte ao último, com as horas por escrever. */
+export function diaAcrescentado(dias: DiaNoEcra[], hoje: string): DiaNoEcra {
+  const ultimo = dias.length ? dias[dias.length - 1].dia : hoje;
+  return { dia: diaSeguinte(ultimo || hoje), inicio: "", fim: "" };
+}
+
+/**
+ * O CORPO QUE SE ENVIA À ROTA DAS HORAS. Um dia só: `{ dia, inicio, fim }`,
+ * como sempre; vários: `{ dias: [...] }` (lido por `lerDiasDasHoras`).
+ */
+export function corpoDosDias(dias: DiaNoEcra[]): { dia?: string; inicio?: string; fim?: string; dias?: DiaNoEcra[] } {
+  if (dias.length <= 1) {
+    const d = dias[0];
+    return d ? { ...(d.dia ? { dia: d.dia } : {}), inicio: d.inicio, fim: d.fim } : {};
+  }
+  return { dias };
+}
+
+/** Os dias que o ecrã começa por mostrar: os gravados, ou um com o que estava nos campos. */
+export function diasIniciais(campos: { dia: string | null; inicio: string; fim: string; dias?: Array<{ dia: string; inicio: string; fim: string }> }, hoje: string): DiaNoEcra[] {
+  if (campos.dias && campos.dias.length > 1) return campos.dias.map((d) => ({ dia: d.dia, inicio: d.inicio, fim: d.fim }));
+  return [{ dia: campos.dia ?? hoje, inicio: campos.inicio, fim: campos.fim }];
+}
+
+export const ACRESCENTAR_DIA = "+ Acrescentar dia";
+export const REMOVER_DIA = "Remover este dia";

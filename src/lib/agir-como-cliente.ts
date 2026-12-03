@@ -18,7 +18,7 @@ import {
 } from "@/lib/db";
 import { avisarProfissionalDaChegadaConfirmada, confirmarAChegada } from "@/lib/confirmar-a-chegada";
 import { confirmarAsHoras, contestarAsHoras } from "@/lib/horas-no-servidor";
-import { CONFIRME_AS_HORAS_PRIMEIRO, horasNaoTravamOFim } from "@/lib/horas-do-trabalho";
+import { CONFIRME_AS_HORAS_PRIMEIRO, horasNaoTravamOFim, motivoPorLinhas } from "@/lib/horas-do-trabalho";
 import { precoDaPropostaClyon } from "@/lib/proposta-clyon-ao-cliente";
 import { textosDaConta, isoOuNulo } from "@/lib/pedido-para-a-app";
 import { notaDoPrecoParaOCliente } from "@/lib/itens-a-mais";
@@ -119,6 +119,8 @@ export type CorpoDoCliente = {
   negociacaoId?: unknown;
   /** O motivo de cancelar, ou a nota de quem recusa um ajuste. */
   motivo?: unknown;
+  /** d204: o «Não concordo» linha a linha — [{ qual: "horas" | "material" | "outro", dia?, motivo }]. */
+  linhas?: unknown;
   nota?: unknown;
   estrelas?: unknown;
   comentario?: unknown;
@@ -209,6 +211,26 @@ export async function agirComoCliente(a: {
    * (`negociacoesParaOCliente`). Nenhuma acção passa — cancelar incluído —,
    * menos o «Aceito este preço» e, depois de confirmado, avaliar (d6).
    */
+  /*
+   * d204 (03-12-2026, o #717): NUM TRABALHO CLYON À HORA, AS HORAS TAMBÉM SÃO
+   * DO CLIENTE. O parceiro marca-as e o cliente confirma ou contesta — no link,
+   * na conta e na app —, pela negociação contratada do pedido (só essa). O
+   * ajuste do valor de um Trabalho CLYON continua a responder-se pela CLYON
+   * (`responder-ajuste.ts`).
+   */
+  if (a.pedido.valorFixoClyon != null && (accao === "confirmar_horas" || accao === "contestar_horas")) {
+    const negociacaoId = Number(a.corpo?.negociacaoId); // a do Trabalho CLYON (d204)
+    if (!Number.isInteger(negociacaoId) || negociacaoId <= 0) return falha(400, "Pedido ou negociação em falta.");
+    const linha = (await negociacoesDoPedido(pedidoId)).find((n) => n.id === negociacaoId && n.estado === "acordada");
+    if (!linha) return falha(404, "Negociação não encontrada.");
+    const comum = { negociacaoId, pedidoId, providerId: Number(linha.providerId), onde: NA_PORTA[a.porta], autorNome: a.autorNome, linha };
+    const r =
+      accao === "confirmar_horas"
+        ? await confirmarAsHoras({ ...comum, por: "cliente", marcaVista: corpo.marcaDaFolha })
+        : await contestarAsHoras({ ...comum, motivo: motivoPorLinhas(corpo.linhas, corpo.motivo) });
+    return { status: r.status, corpo: r.corpo };
+  }
+
   if (a.pedido.valorFixoClyon != null) return falha(403, TRATADO_PELA_CLYON);
 
   try {
@@ -379,7 +401,7 @@ export async function agirComoCliente(a: {
       const r =
         accao === "confirmar_horas"
           ? await confirmarAsHoras({ ...comum, por: "cliente", marcaVista: corpo.marcaDaFolha })
-          : await contestarAsHoras({ ...comum, motivo: corpo.motivo });
+          : await contestarAsHoras({ ...comum, motivo: motivoPorLinhas(corpo.linhas, corpo.motivo) });
       return { status: r.status, corpo: r.corpo };
     }
 

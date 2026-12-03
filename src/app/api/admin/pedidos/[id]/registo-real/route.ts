@@ -2,6 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth-helper";
 import { gravarRegistoReal, registoRealDoPedido } from "@/lib/registo-real-na-base";
 import { horasFeitas, registoRealEmPalavras } from "@/lib/registo-real";
+import { negociacoesDoPedido } from "@/lib/db";
+import { estadoDasHorasParaQuemFez, horasMarcadas } from "@/lib/horas-do-trabalho";
+import { resumoDaLinhaNoServidor } from "@/lib/horas-no-servidor";
+
+/**
+ * d204 (03-12-2026): O QUE O PARCEIRO MARCOU, ao lado do registo real — as horas
+ * (de cada dia, quando são vários) e o estado (por confirmar, confirmadas por
+ * quem, contestadas). Null sem horas marcadas.
+ */
+async function oQueOParceiroMarcou(pedidoId: number): Promise<{ texto: string; estado: string | null } | null> {
+  const n = (await negociacoesDoPedido(pedidoId)).find((x) => x.estado === "acordada");
+  if (!n || !horasMarcadas(n as never)) return null;
+  const resumo = await resumoDaLinhaNoServidor(n as never).catch(() => null);
+  if (!resumo) return null;
+  return { texto: resumo.textoParaAEquipa, estado: estadoDasHorasParaQuemFez(n as never) };
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +39,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!id) return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   try {
     const dias = await registoRealDoPedido(id);
-    return NextResponse.json({ dias, horas: horasFeitas(dias), texto: registoRealEmPalavras(dias) || null });
+    const doParceiro = await oQueOParceiroMarcou(id).catch(() => null);
+    return NextResponse.json({ dias, horas: horasFeitas(dias), texto: registoRealEmPalavras(dias) || null, doParceiro });
   } catch (e) {
     console.error("[admin/registo-real GET]", e);
     return NextResponse.json({ error: "Não foi possível ler o registo." }, { status: 500 });

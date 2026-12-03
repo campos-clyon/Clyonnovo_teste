@@ -63,6 +63,8 @@ export type FimDoTrabalhoClyon = {
   estrelas: number | null;
   podeAvaliar: boolean;
   textos: { quemFaz: string; dia: string; aClyonConfirma: string | null; pergunta: string };
+  /** d204: as horas marcadas num Trabalho CLYON à hora (`horas-do-trabalho-clyon.ts`); ausente ou null antes. */
+  horas?: import("./horas-do-trabalho-clyon").HorasDoTrabalhoClyon | null;
 };
 
 /** Uma avaliação da equipa: marcada como tal, ou de antes de 31-10 num trabalho que nasceu de uma oferta. */
