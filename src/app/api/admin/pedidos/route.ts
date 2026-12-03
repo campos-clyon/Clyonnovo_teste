@@ -126,6 +126,9 @@ export async function PATCH(req: NextRequest) {
 
   await updateSimulatorOrder(Number(id), updateData as Parameters<typeof updateSimulatorOrder>[1], {
     motivo: motivoAoProfissional(null, motivoDoFecho?.ok ? motivoDoFecho.motivo : null),
+    // d203: num cancelamento, o porquê que pode ir ao cliente (`avisarTodosDoCancelamento`).
+    porQuem: "clyon",
+    chaveDoMotivo: motivoDoFecho?.ok ? motivoDoFecho.motivo : null,
   });
   if (emailDoPedido.muda) {
     await registarEmailDoPedidoMudado({

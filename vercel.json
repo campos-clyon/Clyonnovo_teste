@@ -80,6 +80,10 @@
       "schedule": "12,27,42,57 * * * *"
     },
     {
+      "path": "/api/cron/fila-dos-cancelamentos",
+      "schedule": "4,14,24,34,44,54 * * * *"
+    },
+    {
       "path": "/api/cron/ensaios-do-carteiro",
       "schedule": "7,22,37,52 * * * *"
     }

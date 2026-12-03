@@ -401,8 +401,8 @@ describe("d94 — todos os caminhos de cancelar, arquivar e apagar chamam a fun�
   });
 
   it("os caminhos dão o motivo à notificação", () => {
-    expect(ler("src/app/api/admin/negociacoes/cancelar/route.ts")).toMatch(/cancelarPedido\(pedidoId, \{ motivo: motivoAoProfissional\(motivo, motivoDoFecho\.motivo\) \}\)/);
-    expect(ler("src/app/api/admin/trabalhos-clyon/route.ts")).toMatch(/cancelarPedido\(pedidoId, \{ motivo: motivoAoProfissional/);
+    expect(ler("src/app/api/admin/negociacoes/cancelar/route.ts")).toMatch(/cancelarPedido\(pedidoId, \{\s*motivo: motivoAoProfissional\(motivo, motivoDoFecho\.motivo\),/);
+    expect(ler("src/app/api/admin/trabalhos-clyon/route.ts")).toMatch(/cancelarPedido\(pedidoId, \{\s*motivo: motivoAoProfissional/);
     expect(ler("src/app/api/admin/pedidos/[id]/reject/route.ts")).toMatch(/status: "arquivado",\s*\}, \{ motivo: motivoAoProfissional/);
     expect(ler("src/lib/agir-como-cliente.ts")).toMatch(/cancelarPedido\(pedidoId, \{ motivo:/);
     expect(ler("src/lib/validade-do-orcamento-na-base.ts")).toMatch(/updateSimulatorOrder\(pedidoId, \{ status: "arquivado" \}, \{ motivo: FECHADO_SEM_RESPOSTA \}\)/);
@@ -418,7 +418,9 @@ describe("d94 — todos os caminhos de cancelar, arquivar e apagar chamam a fun�
     expect(push).toMatch(/fimJaAvisado\(dados\.pedidoId, dados\.negociacaoId\)/);
     const cancelamento = semComentarios(ler("src/lib/avisar-cancelamento.ts"));
     expect(cancelamento).not.toMatch(/avisarQuemFicouSemOTrabalho/);
-    // O WhatsApp ao contratado (o canal de sempre) e o aviso ao cliente ficam.
+    // d203: o WhatsApp ao contratado e o aviso ao cliente de um CANCELAMENTO saem da função única
+    // (`avisarTodosDoCancelamento`); aqui fica só o do «Arquivar».
+    expect(cancelamento).toMatch(/if \(fim === "cancelado"\) return;/);
     expect(cancelamento).toMatch(/enviarAvisoWhatsApp/);
     expect(cancelamento).toMatch(/avisarOClienteDoPedido/);
   });

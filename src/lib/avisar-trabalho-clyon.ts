@@ -143,6 +143,8 @@ export async function avisarCancelamentoDoTrabalhoClyon(a: {
     for (const q of a.quem) {
       // Quem só o tinha em oferta e não quer avisos não é incomodado; quem o tinha atribuído é.
       if (!q.eraDele && !q.avisaPorWhatsApp) continue;
+      // d203: quem o tinha atribuído é avisado pela função única do cancelamento (`avisarTodosDoCancelamento`), uma vez só.
+      if (q.eraDele) continue;
       const telefone = telemovelParaWhatsApp(q.telefone);
       if (!telefone) continue;
       const texto = avisoDeCancelamentoAoProfissional(

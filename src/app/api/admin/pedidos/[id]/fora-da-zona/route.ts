@@ -83,7 +83,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const motivo = `Fora da zona (${Math.round(fora.km)} km de Lisboa)`;
 
   try {
-    const r = await cancelarPedido(pedidoId, { motivo });
+    // d203: a mensagem ao cliente é a daqui (`clienteJaAvisado`); a notificação na app e o contratado, pela função única.
+    const r = await cancelarPedido(pedidoId, { motivo, porQuem: "clyon", chaveDoMotivo: "sem_parceiro", clienteJaAvisado: true });
     if (!r) return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
     // Os parceiros envolvidos ficam a saber; o cliente recebe a mensagem daqui, e só esta.
     await avisarDoCancelamento({ pedidoId, negociacoes: existentes, motivo, porQuem: "clyon", semAvisoAoCliente: true });

@@ -1,6 +1,13 @@
 {
   "_nota": "As frases mais comuns da Vitória, já traduzidas e revistas: [português, inglês, francês, espanhol]. Saem quando o tradutor falha (decisão d35, 28-10-2026). Uma frase da Vitória que mude em português muda aqui também — o teste traducoes-fixas-da-vitoria.test.ts chumba se faltar. Ver traducoes-fixas-da-vitoria.ts.",
   "frases": [
+    ["Não encontrámos um parceiro disponível na zona ou na data.","We couldn't find a partner available in the area or on the date.","Nous n'avons pas trouvé de partenaire disponible dans la zone ou à la date.","No encontramos un colaborador disponible en la zona o en la fecha."],
+    ["Era um pedido repetido.","It was a duplicate request.","C'était une demande en double.","Era una solicitud repetida."],
+    ["Não conseguimos falar consigo.","We weren't able to reach you.","Nous n'avons pas réussi à vous joindre.","No conseguimos hablar con usted."],
+    ["Indicou-nos que já não precisa.","You let us know you no longer need it.","Vous nous avez indiqué que vous n'en avez plus besoin.","Nos indicó que ya no lo necesita."],
+    ["Não tem nada a pagar.","You have nothing to pay.","Vous n'avez rien à payer.","No tiene nada que pagar."],
+    ["Se tiver alguma dúvida, fale connosco.","If you have any questions, get in touch with us.","Si vous avez une question, contactez-nous.","Si tiene alguna duda, hable con nosotros."],
+    ["Se precisar de nós outra vez, estamos aqui.","If you need us again, we're here.","Si vous avez de nouveau besoin de nous, nous sommes là.","Si nos necesita otra vez, aquí estamos."],
     ["É a proposta com melhor relação entre preço e avaliação das que recebeu.","It's the quote with the best balance between price and rating of those you received.","C'est le devis avec le meilleur rapport entre prix et évaluation parmi ceux que vous avez reçus.","Es el presupuesto con la mejor relación entre precio y valoración de los que ha recibido."],
     ["É a proposta mais em conta das que recebeu.","It's the most affordable quote of those you received.","C'est le devis le plus avantageux parmi ceux que vous avez reçus.","Es el presupuesto más económico de los que ha recibido."],
     ["Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro.","Choosing now doesn't mean it has to be right away: the job is done on the day you agree with the partner.","Choisir maintenant ne veut pas dire que ce soit tout de suite : le travail se fait le jour que vous convenez avec le partenaire.","Elegir ahora no obliga a que sea ya: el trabajo se hace el día que acuerde con el colaborador."],
@@ -410,6 +417,8 @@
     ["Obrigada por nos dizer.","Thank you for letting us know.","Merci de nous l'avoir dit.","Gracias por decírnoslo."]
   ],
   "moldes": [
+    ["^Cancelámos o seu pedido #(\\d+), como pediu\\.$","We've cancelled your request #$1, as you asked.","Nous avons annulé votre demande n° $1, comme vous l'avez demandé.","Hemos cancelado su solicitud n.º $1, como pidió."],
+    ["^Pedido #(\\d+) cancelado$","Request #$1 cancelled","Demande n° $1 annulée","Solicitud n.º $1 cancelada"],
     ["^O parceiro faz por ([\\d ,]+ €)\\.$","The partner does it for $1.","Le partenaire le fait pour $1.","El colaborador lo hace por $1."],
     ["^O parceiro (.+?) faz por ([\\d ,]+ €)\\.$","The partner $1 does it for $2.","Le partenaire $1 le fait pour $2.","El colaborador $1 lo hace por $2."],
     ["^O parceiro faz por ([\\d ,]+ €) por carga\\.$","The partner does it for $1 per load.","Le partenaire le fait pour $1 par chargement.","El colaborador lo hace por $1 por carga."],

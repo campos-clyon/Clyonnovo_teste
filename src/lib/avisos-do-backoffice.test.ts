@@ -61,9 +61,10 @@ describe("S19 — os cancelamentos avisam", () => {
     // d94: o aviso no telemóvel a cada profissional sai da função única do fim do pedido
     // (`fimDoPedido`, testada em d94-fim-do-pedido.test.ts) — aqui não se repete.
     expect(pushes).toEqual([]);
-    expect(whatsapps).toEqual([{ para: "912 345 678", texto: "O pedido #801 foi cancelado. Motivo: O cliente mudou de casa." }]);
-    // d186: ao cliente, sem o motivo interno da equipa.
-    expect(doCliente).toEqual([{ id: 801, tipo: "cancelado", motivo: undefined }]);
+    // d203 (03-12-2026): o WhatsApp ao contratado e o aviso ao cliente saem da função
+    // única do cancelamento (`avisarTodosDoCancelamento`, d203-cancelar-avisa-sempre.test.ts).
+    expect(whatsapps).toEqual([]);
+    expect(doCliente).toEqual([]);
   });
 
   it("pelo cliente (BO24): os profissionais sabem, e o cliente não recebe aviso do que ele próprio fez", async () => {

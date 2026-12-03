@@ -219,7 +219,8 @@ export async function cancelarEApagarNaHora(
   const { quemTemOTrabalhoClyon } = await import("./db");
   const doTrabalhoClyon = p.eClyon ? (await quemTemOTrabalhoClyon(pedidoId).catch(() => ({ vivos: [] }))).vivos : [];
 
-  const r = await cancelarPedido(pedidoId, { motivo });
+  // d203: a confirmação ao cliente sai daqui (`confirmarAoCliente`, antes de anonimizar); a app e o contratado, pela função única.
+  const r = await cancelarPedido(pedidoId, { motivo, porQuem: "cliente", chaveDoMotivo: "ja_nao_precisa", clienteJaAvisado: true });
   if (!r) return { ok: false, porque: "o pedido não se cancelou", daEquipa: false };
   await gravarMotivoDoFecho(pedidoId, "ja_nao_precisa", null, null).catch(() => {});
 

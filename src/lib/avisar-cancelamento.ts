@@ -40,6 +40,13 @@ export async function avisarDoCancelamento(c: {
   fim?: "cancelado" | "arquivado";
 }): Promise<void> {
   const fim = c.fim ?? "cancelado";
+  /*
+   * d203 (dono, 03-12-2026): um CANCELAMENTO avisa pela função única —
+   * `avisarTodosDoCancelamento`, que `fimDoPedido` chama em todos os caminhos
+   * (o cliente por WhatsApp, email e app; o contratado por WhatsApp, email e
+   * app), com a chave que impede o segundo aviso. Aqui fica só o «Arquivar».
+   */
+  if (fim === "cancelado") return;
   try {
     const afectadas = (c.negociacoes ?? []).filter((n) => COM_O_PROFISSIONAL.has(String(n.estado)));
     for (const n of afectadas.filter((x) => String(x.estado) === "acordada")) {

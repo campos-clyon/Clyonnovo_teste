@@ -301,7 +301,12 @@ describe("d128 — «Cancelar e avisar o cliente»", () => {
     const r = await carregar();
     expect(r.status).toBe(200);
     expect(m.cancelar).toHaveBeenCalledTimes(1);
-    expect(m.cancelar).toHaveBeenCalledWith(712, { motivo: "Fora da zona (312 km de Lisboa)" });
+    expect(m.cancelar).toHaveBeenCalledWith(712, {
+      motivo: "Fora da zona (312 km de Lisboa)",
+      porQuem: "clyon",
+      chaveDoMotivo: "sem_parceiro",
+      clienteJaAvisado: true,
+    });
     expect(m.whatsapp).toHaveBeenCalledTimes(1);
     expect(m.email).not.toHaveBeenCalled();
     const [para, texto] = m.whatsapp.mock.calls[0] as unknown as [string, string];

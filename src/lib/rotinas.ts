@@ -53,6 +53,8 @@ export const ROTINAS: readonly Rotina[] = [
   { nome: "trabalhos-clyon-sem-resposta", titulo: "Trabalhos CLYON sem resposta do cliente vão para os Arquivados", horario: "50 * * * *", intervaloMin: 60 },
   // 11-11-2026: a folha da mudança sem resposta do cliente — lembretes às 2 h e 24 h, Mesa às 48 h.
   { nome: "folhas-da-mudanca", titulo: "Folhas da mudança: lembretes ao cliente e Mesa", horario: "25 * * * *", intervaloMin: 60 },
+  // 03-12-2026 (d203): os avisos de um cancelamento que ficaram para as 9h (o cliente, fora da janela) ou que falharam.
+  { nome: "fila-dos-cancelamentos", titulo: "Cancelamentos: avisos ao cliente e ao parceiro que ficaram na fila", horario: "4,14,24,34,44,54 * * * *", intervaloMin: 10 },
   // 11-11-2026 (d6): os escolhidos de uma mudança que não responderam em 3 h — o cliente é avisado uma vez, entre as 9h e as 20h.
   { nome: "escolhidos-sem-resposta", titulo: "Mudanças: escolhidos sem resposta, aviso ao cliente", horario: "5 * * * *", intervaloMin: 60 },
   // 13-11-2026 (d15): «O trabalho já foi feito?» por email, 48 h depois da data sem «Está feito» — só com o interruptor das Configs ligado.

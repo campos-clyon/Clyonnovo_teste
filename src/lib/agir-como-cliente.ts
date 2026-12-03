@@ -259,7 +259,8 @@ export async function agirComoCliente(a: {
         if (!d.daEquipa) return falha(500, "Não foi possível cancelar. Tente novamente.");
       }
 
-      const r = await cancelarPedido(pedidoId, { motivo: motivo || "o cliente cancelou" });
+      // d203: a confirmação ao cliente («Cancelámos o seu pedido #N») e o aviso ao contratado saem da função única.
+      const r = await cancelarPedido(pedidoId, { motivo: motivo || "o cliente cancelou", porQuem: "cliente" });
       if (!r) return falha(404, "Pedido não encontrado.");
       // d14: o motivo fica no pedido (a medição da d7 lê-o) — o dito pelo cliente, ou «já não precisa».
       await gravarMotivoDoFecho(pedidoId, motivoDoFechoDoTexto(motivo) ?? "ja_nao_precisa", null, null).catch(() => {});

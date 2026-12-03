@@ -2092,7 +2092,13 @@ export type NegociacaoNaBase = {
 export async function cancelarPedido(
   pedidoId: number,
   /** d94: o motivo que vai na notificação a cada profissional («Pedido #N cancelado — motivo»). */
-  opcoes: { motivo?: string | null } = {},
+  opcoes: {
+    motivo?: string | null;
+    /** d203: quem cancelou, a escolha da lista do fecho e se o cliente já foi avisado por quem chama (`avisarTodosDoCancelamento`). */
+    porQuem?: "cliente" | "clyon";
+    chaveDoMotivo?: string | null;
+    clienteJaAvisado?: boolean;
+  } = {},
 ): Promise<{ encerradas: number } | null> {
   await ensureSimulatorOrdersTable();
   await ensureNegociacoesTable();
@@ -2121,6 +2127,9 @@ export async function cancelarPedido(
     fim: "cancelado",
     como: "tudo",
     motivo: opcoes.motivo ?? null,
+    porQuem: opcoes.porQuem,
+    chaveDoMotivo: opcoes.chaveDoMotivo ?? null,
+    clienteJaAvisado: opcoes.clienteJaAvisado,
     depoisDeFechar: async () => {
       try {
         await pool.execute(
@@ -10917,7 +10926,7 @@ export async function updateSimulatorOrder(
     formaDePagamento: string | null;
   }>,
   /** d94: o motivo que vai na notificação aos profissionais, quando o pedido passa a cancelado/arquivado. */
-  opcoesDoFim: { motivo?: string | null } = {},
+  opcoesDoFim: { motivo?: string | null; porQuem?: "cliente" | "clyon"; chaveDoMotivo?: string | null; clienteJaAvisado?: boolean } = {},
 ) {
   await ensureSimulatorOrdersTable();
   const pool = await getPool();
@@ -10993,6 +11002,10 @@ export async function updateSimulatorOrder(
           fim: data.status === "cancelado" ? "cancelado" : "arquivado",
           como: "por_fazer",
           motivo: opcoesDoFim.motivo ?? null,
+          // d203: num cancelamento, os avisos ao cliente e ao contratado saem daqui (`avisarTodosDoCancelamento`).
+          porQuem: opcoesDoFim.porQuem ?? "clyon",
+          chaveDoMotivo: opcoesDoFim.chaveDoMotivo ?? null,
+          clienteJaAvisado: opcoesDoFim.clienteJaAvisado,
         });
       } else if (antes && !depois) {
         await reabrirNegociacoesDeUmPedidoArrumado(id);
@@ -11012,6 +11025,8 @@ export async function updateSimulatorOrder(
       (async () => {
         const { statusTriggersEmail, sendOrderStatusEmail } = await import("@/lib/email-status");
         if (!statusTriggersEmail(newStatus)) return;
+        // d203: o cancelado avisa pela função única (`avisarTodosDoCancelamento`, chamada por `fimDoPedido`) — sem duplicados.
+        if (newStatus === "cancelado") return;
         // Opt-out explícito: só não envia se existir um utilizador com a preferência desligada.
         const [uRows] = (await pool.execute(
           "SELECT notifOrderStatus FROM users WHERE LOWER(TRIM(email)) = LOWER(TRIM(?)) LIMIT 1",
@@ -16306,7 +16321,10 @@ export async function cancelarOrcamentoPeloCliente(token: string): Promise<{ ok:
   // Os profissionais deixam de o ter em mão (08-10-2026, `pedido-arrumado.ts`) —
   // pela função única do fim do pedido, que também os avisa (d94, 23-11-2026).
   await import("./fim-do-pedido-na-base")
-    .then(({ fimDoPedido }) => fimDoPedido(order.id, { fim: "cancelado", como: "por_fazer", motivo: "o cliente cancelou" }))
+    .then(({ fimDoPedido }) =>
+      // d203: a confirmação ao cliente («Cancelámos o seu pedido #N») e o aviso ao contratado saem daqui.
+      fimDoPedido(order.id, { fim: "cancelado", como: "por_fazer", motivo: "o cliente cancelou", porQuem: "cliente", chaveDoMotivo: "ja_nao_precisa" }),
+    )
     .catch((e) => console.error("[cancelarOrcamentoPeloCliente] negociações:", e));
   await appendOrderHistory(order.id, {
     type: "client_cancelled",

@@ -94,7 +94,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const r = await cancelarPedido(pedidoId, { motivo: motivoAoProfissional(motivo, motivoDoFecho.motivo) });
+    // d203: o cliente e o contratado são avisados pela função única (`fimDoPedido` → `avisarTodosDoCancelamento`).
+    const r = await cancelarPedido(pedidoId, {
+      motivo: motivoAoProfissional(motivo, motivoDoFecho.motivo),
+      porQuem: "clyon",
+      chaveDoMotivo: motivoDoFecho.motivo,
+    });
     if (!r) return NextResponse.json({ error: "Pedido não encontrado" }, { status: 404 });
     // O cliente e os profissionais ficam a saber, com o motivo (S19, BO23, 29-10-2026).
     await avisarDoCancelamento({ pedidoId, negociacoes: existentes, motivo, porQuem: "clyon" });

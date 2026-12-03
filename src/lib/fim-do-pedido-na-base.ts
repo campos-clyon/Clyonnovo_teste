@@ -114,6 +114,15 @@ export type OpcoesDoFim = {
    * logo nos Cancelados.
    */
   depoisDeFechar?: () => Promise<void>;
+  /**
+   * d203 (dono, 03-12-2026) — só num cancelamento: quem cancelou (o cliente ou
+   * a CLYON), a escolha da lista do fecho (o único porquê que vai ao cliente) e
+   * se quem chama já mandou ao cliente a mensagem deste cancelamento. Ver
+   * `avisarTodosDoCancelamento`.
+   */
+  porQuem?: "cliente" | "clyon";
+  chaveDoMotivo?: string | null;
+  clienteJaAvisado?: boolean;
 };
 
 export async function fimDoPedido(
@@ -136,6 +145,26 @@ export async function fimDoPedido(
   await import("./vitoria-agente/perguntas-fecham-com-o-pedido").then((m) => m.fecharAsPerguntasDoPedido(pedidoId, "fechado")).catch(() => 0);
 
   const avisados = o.avisar === false ? 0 : await avisarDoFim(pedidoId, o.fim, o.motivo ?? null, quemSabeDoFim(o.fim, antes));
+  /*
+   * d203 (dono, 03-12-2026): UM CANCELAMENTO AVISA SEMPRE OS DOIS LADOS — o
+   * cliente (WhatsApp, email, app) e o parceiro contratado (WhatsApp, email; a
+   * app pela notificação de cima). É AQUI, e só aqui, que se chama: todos os
+   * caminhos que põem um pedido em «cancelado» passam por `fimDoPedido` (o
+   * teste d203-cancelar-avisa-sempre falha se algum o fizer por fora).
+   */
+  if (o.fim === "cancelado" && o.avisar !== false) {
+    await import("./avisos-do-cancelamento-na-base")
+      .then((m) =>
+        m.avisarTodosDoCancelamento(pedidoId, {
+          porQuem: o.porQuem,
+          motivo: o.motivo ?? null,
+          chaveDoMotivo: o.chaveDoMotivo ?? null,
+          clienteJaAvisado: o.clienteJaAvisado === true,
+          negociacoesAntes: antes,
+        }),
+      )
+      .catch((e) => console.error("[fim-do-pedido] avisos do cancelamento:", e instanceof Error ? e.message : e));
+  }
   return { encerradas, avisados };
 }
 
@@ -240,6 +269,8 @@ export async function esquecerFimDoPedido(pedidoId: number): Promise<void> {
     const pool = await getPool();
     if (!pool) return;
     await pool.execute("DELETE FROM avisosDoFimDoPedido WHERE pedidoId = ? AND fim <> 'apagado'", [pedidoId]);
+    // d203: e os avisos do cancelamento (o que estava na fila já não sai).
+    await import("./avisos-do-cancelamento-na-base").then((m) => m.esquecerAvisosDoCancelamento(pedidoId)).catch(() => {});
   } catch (e) {
     console.error("[fim-do-pedido] esquecer:", e instanceof Error ? e.message : e);
   }

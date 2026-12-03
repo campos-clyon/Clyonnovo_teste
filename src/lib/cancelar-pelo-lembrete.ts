@@ -246,7 +246,8 @@ export async function cancelarPeloLembreteComum(
   const existentes = await negociacoesDoPedido(pedidoId).catch(() => []);
   const doTrabalhoClyon = eClyon ? (await (await import("./db")).quemTemOTrabalhoClyon(pedidoId)).vivos : [];
 
-  const r = await cancelarPedido(pedidoId, { motivo: MOTIVO });
+  // d203: a confirmação ao cliente sai daqui (`mensagemDeCancelamento`); a app e o contratado, pela função única.
+  const r = await cancelarPedido(pedidoId, { motivo: MOTIVO, porQuem: "cliente", chaveDoMotivo: "ja_nao_precisa", clienteJaAvisado: true });
   if (!r) {
     await desfazer("pedido não encontrado");
     return { ok: false, porque: "pedido não encontrado" };

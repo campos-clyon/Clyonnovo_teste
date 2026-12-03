@@ -606,7 +606,8 @@ async function cancelarOPedido(
   const { cancelarPedido, gravarMotivoDoFecho, quemTemOTrabalhoClyon } = await import("./db");
   const existentes = await negociacoesDoPedido(p.id);
   const doTrabalhoClyon = p.eClyon ? (await quemTemOTrabalhoClyon(p.id)).vivos : [];
-  const r = await cancelarPedido(p.id, { motivo: MOTIVO_DO_CANCELAMENTO });
+  // d203: foi o cliente que disse que quer cancelar — a confirmação («Cancelámos o seu pedido #N, como pediu»), a app e o contratado saem da função única.
+  const r = await cancelarPedido(p.id, { motivo: MOTIVO_DO_CANCELAMENTO, porQuem: "cliente", chaveDoMotivo: "ja_nao_precisa" });
   if (!r) return { ok: false, porque: "pedido não encontrado" };
   await gravarMotivoDoFecho(p.id, "ja_nao_precisa", null, quem.colab).catch(() => {});
   await pool.execute(
@@ -622,10 +623,6 @@ async function cancelarOPedido(
       motivo: MOTIVO_DO_CANCELAMENTO,
       quem: doTrabalhoClyon,
     }).catch(() => 0);
-    if (quem.porQuem === "clyon") {
-      const { avisarOClienteDoPedido } = await import("./avisos-ao-cliente");
-      await avisarOClienteDoPedido(p.id, "cancelado", { motivo: MOTIVO_DO_CANCELAMENTO }).catch(() => {});
-    }
   } else {
     const { avisarDoCancelamento } = await import("./avisar-cancelamento");
     await avisarDoCancelamento({ pedidoId: p.id, negociacoes: existentes, motivo: MOTIVO_DO_CANCELAMENTO, porQuem: quem.porQuem });

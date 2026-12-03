@@ -128,6 +128,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     await updateSimulatorOrder(Number(id), body as Parameters<typeof updateSimulatorOrder>[1], {
       motivo: motivoAoProfissional(null, motivoDoFecho?.ok ? motivoDoFecho.motivo : null),
+      // d203: num cancelamento, o porquê que pode ir ao cliente (`avisarTodosDoCancelamento`).
+      porQuem: "clyon",
+      chaveDoMotivo: motivoDoFecho?.ok ? motivoDoFecho.motivo : null,
     });
   } catch (err: any) {
     console.error("[v0] PATCH /api/admin/pedidos/[id] updateSimulatorOrder error:", err?.message);
