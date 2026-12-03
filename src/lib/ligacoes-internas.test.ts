@@ -44,7 +44,9 @@ describe("a página inicial liga às terras", () => {
   it("as 26 etiquetas são ligações", () => {
     const I = ler("src/app/page.tsx");
     expect(I).toContain('href={caminhoDoServicoNaCidade("recolha-moveis", city.slug)}');
-    expect(I).toContain("{emTerra(c.nome).slice(0, -c.nome.length)}");
+    // d196 (03-12-2026): as mudanças por zona — todas as cidades com página.
+    expect(I).toContain("{CIDADES_MUDANCAS.map((c) => (");
+    expect(I).toContain("href={`/mudancas/${c.slug}`}");
   });
 });
 

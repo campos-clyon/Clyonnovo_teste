@@ -81,6 +81,19 @@ export interface CidadeMudanca {
   descricaoLocal?: { abertura: string; depois: string };
   /** d96: a linha de baixo do cartão desta cidade em /mudancas (era «Propostas em menos de 6 horas» nas 23). */
   linhaNoHub?: string;
+  /**
+   * d196 (03-12-2026): a abertura do herói, própria da cidade. Sem ela, a frase geral
+   * («Mudanças residenciais e comerciais em X por parceiros da zona…»).
+   */
+  intro?: string;
+  /**
+   * d196: o guia da cidade, em secções (os acessos e percursos, os bairros e os prédios,
+   * o estacionamento e a autorização da câmara). Só factos que se podem confirmar: sem
+   * tempos de viagem, sem distâncias, sem taxas, sem testemunhos, sem números de mudanças.
+   */
+  guiaLocal?: Array<{ titulo: string; paragrafos: string[] }>;
+  /** d196: as freguesias do concelho (ou a da página), pelos nomes oficiais desde 2013. */
+  freguesias?: string[];
 }
 
 /**
@@ -116,15 +129,21 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         resposta:
           "Sim. O parceiro pode tratar da licença de estacionamento (EMEL ou câmara) em zonas de acesso condicionado como Chiado, Baixa e Bairro Alto; o custo vem discriminado na proposta.",
       },
+      // d196: duas perguntas que só se fazem em Lisboa.
+      {
+        pergunta: "Vivo num prédio antigo sem elevador em Alfama ou na Graça. Como corre a mudança?",
+        resposta:
+          "Tudo desce pela escada, e os móveis grandes quase sempre desmontados, porque as escadas destes prédios são estreitas e com curvas. Se a carrinha não chega à porta, as peças vão a pé até à rua onde ela pode parar. Diga no pedido o andar, a largura da escada (se souber) e onde a carrinha consegue ficar: o parceiro conta com mais pessoas ou mais horas, e isso fica na proposta.",
+      },
+      {
+        pergunta: "Posso mudar de Lisboa para a Margem Sul no mesmo pedido?",
+        resposta:
+          "Sim, é uma das mudanças mais comuns: pela ponte 25 de Abril para Almada, o Seixal ou Setúbal, ou pela Vasco da Gama para o Montijo, Alcochete ou a Moita. A portagem paga-se ao entrar em Lisboa e entra na proposta, com os km pela tarifa do parceiro.",
+      },
       {
         pergunta: "Quanto custa uma mudança dentro de Lisboa?",
         resposta:
           "Depende do volume, da complexidade dos acessos e da distância entre as duas moradas — e a mudança paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + ": no simulador vê os parceiros, a nota e o preço de cada um. Prédios sem elevador em bairros antigos como Alfama ou Graça exigem subida manual e mais tempo, e isso pesa. Diga a tipologia e as duas moradas: recebe propostas grátis em menos de 6 horas.",
-      },
-      {
-        pergunta: "Precisam de licença EMEL para estacionar no dia da mudança?",
-        resposta:
-          "Em várias zonas de Lisboa sim — Chiado, Baixa, Bairro Alto, Alfama. O parceiro pode tratar da licença de estacionamento (EMEL ou câmara); o custo vem discriminado na proposta.",
       },
     ],
     // 30-09-2026: estava aqui um testemunho de «Mariana R., Chiado» que não
@@ -133,6 +152,38 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["oeiras", "cascais", "sintra", "almada"],
     linhaNoHub: "De Alfama ao Parque das Nações, com licença de estacionamento",
+    // d196 (03-12-2026): o texto próprio de Lisboa.
+    intro:
+      "De um T1 em Arroios para uma casa em Benfica, ou de Campo de Ourique para a outra margem do Tejo: em Lisboa cada bairro tem as suas escadas, as suas ruas e o seu estacionamento. Diga as duas moradas e compare as propostas de parceiros aprovados com atividade na cidade.",
+    guiaLocal: [
+      {
+        titulo: "Os bairros e os prédios",
+        paragrafos: [
+          "Lisboa tem quase todos os tipos de casa, e a mudança depende disso. Em Alfama, na Mouraria, no Castelo e na Graça as ruas são estreitas e inclinadas, há becos e escadinhas onde nenhuma carrinha entra, e muitos prédios antigos de três ou quatro pisos não têm elevador. Na Baixa, de traçado pombalino, as ruas são direitas, mas há pouco sítio para parar e o trânsito é condicionado.",
+          "Nas Avenidas Novas, em Arroios, no Areeiro e em Campo de Ourique, os prédios da primeira metade do século XX têm muitas vezes elevadores estreitos, onde um roupeiro ou um sofá de três lugares não entra: desmonta-se ou desce pela escada. No Parque das Nações, em Telheiras, no Alto do Lumiar e nos Olivais os prédios são mais recentes, com elevadores maiores e, muitas vezes, garagem com acesso para a carga.",
+        ],
+      },
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "Para a Margem Sul, o Tejo atravessa-se pela ponte 25 de Abril (A2), na direção de Almada, do Seixal e de Setúbal, ou pela ponte Vasco da Gama (A12), na direção do Montijo e de Alcochete; nas duas, a portagem cobra-se no sentido de Lisboa. Para Oeiras e Cascais sai-se pela A5 ou pela Marginal, para a Amadora e Sintra pelo IC19, e a Segunda Circular e a CRIL ligam estas saídas por dentro.",
+          "Dentro da cidade, uma mudança que começa cedo apanha as ruas mais livres e os lugares de cargas e descargas ainda vazios — e numa mudança paga à hora, o tempo à espera de um lugar também conta.",
+        ],
+      },
+      {
+        titulo: "Estacionar e a autorização para ocupar a via pública",
+        paragrafos: [
+          "É o que mais vezes se esquece numa mudança em Lisboa. Na maior parte da cidade o estacionamento é pago e gerido pela EMEL, e os lugares de cargas e descargas têm horário. Reservar lugares à porta ou ocupar parte da rua com a carrinha durante a carga pede autorização da Câmara Municipal de Lisboa, pedida com antecedência.",
+          "No Bairro Alto, em Alfama, no Castelo e noutras zonas históricas, o acesso de carros é condicionado a moradores e a cargas e descargas. Diga no pedido se já tem a autorização ou se quer que o parceiro trate dela: o custo, quando existe, vem na proposta.",
+        ],
+      },
+    ],
+    freguesias: [
+      "Ajuda", "Alcântara", "Alvalade", "Areeiro", "Arroios", "Avenidas Novas", "Beato", "Belém",
+      "Benfica", "Campo de Ourique", "Campolide", "Carnide", "Estrela", "Lumiar", "Marvila", "Misericórdia",
+      "Olivais", "Parque das Nações", "Penha de França", "Santa Clara", "Santa Maria Maior", "Santo António",
+      "São Domingos de Benfica", "São Vicente",
+    ],
   },
   {
     slug: "alcochete",
@@ -148,16 +199,17 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     landmarks: [
       "Centro histórico — casas baixas com bom acesso de carrinha",
       "Zona ribeirinha — cuidado com estacionamento em época estival",
-      "Freguesia do Passil e São Francisco — trajectos rurais",
+      "Passil e São Francisco — trajectos rurais",
       "Freeport Outlet e áreas comerciais — acessos rápidos pela A12",
     ],
     desafio:
       "Alcochete tem, no centro histórico junto ao rio, ruas onde a largura da carrinha conta — diga a rua no pedido, para o parceiro vir com a viatura certa.",
     faqs: [
       {
+        // d196: dizia «entre 25 a 40 minutos» — um tempo de viagem que ninguém mediu. Fica o que pesa nas horas.
         pergunta: "Quanto tempo demora uma mudança de Alcochete para Lisboa?",
         resposta:
-          "O trajecto pela ponte Vasco da Gama demora entre 25 a 40 minutos consoante a hora. Uma mudança T1 Alcochete → Lisboa completa-se normalmente num único dia útil.",
+          "Depende sobretudo do volume, dos andares e do elevador nas duas moradas, e da hora a que se atravessa a ponte Vasco da Gama: fora das horas de ponta a viagem pesa menos nas horas pagas. Diga a tipologia e as duas moradas, e cada proposta diz as horas que o parceiro prevê.",
       },
       {
         pergunta: "Fazem mudanças a partir de Alcochete para o Alentejo?",
@@ -168,6 +220,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["montijo", "barreiro", "seixal", "lisboa"],
     linhaNoHub: "Vila de casas baixas, perto da Vasco da Gama",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "O concelho de Alcochete tem três freguesias — Alcochete, Samouco e São Francisco — e liga-se a Lisboa pela ponte Vasco da Gama e ao Montijo e a Setúbal pela A12. Na vila, junto ao rio, há casas baixas e ruas estreitas, onde a largura da carrinha conta; no Passil, em São Francisco e nas urbanizações à volta, moradias com portão. Para reservar o espaço da carrinha numa rua apertada do centro, a autorização é da Câmara Municipal de Alcochete.",
+    ],
   },
   {
     slug: "barreiro",
@@ -203,6 +259,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["seixal", "moita", "almada", "lisboa"],
     linhaNoHub: "Do centro antigo ao Alto do Seixalinho",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "O Barreiro tem quatro freguesias: Alto do Seixalinho, Santo André e Verderena; Barreiro e Lavradio; Palhais e Coina; e Santo António da Charneca. O Barreiro Velho e o Lavradio têm ruas antigas e prédios baixos, muitos sem elevador; o Alto do Seixalinho e Santo André cresceram em prédios de habitação; em Santo António da Charneca, Palhais e Coina há mais moradias, com portão. Ocupar a rua com a carrinha durante a carga pede autorização da Câmara Municipal do Barreiro.",
+    ],
   },
   {
     slug: "montijo",
@@ -238,6 +298,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["alcochete", "palmela", "setubal", "lisboa"],
     linhaNoHub: "Para Lisboa pela ponte Vasco da Gama",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "O Montijo é um concelho em duas partes. A cidade e as freguesias junto ao Tejo — Montijo e Afonsoeiro, Atalaia e Alto Estanqueiro-Jardia, Sarilhos Grandes — ficam ao lado da ponte Vasco da Gama e da A12; Canha e Pegões, a leste e separadas do resto do concelho, são terras de quintas e montes, onde a morada é muitas vezes um caminho de terra. Na cidade há prédios de habitação e um centro de ruas estreitas, onde a autorização para ocupar a via é da Câmara Municipal do Montijo.",
+    ],
   },
   {
     slug: "sintra",
@@ -265,14 +329,56 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
           "Sim, mas o centro histórico UNESCO tem restrições rigorosas de acesso e pede carrinhas mais pequenas. O parceiro pode tratar da licença de estacionamento (EMEL ou câmara); o custo vem discriminado na proposta.",
       },
       {
+        // d196: sem o «~25 km centro-a-centro», que não é a distância de nenhuma mudança em concreto.
         pergunta: "Quanto custa uma mudança Sintra → Lisboa?",
         resposta:
-          "A distância (~25 km centro-a-centro) pesa no orçamento, tal como o volume e os acessos nas duas pontas. Paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + ", e os km pela tarifa dele: no simulador vê os parceiros, a nota e o preço de cada um. Receba propostas grátis em menos de 6 horas.",
+          "A distância pesa no orçamento, tal como o volume e os acessos nas duas pontas. Paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + ", e os km pela tarifa dele: no simulador vê os parceiros, a nota e o preço de cada um. Receba propostas grátis em menos de 6 horas.",
+      },
+      {
+        pergunta: "Fazem mudanças em Colares e nas aldeias da serra?",
+        resposta:
+          "Sim. Em Colares, na Azóia ou em São João das Lampas as casas são muitas vezes moradias com caminho de acesso estreito ou em terra, onde uma carrinha grande não passa. Diga no pedido como se chega à porta — se há portão, rampa ou degraus — e o parceiro vem com a viatura que serve, ou conta com mais viagens.",
+      },
+      {
+        pergunta: "Moro no Cacém e nunca há lugar à porta do prédio. O que faço?",
+        resposta:
+          "Peça com antecedência à Câmara Municipal de Sintra a autorização para reservar o espaço da carrinha durante a carga, ou combine com o parceiro quem a pede. Sem esse lugar, cada móvel faz o caminho a pé até onde a carrinha ficou, e numa mudança à hora isso paga-se.",
       },
     ],
     testemunho: null,
     cidadesVizinhas: ["oeiras", "cascais", "lisboa"],
     linhaNoHub: "Da Vila ao Cacém e a Mem Martins",
+    // d196 (03-12-2026): o texto próprio de Sintra.
+    intro:
+      "Da Vila, com as ruas estreitas do centro histórico, aos prédios do Cacém, de Rio de Mouro e de Mem Martins, e às moradias de Colares: Sintra é um concelho grande e muito diferente de uma ponta à outra. Diga onde mora e para onde vai, e compare as propostas de parceiros aprovados da zona.",
+    guiaLocal: [
+      {
+        titulo: "Cada freguesia, a sua mudança",
+        paragrafos: [
+          "Sintra é o segundo concelho mais populoso do país, a seguir a Lisboa, e a maior parte das casas fica na faixa urbana junto à linha do comboio: Agualva e Mira-Sintra, Cacém e São Marcos, Algueirão-Mem Martins, Rio de Mouro, Massamá e Monte Abraão, Queluz e Belas. Aí são sobretudo apartamentos em prédios de vários andares, em ruas onde o estacionamento está quase sempre ocupado.",
+          "A norte e a oeste muda tudo: em Colares, em São João das Lampas e Terrugem e em Almargem do Bispo, Pêro Pinheiro e Montelavar predominam as moradias e as casas de aldeia, com quintal, arrecadação e, por vezes, um caminho estreito até à porta. Nestas, o volume costuma estar também fora de casa — garagem, anexos, móveis de jardim — e convém fotografá-lo para o pedido.",
+        ],
+      },
+      {
+        titulo: "A Vila de Sintra e o centro histórico",
+        paragrafos: [
+          "O centro histórico faz parte da Paisagem Cultural de Sintra, Património Mundial da UNESCO. As ruas são estreitas, sobem e descem, muitas têm sentido único e o trânsito é condicionado em várias zonas, sobretudo nos dias de mais visitantes. Uma carrinha grande pode não passar: o parceiro vem numa viatura mais pequena e faz mais viagens, ou leva as peças a pé no último troço.",
+        ],
+      },
+      {
+        titulo: "Acessos, estacionamento e autorização",
+        paragrafos: [
+          "Para Lisboa e para a Amadora sai-se pelo IC19, que nas horas de ponta enche nos dois sentidos; para Cascais há a A16, e em Queluz e Belas a CREL (A9) liga a Oeiras e a Loures. Marcar a mudança fora dessas horas encurta o dia de trabalho.",
+          "Ocupar a rua com a carrinha durante a carga, ou reservar lugares à porta, pede autorização da Câmara Municipal de Sintra. Na Vila é o primeiro passo a tratar; nos bairros de prédios é o que decide se a carrinha fica à porta ou ao fundo da rua.",
+        ],
+      },
+    ],
+    freguesias: [
+      "Agualva e Mira-Sintra", "Algueirão-Mem Martins", "Almargem do Bispo, Pêro Pinheiro e Montelavar",
+      "Cacém e São Marcos", "Casal de Cambra", "Colares", "Massamá e Monte Abraão", "Queluz e Belas",
+      "Rio de Mouro", "Santa Maria e São Miguel, São Martinho e São Pedro de Penaferrim",
+      "São João das Lampas e Terrugem",
+    ],
   },
   {
     slug: "oeiras",
@@ -300,14 +406,53 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
           "Sim, especialmente na zona do Taguspark e Lagoas Park. Se precisar fora do horário laboral ou ao fim de semana, para não interromper a atividade, diga-o no pedido — as propostas dizem quem o pode fazer.",
       },
       {
+        // d196: sem o «~15 km», que não é a distância de nenhuma mudança em concreto.
         pergunta: "Quanto custa mudança Oeiras → Lisboa?",
         resposta:
-          "A distância é curta (~15 km), mas o trânsito na A5 em horas de ponta pode alongar o serviço — por isso muitas mudanças se fazem cedo ou ao fim do dia. O valor depende do volume e dos acessos; recebe propostas grátis em menos de 6 horas.",
+          "O caminho é curto, mas o trânsito na A5 em horas de ponta pode alongar o serviço — por isso muitas mudanças se fazem cedo ou ao fim do dia. O valor depende do volume e dos acessos; recebe propostas grátis em menos de 6 horas.",
+      },
+      {
+        pergunta: "Mudo de Algés para Lisboa. Preciso de autorização nas duas câmaras?",
+        resposta:
+          "Para reservar o lugar da carrinha ou ocupar a rua, cada câmara trata da sua: a de Oeiras na morada de origem e a de Lisboa na de destino. Diga as duas moradas no pedido e se já tratou de alguma; o parceiro diz se pede as autorizações, e o custo, se houver, vem na proposta.",
+      },
+      {
+        pergunta: "O elevador do meu prédio é pequeno. Os móveis passam?",
+        resposta:
+          "Nos prédios das décadas de 60 e 70 de Algés, Linda-a-Velha e do centro de Oeiras, muitas vezes não. Os roupeiros, as camas e os sofás grandes descem desmontados ou pela escada. Peça a desmontagem e a montagem no pedido, para virem na proposta.",
       },
     ],
     testemunho: null,
     cidadesVizinhas: ["cascais", "amadora", "sintra", "lisboa"],
     linhaNoHub: "Algés, Paço de Arcos e a linha",
+    // d196 (03-12-2026): o texto próprio de Oeiras.
+    intro:
+      "De um apartamento em Algés para uma moradia em Barcarena, ou de Paço de Arcos para Lisboa: em Oeiras mudam-se casas e também muitos escritórios. Diga as duas moradas, o andar e o tamanho do elevador, e compare as propostas de parceiros aprovados da linha.",
+    guiaLocal: [
+      {
+        titulo: "As freguesias e os prédios",
+        paragrafos: [
+          "O concelho de Oeiras tem cinco freguesias, e a casa típica muda de uma para a outra. Em Algés, Linda-a-Velha, Cruz Quebrada-Dafundo e no centro de Oeiras há muitos prédios das décadas de 60 e 70, com elevadores pequenos e escadas apertadas; em Miraflores, torres mais recentes, com garagem. Paço de Arcos e Caxias juntam o núcleo antigo, junto ao rio, a urbanizações novas. Em Barcarena e em Queijas há mais moradias, com espaço para a carrinha encostar.",
+        ],
+      },
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "Para Lisboa sai-se pela A5 ou pela Marginal, à beira do Tejo; de Algés e de Linda-a-Velha, a CRIL leva a Benfica, à Amadora e ao norte da cidade; e a CREL (A9) começa junto ao Estádio Nacional, no Jamor, e segue por Queluz até Loures. Para Cascais, a A5 e a Marginal servem as duas.",
+          "Em Porto Salvo ficam o Taguspark e o Lagoas Park, onde se fazem muitas mudanças de escritório. Nestes parques as cargas e descargas têm regras e horários próprios, combinados com a gestão do edifício — avise-a com tempo e diga no pedido se a mudança tem de ser fora do horário de expediente.",
+        ],
+      },
+      {
+        titulo: "Estacionar e a autorização da câmara",
+        paragrafos: [
+          "Em Algés, em Linda-a-Velha e no centro de Oeiras as ruas de prédios estão quase sempre cheias. Para guardar o espaço da carrinha à porta ou ocupar parte da via durante a carga, a autorização é da Câmara Municipal de Oeiras; peça-a com antecedência, ou combine com o parceiro quem trata. Num condomínio ou num edifício de escritórios, reserve também o elevador para a hora da mudança.",
+        ],
+      },
+    ],
+    freguesias: [
+      "Algés, Linda-a-Velha e Cruz Quebrada-Dafundo", "Barcarena", "Carnaxide e Queijas",
+      "Oeiras e São Julião da Barra, Paço de Arcos e Caxias", "Porto Salvo",
+    ],
   },
   {
     slug: "carnaxide",
@@ -332,7 +477,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Carnaxide para Lisboa?",
         resposta:
-          "Sim, é uma das rotas mais rápidas — pela A5 chega-se a Lisboa em 15 a 25 minutos fora das horas de ponta. O preço depende do volume e dos acessos nas duas moradas; recebe propostas grátis em menos de 6 horas.",
+          "Sim, pela A5 ou pela CRIL; fora das horas de ponta a viagem pesa menos nas horas pagas. O preço depende do volume e dos acessos nas duas moradas; recebe propostas grátis em menos de 6 horas.",
       },
       {
         pergunta: "Conseguem entrar na Zona Industrial de Carnaxide com camião?",
@@ -343,6 +488,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["oeiras", "amadora", "lisboa", "sintra"],
     linhaNoHub: "Urbanizações com condomínio, perto da A5",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Carnaxide pertence ao concelho de Oeiras — à freguesia de Carnaxide e Queijas — e fica entre a A5 e a CRIL, com Lisboa, a Amadora e Alfragide ao lado. No núcleo antigo e em bairros como a Outurela e a Portela há prédios de habitação de várias épocas; em Queijas e nas urbanizações com condomínio, garagens e portarias com regras próprias para a carga. Para reservar o lugar da carrinha na rua, a autorização é da Câmara Municipal de Oeiras.",
+    ],
   },
   {
     slug: "corroios",
@@ -406,12 +555,16 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Palmela para Lisboa?",
         resposta:
-          "Sim. Pela A2 chega-se a Lisboa em 35 a 50 minutos. O preço depende do volume, da tipologia e dos acessos, e as propostas chegam-lhe grátis em menos de 6 horas.",
+          "Sim, pela A2 e pela ponte 25 de Abril, ou pela A12 e pela Vasco da Gama, com a portagem na proposta. O preço depende do volume, da tipologia e dos acessos, e as propostas chegam-lhe grátis em menos de 6 horas.",
       },
     ],
     testemunho: null,
     cidadesVizinhas: ["montijo", "setubal", "almada", "alcochete"],
     linhaNoHub: "A vila em encosta e o Pinhal Novo plano",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Palmela tem quatro freguesias: Palmela, Pinhal Novo, Quinta do Anjo, e Poceirão e Marateca. A vila fica numa encosta, à volta do castelo, com ruas estreitas e a subir; o Pinhal Novo é plano, com prédios e moradias à volta da estação; Quinta do Anjo, Poceirão e Marateca são sobretudo moradias e quintas. A A2 e a A12 atravessam o concelho. Numa rua apertada da vila, ocupar a via pede autorização da Câmara Municipal de Palmela.",
+    ],
   },
   {
     slug: "odivelas",
@@ -441,12 +594,16 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Odivelas para Sintra ou Cascais?",
         resposta:
-          "Sim. Para Sintra via A8 o trajecto demora ~35 minutos. Para Cascais via A5 ~50 minutos. Orçamento específico mediante volume.",
+          "Sim. Para Sintra sai-se pela CREL ou pelo IC19, e para Cascais pela CRIL e pela A5; os km entram na proposta, pela tarifa do parceiro. Diga as duas moradas e o volume.",
       },
     ],
     testemunho: null,
     cidadesVizinhas: ["lisboa", "amadora", "sintra", "loures"],
     linhaNoHub: "Ruas em rampa, da Ramada a Caneças",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Odivelas tem quatro freguesias: Odivelas; Pontinha e Famões; Póvoa de Santo Adrião e Olival Basto; e Ramada e Caneças. Muitas ruas são em rampa, sobretudo para a Ramada e Caneças, e no centro e na Póvoa há muitos prédios de vários andares. Liga-se a Lisboa pela Calçada de Carriche, pela CRIL e pela Radial de Odivelas (IC22). Reservar o espaço da carrinha à porta pede autorização da Câmara Municipal de Odivelas.",
+    ],
   },
   {
     slug: "lumiar",
@@ -482,6 +639,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["lisboa", "odivelas", "loures", "amadora"],
     linhaNoHub: "Telheiras e Alta de Lisboa, garagens baixas",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "O Lumiar é uma freguesia do norte de Lisboa com bairros de épocas diferentes: o núcleo antigo do Paço do Lumiar, a Quinta das Conchas, parte de Telheiras e parte da Alta de Lisboa. Nos prédios mais recentes há elevador e garagem, mas muitas garagens têm o teto baixo para uma carrinha — diga a altura, se a souber. A Segunda Circular, o Eixo Norte-Sul e a Calçada de Carriche passam junto à freguesia. Reservar o lugar da carrinha pede autorização da Câmara Municipal de Lisboa.",
+    ],
   },
   {
     slug: "sesimbra",
@@ -517,6 +678,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["almada", "seixal", "palmela", "setubal"],
     linhaNoHub: "A vila a pique e a Quinta do Conde",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Sesimbra tem três freguesias: Castelo, Santiago e Quinta do Conde. A vila desce a pique até ao mar, com ruas estreitas e escadas, e no verão quase sem estacionamento; a Quinta do Conde é sobretudo de moradias; e a freguesia do Castelo junta aldeias e urbanizações espalhadas, da Lagoa de Albufeira ao Meco. O concelho liga-se ao Seixal e à A2 pela N378. Na vila, a autorização para ocupar a via é da Câmara Municipal de Sesimbra.",
+    ],
   },
   {
     slug: "costa-da-caparica",
@@ -546,7 +711,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa mudança Costa da Caparica → Lisboa?",
         resposta:
-          "Pela ponte 25 de Abril o trajecto demora 20 a 35 minutos e a portagem entra na proposta. O valor depende do volume e dos acessos; recebe propostas grátis em menos de 6 horas.",
+          "Pela ponte 25 de Abril, e a portagem entra na proposta. O valor depende do volume e dos acessos; recebe propostas grátis em menos de 6 horas.",
       },
     ],
     testemunho: null,
@@ -591,10 +756,11 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         resposta:
           "Sim. A travessia é pela ponte 25 de Abril, e a portagem entra na proposta. Diga as duas moradas e os andares: recebe propostas grátis em menos de 6 horas.",
       },
+      // d196: era uma segunda pergunta sobre as escadinhas de Cacilhas; passa a ser a da Costa no verão.
       {
-        pergunta: "E se a casa for em Almada velha ou em Cacilhas, com escadinhas?",
+        pergunta: "Vou mudar para a Costa da Caparica no verão. O que convém saber?",
         resposta:
-          "Diga-o no pedido, com o andar e se há elevador. Onde a carrinha não chega à porta, o transporte entre a rua e a entrada faz-se a pé, e isso pesa no tempo e no número de pessoas — é melhor que venha na proposta do que se descubra no dia.",
+          "Que entre junho e setembro, sobretudo ao fim de semana, as ruas perto da praia enchem e quase não há onde parar. Marque a mudança para um dia de semana e de manhã cedo, e trate antes da autorização para reservar o lugar da carrinha. Diga no pedido o andar e se o prédio tem elevador.",
       },
       {
         pergunta: "Quanto custa uma mudança em Almada?",
@@ -612,6 +778,33 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     ],
     descricaoLocal: { abertura: "Mudanças em Almada, de Cacilhas à Charneca", depois: "Propostas em menos de 6 horas." },
     linhaNoHub: "Cacilhas, Pragal e a ponte 25 de Abril",
+    // d196 (03-12-2026): a abertura, o guia e as freguesias.
+    intro:
+      "Das escadinhas de Almada velha às moradias da Charneca de Caparica, e daqui para Lisboa pela ponte 25 de Abril: em Almada a mesma tipologia pode ser uma mudança simples ou um dia de escadas. Diga as duas moradas e compare as propostas de parceiros aprovados da Margem Sul.",
+    guiaLocal: [
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "Do centro e do Pragal sai-se para Lisboa pela A2 e pela ponte 25 de Abril; a Costa da Caparica e a Charneca ligam-se pelo IC20, e o Seixal e Setúbal pela A2, no sentido sul. No centro, na Cova da Piedade e no Laranjeiro passam as linhas do Metro Sul do Tejo: a carrinha não pode parar sobre os carris, e o ponto de carga fica muitas vezes numa rua ao lado.",
+        ],
+      },
+      {
+        titulo: "As freguesias e as casas",
+        paragrafos: [
+          "Almada tem cinco freguesias, e cada uma pede uma mudança diferente. Em Almada, Cova da Piedade, Pragal e Cacilhas convivem o núcleo antigo, sem elevador e com ruas a descer para o rio, e as torres do Pragal, com garagem. Em Laranjeiro e Feijó há sobretudo prédios de habitação de vários andares — diga se o elevador leva móveis ou só pessoas. Na Caparica e Trafaria e na Charneca de Caparica e Sobreda predominam as moradias, com portão; na Costa da Caparica, prédios perto da praia.",
+        ],
+      },
+      {
+        titulo: "Estacionar e a autorização da câmara",
+        paragrafos: [
+          "Em Cacilhas e no centro de Almada estacionar é difícil a qualquer hora. Reservar o espaço da carrinha à porta, ou ocupar parte do passeio durante a carga, pede autorização da Câmara Municipal de Almada: trate dela com antecedência, ou combine com o parceiro quem a pede. Numa mudança paga à hora, é o passo que mais tempo poupa.",
+        ],
+      },
+    ],
+    freguesias: [
+      "Almada, Cova da Piedade, Pragal e Cacilhas", "Caparica e Trafaria", "Charneca de Caparica e Sobreda",
+      "Costa da Caparica", "Laranjeiro e Feijó",
+    ],
   },
   {
     slug: "seixal",
@@ -648,10 +841,11 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         resposta:
           "Ajuda na carga, porque a carrinha encosta à porta. Conte com o que está fora de casa — móveis de jardim, arrecadação, ferramentas: é o que mais se esquece no pedido e faz crescer o volume no dia.",
       },
+      // d196: a pergunta do preço para Lisboa repetia a primeira (a da ponte); passa a ser a do núcleo antigo.
       {
-        pergunta: "Quanto custa uma mudança do Seixal para Lisboa?",
+        pergunta: "Vou mudar para o núcleo antigo do Seixal. A carrinha chega à porta?",
         resposta:
-          "Depende do volume, dos acessos e do trajecto, com a portagem da ponte 25 de Abril incluída na proposta. Paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + ": no simulador vê os parceiros, a nota e o preço de cada um.",
+          "Nem sempre. Junto à baía, no Seixal e em Arrentela, as ruas são estreitas e as casas baixas, e uma carrinha grande pode ter de ficar no largo mais próximo. Diga a rua no pedido: o parceiro vem com uma viatura mais pequena ou conta com o último troço a pé, e isso fica na proposta.",
       },
     ],
     testemunho: null,
@@ -664,6 +858,30 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     ],
     descricaoLocal: { abertura: "Mudanças no Seixal, da Amora a Fernão Ferro", depois: "Propostas em menos de 6 horas." },
     linhaNoHub: "Moradias em Fernão Ferro, prédios na Amora",
+    // d196 (03-12-2026): a abertura, o guia e as freguesias.
+    intro:
+      "Da Amora a Fernão Ferro, de Corroios a Paio Pires, ou do Seixal para Lisboa pela ponte 25 de Abril: no concelho do Seixal a carrinha encosta muitas vezes à porta, e o que pesa é o caminho e o que está fora de casa. Compare as propostas de parceiros aprovados da Margem Sul.",
+    guiaLocal: [
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "A A2 atravessa o concelho: é por ela que se vai a Lisboa, pela ponte 25 de Abril, e a Setúbal, no sentido sul. A sul, a A33 — a circular interior da Península de Setúbal — liga a zona de Coina à A12 e à ponte Vasco da Gama, útil para mudanças para o Montijo ou para Alcochete. Dentro do concelho, a N10 junta a Cruz de Pau, o Fogueteiro e Paio Pires.",
+        ],
+      },
+      {
+        titulo: "As freguesias e as casas",
+        paragrafos: [
+          "O concelho tem quatro freguesias: Amora; Corroios; Fernão Ferro; e Seixal, Arrentela e Aldeia de Paio Pires. Fernão Ferro cresceu em moradias com quintal; a Amora, a Cruz de Pau e o Miratejo, em Corroios, em prédios de vários andares; e os núcleos antigos do Seixal e de Arrentela, junto à baía, têm ruas estreitas e casas baixas, onde a largura da carrinha conta.",
+        ],
+      },
+      {
+        titulo: "Estacionar e a autorização da câmara",
+        paragrafos: [
+          "Nas zonas de moradias a carrinha encosta ao portão sem mais. Nas ruas de prédios da Amora e de Corroios, onde os lugares estão quase sempre ocupados, e nos núcleos antigos, ocupar a via pública durante a carga pede autorização da Câmara Municipal do Seixal. Peça-a com tempo ou pergunte ao parceiro se trata dela; se tiver custo, entra na proposta.",
+        ],
+      },
+    ],
+    freguesias: ["Amora", "Corroios", "Fernão Ferro", "Seixal, Arrentela e Aldeia de Paio Pires"],
   },
   {
     slug: "setubal",
@@ -695,6 +913,17 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         resposta:
           "Diga a rua e o andar no pedido. Onde a carrinha não pode parar à porta, o parceiro conta com o transporte a pé ou com uma viatura mais pequena — e isso vem na proposta, em vez de aparecer como surpresa no dia.",
       },
+      // d196: duas perguntas próprias de Setúbal.
+      {
+        pergunta: "Mudo para Azeitão. É diferente de uma mudança na cidade?",
+        resposta:
+          "Normalmente é mais simples à porta: são moradias, com portão e espaço para a carrinha. O que pesa é o que está fora de casa — garagem, anexos, móveis de jardim — e o caminho. Fotografe tudo o que vai e diga-o no pedido, para as horas da proposta não ficarem curtas.",
+      },
+      {
+        pergunta: "Fazem mudanças de Setúbal para Palmela ou para Sesimbra?",
+        resposta:
+          "Sim. O pedido chega a parceiros com atividade no distrito, e os km entram na proposta pela tarifa de cada um. Em Sesimbra, a vila tem ruas íngremes e estreitas junto ao mar: diga a rua e o andar, para o parceiro vir com a viatura certa.",
+      },
       {
         pergunta: "Quanto custa uma mudança em Setúbal?",
         resposta:
@@ -704,6 +933,34 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["palmela", "sesimbra", "seixal"],
     linhaNoHub: "Do centro histórico a Azeitão",
+    // d196 (03-12-2026): o texto próprio de Setúbal.
+    intro:
+      "Do Troino e das Fontainhas, com ruas de calçada estreitas, aos blocos da Bela Vista e às moradias de Azeitão, ou de Setúbal para Lisboa: cada bairro da cidade pede uma mudança diferente. Diga as duas moradas e compare as propostas de parceiros aprovados do distrito.",
+    guiaLocal: [
+      {
+        titulo: "Os bairros e as casas",
+        paragrafos: [
+          "Setúbal tem cinco freguesias. No centro histórico — a união de São Julião, Nossa Senhora da Anunciada e Santa Maria da Graça — e nos antigos bairros de pescadores do Troino e das Fontainhas as ruas são estreitas, de calçada, e muitas casas antigas não têm elevador. Junto à Avenida Luísa Todi e à Praça do Bocage há mais prédios, mas também mais trânsito e menos lugares para parar.",
+          "Em São Sebastião ficam a Bela Vista e as Manteigadas, com blocos de habitação onde a carrinha chega perto da entrada; em Gâmbia, Pontes e Alto da Guerra e no Sado, casas e quintas fora da cidade; e Azeitão, já na encosta da Arrábida, é terra de moradias com portão e espaço para encostar.",
+        ],
+      },
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "Para Lisboa há dois caminhos: a A2, pela ponte 25 de Abril, ou a A12, pela ponte Vasco da Gama. O parceiro escolhe o que serve melhor as duas moradas, e as portagens entram na proposta. Palmela fica ao lado, Azeitão liga-se pela N10, e Sesimbra pela estrada que passa por Azeitão.",
+        ],
+      },
+      {
+        titulo: "Estacionar e a autorização da câmara",
+        paragrafos: [
+          "No centro os lugares são poucos, e os de cargas e descargas têm horário. Para reservar o espaço da carrinha ou parar numa rua estreita durante a carga, a autorização é da Câmara Municipal de Setúbal: peça-a com antecedência, ou combine com o parceiro quem trata. Nas ruas pedonais e de trânsito condicionado da Baixa, o último troço faz-se muitas vezes a pé, e isso conta nas horas.",
+        ],
+      },
+    ],
+    freguesias: [
+      "Azeitão (São Lourenço e São Simão)", "Gâmbia-Pontes-Alto da Guerra", "Sado", "São Sebastião",
+      "Setúbal (São Julião, Nossa Senhora da Anunciada e Santa Maria da Graça)",
+    ],
   },
   {
     slug: "cascais",
@@ -735,6 +992,17 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         resposta:
           "Junto à marina e à baía o estacionamento é difícil aos fins de semana e no Verão: convém marcar de manhã cedo e dizer no pedido se há lugar de carga perto. Nas zonas residenciais do interior é tranquilo.",
       },
+      // d196: duas perguntas próprias de Cascais.
+      {
+        pergunta: "Moro numa moradia com escadas no jardim. Conta como um andar?",
+        resposta:
+          "Para as horas, conta quase como tal: cada peça sobe ou desce esses degraus à mão. Diga no pedido quantos degraus há entre o portão e a porta, e se há um caminho em rampa; o parceiro põe a equipa certa na proposta.",
+      },
+      {
+        pergunta: "Vou mudar para um condomínio fechado. O que tenho de tratar?",
+        resposta:
+          "Avise a administração ou a portaria do dia e da hora, para a carrinha poder entrar, e reserve o elevador de serviço se houver. Diga no pedido se há garagem com acesso para a carga — às vezes é por lá que a mudança entra.",
+      },
       {
         pergunta: "Quanto custa uma mudança em Cascais?",
         resposta:
@@ -744,6 +1012,31 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["oeiras", "sintra", "carnaxide", "lisboa"],
     linhaNoHub: "Moradias com portão, pela A5 ou pela Marginal",
+    // d196 (03-12-2026): o texto próprio de Cascais.
+    intro:
+      "Do Estoril a Carcavelos, de Tires a Alcabideche, ou de Cascais para Lisboa pela A5: no concelho há tantas moradias como apartamentos, e as escadas de fora pesam tanto como as de dentro. Diga as duas moradas e compare as propostas de parceiros aprovados da linha.",
+    guiaLocal: [
+      {
+        titulo: "As freguesias e as casas",
+        paragrafos: [
+          "O concelho de Cascais tem quatro freguesias: Cascais e Estoril; Carcavelos e Parede; São Domingos de Rana; e Alcabideche. No centro de Cascais e no Monte Estoril há ruas antigas e estreitas, prédios baixos sem elevador e moradias com escadas e jardins até à porta. Em Carcavelos e na Parede, prédios de habitação perto da linha do comboio. Em São Domingos de Rana — Tires, Abóboda, Trajouce — e em Alcabideche, urbanizações mais recentes e muitas moradias com portão e garagem.",
+        ],
+      },
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "Para Lisboa há a A5, a autoestrada da Costa do Estoril, e a Avenida Marginal, junto ao mar; a A16 liga Cascais a Sintra pelo interior. A Marginal tem semáforos e, nos fins de semana de sol, muito trânsito: com uma carrinha carregada, muitas vezes compensa a A5.",
+        ],
+      },
+      {
+        titulo: "Estacionar, condomínios e a autorização da câmara",
+        paragrafos: [
+          "Junto à baía, no centro e no Estoril, os lugares são poucos e muitos são pagos; no verão e aos fins de semana, ainda menos. Ocupar a rua com a carrinha ou reservar lugares durante a carga pede autorização da Câmara Municipal de Cascais, pedida com antecedência — ou combine com o parceiro quem trata.",
+          "Nos condomínios fechados, avise também a administração ou a portaria: a carrinha pode precisar de autorização para entrar, e o elevador de serviço, se houver, deve ficar reservado para a hora da mudança.",
+        ],
+      },
+    ],
+    freguesias: ["Alcabideche", "Carcavelos e Parede", "Cascais e Estoril", "São Domingos de Rana"],
   },
   {
     slug: "amadora",
@@ -796,6 +1089,30 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     ],
     descricaoLocal: { abertura: "Mudanças na Amadora, da Reboleira a Alfragide", depois: "Desmontagem a pedido." },
     linhaNoHub: "Escadas estreitas, móveis desmontados",
+    // d196 (03-12-2026): a abertura, o guia e as freguesias.
+    intro:
+      "Da Damaia à Brandoa, da Reboleira a Alfragide: na Amadora a maior parte das mudanças são apartamentos em prédios antigos, com escadas estreitas e pouco sítio para a carrinha. Diga o andar, o elevador e o que vai, e compare as propostas de parceiros aprovados da zona.",
+    guiaLocal: [
+      {
+        titulo: "As freguesias e os prédios",
+        paragrafos: [
+          "A Amadora é dos concelhos mais densos do país, com seis freguesias: Águas Livres, Alfragide, Encosta do Sol, Falagueira-Venda Nova, Mina de Água e Venteira. Na Damaia, na Buraca, na Reboleira e na Venteira os prédios de habitação estão perto uns dos outros e a rua tem pouco espaço livre; na Brandoa e em Alfornelos, também; em Alfragide há urbanizações mais recentes e zonas de comércio com acessos largos.",
+        ],
+      },
+      {
+        titulo: "Acessos e percursos",
+        paragrafos: [
+          "A cidade fica entre o IC19 e a CRIL, com a Radial da Pontinha a norte: para Lisboa, Oeiras e Sintra há mais de um caminho, e o parceiro escolhe o que evita as horas de ponta. A linha de Sintra do comboio e a linha azul do metro, que termina na Reboleira, atravessam a cidade.",
+        ],
+      },
+      {
+        titulo: "Estacionar e a autorização da câmara",
+        paragrafos: [
+          "Reservar lugares para a carrinha ou ocupar a via pública durante a carga pede autorização da Câmara Municipal da Amadora, pedida com antecedência. Nas ruas de prédios, sem esse lugar a carrinha pode ficar a meio do quarteirão, e cada viagem a pé com um móvel é tempo pago — trate disso antes, ou combine com o parceiro quem trata.",
+        ],
+      },
+    ],
+    freguesias: ["Águas Livres", "Alfragide", "Encosta do Sol", "Falagueira-Venda Nova", "Mina de Água", "Venteira"],
   },
   {
     slug: "benfica",
@@ -836,6 +1153,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["lisboa", "amadora", "carnaxide", "lumiar"],
     linhaNoHub: "Elevadores estreitos e a Estrada de Benfica",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Benfica é uma freguesia do noroeste de Lisboa, ao longo da Estrada de Benfica, com muitos prédios de habitação de meados do século XX, onde os elevadores são estreitos e os móveis grandes descem desmontados. Liga-se à Segunda Circular, à CRIL e ao IC19, e encosta à Amadora. Em boa parte das ruas o estacionamento é pago, da EMEL; para reservar o lugar da carrinha, a autorização é da Câmara Municipal de Lisboa.",
+    ],
   },
   {
     slug: "alvalade",
@@ -876,6 +1197,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["lisboa", "lumiar", "olivais", "odivelas"],
     linhaNoHub: "Prédios de quatro andares sem elevador",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Alvalade é um bairro de Lisboa planeado nos anos 40, à volta da Avenida da Igreja e da Avenida de Roma: muitos prédios de quatro pisos sem elevador, em ruas arborizadas com estacionamento disputado. Numa mudança aqui, as escadas decidem as horas. A Segunda Circular, o Campo Grande e a Avenida dos Estados Unidos da América ligam a freguesia ao resto da cidade, e reservar o lugar da carrinha pede autorização da Câmara Municipal de Lisboa.",
+    ],
   },
   {
     slug: "olivais",
@@ -916,6 +1241,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["lisboa", "alvalade", "loures", "lumiar"],
     linhaNoHub: "Blocos com espaço à porta e a Encarnação",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Os Olivais são uma freguesia do oriente de Lisboa, planeada nos anos 50 e 60 — Olivais Norte e Olivais Sul —, com blocos de habitação afastados entre si e espaço à porta, e com a Encarnação, um bairro de moradias. Fica junto ao aeroporto e à Segunda Circular, perto do Parque das Nações. Mesmo com espaço, reservar o lugar da carrinha na rua pede autorização da Câmara Municipal de Lisboa.",
+    ],
   },
   {
     slug: "loures",
@@ -956,6 +1285,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["odivelas", "lumiar", "olivais", "lisboa"],
     linhaNoHub: "De Sacavém a Santo António dos Cavaleiros",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Loures tem dez freguesias, e uma mudança em Sacavém não se parece com uma em Bucelas. Junto a Lisboa — Moscavide e Portela, Sacavém e Prior Velho, Camarate, Unhos e Apelação, Santo António dos Cavaleiros e Frielas — há prédios de habitação de vários andares; mais a norte, em Bucelas, Fanhões, Lousa e no Tojal, aldeias e quintas, com caminhos estreitos. A A8, a A1 e a CREL atravessam o concelho. Ocupar a via para a carga pede autorização da Câmara Municipal de Loures.",
+    ],
   },
   {
     slug: "monte-abraao",
@@ -996,6 +1329,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["queluz", "sintra", "amadora", "oeiras"],
     linhaNoHub: "Blocos altos e caminhos só para peões",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Monte Abraão faz parte da freguesia de Massamá e Monte Abraão, no concelho de Sintra: blocos altos junto à linha do comboio de Sintra, com muitos caminhos só para peões entre os prédios. A carrinha nem sempre chega à entrada, e o último troço faz-se a pé — diga no pedido onde ela pode parar. O IC19 passa ao lado, e reservar o espaço da carrinha pede autorização da Câmara Municipal de Sintra.",
+    ],
   },
   {
     slug: "queluz",
@@ -1036,6 +1373,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["monte-abraao", "amadora", "sintra", "benfica"],
     linhaNoHub: "Do Palácio a Belas e Massamá",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "Queluz faz parte da freguesia de Queluz e Belas, no concelho de Sintra. Junto ao Palácio Nacional de Queluz fica o centro antigo, com ruas estreitas; à volta, prédios de habitação de várias épocas; e para os lados de Belas, moradias e condomínios. O IC19 e a CREL passam aqui, com saída para Lisboa, Sintra, Oeiras e Loures. Para reservar o lugar da carrinha, a autorização é da Câmara Municipal de Sintra.",
+    ],
   },
   {
     slug: "amora",
@@ -1115,6 +1456,10 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
     testemunho: null,
     cidadesVizinhas: ["barreiro", "montijo", "alcochete", "palmela"],
     linhaNoHub: "Baixa da Banheira, Alhos Vedros e a Vasco da Gama",
+    // d196 (03-12-2026): um parágrafo próprio — as freguesias, os prédios e os acessos.
+    textoLocal: [
+      "A Moita tem quatro freguesias: Alhos Vedros; Baixa da Banheira e Vale da Amoreira; Moita; e Gaio-Rosário e Sarilhos Pequenos. Na Baixa da Banheira e no Vale da Amoreira há sobretudo prédios de habitação, em ruas onde é difícil parar; na vila da Moita e em Alhos Vedros, núcleos antigos junto ao rio; no Gaio-Rosário e em Sarilhos Pequenos, casas baixas e quintas. Ocupar a rua com a carrinha pede autorização da Câmara Municipal da Moita.",
+    ],
   },
 ];
 

@@ -9,6 +9,7 @@ import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { telefoneLegivel } from "@/lib/telefone-legivel";
 import { caminhoDoServicoNaCidade } from "@/lib/caminho-da-cidade";
 import { emTerra } from "@/lib/preposicao-da-terra";
+import { CIDADES_MUDANCAS } from "@/lib/mudancas-cidades";
 import { etiquetaDoCartao } from "@/lib/preco-de-referencia";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
@@ -296,15 +297,6 @@ const GUARANTEES = [
  * cliente desde 18-09-2026 (sem-estimativa-para-o-cliente.test.ts). O schema
  * lê esta mesma lista, por isso o que o Google vê muda com o que se lê.
  */
-/** As mudanças na secção «Onde estamos» — as páginas existem em /mudancas/<cidade>. */
-const MUDANCAS_NA_PAGINA_INICIAL = [
-  { slug: "lisboa", nome: "Lisboa" },
-  { slug: "almada", nome: "Almada" },
-  { slug: "seixal", nome: "Seixal" },
-  { slug: "setubal", nome: "Setúbal" },
-  { slug: "cascais", nome: "Cascais" },
-  { slug: "amadora", nome: "Amadora" },
-];
 
 const homeFaqs = [
   {
@@ -770,23 +762,25 @@ export default async function HomePage() {
               </div>
               {/* As mudanças, por cidade — 09-10-2026. Cada uma com a sua
                   preposição desde 14-10-2026: «no Seixal», «na Amadora». */}
-              <p className="mt-6 text-sm text-slate-600">
-                Mudanças{" "}
-                {MUDANCAS_NA_PAGINA_INICIAL.map((c, i) => (
-                  <span key={c.slug}>
-                    {i > 0 && (i === MUDANCAS_NA_PAGINA_INICIAL.length - 1 ? " e " : ", ")}
-                    {emTerra(c.nome).slice(0, -c.nome.length)}
-                    <Link href={`/mudancas/${c.slug}`} className="font-medium text-acao hover:underline">
+              {/* d196 (03-12-2026): «Mudanças por zona» — todas as cidades com página, compactas. */}
+              <h3 className="mt-6 text-sm font-semibold text-slate-800">
+                <Link href="/mudancas" className="hover:underline">
+                  Mudanças por zona
+                </Link>
+              </h3>
+              <ul className="mt-1 flex list-none flex-wrap gap-x-3 p-0 text-sm">
+                {CIDADES_MUDANCAS.map((c) => (
+                  <li key={c.slug}>
+                    <Link
+                      href={`/mudancas/${c.slug}`}
+                      title={`Mudanças ${emTerra(c.nome)}`}
+                      className="inline-block py-1.5 font-medium text-acao hover:underline"
+                    >
                       {c.nome}
                     </Link>
-                  </span>
+                  </li>
                 ))}
-                {" — "}
-                <Link href="/mudancas" className="font-medium text-acao hover:underline">
-                  todas as cidades
-                </Link>
-                .
-              </p>
+              </ul>
             </div>
 
             <div className="relative overflow-hidden rounded-3xl ring-1 ring-[#B8DDEE]">

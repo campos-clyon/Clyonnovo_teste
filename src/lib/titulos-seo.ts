@@ -1,7 +1,6 @@
 import { emTerra } from "./preposicao-da-terra";
 import { ENTULHO_ATE_10_SACOS, PRECOS, RECOLHA_MINIMA_DOS_MOVEIS } from "./precos-publicos";
 import { comIva, euros } from "./quanto-custa";
-import { SEM_PARCEIROS, precoDaMudancaNoTitulo, type PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 
 /**
  * OS TÍTULOS QUE O GOOGLE MOSTRA INTEIROS.
@@ -256,14 +255,19 @@ export function tituloDaCidade(
 }
 
 /**
- * O título de uma página de mudanças numa terra: «Mudanças na Moita — Equipa
- * de 3 a 50 €/h + IVA» (14-10-2026). Onde nem o preço curto cabe, fica o
- * prazo — nunca o número sem o IVA.
+ * O título de uma página de mudanças numa terra: «Mudanças em Almada: preço à hora e propostas».
  *
- * Desde 11-11-2026 o preço é o do preço público (`preco-publico-das-mudancas.ts`).
- * d177 (01-12-2026): pelo padrão dos títulos — «desde 45 €/h + IVA = 55,35 €/h», ou só o com IVA
- * («desde 55,35 €/h c/ IVA»), ou «Propostas Grátis»; sem parceiros, a referência com IVA.
+ * d196 (03-12-2026, «top 10 nas mudanças»): a palavra-chave primeiro e sem o valor no título. Desde
+ * a d177 levava «— desde 45 €/h + IVA = 55,35 €/h», o mesmo par nas 26 cidades, que gastava o
+ * título todo em números e repetia o que a descrição já diz. O preço («desde X € + IVA (Y € com
+ * IVA)») fica na descrição e na página, pelo preço público (`preco-publico-das-mudancas.ts`).
  */
-export function tituloDaMudanca(nome: string, preco: PrecoPublicoDasMudancas = SEM_PARCEIROS): string {
-  return comOPrimeiroQueCabe(`Mudanças ${emTerra(nome)}`, ...precoDaMudancaNoTitulo(preco), SEM_PRECO);
+export const DEPOIS_DA_TERRA_NA_MUDANCA = ["preço à hora e propostas", "preço à hora"] as const;
+
+export function tituloDaMudanca(nome: string): string {
+  const base = `Mudanças ${emTerra(nome)}`;
+  for (const extra of DEPOIS_DA_TERRA_NA_MUDANCA) {
+    if (cabeNoGoogle(`${base}: ${extra}`)) return `${base}: ${extra}`;
+  }
+  return base;
 }

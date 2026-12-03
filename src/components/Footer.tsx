@@ -7,7 +7,7 @@ import { MessageCircle, ArrowRight, Landmark, Smartphone, Banknote, ShieldCheck,
 
 import { trackWhatsAppClick } from "@/lib/analytics";
 import { BUSINESS_PHONE } from "@/lib/seo-data";
-import { TIPOS_DE_MUDANCA } from "@/lib/tipos-de-mudanca";
+import { MUDANCAS_BARATAS, TIPOS_DE_MUDANCA, ZONAS_DAS_MUDANCAS } from "@/lib/tipos-de-mudanca";
 import { IDENTIFICACAO } from "@/lib/identificacao-legal";
 import { COMO_PAGAR_AO_PARCEIRO, COMO_PAGAR_EM_PALAVRAS, type ComoPagarAoParceiro } from "@/lib/pagar-ao-parceiro";
 
@@ -239,6 +239,17 @@ export default function Footer({ ano }: { ano: number }) {
                   </Link>
                 </li>
               ))}
+              {/* d196: como pagar menos numa mudança. */}
+              <li>
+                <Link href={MUDANCAS_BARATAS.href} className={linkCls}>
+                  {MUDANCAS_BARATAS.titulo}
+                </Link>
+              </li>
+              <li>
+                <Link href="/mudancas" className={linkCls}>
+                  Mudanças em todas as cidades
+                </Link>
+              </li>
             </ul>
           </nav>
 
@@ -283,6 +294,22 @@ export default function Footer({ ano }: { ano: number }) {
             {contactoRapido}
           </div>
         </div>
+      </div>
+
+      {/* d196 (03-12-2026): as mudanças por zona — todas as cidades com página, numa linha compacta. */}
+      <div className="border-t border-slate-800">
+        <nav aria-label="Mudanças por zona" className="mx-auto max-w-7xl px-6 py-4 text-[13px] text-white/60">
+          <span className="font-semibold text-white/80">Mudanças por zona:</span>
+          <ul className="mt-1 flex list-none flex-wrap gap-x-4 p-0">
+            {ZONAS_DAS_MUDANCAS.map((z) => (
+              <li key={z.slug}>
+                <Link href={`/mudancas/${z.slug}`} className="inline-block py-2 text-white/70 transition-colors hover:text-marca">
+                  {z.nome}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
       {/*

@@ -27,17 +27,16 @@ describe("o preço das mudanças no título", () => {
     // d177 (01-12-2026): o padrão dos títulos — o par «+ IVA = …» quando cabe, senão só o com IVA.
     expect(precoDaMudancaNoTitulo(COM_PARCEIROS)[0]).toBe("desde 42,50 €/h + IVA = 52,28 €/h");
     expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toBe("referência desde 49,20 €/h c/ IVA");
-    expect(tituloDaMudanca("Moita")).toBe("Mudanças na Moita — referência 49,20 €/h c/ IVA");
-    // Com cêntimos o par não cabe na Moita: fica só o com IVA.
-    expect(tituloDaMudanca("Moita", COM_PARCEIROS)).toBe("Mudanças na Moita — desde 52,28 €/h c/ IVA");
-    expect(tituloDaMudanca("Almada", { ...COM_PARCEIROS, desde: { semIvaCent: 4500, comIvaCent: 5535 } })).toBe("Mudanças em Almada — desde 45 €/h + IVA = 55,35 €/h");
+    // d196 (03-12-2026): o título das terras deixou de levar o valor (vai na descrição).
+    expect(tituloDaMudanca("Moita")).toBe("Mudanças na Moita: preço à hora e propostas");
   });
 
   it("todas as terras cabem nos 60 caracteres, e nenhuma tem o número sem IVA", () => {
     const maus: string[] = [];
     for (const p of [SEM_PARCEIROS, COM_PARCEIROS]) {
+      void p;
       for (const c of CIDADES_MUDANCAS) {
-        const t = tituloDaMudanca(c.nome, p);
+        const t = tituloDaMudanca(c.nome);
         // d177: com €, o com IVA está lá («+ IVA = …» ou «c/ IVA»); «+ IVA» nunca sozinho.
         if (!cabeNoGoogle(t) || !t.includes(c.nome) || (t.includes("€") && !/\+ IVA = \d+(,\d{2})? €\/h|c\/ IVA/.test(t)) || /\+ IVA(?! = )/.test(t)) {
           maus.push(`${tituloCompleto(t).length} ${tituloCompleto(t)}`);
@@ -48,13 +47,12 @@ describe("o preço das mudanças no título", () => {
   });
 
   it("a página geral e as das terras usam-no, pelo preço público", () => {
-    // d177: a página geral fica sempre «Lisboa e Setúbal» («Mudanças em Lisboa» é o de /mudancas/lisboa),
-    // com « — » ou «:» para o preço caber.
+    // d196 (03-12-2026): a página geral é a «empresa de mudanças» da zona toda («Mudanças em Lisboa» é o
+    // de /mudancas/lisboa); o par do preço não cabe nos 60 com isso, e vai na descrição.
     const geral = ler("src/app/mudancas/page.tsx");
-    expect(geral).toContain("for (const extra of precoDaMudancaNoTitulo(preco))");
-    expect(geral).toContain('const BASE_DO_HUB = "Mudanças em Lisboa e Setúbal";');
-    expect(geral).toContain("[`${BASE_DO_HUB} — ${extra}`, `${BASE_DO_HUB}: ${extra}`]");
-    expect(ler("src/app/mudancas/[cidade]/page.tsx")).toContain("const title = tituloDaMudanca(c.nome, preco);");
+    expect(geral).toContain('const TITULO_DO_HUB_DAS_MUDANCAS = "Empresa de Mudanças Lisboa e Setúbal: preço à hora";');
+    expect(geral).toContain("precoDaMudancaNaDescricao(preco, { comparar: false })");
+    expect(ler("src/app/mudancas/[cidade]/page.tsx")).toContain("const title = tituloDaMudanca(c.nome);");
   });
 });
 
@@ -62,8 +60,9 @@ describe("o preço das mudanças na descrição", () => {
   it("com parceiros, o «desde» com o com IVA ao lado; sem eles, a referência", () => {
     expect(precoDaMudancaNaDescricao(COM_PARCEIROS)).toBe("desde 42,50 €/h + IVA (52,28 € com IVA), equipa de 2 — compare parceiros e escolha");
     expect(precoDaMudancaNaDescricao(SEM_PARCEIROS)).toContain("referência desde 40 €/h + IVA (49,20 € com IVA), equipa de 2");
+    // d196: sem o «— compare parceiros e escolha», para caber «Propostas de parceiros aprovados…».
     for (const f of ["src/app/mudancas/page.tsx", "src/app/mudancas/[cidade]/page.tsx"]) {
-      expect(ler(f), f).toContain("${precoDaMudancaNaDescricao(preco)}.");
+      expect(ler(f), f).toContain("${precoDaMudancaNaDescricao(preco, { comparar: false })}.");
     }
   });
 });

@@ -78,17 +78,18 @@ describe("d177) os títulos de móveis e monos com um só padrão", () => {
   });
 });
 
-describe("d177) os títulos das mudanças com o com IVA", () => {
-  const COM_LISTA: PrecoPublicoDasMudancas = { tipo: "parceiros", parceiros: 3, desde: { semIvaCent: 4500, comIvaCent: 5535 } };
-  it("as páginas das terras: o par ou só o com IVA; nunca «+ IVA» sozinho", () => {
-    for (const preco of [COM_LISTA, SEM_PARCEIROS]) {
-      for (const c of CIDADES_MUDANCAS) {
-        const t = tituloDaMudanca(c.nome, preco);
-        expect(cabeNoGoogle(t), tituloCompleto(t)).toBe(true);
-        expect(segueOPadrao(t), t).toBe(true);
-      }
+describe("d177 → d196) os títulos das mudanças: a palavra-chave primeiro, sem o valor", () => {
+  // d196 (03-12-2026): «Mudanças em Almada: preço à hora e propostas» — o par do preço vai na descrição.
+  it("as páginas das terras cabem, dizem a terra e não levam número nenhum", () => {
+    for (const c of CIDADES_MUDANCAS) {
+      const t = tituloDaMudanca(c.nome);
+      expect(cabeNoGoogle(t), tituloCompleto(t)).toBe(true);
+      expect(t.startsWith("Mudanças "), t).toBe(true);
+      expect(t, t).toContain(c.nome);
+      expect(t, t).not.toMatch(/€|[0-9]/);
     }
-    expect(tituloDaMudanca("Almada", COM_LISTA)).toBe("Mudanças em Almada — desde 45 €/h + IVA = 55,35 €/h");
+    expect(tituloDaMudanca("Almada")).toBe("Mudanças em Almada: preço à hora e propostas");
+    expect(tituloDaMudanca("Monte Abraão")).toBe("Mudanças em Monte Abraão: preço à hora e propostas");
   });
 });
 

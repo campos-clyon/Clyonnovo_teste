@@ -2129,7 +2129,7 @@ describe("z) as mudanças pela lista nas páginas, no blog, na FAQ e no simulado
             m.precoDaMudancaCurto(preco),
             m.precoDaMudancaNaDescricao(preco),
             m.precoDaMudancaNoTitulo(preco),
-            tituloDaMudanca("Almada", preco),
+            tituloDaMudanca("Almada"),
           ],
           "a estimativa do passo 2 do simulador": passo2,
           "a mensagem do motor ao cliente": mensagemDaMudanca(m.estimativaPelaLista(preco, "T2", false), 6, 360, 442.8),

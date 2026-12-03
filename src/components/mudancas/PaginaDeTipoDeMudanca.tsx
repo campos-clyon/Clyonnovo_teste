@@ -6,6 +6,7 @@ import CTABlock from "@/components/CTABlock";
 import FAQSection from "@/components/service/FAQSection";
 import { PRESTADOR } from "@/lib/dados-estruturados";
 import { jsonLd } from "@/lib/json-ld";
+import { IMAGEM_DE_PARTILHA } from "@/lib/open-graph";
 import { CIDADES_MUDANCAS } from "@/lib/mudancas-cidades";
 import { BUSINESS_PHONE, SITE_URL } from "@/lib/seo-data";
 import { ofertaDaMudanca, type PrecoPublicoDasMudancas } from "@/lib/preco-publico-das-mudancas";
@@ -61,6 +62,9 @@ export default function PaginaDeTipoDeMudanca({ c, preco }: { c: ConteudoDoTipoD
         name: c.h1,
         description: c.intro,
         provider: PRESTADOR,
+        url,
+        // d196: a imagem da página (a do Open Graph).
+        image: `${SITE_URL}${IMAGEM_DE_PARTILHA.url}`,
         areaServed: CIDADES_MUDANCAS.map((cidade) => ({ "@type": "City", name: cidade.nome })),
         // A tabela à hora, a que a secção «Quanto custa» mostra (17-10-2026).
         // O «desde» real dos parceiros, ou nenhum preço sem parceiros na lista (11-11-2026).
@@ -211,6 +215,16 @@ export default function PaginaDeTipoDeMudanca({ c, preco }: { c: ConteudoDoTipoD
               <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.resumo}</p>
             </Link>
           ))}
+          {/* d196: como pagar menos — liga-se a partir de todos os tipos. */}
+          {c.caminho !== "/mudancas-baratas" && (
+            <Link
+              href="/mudancas-baratas"
+              className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-400 hover:bg-emerald-50/50"
+            >
+              <p className="text-sm font-bold text-slate-800">Mudanças baratas</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">Como pagar menos: equipa, horas, datas e comparar parceiros.</p>
+            </Link>
+          )}
           <Link
             href="/mudancas"
             className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-400 hover:bg-emerald-50/50"

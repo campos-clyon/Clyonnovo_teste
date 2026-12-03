@@ -18,12 +18,13 @@ import { PRAZO_DE_RESPOSTA, SITE_URL } from "@/lib/seo-data";
  * coisa: quem procura isto tem medo de pagar uma mudança inteira por meia
  * carrinha. Ver `PaginaDeTipoDeMudanca`.
  */
-const titulo = "Pequenas Mudanças em Lisboa e Margem Sul";
+// d196 (03-12-2026): a palavra-chave primeiro e as casas que se procuram.
+const titulo = "Pequenas Mudanças em Lisboa: estúdio, T0 e T1";
 // Com o preço desde 14-10-2026; desde 11-11-2026 o preço público (o «desde» dos parceiros, ou a referência).
 const descricaoCom = (preco: PrecoPublicoDasMudancas) => descricaoQueCabe([
   // d177 (01-12-2026): sem «— compare parceiros e escolha» — a descrição tinha 174 caracteres e o Google cortava-a.
   `Pequenas mudanças em Lisboa, Margem Sul e Setúbal — um quarto, um estúdio, um T0/T1 — à hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
-  `Propostas em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
+  `Propostas de parceiros aprovados em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
   "Orçamento grátis.",
 ]);
 

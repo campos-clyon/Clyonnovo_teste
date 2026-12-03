@@ -20,6 +20,29 @@
  * AQUI (AAAA-MM-DD, hora de Lisboa).
  */
 export const ACTUALIZADO_EM: Record<string, string> = {
+  // 03-12-2026 (d196, SEO das mudanças): títulos e descrições das mudanças sem o valor no título, guia próprio
+  // nas 8 cidades principais e um parágrafo nas outras, /mudancas-baratas nova, o hub com FAQ novas e a
+  // página inicial com as mudanças por zona.
+  "/mudancas-baratas": "2026-12-03",
+  "/mudancas/lisboa": "2026-12-03",
+  "/mudancas/alcochete": "2026-12-03",
+  "/mudancas/barreiro": "2026-12-03",
+  "/mudancas/montijo": "2026-12-03",
+  "/mudancas/sintra": "2026-12-03",
+  "/mudancas/oeiras": "2026-12-03",
+  "/mudancas/carnaxide": "2026-12-03",
+  "/mudancas/palmela": "2026-12-03",
+  "/mudancas/odivelas": "2026-12-03",
+  "/mudancas/lumiar": "2026-12-03",
+  "/mudancas/sesimbra": "2026-12-03",
+  "/mudancas/setubal": "2026-12-03",
+  "/mudancas/cascais": "2026-12-03",
+  "/mudancas/benfica": "2026-12-03",
+  "/mudancas/alvalade": "2026-12-03",
+  "/mudancas/loures": "2026-12-03",
+  "/mudancas/monte-abraao": "2026-12-03",
+  "/mudancas/queluz": "2026-12-03",
+  "/mudancas/moita": "2026-12-03",
   // 02-12-2026 (d192): o mínimo das mudanças à hora passa de 3 para 2 horas (e o mínimo da referência em euros) —
   // /mudancas, /precos/mudancas e as páginas de tipo de mudança.
   // 01-12-2026 (d185): Termos (§10 do entulho, validade da proposta, SILiAmb, «aprovados», 16/12), Privacidade e
@@ -61,7 +84,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // botões do orçamento mudaram o texto destas páginas.
   // 29-11-2026 (d17): o formulário da inicial diz o «desde» da mudança da lista de parceiros.
   // 30-11-2026 (d169): o comentário de uma cliente, abaixo do desfile de avaliações.
-  "/": "2026-12-01",
+  "/": "2026-12-03",
   // 10-11-2026 (d29): os dados estruturados de /avaliacoes, /trabalhos, /precos e /blog
   // (o que a página diz ao Google sobre si: o caminho, as perguntas, a lista dos artigos).
   "/avaliacoes": "2026-12-01",
@@ -109,10 +132,10 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/esvaziamento-de-casas": "2026-11-26",
   "/esvaziamento-de-casas-amadora": "2026-11-17",
   // 11-11-2026: as mudanças ao preço de cada parceiro (o «desde» dos parceiros da lista, ou a referência).
-  "/mudancas": "2026-12-02",
-  "/transporte-de-moveis": "2026-12-02",
-  "/pequenas-mudancas": "2026-12-02",
-  "/mudancas-de-escritorio": "2026-12-02",
+  "/mudancas": "2026-12-03",
+  "/transporte-de-moveis": "2026-12-03",
+  "/pequenas-mudancas": "2026-12-03",
+  "/mudancas-de-escritorio": "2026-12-03",
   // 31-10-2026 (d6 de 28-10): o primeiro ecrã, o número da semana, a app CLYON Pro.
   // 04-11-2026: as fotografias da carrinha no formulário (d17) e sem entulho na frase de abertura (d18).
   // 11-11-2026 (d7): a taxa das mudanças pela lista de parceiros, dita ao lado do exemplo.
@@ -164,10 +187,10 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/recolha-moveis-carnaxide": "2026-12-01",
   "/recolha-entulho-carnaxide": "2026-12-01",
   // d96: as mudanças com texto próprio (Seixal, Amadora, Almada) e os Olivais sem Moscavide nas zonas.
-  "/mudancas/seixal": "2026-12-01",
-  "/mudancas/amadora": "2026-12-01",
-  "/mudancas/almada": "2026-12-01",
-  "/mudancas/olivais": "2026-12-01",
+  "/mudancas/seixal": "2026-12-03",
+  "/mudancas/amadora": "2026-12-03",
+  "/mudancas/almada": "2026-12-03",
+  "/mudancas/olivais": "2026-12-03",
 };
 
 /**

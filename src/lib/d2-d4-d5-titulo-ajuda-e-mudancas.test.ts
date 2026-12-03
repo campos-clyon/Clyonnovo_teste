@@ -107,7 +107,7 @@ describe("d5 (24/11): os títulos e as descrições das mudanças, com €/h e o
     for (const slug of getAllCidadeSlugs()) {
       const nome = getCidadeMudancaBySlug(slug)!.nome;
       for (const preco of [COM_LISTA, SEM_PARCEIROS]) {
-        const t = tituloDaMudanca(nome, preco);
+        const t = tituloDaMudanca(nome); // d196: sem o valor no título
         expect(cabeNoGoogle(t), t).toBe(true);
         const abre = `Mudanças ${emTerra(nome)} à hora, ${precoDaMudancaNaDescricao(preco)}.`;
         expect(tamanho(abre), abre).toBeLessThanOrEqual(LIMITE_DA_DESCRICAO);

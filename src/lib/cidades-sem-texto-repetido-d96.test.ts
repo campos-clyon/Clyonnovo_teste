@@ -171,7 +171,9 @@ describe("o sitemap diz quando estas páginas mudaram (d96)", () => {
       expect(ACTUALIZADO_EM[caminho] >= "2026-11-23", `${caminho}: ${ACTUALIZADO_EM[caminho]}`).toBe(true);
       expect(porUrl.get(caminho)?.lastModified, `${caminho} sem lastmod`).toBeTruthy();
     }
-    // Uma página de mudanças sem data na lista continua sem lastmod.
-    expect(porUrl.get("/mudancas/setubal")?.lastModified).toBeUndefined();
+    // Uma página de cidade sem data na lista continua sem lastmod (d196: as de mudanças têm todas data desde 03-12).
+    const semData = getAllCityServiceSlugs().map(({ slug }) => `/${slug.join("/")}`).find((c) => !ACTUALIZADO_EM[c] && porUrl.has(c));
+    expect(semData, "uma página de cidade sem data").toBeTruthy();
+    expect(porUrl.get(semData!)?.lastModified).toBeUndefined();
   }, 30_000);
 });

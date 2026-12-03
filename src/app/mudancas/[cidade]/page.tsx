@@ -11,7 +11,7 @@ import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
 import type { Metadata } from "next";
 // Com outro nome: esta página já tem uma constante `jsonLd`, que é o objecto.
 import { jsonLd as paraScriptJsonLd } from "@/lib/json-ld";
-import { og } from "@/lib/open-graph";
+import { IMAGEM_DE_PARTILHA, og } from "@/lib/open-graph";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -75,8 +75,8 @@ export const revalidate = 3600;
  * das da cidade, com o nome dela, e das constantes de `promessas-publicas`:
  * o que se promete aqui é o mesmo que se promete no resto do site.
  */
-function perguntasGerais(nome: string, preco: PrecoPublicoDasMudancas): Array<{ pergunta: string; resposta: string }> {
-  return [
+function perguntasGerais(nome: string, preco: PrecoPublicoDasMudancas, soAsEssenciais = false): Array<{ pergunta: string; resposta: string }> {
+  const todas = [
     {
       pergunta: `Como funciona o pedido de mudança ${emTerra(nome)}?`,
       resposta: `Descreva a mudança — as duas moradas, os andares, se há elevador e o que vai — e o pedido chega a parceiros com atividade ${emTerra(nome)}. Receba as propostas ${PROPOSTAS_EM_ATE}, compare e escolha; pedir não custa nada.`,
@@ -101,6 +101,12 @@ function perguntasGerais(nome: string, preco: PrecoPublicoDasMudancas): Array<{ 
         "Sim. Um sofá, uma cama, um roupeiro ou poucos volumes também se pedem — é um transporte de móveis, com o mesmo pedido e as mesmas propostas.",
     },
   ];
+  /*
+   * d196 (03-12-2026): as cidades com guia próprio ficam com as duas que dizem o
+   * modelo (quem faz, e se o preço muda). As outras três estão em /mudancas, e
+   * repetidas em cada cidade eram metade do texto igual entre páginas.
+   */
+  return soAsEssenciais ? todas.filter((p) => p.pergunta === "Quem faz a mudança?" || p.pergunta.startsWith("O preço pode mudar")) : todas;
 }
 
 /** Os outros serviços na mesma cidade — quem muda de casa muitas vezes esvazia a antiga. */
@@ -110,6 +116,19 @@ const SERVICOS_NA_MESMA_CIDADE = [
   { servico: "recolha-monos", rotulo: "Recolha de monos" },
   { servico: "recolha-entulho", rotulo: "Recolha de entulho" },
 ] as const;
+
+/** d196: a frase das propostas nas descrições das cidades — «parceiros aprovados», como no resto do site. */
+const PROPOSTAS_NA_DESCRICAO = `Propostas de parceiros aprovados em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`;
+
+/**
+ * d196: os guias do blog que respondem a quem está a preparar uma mudança — cada cidade
+ * liga a dois (as cidades da Margem Sul ao da travessia do Tejo).
+ */
+const GUIAS_DA_CIDADE = {
+  preco: { href: "/blog/quanto-custa-uma-mudanca-em-lisboa", titulo: "Quanto custa uma mudança em Lisboa" },
+  margemSul: { href: "/blog/mudanca-entre-lisboa-e-a-margem-sul", titulo: "Mudança entre Lisboa e a Margem Sul" },
+  organizar: { href: "/blog/como-organizar-uma-mudanca-de-casa", titulo: "Como organizar uma mudança de casa" },
+} as const;
 
 /** Pré-gerar todas as páginas estáticas em build — máxima performance + SEO */
 export function generateStaticParams() {
@@ -129,7 +148,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
    * terra de nome comprido em vez de deixar o Google cortar o título.
    */
   const preco = await precoPublicoDasMudancas();
-  const title = tituloDaMudanca(c.nome, preco);
+  // d196 (03-12-2026): «Mudanças em X: preço à hora e propostas» — o valor vai na descrição.
+  const title = tituloDaMudanca(c.nome);
   // O PREÇO À HORA, E PARA QUANTOS É (14-10-2026). Aqui não havia número
   // nenhum: a meta description dizia «Preços desde 150€» para um serviço que
   // o motor facturava a partir de 490 €, e saiu. Desde 13-10-2026 há tabela,
@@ -139,17 +159,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // E até 155 caracteres (29-09-2026): tinha 161 a 173, e o Google cortava o
   // prazo, que é o que a pessoa quer saber. O essencial primeiro; o resto só
   // se couber inteiro (ver descricoes-seo.ts).
+  // d196 (03-12-2026): «desde X € + IVA (Y € com IVA)» e as propostas de parceiros aprovados.
   const geral = descricaoQueCabe([
-    `Mudanças ${emTerra(c.nome)} à hora, ${precoDaMudancaNaDescricao(preco)}.`,
+    `Mudanças ${emTerra(c.nome)} à hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
+    PROPOSTAS_NA_DESCRICAO,
     // d5 (24-11-2026): o «desde» de 3 pessoas, com o valor com IVA ao lado; fica se couber nos 155.
     precoDaMudancaCom3NaDescricao(preco),
-    `Propostas em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
     "Orçamento grátis.",
   ]);
   // d96 (23-11-2026): Seixal, Amadora e Almada abrem com as terras que se procuram, e o preço
   // vivo da lista; se a abertura com o preço não couber nos 155, fica a geral.
   const local = c.descricaoLocal
-    ? descricaoQueCabe([`${c.descricaoLocal.abertura}, ${precoDaMudancaCurto(preco)}.`, c.descricaoLocal.depois])
+    ? descricaoQueCabe([`${c.descricaoLocal.abertura}, ${precoDaMudancaCurto(preco)}.`, PROPOSTAS_NA_DESCRICAO, c.descricaoLocal.depois])
     : null;
   const description = local && tamanho(local) <= LIMITE_DA_DESCRICAO ? local : geral;
 
@@ -174,7 +195,7 @@ export default async function MudancasCidadePage({ params }: Props) {
   if (!c) notFound();
 
   const preco = await precoPublicoDasMudancas();
-  const faqs = [...c.faqs, ...perguntasGerais(c.nome, preco)];
+  const faqs = [...c.faqs, ...perguntasGerais(c.nome, preco, Boolean(c.guiaLocal?.length))];
   const local = getCidadeLocal(c.slug);
   // As terras que se juntaram a esta página (d13, 28-10-2026): a Amora e
   // Corroios ao Seixal, a Costa da Caparica a Almada.
@@ -209,6 +230,9 @@ export default async function MudancasCidadePage({ params }: Props) {
         name: `Mudanças ${emTerra(c.nome)}`,
         description: `Mudanças de casa e de escritório, pequenas mudanças e transporte de móveis ${emTerra(c.nome)}, por parceiros da zona.`,
         provider: PRESTADOR,
+        // d196: a imagem da página (a do Open Graph).
+        image: `${SITE_URL}${IMAGEM_DE_PARTILHA.url}`,
+        url: `${SITE_URL}/mudancas/${c.slug}`,
         // Com as terras que se juntaram a esta página, só pelo nome (d13).
         areaServed:
           terrasDoConcelho.length > 0
@@ -263,8 +287,14 @@ export default async function MudancasCidadePage({ params }: Props) {
               Mudanças {emTerra(c.nome)}
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              Mudanças residenciais e comerciais {emTerra(c.nome)} por parceiros da zona — embalagem, carga, transporte, descarga e
-              montagem, conforme o que pedir. {PROMESSA_DO_PRAZO}
+              {/* d196: a abertura própria da cidade, quando a tem. */}
+              {c.intro ?? (
+                <>
+                  Mudanças residenciais e comerciais {emTerra(c.nome)} por parceiros da zona — embalagem, carga, transporte, descarga e
+                  montagem, conforme o que pedir.
+                </>
+              )}{" "}
+              {PROMESSA_DO_PRAZO}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -333,16 +363,35 @@ export default async function MudancasCidadePage({ params }: Props) {
       </section>
 
       {/* ── O texto próprio da cidade (d96, 23-11-2026) ── */}
-      {c.textoLocal && c.textoLocal.length > 0 && (
+      {((c.textoLocal?.length ?? 0) > 0 || (c.guiaLocal?.length ?? 0) > 0) && (
         <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
           <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
             Mudar {emTerra(c.nome)}: o que convém saber
           </h2>
-          {c.textoLocal.map((paragrafo) => (
+          {(c.textoLocal ?? []).map((paragrafo) => (
             <p key={paragrafo.slice(0, 40)} className="mt-4 text-base leading-relaxed text-slate-700">
               {paragrafo}
             </p>
           ))}
+          {/* d196 (03-12-2026): o guia da cidade — acessos, bairros e prédios, estacionamento e a autorização da câmara. */}
+          {(c.guiaLocal ?? []).map((seccao) => (
+            <div key={seccao.titulo} className="mt-8">
+              <h3 className="text-lg font-bold text-slate-900 sm:text-xl">{seccao.titulo}</h3>
+              {seccao.paragrafos.map((paragrafo) => (
+                <p key={paragrafo.slice(0, 40)} className="mt-3 text-base leading-relaxed text-slate-700">
+                  {paragrafo}
+                </p>
+              ))}
+            </div>
+          ))}
+          {c.freguesias && c.freguesias.length > 0 && (
+            <p className="mt-8 text-sm leading-relaxed text-slate-600">
+              <strong className="text-slate-800">
+                {c.freguesias.length === 1 ? "Freguesia" : `As ${c.freguesias.length} freguesias`} {deTerra(c.nome)}:
+              </strong>{" "}
+              {c.freguesias.join("; ")}.
+            </p>
+          )}
         </section>
       )}
 
@@ -508,6 +557,24 @@ export default async function MudancasCidadePage({ params }: Props) {
             </Link>
           ))}
         </div>
+      </section>
+
+      {/* ── Para preparar a mudança: os guias e como pagar menos (d196, 03-12-2026) ── */}
+      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <h2 className="text-xl font-bold text-slate-900">Para preparar a mudança</h2>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+          {[
+            c.distrito === "Setúbal" ? GUIAS_DA_CIDADE.margemSul : GUIAS_DA_CIDADE.preco,
+            GUIAS_DA_CIDADE.organizar,
+            { href: "/mudancas-baratas", titulo: `Mudanças baratas: como pagar menos ${emTerra(c.nome)}` },
+          ].map((g) => (
+            <li key={g.href}>
+              <Link href={g.href} className="block rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-emerald-400 hover:text-emerald-700">
+                {g.titulo}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/*

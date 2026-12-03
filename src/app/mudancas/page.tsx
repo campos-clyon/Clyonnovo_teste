@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
 import GuiasDoServico from "@/components/GuiasDoServico";
 import { emTerra } from "@/lib/preposicao-da-terra";
@@ -31,17 +31,21 @@ import {
   PROPOSTAS_EM_ATE,
 } from "@/lib/promessas-publicas";
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
-import { EXTRAS_DA_MUDANCA, HORAS_COM_TRES_PESSOAS, intervaloDeHorasCurto } from "@/lib/tabela-das-mudancas";
+import { EXTRAS_DA_MUDANCA, HORAS_COM_TRES_PESSOAS, MINIMO_DE_HORAS, intervaloDeHorasCurto, intervaloDeHorasEmTexto } from "@/lib/tabela-das-mudancas";
+import { IMAGEM_DE_PARTILHA } from "@/lib/open-graph";
 import {
   ofertaDaMudanca,
   precoDaMudancaNaCabeca,
   precoDaMudancaNaDescricao,
-  precoDaMudancaNoTitulo,
   precoDaMudancaPorExtenso,
+  exemploDaLista,
+  exemploDaListaEmTexto,
+  oQueOExemploLeva,
+  HORAS_DA_MUDANCA_NUMA_FRASE,
   type PrecoPublicoDasMudancas,
 } from "@/lib/preco-publico-das-mudancas";
 import { precoPublicoDasMudancas } from "@/lib/ler-preco-publico-das-mudancas";
-import { cabeNoGoogle, comOPrimeiroQueCabe } from "@/lib/titulos-seo";
+import { cabeNoGoogle } from "@/lib/titulos-seo";
 import { descricaoQueCabe } from "@/lib/descricoes-seo";
 import { O_PRECO_DA_MUDANCA_COMBINA_SE } from "@/lib/modelo-da-mudanca";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
@@ -59,26 +63,25 @@ import TrabalheConnosco from "@/components/TrabalheConnosco";
  */
 export const revalidate = 3600;
 
-// d177 (01-12-2026): o padrão dos títulos — o par «+ IVA = …» se couber, senão só o com IVA, senão
-// «Propostas Grátis». «Mudanças em Lisboa» sozinho é o título de /mudancas/lisboa: aqui fica sempre
-// «Lisboa e Setúbal», e com «:» quando o « — » não deixa caber o preço.
-const BASE_DO_HUB = "Mudanças em Lisboa e Setúbal";
-const tituloCom = (preco: PrecoPublicoDasMudancas) => {
-  for (const extra of precoDaMudancaNoTitulo(preco)) {
-    for (const t of [`${BASE_DO_HUB} — ${extra}`, `${BASE_DO_HUB}: ${extra}`]) if (cabeNoGoogle(t)) return t;
-  }
-  return comOPrimeiroQueCabe(BASE_DO_HUB, "Propostas Grátis");
-};
+/*
+ * d196 (03-12-2026, «top 10 nas mudanças»): o hub fica com «empresa de mudanças» e a zona toda;
+ * «Mudanças em Lisboa» é de /mudancas/lisboa, e «quanto custa» é de /precos/mudancas. Com o
+ * par do preço (padrão da d177) não cabe nos 60 — o preço vai na descrição, com o IVA ao lado.
+ */
+// «Empresa de Mudanças em Lisboa e Setúbal: preço à hora» tem 61 com « | CLYON»: sai o «em», que é
+// também como se procura («empresa de mudanças lisboa»).
+const TITULO_DO_HUB_DAS_MUDANCAS = "Empresa de Mudanças Lisboa e Setúbal: preço à hora";
+const tituloCom = () => (cabeNoGoogle(TITULO_DO_HUB_DAS_MUDANCAS) ? TITULO_DO_HUB_DAS_MUDANCAS : "Empresa de Mudanças em Lisboa e Setúbal");
 const descricaoCom = (preco: PrecoPublicoDasMudancas) =>
   descricaoQueCabe([
-    `Mudanças em Lisboa, Margem Sul e Setúbal à hora, ${precoDaMudancaNaDescricao(preco)}.`,
-    `Propostas ${PROPOSTAS_EM_ATE}.`,
+    `Mudanças em Lisboa, Margem Sul e Setúbal à hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
+    "Propostas de parceiros aprovados em menos de 6 horas.",
     "Orçamento grátis.",
   ]);
 
 export async function generateMetadata(): Promise<Metadata> {
   const preco = await precoPublicoDasMudancas();
-  const TITULO = tituloCom(preco);
+  const TITULO = tituloCom();
   const DESCRICAO = descricaoCom(preco);
   return {
     title: TITULO,
@@ -128,7 +131,7 @@ const fatoresDePreco = [
   "Material de embalamento, ao preço do parceiro",
 ];
 
-const faqsCom = (preco: PrecoPublicoDasMudancas) => [
+const faqsCom = (preco: PrecoPublicoDasMudancas): Array<{ question: string; answer: string }> => [
   {
     question: "Quanto custa uma mudança em Lisboa?",
     // Respondia "entre 150EUR e 280EUR em média" — e esta resposta vai para o
@@ -137,6 +140,30 @@ const faqsCom = (preco: PrecoPublicoDasMudancas) => [
     // Desde 13-10-2026 há tabela: à hora, a do dono — ver `tabela-das-mudancas.ts`.
     // E desde 11-11-2026, ao preço de cada parceiro (o preço público).
     answer: `${precoDaMudancaPorExtenso(preco)} ${EXTRAS_DA_MUDANCA} Descreva a mudança e o pedido segue para os parceiros que escolher, com resposta ${PROPOSTAS_EM_ATE}.`,
+  },
+  // d196 (03-12-2026): as perguntas que se fazem antes de pedir e que a página não respondia.
+  {
+    question: "Quanto custa a mudança de um T2?",
+    answer: (() => {
+      const t2 = exemploDaLista(preco, "T2");
+      return t2
+        ? `Pelo parceiro com o preço mais baixo da lista de hoje, ${oQueOExemploLeva(t2)}: ${exemploDaListaEmTexto(t2)}. Sem andares, sem desmontagem e sem distância — o total certo sai das horas, dos km e do material da folha do dia, ao preço do parceiro escolhido.`
+        : `Depende das horas: com 3 pessoas, um T2 leva ${intervaloDeHorasEmTexto(HORAS_COM_TRES_PESSOAS.T2)}, e paga-se à hora, ao preço do parceiro escolhido, com um mínimo de ${MINIMO_DE_HORAS} horas. Andares sem elevador, desmontagem e distância somam horas.`;
+    })(),
+  },
+  {
+    question: "Quanto tempo demora uma mudança?",
+    answer: `Pela tabela das mudanças, ${HORAS_DA_MUDANCA_NUMA_FRASE}. Contam também os andares sem elevador, a desmontagem e a distância entre as duas moradas; cada proposta diz as horas que o parceiro prevê.`,
+  },
+  {
+    question: "A mudança tem seguro?",
+    answer:
+      "A CLYON não tem seguro próprio para as mudanças. O parceiro que faz o trabalho é o prestador do serviço e responde pela execução e pelos danos, como dizem os Termos e Condições. Se tem peças de valor, pergunte ao parceiro antes de escolher se tem seguro e o que cobre. Se alguma coisa correr mal, fale primeiro com ele; se não chegarem a acordo, escreva-nos — temos o registo do que foi combinado.",
+  },
+  {
+    question: "Posso pedir só o transporte de alguns móveis?",
+    answer:
+      "Sim. Um sofá, uma cama, um roupeiro ou poucos volumes pedem-se da mesma forma — é um transporte de móveis, pago à hora, com o mínimo de horas de cada parceiro.",
   },
   {
     question: "Fazem desmontagem e montagem de móveis?",
@@ -196,8 +223,22 @@ const differentiators = [
 const serviceSchemaCom = (preco: PrecoPublicoDasMudancas) => ({
   "@context": "https://schema.org",
   "@type": "Service",
-  name: "Serviço de Mudanças",
-  description: "Mudanças residenciais e comerciais em Lisboa, Margem Sul e Setúbal com carga, transporte, descarga e montagem.",
+  name: "Mudanças em Lisboa, Margem Sul e Setúbal",
+  serviceType: "Mudanças residenciais e comerciais",
+  description: "Mudanças residenciais e comerciais em Lisboa, Margem Sul e Setúbal com carga, transporte, descarga e montagem, por parceiros aprovados.",
+  url: `${SITE_URL}/mudancas`,
+  // d196: a imagem da página (a do Open Graph) e o catálogo dos tipos de mudança.
+  image: `${SITE_URL}${IMAGEM_DE_PARTILHA.url}`,
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Tipos de mudança",
+    itemListElement: [
+      { nome: "Pequenas mudanças (estúdio, T0 e T1)", url: "/pequenas-mudancas" },
+      { nome: "Mudança de casa (T2, T3 e maiores)", url: "/mudancas" },
+      { nome: "Mudanças de escritório", url: "/mudancas-de-escritorio" },
+      { nome: "Transporte de móveis", url: "/transporte-de-moveis" },
+    ].map((t) => ({ "@type": "Service", name: t.nome, url: `${SITE_URL}${t.url}` })),
+  },
   // O prestador é o LocalBusiness do layout, por @id — e não uma cópia
   // sem morada (ou com uma morada inventada) em cada página (29-09-2026).
   provider: PRESTADOR,
@@ -249,17 +290,18 @@ export default async function MudancasPage() {
           <div className="grid gap-10 lg:grid-cols-[1fr_0.92fr] lg:items-center">
             <div className="max-w-3xl">
               <h1 className="mt-5 max-w-[16ch] text-4xl font-bold tracking-tight text-slate-950 md:text-6xl">
-                Mudanças Residenciais e Comerciais
+                Mudanças em Lisboa, Margem Sul e Setúbal
               </h1>
               {/* «Tratamos da sua mudança» e «equipa profissional, veículos
                   adequados» diziam, no primeiro parágrafo da página, o mesmo que
                   saiu da lista de baixo: que a CLYON faz o trabalho. Quem faz é
                   um profissional independente, com a carrinha dele. */}
               <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-                Ligamos a sua mudança a parceiros da sua zona que tratam dela do
-                início ao fim: embalagem, carga, transporte, descarga e montagem de
-                móveis. Vê os parceiros disponíveis, com a nota e o preço por hora de
-                cada um, e escolhe.
+                Mudanças residenciais e comerciais, de casa e de escritório. A CLYON é a
+                plataforma que liga a sua mudança a parceiros aprovados da sua zona,
+                que tratam dela do início ao fim: embalagem, carga, transporte, descarga
+                e montagem de móveis. Vê os parceiros disponíveis, com a nota e o preço
+                por hora de cada um, e escolhe.
               </p>
               {/* O preço público (11-11-2026): o «desde» dos parceiros da lista, ou a referência. */}
               <p className="mt-3 text-base font-semibold text-slate-800">{precoDaMudancaNaCabeca(preco)}</p>
@@ -375,6 +417,10 @@ export default async function MudancasPage() {
             <p className="mt-4 text-sm">
               <Link href="/precos/mudancas" className="font-semibold text-emerald-700 hover:underline">
                 Quanto custa uma mudança: T0 a T4, extras e exemplos com as contas feitas
+              </Link>
+              {" · "}
+              <Link href="/mudancas-baratas" className="font-semibold text-emerald-700 hover:underline">
+                Mudanças baratas: como pagar menos sem arriscar
               </Link>
             </p>
 

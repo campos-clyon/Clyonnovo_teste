@@ -44,7 +44,8 @@ describe("o lastmod do sitemap", () => {
     const comData = entradas.filter((e) => e.lastModified).map((e) => e.url.slice(SITE_URL.length));
     expect(comData.filter((c) => !ACTUALIZADO_EM[c])).toEqual([]);
     // d96 (23-11-2026): as 15 páginas de cidade com texto próprio e as que mostram os factos corrigidos.
-    expect(comData.length).toBeLessThanOrEqual(40);
+    // d196 (03-12-2026): e as 23 de mudanças, todas com texto novo nesse dia.
+    expect(comData.length).toBeLessThanOrEqual(60);
   }, 30_000);
 
   it("nenhuma data se repete por mais de 40 endereços", async () => {

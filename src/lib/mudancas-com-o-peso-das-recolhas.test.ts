@@ -42,8 +42,9 @@ describe("as cidades", () => {
       expect(c.faqs.length, c.slug).toBeGreaterThanOrEqual(2);
     }
     // As treze novas têm três perguntas cada; Almada, Seixal e Amadora mais a pergunta local da d96 (23-11-2026).
+    // d196 (03-12-2026): Setúbal e Cascais com mais duas perguntas próprias (5).
     for (const slug of ["setubal", "cascais"]) {
-      expect(CIDADES_MUDANCAS.find((c) => c.slug === slug)!.faqs.length, slug).toBe(3);
+      expect(CIDADES_MUDANCAS.find((c) => c.slug === slug)!.faqs.length, slug).toBe(5);
     }
     for (const slug of ["almada", "seixal", "amadora"]) {
       expect(CIDADES_MUDANCAS.find((c) => c.slug === slug)!.faqs.length, slug).toBe(4);
@@ -66,7 +67,8 @@ describe("a página de cada cidade", () => {
   const P = ler("src/app/mudancas/[cidade]/page.tsx");
 
   it("o FAQPage sai uma vez só, com as perguntas da cidade e as gerais", () => {
-    expect(P).toContain("const faqs = [...c.faqs, ...perguntasGerais(c.nome, preco)];");
+    // d196: nas cidades com guia próprio, só as duas gerais que dizem o modelo.
+    expect(P).toContain("const faqs = [...c.faqs, ...perguntasGerais(c.nome, preco, Boolean(c.guiaLocal?.length))];");
     expect(P).toContain("mainEntity: faqs.map((f) => ({");
     expect(P).toContain("includeSchema={false}");
   });

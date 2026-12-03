@@ -41,6 +41,8 @@ const staticPages = [
   { url: `${SITE_URL}/transporte-de-moveis`, priority: 0.92, changeFrequency: "weekly" as const },
   { url: `${SITE_URL}/pequenas-mudancas`, priority: 0.9, changeFrequency: "weekly" as const },
   { url: `${SITE_URL}/mudancas-de-escritorio`, priority: 0.9, changeFrequency: "weekly" as const },
+  // d196 (03-12-2026): como pagar menos numa mudança.
+  { url: `${SITE_URL}/mudancas-baratas`, priority: 0.9, changeFrequency: "weekly" as const },
   { url: `${SITE_URL}/servicos`, priority: 0.95, changeFrequency: "weekly" as const },
   { url: `${SITE_URL}/precos`, priority: 0.82, changeFrequency: "weekly" as const },
   // As páginas «quanto custa», uma por serviço (17-10-2026, `quanto-custa.ts`).

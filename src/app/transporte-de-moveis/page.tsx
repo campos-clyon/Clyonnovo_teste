@@ -18,12 +18,13 @@ import { PRAZO_DE_RESPOSTA, SITE_URL } from "@/lib/seo-data";
  * roupeiro para levar de um sítio para outro: não é uma mudança, e não
  * procura «mudanças». Ver `PaginaDeTipoDeMudanca`.
  */
-const titulo = "Transporte de Móveis em Lisboa e Margem Sul";
+// d196 (03-12-2026): a palavra-chave primeiro e as peças que se procuram.
+const titulo = "Transporte de Móveis em Lisboa: sofá, cama, roupeiro";
 // Com o preço desde 14-10-2026; desde 11-11-2026 o preço público (o «desde» dos parceiros, ou a referência).
 const descricaoCom = (preco: PrecoPublicoDasMudancas) => descricaoQueCabe([
-  "Transporte de um sofá, uma cama, um roupeiro ou de poucos móveis em Lisboa, Margem Sul e Setúbal.",
-  `À hora, ${precoDaMudancaNaDescricao(preco)}.`,
-  `Propostas de parceiros em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
+  "Transporte de um sofá, uma cama ou um roupeiro em Lisboa e na Margem Sul.",
+  `À hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
+  `Propostas de parceiros aprovados em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`,
 ]);
 
 /** De hora a hora: o preço da hora é o preço público das mudanças (cache de 1 h). */
@@ -47,7 +48,8 @@ export default async function TransporteDeMoveisPage() {
       c={{
         caminho: "/transporte-de-moveis",
         nome: "Transporte de móveis",
-        h1: "Transporte de móveis",
+        // d196: a terra no H1, como no título.
+        h1: "Transporte de móveis em Lisboa e na Margem Sul",
         intro: `Um sofá comprado em segunda mão, a cama que vai para casa de um filho, o roupeiro de uma loja que não entrega: quando são poucos volumes, não é uma mudança — é um transporte de móveis. Diga o que vai e as duas moradas, e o pedido chega a parceiros da zona, com carrinha. ${PROMESSA_DO_PRAZO}`,
         quandoFazSentido: {
           titulo: "Quando é um transporte de móveis",

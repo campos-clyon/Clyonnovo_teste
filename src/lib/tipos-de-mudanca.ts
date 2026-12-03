@@ -36,5 +36,42 @@ export const TIPOS_DE_MUDANCA = [
   },
 ] as const;
 
-/** Os endereços das três, para o middleware não os tratar como cidades. */
-export const PAGINAS_DE_TIPO_DE_MUDANCA: readonly string[] = TIPOS_DE_MUDANCA.map((t) => t.href);
+/**
+ * d196 (03-12-2026): «Mudanças baratas» — não é um tipo de mudança, é como pagar menos em
+ * qualquer uma; tem página própria e liga-se de todas as de mudanças e do rodapé.
+ */
+export const MUDANCAS_BARATAS = { href: "/mudancas-baratas", titulo: "Mudanças baratas" } as const;
+
+/**
+ * AS CIDADES COM PÁGINA DE MUDANÇAS, PARA O RODAPÉ — d196 (03-12-2026). O rodapé vai para o
+ * browser e não pode importar `mudancas-cidades.ts`; por isso estão aqui escritas à mão, e
+ * o teste (d196-seo-das-mudancas.test.ts) confere-as com `getAllCidadeSlugs()`.
+ */
+export const ZONAS_DAS_MUDANCAS: ReadonlyArray<{ slug: string; nome: string }> = [
+  { slug: "lisboa", nome: "Lisboa" },
+  { slug: "almada", nome: "Almada" },
+  { slug: "seixal", nome: "Seixal" },
+  { slug: "setubal", nome: "Setúbal" },
+  { slug: "cascais", nome: "Cascais" },
+  { slug: "sintra", nome: "Sintra" },
+  { slug: "oeiras", nome: "Oeiras" },
+  { slug: "amadora", nome: "Amadora" },
+  { slug: "odivelas", nome: "Odivelas" },
+  { slug: "loures", nome: "Loures" },
+  { slug: "barreiro", nome: "Barreiro" },
+  { slug: "montijo", nome: "Montijo" },
+  { slug: "moita", nome: "Moita" },
+  { slug: "palmela", nome: "Palmela" },
+  { slug: "sesimbra", nome: "Sesimbra" },
+  { slug: "alcochete", nome: "Alcochete" },
+  { slug: "carnaxide", nome: "Carnaxide" },
+  { slug: "queluz", nome: "Queluz" },
+  { slug: "monte-abraao", nome: "Monte Abraão" },
+  { slug: "benfica", nome: "Benfica" },
+  { slug: "alvalade", nome: "Alvalade" },
+  { slug: "olivais", nome: "Olivais" },
+  { slug: "lumiar", nome: "Lumiar" },
+];
+
+/** Os endereços das páginas /mudancas-*, para o middleware não os tratar como cidades. */
+export const PAGINAS_DE_TIPO_DE_MUDANCA: readonly string[] = [...TIPOS_DE_MUDANCA.map((t) => t.href), MUDANCAS_BARATAS.href];
