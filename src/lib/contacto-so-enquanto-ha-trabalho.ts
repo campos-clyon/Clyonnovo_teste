@@ -22,7 +22,15 @@ import type { FaseDoTrabalho } from "./trabalho";
  */
 
 /** Os campos do contacto do cliente na resposta de /api/profissionais/meus-pedidos. */
-export const CAMPOS_DO_CONTACTO_DO_CLIENTE = ["contactoNome", "contactoTelefone", "morada", "moradaDestino"] as const;
+// d211: o segundo contacto sai com o do cliente.
+export const CAMPOS_DO_CONTACTO_DO_CLIENTE = [
+  "contactoNome",
+  "contactoTelefone",
+  "morada",
+  "moradaDestino",
+  "segundoContactoNome",
+  "segundoContactoTelefone",
+] as const;
 
 type CampoDoContacto = (typeof CAMPOS_DO_CONTACTO_DO_CLIENTE)[number];
 
@@ -42,5 +50,14 @@ export function contactoJaNaoServe(t: { estado: string; fase: FaseDoTrabalho; ar
 /** O trabalho como sai para o profissional: sem o contacto do cliente quando já não serve. */
 export function semContactoDepoisDoFim<T extends TrabalhoComContacto>(t: T): T {
   if (!contactoJaNaoServe(t)) return t;
-  return { ...t, contactoNome: null, contactoTelefone: null, morada: null, moradaDestino: null };
+  return {
+    ...t,
+    contactoNome: null,
+    contactoTelefone: null,
+    morada: null,
+    moradaDestino: null,
+    // d211: o segundo contacto sai com o do cliente.
+    segundoContactoNome: null,
+    segundoContactoTelefone: null,
+  };
 }

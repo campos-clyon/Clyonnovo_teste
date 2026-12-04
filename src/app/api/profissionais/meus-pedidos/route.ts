@@ -751,6 +751,9 @@ export async function GET(req: NextRequest) {
         morada: (vista.address as string | undefined) ?? null,
         contactoNome: (vista.contactName as string | undefined) ?? null,
         contactoTelefone: (vista.contactPhone as string | undefined) ?? null,
+        // d211: o segundo contacto (opcional) — pelas mesmas regras do telefone do cliente.
+        segundoContactoNome: (vista.segundoContactoNome as string | undefined) ?? null,
+        segundoContactoTelefone: (vista.segundoContactoTelefone as string | undefined) ?? null,
         clienteContexto:
           l.estado === "acordada"
             ? (contextoDoCliente.get(

@@ -61,6 +61,9 @@ export type PedidoOrder = {
   parkingDistance?: string | null;
   contactName?: string | null;
   contactPhone?: string | null;
+  /** d211: outra pessoa a contactar no dia (opcional). */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
   contactEmail?: string | null;
   urgency?: string | null;
   /**
@@ -1762,6 +1765,12 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
                           <p className="truncate text-xs font-medium text-slate-300">{shouldMask ? _maskEmail(order.contactEmail) : order.contactEmail}</p>
                         )}
                         {!order.contactPhone && !order.contactEmail && <p className="font-medium text-slate-500">—</p>}
+                        {/* d211: o segundo contacto, quando o há. */}
+                        {order.segundoContactoTelefone && (
+                          <p className="mt-1 text-xs font-medium text-slate-300">
+                            2.º contacto: {shouldMask ? _maskPhone(order.segundoContactoTelefone) : `${order.segundoContactoNome ? order.segundoContactoNome + " · " : ""}${order.segundoContactoTelefone}`}
+                          </p>
+                        )}
                       </Cartao>
                       <Cartao rotulo="Morada" largo>
                         {isMov ? (

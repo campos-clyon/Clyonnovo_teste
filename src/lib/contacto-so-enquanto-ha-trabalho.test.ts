@@ -150,6 +150,9 @@ describe("a regra, numa função só", () => {
     contactoTelefone: "+351 912 345 678",
     morada: "Rua de Exemplo, 10",
     moradaDestino: "Rua de Exemplo, 2",
+    // d211: o segundo contacto sai com o do cliente.
+    segundoContactoNome: "Vizinho de exemplo",
+    segundoContactoTelefone: "+351 912 345 678",
   };
 
   it("vazio é null, e não texto vazio: é como a API os mandava antes da contratação", () => {
@@ -158,6 +161,8 @@ describe("a regra, numa função só", () => {
     expect(t.contactoTelefone).toBeNull();
     expect(t.morada).toBeNull();
     expect(t.moradaDestino).toBeNull();
+    expect(t.segundoContactoNome).toBeNull();
+    expect(t.segundoContactoTelefone).toBeNull();
   });
 
   it("não mexe em mais nada", () => {
@@ -186,7 +191,8 @@ describe("quem lê estes campos aguenta o null", () => {
     }
     expect(painel).toMatch(/\bmoradaDestino\?: string \| null;/);
     const app = ler("app-pro/src/lib/trabalhos.ts");
-    for (const campo of CAMPOS_DO_CONTACTO_DO_CLIENTE) {
+    // d211: o segundo contacto chega à app Pro quando a Engenharia — Apps o mostrar.
+    for (const campo of CAMPOS_DO_CONTACTO_DO_CLIENTE.filter((c) => !c.startsWith("segundoContacto"))) {
       expect(app).toMatch(new RegExp(`\\b${campo}: string \\| null;`));
     }
   });

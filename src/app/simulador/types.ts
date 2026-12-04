@@ -96,6 +96,8 @@ export interface OrderData {
   heavyItems?: string[];
   urgency?: "no" | "today" | "tomorrow" | "this_week" | "flexible";
   receiver?: ReceiverData;
+  /** d211: outra pessoa a contactar no dia — opcional, os dois ou nenhum. Não vai para o rawOrderJson. */
+  segundoContacto?: { name?: string; phone?: string };
   // Campos específicos para entulho
   entulhoState?: "ensacado" | "chao" | "misto" | "bigbags" | "unknown";
   entulhoQuantidade?: string;

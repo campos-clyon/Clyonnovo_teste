@@ -448,6 +448,9 @@ export default function RegistarPedido({
     serviceType: "",
     contactName: "",
     contactPhone: "",
+    // d211: outra pessoa a contactar no dia — opcional, os dois ou nenhum.
+    segundoContactoNome: "",
+    segundoContactoTelefone: "",
     contactEmail: "",
     address: "",
     city: "",
@@ -524,6 +527,8 @@ export default function RegistarPedido({
       ...d,
       contactName: "",
       contactPhone: "",
+      segundoContactoNome: "",
+      segundoContactoTelefone: "",
       contactEmail: "",
       address: "",
       postalCode: "",
@@ -563,7 +568,8 @@ export default function RegistarPedido({
       const res = await fetch("/api/admin/pedidos/arrumar-descricao", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ ...f, files: fotos, pedidoId: idEmEdicao ?? criadoId ?? null }),
+        // d211: o segundo contacto não vai para o arrumar da descrição.
+        body: JSON.stringify({ ...f, segundoContactoNome: undefined, segundoContactoTelefone: undefined, files: fotos, pedidoId: idEmEdicao ?? criadoId ?? null }),
       });
       const d = (await res.json().catch(() => ({}))) as {
         texto?: string;
@@ -862,6 +868,8 @@ export default function RegistarPedido({
           serviceType: o.serviceType ?? "",
           contactName: o.contactName ?? "",
           contactPhone: o.contactPhone ?? "",
+          segundoContactoNome: o.segundoContactoNome ?? "",
+          segundoContactoTelefone: o.segundoContactoTelefone ?? "",
           contactEmail: o.contactEmail ?? "",
           address: o.address ?? "",
           city: daMorada.city,
@@ -1082,6 +1090,27 @@ export default function RegistarPedido({
           <input
             value={f.contactPhone}
             onChange={(e) => muda("contactPhone", e.target.value)}
+            className={campo}
+          />
+        </label>
+
+        {/* d211: o segundo contacto — opcional; só um dos dois não grava. Nunca recebe mensagens automáticas. */}
+        <label className="text-xs text-slate-400">
+          Segundo contacto — nome
+          <input
+            value={f.segundoContactoNome}
+            onChange={(e) => muda("segundoContactoNome", e.target.value)}
+            placeholder="Opcional — outra pessoa a contactar no dia"
+            className={campo}
+          />
+        </label>
+
+        <label className="text-xs text-slate-400">
+          Segundo contacto — telefone
+          <input
+            value={f.segundoContactoTelefone}
+            onChange={(e) => muda("segundoContactoTelefone", e.target.value)}
+            placeholder="Opcional"
             className={campo}
           />
         </label>

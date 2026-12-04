@@ -205,6 +205,9 @@ export const CAMPOS_VISIVEIS_DEPOIS_DE_CONTRATADO = [
   "moradaDestino",
   "contactName",
   "contactPhone",
+  // d211: o segundo contacto, pelas mesmas regras do telefone do cliente.
+  "segundoContactoNome",
+  "segundoContactoTelefone",
 ] as const;
 
 export type CampoDepoisDeContratado = (typeof CAMPOS_VISIVEIS_DEPOIS_DE_CONTRATADO)[number];

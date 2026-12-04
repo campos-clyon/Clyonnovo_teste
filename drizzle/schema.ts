@@ -156,6 +156,9 @@ export interface SimulatorOrder {
   contactName?: string | null;
   contactPhone?: string | null;
   contactEmail?: string | null;
+  /** d211 (04-12-2026): o segundo contacto, opcional — nome e telefone de outra pessoa a contactar no dia. */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
   urgency?: string | null;
   estimateMin?: string | null;
   estimateMax?: string | null;
@@ -341,6 +344,9 @@ export interface InsertSimulatorOrder {
   contactName?: string | null;
   contactPhone?: string | null;
   contactEmail?: string | null;
+  /** d211 (04-12-2026): o segundo contacto, opcional — nome e telefone de outra pessoa a contactar no dia. */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
   urgency?: string | null;
   estimateMin?: string | null;
   estimateMax?: string | null;

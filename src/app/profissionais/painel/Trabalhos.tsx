@@ -1801,6 +1801,21 @@ function DetalheDoTrabalho({
                     </dd>
                   </>
                 )}
+                {/* d211: outra pessoa a contactar no dia, quando o cliente a deu. */}
+                {verCliente && pedido.segundoContactoTelefone && (
+                  <>
+                    <dt className="text-slate-500">Segundo contacto</dt>
+                    <dd>
+                      {pedido.segundoContactoNome && <span className="font-semibold text-tinta">{pedido.segundoContactoNome} · </span>}
+                      <a
+                        href={`tel:${pedido.segundoContactoTelefone.replace(/\s/g, "")}`}
+                        className="font-semibold text-acao underline decoration-acao/30 underline-offset-2"
+                      >
+                        {pedido.segundoContactoTelefone}
+                      </a>
+                    </dd>
+                  </>
+                )}
                 {verCliente && pedido.morada && (
                   <>
                     <dt className="text-slate-500">Morada</dt>
@@ -2224,6 +2239,18 @@ function DetalheDoTrabalho({
               {pedido.contactoTelefone && (
                 <span className="text-emerald-700">· {pedido.contactoTelefone}</span>
               )}
+            </p>
+          )}
+          {/* d211: outra pessoa a contactar no dia. */}
+          {pedido.segundoContactoTelefone && (
+            <p className="mt-1 flex items-center gap-2 text-sm text-emerald-900">
+              <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Segundo contacto: {pedido.segundoContactoNome ? `${pedido.segundoContactoNome} · ` : ""}
+                <a href={`tel:${pedido.segundoContactoTelefone.replace(/\s/g, "")}`} className="font-semibold underline">
+                  {pedido.segundoContactoTelefone}
+                </a>
+              </span>
             </p>
           )}
           {/*

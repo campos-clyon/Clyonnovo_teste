@@ -256,6 +256,9 @@ export async function GET(req: NextRequest) {
           motivoDaTaxa: o.motivoDaTaxa,
           cliente: o.cliente,
           telefone: o.telefone,
+          // d211: o segundo contacto (opcional) — só para a equipa ler; nunca recebe mensagens.
+          segundoContactoNome: o.segundoContactoNome,
+          segundoContactoTelefone: o.segundoContactoTelefone,
           estadoDoPedido: o.estadoDoPedido,
           criadoEm: iso(o.criadoEm),
           /*

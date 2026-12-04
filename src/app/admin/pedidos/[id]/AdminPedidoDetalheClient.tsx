@@ -57,6 +57,9 @@ type Order = {
   parkingDistance?: string | null;
   contactName?: string | null;
   contactPhone?: string | null;
+  /** d211: outra pessoa a contactar no dia (opcional). */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
   contactEmail?: string | null;
   urgency?: string | null;
   estimateTotal?: string | null;
@@ -755,6 +758,10 @@ export default function AdminPedidoDetalheClient({ id }: { id: number }) {
                   { label: "Pedido nº", value: `#${order.id}` },
                   { label: "Cliente", value: order.contactName },
                   { label: "Telefone", value: order.contactPhone },
+                  // d211: o segundo contacto, opcional.
+                  ...(order.segundoContactoTelefone
+                    ? [{ label: "Segundo contacto", value: [order.segundoContactoNome, order.segundoContactoTelefone].filter(Boolean).join(" · ") }]
+                    : []),
                   { label: "Serviço", value: tService(displayServiceType) },
                   { label: "Status", value: STATUS_CFG[order.status]?.label ?? order.status },
                   { label: "Prioridade", value: FIELD_TRANSLATIONS.priority?.[order.priority ?? "normal"] ?? order.priority ?? "Normal" },

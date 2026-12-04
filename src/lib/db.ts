@@ -4483,6 +4483,9 @@ export type OfertaClyonNaBase = {
   motivoDaTaxa: string | null;
   cliente: string | null;
   telefone: string | null;
+  /** d211: o segundo contacto, opcional. */
+  segundoContactoNome: string | null;
+  segundoContactoTelefone: string | null;
   estadoDoPedido: string | null;
   criadoEm: Date | null;
   /** A nota do pedido, a mesma da Mesa (19-10-2026). */
@@ -4914,6 +4917,7 @@ export async function ofertasClyon(limite = 100): Promise<OfertaClyonNaBase[]> {
     `SELECT o.id, o.serviceType, o.city, o.address, o.dataAgendada, o.valorFixoClyon, o.precoClienteClyon, o.taxaClyon,
             o.motivoTaxaClyon,
             o.contactName, o.contactPhone, o.status, o.createdAt, o.baseDoPreco,
+            o.segundoContactoNome, o.segundoContactoTelefone,
             -- Como na Mesa (19-10-2026): a nota, o «por ver» e de onde entrou.
             o.notasInternas, v.vistoEm AS concluidoVistoEm,
             o.propostaEnviadaEm, o.precoAceiteEm, o.viaturaDaCarga,
@@ -5019,6 +5023,8 @@ export async function ofertasClyon(limite = 100): Promise<OfertaClyonNaBase[]> {
     motivoDaTaxa: ((p.motivoTaxaClyon as string) ?? "").trim() || null,
     cliente: (p.contactName as string) ?? null,
     telefone: (p.contactPhone as string) ?? null,
+    segundoContactoNome: (p.segundoContactoNome as string) ?? null,
+    segundoContactoTelefone: (p.segundoContactoTelefone as string) ?? null,
     estadoDoPedido: (p.status as string) ?? null,
     criadoEm: data(p.createdAt),
     notasInternas: (p.notasInternas as string) ?? null,
@@ -5880,6 +5886,9 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
     address: string | null;
     contactName: string | null;
     contactPhone: string | null;
+    /** d211: o segundo contacto — como o telefone do cliente, só depois de contratado. */
+    segundoContactoNome?: string | null;
+    segundoContactoTelefone?: string | null;
     /*
      * O acesso ao local, que decide quanto tempo o trabalho leva — e que
      * chegava sempre vazio: a API declarava-os, a consulta nunca os trazia.
@@ -6061,7 +6070,8 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
             p.baseLat, p.baseLng,
             -- Saem da consulta, mas nao da API: quem decide se chegam ao ecra e
             -- vistaParaOEstado, e so quando o trabalho e mesmo dele.
-            o.address, o.contactName, o.contactPhone, o.contactEmail
+            o.address, o.contactName, o.contactPhone, o.contactEmail,
+            o.segundoContactoNome, o.segundoContactoTelefone
        FROM negociacoes n
        JOIN simulatorOrders o ON o.id = n.pedidoId
        JOIN providers p ON p.id = n.providerId
@@ -10291,7 +10301,7 @@ let _simulatorOrdersEnsured = false;
 // 31 — `descricaoOriginal`, `linguaDaDescricao` e `descricaoPorTraduzir` (15-11-2026, d46), a descrição sempre em português.
 // 37 — `viaturaDaCarga` (30-11-2026, d164), a viatura de uma proposta por carga.
 // 38 — `orcamentoTokenExpiraEm` (01-12-2026, d184), o prazo do link de orçamento.
-const MIGRATION_VERSION = 38;
+const MIGRATION_VERSION = 39;
 let _migrationVersion = 0;
 
 export async function ensureSimulatorOrdersTable() {
@@ -10581,6 +10591,11 @@ export async function ensureSimulatorOrdersTable() {
     // coluna `orcamentoToken` guarda o resumo sha-256 do token, não o token.
     // Nulo = um token antigo, em claro (ver `migrarTokensDeOrcamentoAntigos`).
     `ALTER TABLE simulatorOrders ADD COLUMN orcamentoTokenExpiraEm DATETIME NULL DEFAULT NULL`,
+    // v39 — O SEGUNDO CONTACTO (04-12-2026, d211). Opcional, nome e telefone
+    // de outra pessoa a contactar no dia (`segundo-contacto.ts`). Visto por
+    // quem vê o telefone do cliente; nunca recebe mensagens automáticas.
+    `ALTER TABLE simulatorOrders ADD COLUMN segundoContactoNome VARCHAR(120) NULL DEFAULT NULL`,
+    `ALTER TABLE simulatorOrders ADD COLUMN segundoContactoTelefone VARCHAR(40) NULL DEFAULT NULL`,
     // Os pedidos que já existem passam a ter o valor desejado igual ao que
     // pediram como mínimo — era esse o número que o profissional via.
     `UPDATE simulatorOrders SET valorDesejadoCliente = valorMinimoCliente
@@ -10877,6 +10892,8 @@ const COLUNAS_PEDIDO_EDITAVEIS = new Set<string>([
   "status", "priority", "notasInternas", "precoFinal", "precoFinalIva", "mensagemCliente",
   "colaboradorId", "dataAgendada", "assignedToId", "assignedToName", "assignedAt", "serviceType",
   "description", "contactName", "contactPhone", "contactEmail", "address", "city",
+  // d211: o segundo contacto, opcional.
+  "segundoContactoNome", "segundoContactoTelefone",
   "postalCode", "floor", "hasElevator", "parkingDistance", "urgency", "rawOrderJson",
   "acceptedAt", "scheduledDate", "scheduledStartTime", "scheduledEndTime", "calendarEventId", "calendarEventUrl",
   "calendarStatus", "calendarNotes", "analysisJsonExtended", "calendarTargetId", "calendarTargetName", "recurrenceFrequency",
@@ -10913,6 +10930,9 @@ export async function updateSimulatorOrder(
     contactName: string | null;
     contactPhone: string | null;
     contactEmail: string | null;
+    /** d211: o segundo contacto, opcional (`segundo-contacto.ts`). */
+    segundoContactoNome: string | null;
+    segundoContactoTelefone: string | null;
     address: string | null;
     city: string | null;
     postalCode: string | null;
@@ -18086,6 +18106,7 @@ export async function apagarContaDeCliente(
         `UPDATE simulatorOrders
             SET contactName = NULL, contactPhone = NULL, contactEmail = NULL,
                 nifFactura = NULL,
+                segundoContactoNome = NULL, segundoContactoTelefone = NULL,
                 address = NULL, floor = NULL,
                 description = NULL, fontesDaDescricao = NULL, descricaoOriginal = NULL, descricaoComContactos = NULL, filesJson = NULL,
                 rawOrderJson = NULL, percursoJson = NULL, chatJson = NULL, historyJson = NULL,

@@ -16,6 +16,7 @@ import { avaliarAlcance } from "@/lib/distribuir-pedido";
 import { emailValido } from "@/lib/inscricao-profissional";
 import { geocodificarMoradaDetalhado } from "@/lib/geocodificar";
 import { camposDoServico } from "@/lib/campos-do-servico";
+import { lerSegundoContacto } from "@/lib/segundo-contacto";
 import { origemDaConversa } from "@/lib/codigo-de-origem";
 
 export const runtime = "nodejs";
@@ -49,6 +50,9 @@ type Corpo = {
   description?: string;
   contactName?: string;
   contactPhone?: string;
+  /** d211: outra pessoa a contactar no dia — opcional, os dois ou nenhum. */
+  segundoContactoNome?: string;
+  segundoContactoTelefone?: string;
   contactEmail?: string;
   address?: string;
   city?: string;
@@ -129,6 +133,11 @@ export async function POST(req: NextRequest) {
   }
   if (!contactName || !contactPhone) {
     return NextResponse.json({ error: "Indique o nome e o telefone do cliente." }, { status: 400 });
+  }
+  // d211: o segundo contacto é opcional; só um dos dois não grava.
+  const segundo = lerSegundoContacto(corpo.segundoContactoNome, corpo.segundoContactoTelefone, "backoffice");
+  if (!segundo.ok) {
+    return NextResponse.json({ error: segundo.erro, campo: segundo.campo }, { status: 400 });
   }
   /*
    * O email é opcional AQUI e obrigatório no simulador, e a diferença é
@@ -349,6 +358,8 @@ export async function POST(req: NextRequest) {
       description,
       contactName,
       contactPhone,
+      segundoContactoNome: segundo.segundoContactoNome,
+      segundoContactoTelefone: segundo.segundoContactoTelefone,
       contactEmail,
       address,
       city,

@@ -253,6 +253,9 @@ export const COMO_SE_ANONIMIZA_O_PEDIDO: Record<string, ComoSeAnonimiza> = {
   contactName: "primeiro_nome",
   contactPhone: "nulo",
   contactEmail: "nulo",
+  // d211: o segundo contacto sai inteiro, com os dados do cliente.
+  segundoContactoNome: "nulo",
+  segundoContactoTelefone: "nulo",
   // A morada: a rua, a porta e o andar saem; a localidade e a zona do código postal ficam.
   address: "nulo",
   floor: "nulo",

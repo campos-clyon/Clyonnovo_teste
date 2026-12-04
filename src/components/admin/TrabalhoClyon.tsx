@@ -180,6 +180,9 @@ export type TrabalhoClyon = {
   motivoDaTaxa?: string | null;
   cliente: string | null;
   telefone: string | null;
+  /** d211: outra pessoa a contactar no dia (opcional). */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
   estadoDoPedido: string | null;
   criadoEm: string | null;
   /**
@@ -1442,6 +1445,16 @@ function CartaoDoTrabalho({
               <>
                 <span aria-hidden="true">·</span>
                 <TelefoneComWhatsApp telefone={t.telefone} className="tabular-nums text-cyan-300" />
+              </>
+            )}
+            {/* d211: o segundo contacto, quando o há. */}
+            {t.segundoContactoTelefone && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums" title="Segundo contacto">
+                  2.º contacto: {t.segundoContactoNome ? `${t.segundoContactoNome} ` : ""}
+                  <TelefoneComWhatsApp telefone={t.segundoContactoTelefone} className="tabular-nums text-cyan-300" />
+                </span>
               </>
             )}
             {/* O tipo, na Mesa ao lado das negociações (20-10-2026). */}

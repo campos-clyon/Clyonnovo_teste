@@ -40,6 +40,7 @@ import { MARCA_DA_DESMONTAGEM_SO_PELA_TABELA, valorDePartidaPorHora } from "@/li
 import { urlDeAccaoDoPedido } from "@/lib/url-do-site";
 import { moradaCompleta } from "@/lib/morada";
 import { problemaDoTelefone } from "@/lib/telefone-do-cliente";
+import { lerSegundoContacto } from "@/lib/segundo-contacto";
 import { completarContaComOPedido, guardarDadosDoCliente } from "@/lib/conta-server";
 import { urlDoNossoBlob } from "@/lib/url-externo-seguro";
 import { camposDaCategoriaParaGravar, comAsLinhasDaCategoria } from "@/lib/pedido-por-categoria";
@@ -90,6 +91,17 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+
+    /*
+     * O SEGUNDO CONTACTO — d211 (04-12-2026). Opcional: os dois ou nenhum, e o
+     * telefone pela mesma regra do principal. Sai do `order` antes de este ir
+     * para o rawOrderJson: vive só nas suas colunas, que a anonimização limpa.
+     */
+    const segundo = lerSegundoContacto(order.segundoContacto?.name, order.segundoContacto?.phone, "publica");
+    if (!segundo.ok) {
+      return NextResponse.json({ ok: false, error: segundo.erro, campo: segundo.campo }, { status: 400 });
+    }
+    delete order.segundoContacto;
 
     /*
      * O PEDIDO DA APP DE CLIENTE — o resto da R3 (S5, 28-10-2026). Ver
@@ -514,6 +526,8 @@ export async function POST(req: NextRequest) {
       })(),
       contactName: order.receiver?.name ?? session?.user?.name ?? null,
       contactPhone: order.receiver?.phone ?? null,
+      segundoContactoNome: segundo.segundoContactoNome,
+      segundoContactoTelefone: segundo.segundoContactoTelefone,
       // Prioridade: email da conta autenticada → email do formulário
       contactEmail,
       urgency: order.urgency || null,

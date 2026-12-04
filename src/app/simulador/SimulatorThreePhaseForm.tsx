@@ -59,6 +59,7 @@ import { faltaNaFase1 as calcularFaltaNaFase1, FALTA_A_DESCRICAO, linhaDasPecas,
 import { ChevronRight, ChevronLeft, CheckCircle, Loader2, ShieldCheck, Clock, Mail, ArrowRight } from "lucide-react";
 import { PRAZO_DE_RESPOSTA, BUSINESS_PHONE } from "@/lib/seo-data";
 import { problemaDoTelefone, telefoneDoClienteValido } from "@/lib/telefone-do-cliente";
+import { lerSegundoContacto, ROTULO_DO_SEGUNDO_CONTACTO } from "@/lib/segundo-contacto";
 import { SERVICOS_PUBLICOS } from "@/lib/service-categories";
 import { servicoDaLigacao } from "@/lib/servico-na-ligacao";
 import { faturasPorTrabalhoCurta, O_NIF_E_OPCIONAL_E_O_IVA_DEPENDE } from "@/lib/pagar-ao-parceiro";
@@ -480,6 +481,8 @@ export default function SimulatorThreePhaseForm() {
       // Um telefone a sério, e não só um campo preenchido: sem email, é por
       // ele que as propostas lhe chegam. A regra é a mesma da rota.
       telefoneDoClienteValido(formData.receiver?.phone) &&
+      // d211: o segundo contacto é opcional — mas só um dos dois, ou um telefone errado, não segue.
+      lerSegundoContacto(formData.segundoContacto?.name, formData.segundoContacto?.phone, "publica").ok &&
       /*
        * O EMAIL É RECOMENDADO, E JÁ NÃO OBRIGATÓRIO.
        *
@@ -530,6 +533,8 @@ export default function SimulatorThreePhaseForm() {
   if (!formData.receiver?.name) faltaNaFase3.push("o nome");
   if (!formData.receiver?.phone) faltaNaFase3.push("o telefone");
   else if (!telefoneDoClienteValido(formData.receiver.phone)) faltaNaFase3.push("um telefone válido");
+  if (!lerSegundoContacto(formData.segundoContacto?.name, formData.segundoContacto?.phone, "publica").ok)
+    faltaNaFase3.push("o nome e um telefone válido do segundo contacto (ou deixá-lo em branco)");
   if (!formData.urgency) faltaNaFase3.push("quando precisa");
 
   /*
@@ -2415,6 +2420,10 @@ function Phase3Contact({
   const [telefoneTocado, setTelefoneTocado] = useState(false);
   const telefoneEscrito = (formData.receiver?.phone ?? "").trim();
   const erroDoTelefone = telefoneEscrito ? problemaDoTelefone(telefoneEscrito) : null;
+  /* d211: o segundo contacto — opcional; o erro diz-se ao sair do campo ou ao tentar enviar. */
+  const [segundoTocado, setSegundoTocado] = useState(false);
+  const segundo = lerSegundoContacto(formData.segundoContacto?.name, formData.segundoContacto?.phone, "publica");
+  const erroDoSegundo = !segundo.ok && (segundoTocado || !!showValidationErrors) ? segundo : null;
 
   /*
    * DUAS CORES, DUAS COISAS DIFERENTES.
@@ -2605,6 +2614,42 @@ function Phase3Contact({
           )}
         </div>
       </div>
+
+      {/* d211: outra pessoa a contactar no dia — opcional. Nunca recebe mensagens automáticas. */}
+      <fieldset className="space-y-2">
+        <legend className="block text-sm font-medium text-gray-900">{ROTULO_DO_SEGUNDO_CONTACTO}</legend>
+        <p className="text-xs text-gray-600">
+          Por exemplo, quem abre a porta. Só o parceiro contratado vê este contacto.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label htmlFor="sim-segundo-nome" className="block text-sm font-medium text-gray-900">Nome</label>
+            <input id="sim-segundo-nome"
+              type="text"
+              maxLength={120}
+              value={formData.segundoContacto?.name || ""}
+              onChange={(e) => updateField("segundoContacto", { ...formData.segundoContacto, name: e.target.value })}
+              onBlur={() => setSegundoTocado(true)}
+              aria-invalid={erroDoSegundo?.campo === "segundoContactoNome" || undefined}
+              className={`${CAIXA} ${erroDoSegundo?.campo === "segundoContactoNome" ? VERMELHO : NORMAL}`}
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="sim-segundo-telefone" className="block text-sm font-medium text-gray-900">Telefone</label>
+            <input id="sim-segundo-telefone"
+              type="tel"
+              inputMode="tel"
+              maxLength={30}
+              value={formData.segundoContacto?.phone || ""}
+              onChange={(e) => updateField("segundoContacto", { ...formData.segundoContacto, phone: e.target.value })}
+              onBlur={() => setSegundoTocado(true)}
+              aria-invalid={erroDoSegundo?.campo === "segundoContactoTelefone" || undefined}
+              className={`${CAIXA} ${erroDoSegundo?.campo === "segundoContactoTelefone" ? VERMELHO : NORMAL}`}
+            />
+          </div>
+        </div>
+        {erroDoSegundo && <p className="text-xs font-medium text-red-600">{erroDoSegundo.erro}</p>}
+      </fieldset>
 
       <div className="space-y-2">
         <label htmlFor="sim-email" className="block text-sm font-medium text-gray-900">

@@ -82,6 +82,9 @@ export const DO_PEDIDO_SAI = [
   "contactName",
   "contactEmail",
   "contactPhone",
+  // d211: o segundo contacto.
+  "segundoContactoNome",
+  "segundoContactoTelefone",
   "address",
   "postalCode",
   "floor",

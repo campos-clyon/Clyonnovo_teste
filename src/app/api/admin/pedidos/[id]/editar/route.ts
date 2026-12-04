@@ -19,6 +19,7 @@ import { camposDoServico } from "@/lib/campos-do-servico";
 import { avaliarAlcance } from "@/lib/distribuir-pedido";
 import { urlDeAccaoDoPedido } from "@/lib/url-do-site";
 import { avisarQuemTemOTrabalho } from "@/lib/avisar-quem-tem-o-trabalho";
+import { lerSegundoContacto } from "@/lib/segundo-contacto";
 import { fecharARuaQueChegou } from "@/lib/rua-depois-do-aceite-na-base";
 import {
   retratoDoPedido,
@@ -87,6 +88,16 @@ export async function POST(
   );
   if (emailDoPedido.muda && colab?.papel !== "admin") {
     return NextResponse.json({ error: SO_O_ADMINISTRADOR_MUDA_O_EMAIL_DO_PEDIDO }, { status: 403 });
+  }
+
+  /*
+   * O SEGUNDO CONTACTO — d211. Sem os campos no corpo, fica o que estava; com
+   * eles, os dois ou nenhum (em branco apaga).
+   */
+  const mandouSegundo = corpo.segundoContactoNome !== undefined || corpo.segundoContactoTelefone !== undefined;
+  const segundo = lerSegundoContacto(corpo.segundoContactoNome, corpo.segundoContactoTelefone, "backoffice");
+  if (mandouSegundo && !segundo.ok) {
+    return NextResponse.json({ error: segundo.erro, campo: segundo.campo }, { status: 400 });
   }
 
   try {
@@ -220,6 +231,8 @@ export async function POST(
       description: texto(corpo.description, 4000),
       contactName: texto(corpo.contactName, 120),
       contactPhone: texto(corpo.contactPhone, 30),
+      segundoContactoNome: mandouSegundo && segundo.ok ? segundo.segundoContactoNome : undefined,
+      segundoContactoTelefone: mandouSegundo && segundo.ok ? segundo.segundoContactoTelefone : undefined,
       // Sem o campo, fica o que estava (d24).
       contactEmail: corpo.contactEmail === undefined ? undefined : texto(corpo.contactEmail, 200),
       address,

@@ -288,6 +288,9 @@ export type Pedido = {
   clienteContexto?: { desde: string | null; confirmados: number } | null;
   contactoNome: string | null;
   contactoTelefone: string | null;
+  /** d211: outra pessoa a contactar no dia (opcional) — chega como o telefone do cliente. */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
 };
 
 export type Movimento = {
