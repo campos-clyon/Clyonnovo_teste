@@ -37,8 +37,17 @@ import { MINIMO_DE_HORAS } from "../tabela-das-mudancas";
 export const LIMITE_DO_FECHO_PELO_AGENTE = 500;
 /** Uma proposta que mudou há menos disto não se fecha: o cliente pode ter visto outro valor. */
 export const MINUTOS_DE_ESTABILIDADE = 10;
-/** O SIM ao fecho proposto pelo agente vale este tempo; depois, pergunta-se outra vez. */
+/** O SIM ao resumo da recolha pelo agente (em ensaio) vale este tempo; depois, pergunta-se outra vez. */
 export const MINUTOS_PARA_O_SIM = 30;
+/**
+ * d210 (04-12-2026, o #670): o SIM ao fecho proposto pelo agente vale 24 h.
+ * Com 30 min, o SIM que chegou 50 min depois caiu no agente, que disse
+ * «Registei o seu SIM» sem nada fechado. Dentro das 24 h relê-se a proposta
+ * (a mesma negociação, o mesmo total, ainda de pé) e fecha-se pela via de
+ * sempre; se mudou, a cliente ouve a verdade e passa à equipa.
+ */
+export const HORAS_PARA_O_SIM_DO_FECHO = 24;
+export const MINUTOS_PARA_O_SIM_DO_FECHO = HORAS_PARA_O_SIM_DO_FECHO * 60;
 /** O CANCELAR à pergunta do agente vale o mesmo que o da pergunta de sempre (48 h). */
 export const HORAS_PARA_O_CANCELAR = 48;
 
@@ -436,7 +445,7 @@ export function motivoParaNaoFecharNoSim(
   propostasDeAgora: readonly PropostaDoAgente[],
 ): string | null {
   const min = (agora.getTime() - new Date(f.propostoEm).getTime()) / 60_000;
-  if (!(min >= 0 && min <= MINUTOS_PARA_O_SIM)) return `o SIM chegou ${Math.round(min)} min depois — pergunta-se outra vez`;
+  if (!(min >= 0 && min <= MINUTOS_PARA_O_SIM_DO_FECHO)) return `o SIM chegou ${Math.round(min)} min depois — pergunta-se outra vez`;
   const p = propostasDeAgora.find((x) => x.negociacaoId === f.negociacaoId);
   if (!p) return `a proposta de ${f.parceiro} já não está disponível`;
   if (Math.abs(p.conta.total - f.total) >= 0.005) return `a proposta de ${f.parceiro} mudou (era ${emEuros(f.total)}, agora ${emEuros(p.conta.total)})`;

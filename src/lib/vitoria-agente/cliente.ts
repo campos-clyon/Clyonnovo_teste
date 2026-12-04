@@ -40,7 +40,7 @@ import {
   type ResultadoDaFerramenta,
 } from "./ferramentas";
 import type { Pendente } from "./pendentes";
-import { motivoParaBloquearOAgente, eurosDosResultados } from "./guarda";
+import { afirmaUmFechoQueNaoHouve, motivoParaBloquearOAgente, eurosDosResultados, resultadosDizemContratado } from "./guarda";
 import { motivoParaAfirmarOQueInclui } from "./o-que-o-servico-inclui";
 import { blocoDosLimitesEDoSite } from "./prompt-da-vitoria";
 
@@ -273,6 +273,7 @@ export async function correrOAgente(pedido: PedidoAoAgente, deps: DependenciasDo
     const motivo =
       motivoParaBloquearOAgente(textoSolto, eurosDosResultados(estado.resultados)) ??
       motivoParaAfirmarOQueInclui(textoSolto, estado.incluidoNestaVolta !== null) ??
+      afirmaUmFechoQueNaoHouve(textoSolto, resultadosDizemContratado(estado.resultados)) ??
       (estado.fraseObrigatoria && !textoSolto.replace(/\s+/g, " ").includes(estado.fraseObrigatoria.replace(/\s+/g, " ").trim())
         ? `falta a frase obrigatória: «${estado.fraseObrigatoria}»`
         : null);

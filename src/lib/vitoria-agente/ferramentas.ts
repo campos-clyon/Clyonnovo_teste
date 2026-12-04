@@ -29,7 +29,7 @@ import { oQueFaltaNoPedido, type PedidoParaOQueFalta } from "../o-que-falta-no-p
 import { validarVoltarEm } from "../seguimento-do-cliente";
 import { guardarARespostaComoVeio, type DadosDaRecolha, type PassoDaRecolha } from "../whatsapp-recolha";
 import { textoDaConfirmacaoDoCancelamento } from "../validade-do-orcamento";
-import { eurosDosResultados, motivoParaBloquearOAgente } from "./guarda";
+import { afirmaUmFechoQueNaoHouve, eurosDosResultados, motivoParaBloquearOAgente, resultadosDizemContratado } from "./guarda";
 import { textoAnonimizado } from "./anonimizar";
 import {
   identificarProposta,
@@ -678,7 +678,8 @@ export async function correrFerramenta(
         // A mensagem dele passa pela mesma revisão; se não passar, sai a frase de sempre.
         const bloqueio = mensagem
           ? (motivoParaBloquearOAgente(mensagem, eurosDosResultados(estado.resultados)) ??
-            motivoParaAfirmarOQueInclui(mensagem, estado.incluidoNestaVolta !== null))
+            motivoParaAfirmarOQueInclui(mensagem, estado.incluidoNestaVolta !== null) ??
+            afirmaUmFechoQueNaoHouve(mensagem, resultadosDizemContratado(estado.resultados)))
           : "sem mensagem";
         estado.mensagemDeEquipa = bloqueio ? null : mensagem;
         // Passar à equipa desfaz o que estava a ser proposto.
@@ -695,6 +696,8 @@ export async function correrFerramenta(
         if (!motivo && estado.fraseObrigatoria && !espacos(t).includes(espacos(estado.fraseObrigatoria))) {
           motivo = `Tem de levar, tal e qual, a frase: «${estado.fraseObrigatoria}»`;
         }
+        // d210 (o #670): «Registei o seu SIM» sem fecho nenhum — quem fecha é o sistema.
+        if (!motivo) motivo = afirmaUmFechoQueNaoHouve(t, resultadosDizemContratado(estado.resultados));
         if (motivo) {
           estado.recusadas.push({ texto: t, motivo });
           return {

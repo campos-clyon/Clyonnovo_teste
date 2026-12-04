@@ -119,11 +119,12 @@ describe("relê antes de propor, e os limites passam à equipa", () => {
     expect(motivoParaNaoFecharPeloAgente(isento, {}, agora)).toMatch(/mudou há 4 min/);
   });
 
-  it("no SIM relê-se: a mesma, o mesmo total, dentro dos 30 minutos", () => {
+  it("no SIM relê-se: a mesma, o mesmo total, dentro das 24 h (d210)", () => {
     const f = { tipo: "fecho" as const, pedidoId: 663, negociacaoId: isento.negociacaoId, parceiro: isento.parceiro, total: 86.96, propostoEm: AGORA_DOS_CASOS.toISOString() };
     const daqui = (min: number) => new Date(AGORA_DOS_CASOS.getTime() + min * 60_000);
     expect(motivoParaNaoFecharNoSim(f, daqui(5), [isento])).toBeNull();
-    expect(motivoParaNaoFecharNoSim(f, daqui(45), [isento])).toMatch(/pergunta-se outra vez/);
+    expect(motivoParaNaoFecharNoSim(f, daqui(45), [isento])).toBeNull();
+    expect(motivoParaNaoFecharNoSim(f, daqui(24 * 60 + 5), [isento])).toMatch(/pergunta-se outra vez/);
     expect(motivoParaNaoFecharNoSim(f, daqui(5), [])).toMatch(/já não está disponível/);
     expect(motivoParaNaoFecharNoSim(f, daqui(5), [{ ...isento, conta: { ...isento.conta, total: 90 } }])).toMatch(/mudou/);
   });
@@ -147,7 +148,8 @@ describe("o SIM e o CANCELAR lidos pelo código", () => {
     const f: Pendente = { tipo: "fecho", pedidoId: 663, negociacaoId: 6631, parceiro: "X", total: 86.96, propostoEm: AGORA_DOS_CASOS.toISOString() };
     const daqui = (min: number) => new Date(AGORA_DOS_CASOS.getTime() + min * 60_000);
     expect(respostaAoPendente(f, "SIM", daqui(10)).tipo).toBe("confirmou");
-    expect(respostaAoPendente(f, "SIM", daqui(31)).tipo).toBe("expirou");
+    expect(respostaAoPendente(f, "SIM", daqui(31)).tipo).toBe("confirmou");
+    expect(respostaAoPendente(f, "SIM", daqui(24 * 60 + 1)).tipo).toBe("expirou");
     expect(respostaAoPendente(f, "afinal quero a outra", daqui(2)).tipo).toBe("outra");
     const c: Pendente = { tipo: "cancelar", pedidoId: 669, propostoEm: AGORA_DOS_CASOS.toISOString() };
     expect(respostaAoPendente(c, "CANCELAR", daqui(60 * 24)).tipo).toBe("confirmou");

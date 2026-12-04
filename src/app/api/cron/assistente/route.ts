@@ -200,6 +200,22 @@ export async function GET(req: NextRequest) {
       });
     }
     /*
+     * O VIGIA DO REGISTO — 04-12-2026 (d210, o #732). Um pedido que a Vitória
+     * registou há mais de 3 min sem a mensagem do registo ao cliente passa à
+     * equipa na Mesa, uma vez. Ver `vigia-do-registo.ts`.
+     */
+    const { correrOVigiaDoRegisto } = await import("@/lib/vigia-do-registo-na-base");
+    const doRegisto = await passo("assistente-d210", () => correrOVigiaDoRegisto(), { linhas: [] as string[] });
+    if (doRegisto.linhas.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "vigia do registo",
+        resumo: `${doRegisto.linhas.length} pedido(s) registado(s) sem a mensagem ao cliente, passado(s) à equipa: ${doRegisto.linhas.slice(0, 10).join("; ")}.`,
+        detalhe: { linhas: doRegisto.linhas.slice(0, 40) },
+      });
+    }
+    /*
      * O TRABALHO SEM DIA — 27-11-2026 (d138). Contratado e sem dia (ou sem
      * hora): o aviso ao parceiro para o marcar, o lembrete no dia seguinte (d149) e, ao
      * 4.º, a conversa à equipa e o cartão vermelho. Só das 9h às 20h. Ver

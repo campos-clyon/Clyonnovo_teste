@@ -12,7 +12,7 @@
  *     contratar, o retrato para desfazer), o CANCELAR cancela pelo caminho
  *     único (`cancelar-pelo-lembrete.ts`) — os dois só com «Vitória agente —
  *     aceitar» também ligado; a proposta relê-se antes (a mesma, o mesmo
- *     total, dentro dos 30 min);
+ *     total, dentro das 24 h — d210);
  *  2. ficam com as REGRAS: quem ainda não tem pedido (a recolha faz o pedido),
  *     a recolha a meio, a conversa que uma pessoa da equipa tomou, as
  *     fotografias e os vídeos, as respostas curtas que o código lê (SIM, NÃO,
@@ -39,6 +39,7 @@ import type { ResultadoDoAgente } from "./cliente";
 import { pendenteEmPalavras, respostaAoPendente, type Pendente, type PerguntaAoParceiro } from "./pendentes";
 import { emEuros, motivoParaNaoFecharNoSim, type FechoProposto, type PropostaDoAgente } from "./propostas-do-agente";
 import { pedeNovaLigacao } from "../nova-ligacao-do-pedido";
+import { afirmaUmFechoQueNaoHouve, NADA_FICOU_RESERVADO } from "./guarda";
 
 /** O tempo da volta do agente a sério: cabe nos 60 s da ponte, com a espera da rajada e, se falhar, as regras. */
 export const PRAZO_DA_VOLTA_AO_VIVO_MS = 22_000;
@@ -131,6 +132,18 @@ export function notaDoFechoAEspera(f: FechoProposto): string {
 }
 
 /**
+ * d210 (o #670): a nota do turno quando o SIM chega com a pergunta do fecho já
+ * caducada (mais de 24 h). Nada ficou reservado, e o agente tem de o saber.
+ */
+export function notaDoFechoCaducado(f: FechoProposto): string {
+  return (
+    `A CLYON tinha proposto o fecho do pedido #${f.pedidoId} com ${f.parceiro} (${emEuros(f.total)}), mas a pergunta do SIM caducou: NADA ficou reservado. ` +
+    "Nunca digas que registaste, reservaste ou fechaste. " +
+    `Se ele quer esta proposta, chama aceitar_proposta (pedido ${f.pedidoId}, escolha «${f.parceiro}») para a pergunta do SIM ir outra vez na resposta; se não der, passar_a_equipa.`
+  );
+}
+
+/**
  * RESPONDER A SÉRIO, OU DEIXAR ÀS REGRAS. Devolve quem respondeu (as regras
  * só correm aqui dentro quando é a vez delas). Nunca lança.
  */
@@ -200,6 +213,8 @@ export async function responderAoVivo(conteudo: ConteudoDaRajada, deps: Dependen
       await deps.acabarPendente(p, r.tipo === "confirmou" ? "confirmou com o «aceitar» desligado" : r.tipo);
       acabouDeResponderAoAgente = true;
       if (p.tipo === "fecho" && r.tipo === "outra") nota = notaDoFechoAEspera(p);
+      // d210: o SIM que chega depois do prazo — o agente sabe que nada ficou reservado.
+      if (p.tipo === "fecho" && r.tipo === "expirou") nota = notaDoFechoCaducado(p);
     }
 
     // 2. O que fica com as regras.
@@ -224,6 +239,23 @@ export async function responderAoVivo(conteudo: ConteudoDaRajada, deps: Dependen
       return pelasRegras();
     }
     if (r.estado === "ok" && r.texto) {
+      /*
+       * d210 (o #670): um texto que diz que reservou, fechou ou registou a
+       * escolha não sai — quem fecha é o código, e nesta volta não fechou nada.
+       * Sai a verdade, e a conversa passa à equipa na Mesa.
+       */
+      const fechoQueNaoHouve = afirmaUmFechoQueNaoHouve(r.texto, true);
+      if (fechoQueNaoHouve) {
+        jaSaiu = true;
+        const pedidoDoPendente = p && p.tipo === "fecho" ? ` #${p.pedidoId}` : "";
+        await deps.passarAEquipa(
+          `Pedido${pedidoDoPendente}: a Vitória ia dizer que reservou sem nada fechado — confirmar a escolha do cliente`,
+          NADA_FICOU_RESERVADO,
+          "escolha_por_confirmar",
+        );
+        await deps.registar({ estado: "vivo_equipa", texto: NADA_FICOU_RESERVADO, motivo: fechoQueNaoHouve, teriaFeito: r.teriaFeito, resultado: r });
+        return "agente";
+      }
       jaSaiu = true;
       await deps.enviar(r.texto);
       const feito = [...r.teriaFeito];

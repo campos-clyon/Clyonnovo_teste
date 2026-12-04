@@ -101,3 +101,44 @@ export function motivoParaBloquearOAgente(texto: string | null | undefined, euro
   if (brasil) return `«${brasil[0]}» não é português de Portugal.`;
   return motivoParaBloquear(semOsEuros(t));
 }
+
+/*
+ * O FECHO QUE NÃO HOUVE — d210 (04-12-2026, o #670). A cliente respondeu SIM
+ * à pergunta do fecho 50 min depois (o prazo era de 30), e o agente escreveu
+ * «Registei o seu SIM» sem nada fechado: o pedido ficou «A aguardar cliente».
+ * Quem fecha é sempre o código (o SIM lido em `ao-vivo.ts`), nunca o texto do
+ * modelo — por isso um texto do agente que diga que reservou, fechou ou
+ * registou a escolha não sai.
+ */
+
+/** Na primeira pessoa ou «fica/ficou reservado»: nunca é verdade num texto do agente. */
+const AFIRMA_QUE_FECHOU =
+  /(?<!\p{L})(?:reservei|fechei|contratei|registei\s+(?:o\s+seu\s+sim|o\s+sim|a\s+sua\s+(?:escolha|resposta|aceita[çc][ãa]o|reserva|confirma[çc][ãa]o)|a\s+reserva|o\s+fecho)|(?:fica|ficou)\s+(?:j[áa]\s+)?(?:reservad[oa]|contratad[oa]))(?!\p{L})/iu;
+
+/** «Está reservado / contratado»: só com o pedido contratado nos resultados desta volta. */
+const DIZ_QUE_ESTA_FECHADO = /(?<!\p{L})(?:j[áa]\s+)?est[áa]\s+(?:j[áa]\s+)?(?:reservad[oa]|contratad[oa])(?!\p{L})/iu;
+
+/** Os resultados das ferramentas desta volta dizem que o pedido já está contratado (ou concluído). */
+export function resultadosDizemContratado(resultados: readonly unknown[]): boolean {
+  try {
+    return /Contratad|Conclu[ií]do|"acordada"|Pre[çc]o aceite/.test(JSON.stringify(resultados));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * O PORQUÊ DE UM TEXTO QUE DIZ QUE FECHOU SEM FECHO, ou null. `jaContratado`:
+ * as ferramentas desta volta mostraram o pedido contratado (aí «está
+ * contratado» é verdade; «reservei» nunca é).
+ */
+export function afirmaUmFechoQueNaoHouve(texto: string | null | undefined, jaContratado = false): string | null {
+  const t = String(texto ?? "");
+  const m = AFIRMA_QUE_FECHOU.exec(t) ?? (jaContratado ? null : DIZ_QUE_ESTA_FECHADO.exec(t));
+  if (!m) return null;
+  return `Diz «${m[0].trim()}», mas nada foi fechado nesta volta: quem fecha é o sistema, com o SIM à pergunta de aceitar_proposta. Se o cliente quer esta proposta, chama aceitar_proposta; se não der, passar_a_equipa.`;
+}
+
+/** A mensagem ao cliente quando o texto do agente dizia que fechou e não fechou (d210). */
+export const NADA_FICOU_RESERVADO =
+  "Obrigada pela resposta! Ainda não ficou nada reservado: uma pessoa da equipa confirma consigo a reserva já a seguir, por aqui.";

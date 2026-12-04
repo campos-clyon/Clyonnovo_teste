@@ -609,36 +609,29 @@ export async function registarARecolha(
       }).catch(() => {});
     }
     /*
-     * REGISTADO JÁ COMPLETO, SEGUE SOZINHO PARA OS PARCEIROS — 22-11-2026
-     * (decisão d87). Antes da mensagem, para ela dizer a verdade. Pela MESMA
-     * função da Mesa, com todas as condições (ver
-     * `envio-automatico-aos-parceiros-na-base.ts`); a descrição por traduzir
-     * e o registado sem o SIM dele ficam nos «por enviar».
-     */
-    let jaSeguiu = false;
-    try {
-      const { seguirSozinhoParaOsParceiros } = await import("@/lib/envio-automatico-aos-parceiros-na-base");
-      const envio = await seguirSozinhoParaOsParceiros(id, {
-        origem: "registado",
-        porTraduzir: porTraduzir === true,
-        registadoSozinho: opcoes.sozinho === true,
-      });
-      jaSeguiu = envio.estado === "enviado";
-    } catch (e) {
-      console.error("[whatsapp/recolha] o envio automático do pedido registado falhou:", e);
-    }
-    /*
      * «SE TIVER FOTOGRAFIAS, ENVIE-AS» A QUEM JÁ AS ENVIOU — 09-10-2026.
      * O Maximiano mandou duas na primeira mensagem e ouviu isto no fim:
      * dizia-se sempre, porque aqui ia sempre `false`. E a quem disse que as
      * mandou também não (a Odete, 17-10-2026 — ver
      * `disseQueMandouFotografias`).
      */
+    // d210: a mensagem sai antes do envio aos parceiros, por isso nunca diz «já seguiu».
+    const jaSeguiu = false;
     const comFotos =
       fotosNoPedido > 0 ||
       (opcoes.fotosNaConversa ?? 0) > 0 ||
       (opcoes.fotosNoTelemovel ?? 0) > 0 ||
       disseQueMandouFotografias(dados);
+    /*
+     * A MENSAGEM PRIMEIRO, O ENVIO AOS PARCEIROS DEPOIS — d210 (04-12-2026, o
+     * #732). O pedido nasceu 67 s depois do SIM e a função da ponte (60 s) foi
+     * cortada a meio do envio aos parceiros: a cliente ficou sem o «Pedido #N
+     * registado» e o pedido sem envio nem passagem à equipa. Agora a cliente
+     * ouve-o logo que o pedido nasce, com a frase que é sempre verdade («A
+     * CLYON confere-o e envia-o aos parceiros»), e o envio automático (d87)
+     * corre depois de responder; o que ficar a meio apanham-no a rotina do
+     * envio e o vigia do registo (`vigia-do-registo.ts`).
+     */
     await enviarTextoWhatsApp(
       telefone,
       mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date()),
@@ -653,6 +646,26 @@ export async function registarARecolha(
         (e) => console.error("[whatsapp/recolha] não passei à equipa o pedido por traduzir:", e),
       );
     }
+    /*
+     * REGISTADO JÁ COMPLETO, SEGUE SOZINHO PARA OS PARCEIROS — 22-11-2026
+     * (decisão d87). Pela MESMA função da Mesa, com todas as condições (ver
+     * `envio-automatico-aos-parceiros-na-base.ts`); a descrição por traduzir
+     * e o registado sem o SIM dele ficam nos «por enviar». d210: depois da
+     * resposta (`depoisDeResponder`), e o histórico escreve-o a função.
+     */
+    const seguir = async () => {
+      try {
+        const { seguirSozinhoParaOsParceiros } = await import("@/lib/envio-automatico-aos-parceiros-na-base");
+        await seguirSozinhoParaOsParceiros(id, {
+          origem: "registado",
+          porTraduzir: porTraduzir === true,
+          registadoSozinho: opcoes.sozinho === true,
+        });
+      } catch (e) {
+        console.error("[whatsapp/recolha] o envio automático do pedido registado falhou:", e);
+      }
+    };
+    await depoisDeResponder(seguir);
     return id;
   } catch (e) {
     console.error("[whatsapp/recolha] não registou o pedido:", e);
@@ -668,6 +681,19 @@ export async function registarARecolha(
 }
 
 type DadosDaRecolhaNoRegisto = import("@/lib/whatsapp-recolha").DadosDaRecolha;
+
+/**
+ * d210: corre `fazer` depois de a resposta sair (`after` do Next), para a
+ * ponte não esperar por ele; fora de um pedido (os testes, um script), corre já.
+ */
+async function depoisDeResponder(fazer: () => Promise<void>): Promise<void> {
+  try {
+    const { after } = await import("next/server");
+    after(fazer);
+  } catch {
+    await fazer();
+  }
+}
 
 export async function pedidosDoTelefone(telefone: string): Promise<number[]> {
   const pool = await getPool();

@@ -6,7 +6,7 @@
  * resposta seguinte do cliente:
  *
  *   · fecho  — «SIM» (ou «1», ou o sim da língua dele: yes, oui, sí…) dentro
- *              de 30 minutos fecha pelo caminho de sempre; outra coisa não;
+ *              de 24 h (d210) fecha pelo caminho de sempre; outra coisa não;
  *   · cancelar — só o CANCELAR (`eConfirmacaoDoCancelamento`, a mesma regra da
  *              pergunta de sempre) dentro de 48 horas;
  *   · parceiro — a pergunta ao parceiro (a condição do cliente): desde a d97
@@ -17,7 +17,7 @@
  */
 
 import { eConfirmacaoDoCancelamento } from "../validade-do-orcamento";
-import { HORAS_PARA_O_CANCELAR, MINUTOS_PARA_O_SIM, type FechoProposto } from "./propostas-do-agente";
+import { HORAS_PARA_O_CANCELAR, MINUTOS_PARA_O_SIM_DO_FECHO, type FechoProposto } from "./propostas-do-agente";
 
 export type CancelarProposto = { tipo: "cancelar"; pedidoId: number; propostoEm: string };
 export type PerguntaAoParceiro = {
@@ -83,7 +83,7 @@ export type RespostaAoPendente =
 export function respostaAoPendente(p: Pendente, texto: string | null | undefined, agora: Date): RespostaAoPendente {
   if (p.tipo === "parceiro") return { tipo: "nao_se_aplica" };
   const desde = (agora.getTime() - new Date(p.propostoEm).getTime()) / 60_000;
-  const prazo = p.tipo === "fecho" ? MINUTOS_PARA_O_SIM : HORAS_PARA_O_CANCELAR * 60;
+  const prazo = p.tipo === "fecho" ? MINUTOS_PARA_O_SIM_DO_FECHO : HORAS_PARA_O_CANCELAR * 60;
   const confirma = p.tipo === "fecho" ? eOSimDoCodigo(texto) : eConfirmacaoDoCancelamento(texto);
   if (!(desde >= 0 && desde <= prazo)) return confirma ? { tipo: "expirou" } : { tipo: "outra" };
   return confirma ? { tipo: "confirmou" } : { tipo: "outra" };
