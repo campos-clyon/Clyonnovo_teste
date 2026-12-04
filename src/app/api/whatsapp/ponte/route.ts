@@ -496,12 +496,13 @@ export async function POST(req: NextRequest) {
      * «entregues a si» eram uma lista às cegas.
      */
     const daMao = typeof corpo.daMao === "string" ? corpo.daMao.trim() : "";
+    let eAListaDasPropostas = false;
     if (daMao) {
       const { registarMensagemWhatsApp } = await import("@/lib/db");
       await registarMensagemWhatsApp(telefone, "out", `${MARCA_DE_MAO} ${daMao}`).catch(() => {});
       // Urgência 29-11 (o #695): o «Enviar orçamento» mandado do telemóvel da CLYON — a lista fica gravada com os ids.
       const { gravarAListaEnviada } = await import("@/lib/listas-das-propostas-enviadas-na-base");
-      await gravarAListaEnviada(telefone, daMao, "a_mao");
+      eAListaDasPropostas = (await gravarAListaEnviada(telefone, daMao, "a_mao")) != null;
     }
     /*
      * O ENVIO DE MODELO NÃO ENTREGA A CONVERSA — 22-11-2026 (decisão d86). O
@@ -511,7 +512,11 @@ export async function POST(req: NextRequest) {
      * a Vitória. Ver `envio-de-modelo.ts`.
      */
     const { eEnvioDeModelo } = await import("@/lib/envio-de-modelo");
-    if (eEnvioDeModelo(daMao)) {
+    /*
+     * d214 (o #733): a lista do «Enviar orçamento» é o texto do sistema, mandado
+     * pelo telemóvel da CLYON — nunca pausa a Vitória: a resposta («1») é dela.
+     */
+    if (eEnvioDeModelo(daMao) || eAListaDasPropostas) {
       console.info(`[ponte] …${telefone.slice(-3)}: envio de modelo da equipa — a conversa fica com a Vitória (d86)`);
       return NextResponse.json({ ok: true });
     }

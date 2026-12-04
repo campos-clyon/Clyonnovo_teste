@@ -134,8 +134,8 @@ describe("o envio de modelo reconhece-se pelos marcadores estáveis — e não �
   it("a ponte não entrega a conversa por causa do modelo — e o silêncio das 12 h ignora-o", () => {
     const interromper = corpoDe(PONTE, 'if (corpo.accao === "interromper") {', "oQueFazAMensagemDaEquipa(");
     expect(interromper).toContain("registarMensagemWhatsApp(telefone, \"out\", `${MARCA_DE_MAO} ${daMao}`)");
-    expect(interromper).toContain("if (eEnvioDeModelo(daMao)) {");
-    expect(interromper.indexOf("registarMensagemWhatsApp(")).toBeLessThan(interromper.indexOf("if (eEnvioDeModelo(daMao)) {"));
+    expect(interromper).toContain("if (eEnvioDeModelo(daMao) || eAListaDasPropostas) {");
+    expect(interromper.indexOf("registarMensagemWhatsApp(")).toBeLessThan(interromper.indexOf("if (eEnvioDeModelo(daMao) || eAListaDasPropostas) {"));
     expect(EM_CURSO).toContain("if (eEnvioDeModelo(m.texto)) continue;");
   });
 });

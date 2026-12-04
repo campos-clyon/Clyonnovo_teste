@@ -216,6 +216,22 @@ export async function GET(req: NextRequest) {
       });
     }
     /*
+     * AS PAUSAS QUE SÓ FORAM NEGRITO — 04-12-2026 (d214, o #733). Uma vez: as
+     * conversas pausadas pelo negrito de uma mensagem (*texto*) voltam ao site.
+     * Ver `pausas-do-negrito.ts`.
+     */
+    const { desfazerAsPausasDoNegrito } = await import("@/lib/pausas-do-negrito-na-base");
+    const doNegrito = await passo("assistente-d214", () => desfazerAsPausasDoNegrito(), { linhas: [] as string[] });
+    if (doNegrito.linhas.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "pausas do negrito",
+        resumo: `${doNegrito.linhas.length} conversa(s) pausada(s) pelo negrito voltaram ao site: ${doNegrito.linhas.slice(0, 20).join("; ")}.`,
+        detalhe: { linhas: doNegrito.linhas.slice(0, 40) },
+      });
+    }
+    /*
      * O TRABALHO SEM DIA — 27-11-2026 (d138). Contratado e sem dia (ou sem
      * hora): o aviso ao parceiro para o marcar, o lembrete no dia seguinte (d149) e, ao
      * 4.º, a conversa à equipa e o cartão vermelho. Só das 9h às 20h. Ver

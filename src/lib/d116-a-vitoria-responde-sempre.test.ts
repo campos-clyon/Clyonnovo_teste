@@ -53,7 +53,9 @@ describe("os sinais — «*» pausa, «»» retoma, o último manda", () => {
   it("«*» em qualquer sítio pausa; sozinho também", () => {
     expect(sinalDaEquipa("*")).toBe("pausar");
     expect(sinalDaEquipa("Bom dia, eu trato disto * obrigado")).toBe("pausar");
-    expect(sinalDaEquipa(`${MARCA_DE_MAO} *Já lhe ligo*`)).toBe("pausar");
+    // d214: o negrito do WhatsApp (*assim*) já não é sinal; o «*» solto é.
+    expect(sinalDaEquipa(`${MARCA_DE_MAO} *Já lhe ligo*`)).toBeNull();
+    expect(sinalDaEquipa(`${MARCA_DE_MAO} Já lhe ligo *`)).toBe("pausar");
   });
 
   it("«»» em qualquer sítio retoma; sozinho também", () => {
@@ -109,7 +111,8 @@ describe("o que faz uma mensagem à mão no telemóvel", () => {
 describe("no backoffice, o sinal sai antes de a mensagem seguir", () => {
   it("tira o sinal e arruma os espaços", () => {
     expect(semOSinal("Bom dia, eu trato disto * obrigado")).toBe("Bom dia, eu trato disto obrigado");
-    expect(semOSinal("*Já lhe ligo*")).toBe("Já lhe ligo");
+    expect(semOSinal("*Já lhe ligo*")).toBe("*Já lhe ligo*"); // d214: o negrito fica
+    expect(semOSinal("* Já lhe ligo")).toBe("Já lhe ligo");
     expect(semOSinal("Pronto » a Vitória continua")).toBe("Pronto a Vitória continua");
   });
 
@@ -175,7 +178,7 @@ describe("na base — pausar é uma entrega a uma pessoa; retomar é o «Devolve
     const rota = ler("src/app/api/whatsapp/ponte/route.ts");
     const i = rota.indexOf('if (corpo.accao === "interromper") {');
     const bloco = rota.slice(i, rota.indexOf("if (await numeroBloqueadoWhatsApp(telefone))", i));
-    const modelo = bloco.indexOf("if (eEnvioDeModelo(daMao)) {");
+    const modelo = bloco.indexOf("if (eEnvioDeModelo(daMao) || eAListaDasPropostas) {");
     const doSite = bloco.indexOf("await saiuPeloSiteHaPouco(telefone, daMao)");
     const faz = bloco.indexOf("oQueFazAMensagemDaEquipa({ texto: daMao, profissional })");
     for (const n of [modelo, doSite, faz]) expect(n).toBeGreaterThan(-1);

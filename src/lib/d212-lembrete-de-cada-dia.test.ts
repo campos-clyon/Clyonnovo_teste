@@ -30,7 +30,7 @@ function trabalho(x: Partial<TrabalhoParaOSemDia> = {}): TrabalhoParaOSemDia {
     negociacaoId: 21,
     pedidoId: 801,
     providerId: 9,
-    parceiro: "Parceiro Exemplo",
+    parceiro: "Rui Exemplo",
     telefoneParceiro: "912345678",
     emailParceiro: "parceiro@exemplo.pt",
     querWhatsApp: true,
@@ -98,7 +98,7 @@ describe("d212 — um lembrete por dia enquanto faltar o dia", () => {
     for (const d of ["01", "02", "03", "04", "05", "06", "07"]) await m.umDia(`2026-12-${d}`);
     // 05 é sábado, 06 domingo, 07 segunda.
     expect(m.aoParceiro.map((x) => x.dia)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-07"]);
-    expect(m.equipa).toEqual(["Sem data há 4 dias — combine já — trabalho #801 com Parceiro Exemplo"]);
+    expect(m.equipa).toEqual(["Sem data há 4 dias — combine já — trabalho #801 com Rui Exemplo"]);
   });
 
   it("contratado depois das 20h: o aviso às 9h do dia seguinte, e o lembrete só no outro", async () => {

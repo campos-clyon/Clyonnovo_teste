@@ -27,8 +27,15 @@
  *
  * O «»» que fecha umas aspas «…» abertas antes, na mesma mensagem, é uma aspa
  * e não um sinal: o colega que cita «o valor final» não devolve a conversa por
- * engano. O «*» conta sempre (até o negrito do WhatsApp, *assim*): na dúvida,
- * pausa — o lado seguro.
+ * engano.
+ *
+ * O NEGRITO NÃO É SINAL — d214 (04-12-2026, o #733). O «*» contava sempre, até
+ * o negrito do WhatsApp; e a lista do «Enviar orçamento» (d152: *#733*, *3
+ * propostas*, *IVA incluído*, *1*), que sai pelo telemóvel da CLYON, pausava
+ * a Vitória em todos os orçamentos — o «1» da cliente ficou sem resposta.
+ * Agora o par do negrito (*texto* colado: o primeiro «*» seguido de letra, o
+ * segundo depois de letra, na mesma linha) não conta; o «*» sozinho ou solto
+ * continua a pausar.
  */
 import { eEnvioDeModelo } from "./envio-de-modelo";
 import { semMarcaDeMao } from "./rajada-do-whatsapp";
@@ -40,11 +47,40 @@ export type SinalDaEquipa = "pausar" | "retomar";
 
 const ABRE_ASPAS = "«";
 
+/**
+ * As posições dos «*» que são o negrito do WhatsApp (*assim*): o que abre vem
+ * seguido de um carácter que não é espaço, o que fecha vem depois de um que
+ * não é espaço, os dois na mesma linha e com alguma coisa entre eles (d214).
+ */
+export function asteriscosDoNegrito(texto: string): Set<number> {
+  const fora = new Set<number>();
+  const espaco = (c: string | undefined) => c == null || c.trim() === "";
+  for (let i = 0; i < texto.length; i++) {
+    if (texto[i] !== SINAL_PARA_PAUSAR || fora.has(i)) continue;
+    if (espaco(texto[i + 1]) || texto[i + 1] === SINAL_PARA_PAUSAR) continue;
+    for (let j = i + 2; j < texto.length; j++) {
+      const c = texto[j];
+      if (c === "\n" || c === "\r") break;
+      if (c === SINAL_PARA_PAUSAR) {
+        if (!espaco(texto[j - 1])) {
+          fora.add(i);
+          fora.add(j);
+          i = j;
+        }
+        break;
+      }
+    }
+  }
+  return fora;
+}
+
 /** As posições dos sinais que contam, pela ordem em que aparecem. */
 function sinaisQueContam(texto: string): Array<{ i: number; sinal: SinalDaEquipa }> {
   const achados: Array<{ i: number; sinal: SinalDaEquipa }> = [];
+  const doNegrito = asteriscosDoNegrito(texto);
   let aspasAbertas = 0;
   for (let i = 0; i < texto.length; i++) {
+    if (doNegrito.has(i)) continue;
     const c = texto[i];
     if (c === ABRE_ASPAS) aspasAbertas++;
     else if (c === SINAL_PARA_RETOMAR) {
