@@ -37,9 +37,9 @@ import { euroDasFontes, eurosNoTexto, oQueOSiteSabe } from "./o-que-o-site-sabe"
 const AGORA = new Date("2026-11-11T10:00:00Z");
 
 const BARATO: TarifaDasMudancas = {
-  // 42/57 desde a d60: a referência passou a 40 €/h (2 pessoas) e 55 €/h (3), e o «desde» não se pode confundir com ela.
-  precoHora2: 42,
-  precoHora3: 57,
+  // 60/67 desde a d209b: acima do piso de 58/65 €/h (que é a referência), para o «desde» ser o do parceiro.
+  precoHora2: 60,
+  precoHora3: 67,
   minimoHoras: 2,
   precoKm: 0.8,
   kmMinimo: 10,
@@ -50,7 +50,7 @@ const BARATO: TarifaDasMudancas = {
   plasticoBolhaRolo: 15,
   aparecerNaLista: true,
 };
-const CARO: TarifaDasMudancas = { ...BARATO, precoHora2: 46, precoHora3: 64, minimoHoras: 4 };
+const CARO: TarifaDasMudancas = { ...BARATO, precoHora2: 66, precoHora3: 72, minimoHoras: 4 };
 
 function candidato(nome: string, tarifa: TarifaDasMudancas): CandidatoDaMudanca {
   return {
@@ -104,7 +104,7 @@ describe("a leitura que os testes usam apanha as frases de antes", () => {
     }
     for (const frase of [
       "desde 42,00 € + IVA/h (51,66 € com IVA) com 2 pessoas",
-      "O mais baixo hoje, com 2 pessoas: 42 €/hora; com 3 pessoas: 57 €/hora.",
+      "O mais baixo hoje, com 2 pessoas: 60 €/hora; com 3 pessoas: 67 €/hora.",
       "alguns móveis 3 h · T0 / estúdio 3–4 h",
       "o mínimo de horas é o de cada parceiro (na lista de hoje: entre 2 e 4 horas)",
       "peça grande 50 € sem IVA",
@@ -119,8 +119,8 @@ describe("o «desde» da lista traz o mínimo dos parceiros e um exemplo por tip
   it("o «desde» de 2 e de 3 pessoas e o mínimo de horas, do mais baixo ao mais alto", () => {
     expect(COM.tipo).toBe("parceiros");
     if (COM.tipo !== "parceiros") return;
-    expect(COM.desde).toEqual({ semIvaCent: 4200, comIvaCent: 5166 });
-    expect(COM.desde3).toEqual({ semIvaCent: 5700, comIvaCent: 7011 });
+    expect(COM.desde).toEqual({ semIvaCent: 6000, comIvaCent: 7380 });
+    expect(COM.desde3).toEqual({ semIvaCent: 6700, comIvaCent: 8241 });
     expect(COM.minimoHoras).toEqual({ de: 2, ate: 4 });
   });
 
@@ -142,10 +142,10 @@ describe("o «desde» da lista traz o mínimo dos parceiros e um exemplo por tip
       expect(e.maximo, e.tipologia).toEqual({ semIvaCent: cartao!.estimativa.maximo.semIvaCent, comIvaCent: cartao!.estimativa.maximo.comIvaCent });
       expect(e.comProtecao).toBe(true);
     }
-    // À mão, o T2: 6,5–9 h × 42 € + 3 rolos de filme × 8 € + 10 m de cartão × 2 € (d158: sem percurso, os km ficam dentro dos incluídos).
+    // À mão, o T2: 6,5–9 h × 60 € + 3 rolos de filme × 8 € + 10 m de cartão × 2 € (d158: sem percurso, os km ficam dentro dos incluídos).
     const t2 = COM.exemplos!.find((e) => e.tipologia === "T2")!;
     expect(t2.horas).toEqual([6.5, 9]);
-    expect([t2.minimo.semIvaCent, t2.maximo.semIvaCent]).toEqual([31700, 42200]);
+    expect([t2.minimo.semIvaCent, t2.maximo.semIvaCent]).toEqual([43400, 58400]);
   });
 
   it("nunca abaixo do mínimo de horas do parceiro: sozinho, o de 4 horas conta 4 em alguns móveis", () => {
@@ -180,7 +180,7 @@ describe("a conversa: «Quanto custa?» numa mudança", () => {
   it("com parceiros na lista, o «desde» de 2 e de 3, o mínimo do parceiro e os exemplos — sem a referência", () => {
     const resposta = perguntaOPreco(COM);
     expect(resposta).toContain("cada parceiro tem o seu preço por hora e o seu mínimo de horas (hoje, entre 2 e 4 horas)");
-    expect(resposta).toContain("desde 42,00 € + IVA/h (51,66 € com IVA) com 2 pessoas e desde 57,00 € + IVA/h (70,11 € com IVA) com 3");
+    expect(resposta).toContain("desde 60,00 € + IVA/h (73,80 € com IVA) com 2 pessoas e desde 67,00 € + IVA/h (82,41 € com IVA) com 3");
     expect(resposta).toContain("pelo parceiro com o preço mais baixo, já com a proteção e os km");
     if (COM.tipo !== "parceiros") throw new Error("sem parceiros");
     const t2 = COM.exemplos!.find((e) => e.tipologia === "T2")!;
@@ -196,7 +196,7 @@ describe("a conversa: «Quanto custa?» numa mudança", () => {
   it("um parceiro que não faz com 3: só o «desde» de 2, e os exemplos das casas que ele faz", () => {
     const p = precoPublicoDosCandidatos([candidato("Parceiro C", { ...BARATO, precoHora3: null })]);
     const resposta = precoDaMudancaNoWhatsApp(p);
-    expect(resposta).toContain("desde 42,00 € + IVA/h (51,66 € com IVA) com 2 pessoas.");
+    expect(resposta).toContain("desde 60,00 € + IVA/h (73,80 € com IVA) com 2 pessoas.");
     expect(resposta).not.toContain("com 3 pessoas");
   });
 });
@@ -210,7 +210,7 @@ describe("o aviso ao modelo estima pela lista, e só pela referência quando ela
 
   it("com parceiros: o «desde» de 2 e de 3, o mínimo do parceiro, os exemplos — e nem a hora nem o mínimo da referência", async () => {
     const [r, prompt, vitoria, minimo] = await regras(COM);
-    expect(r).toContain("O mais baixo hoje, com 2 pessoas: 42 €/hora; com 3 pessoas: 57 €/hora.");
+    expect(r).toContain("O mais baixo hoje, com 2 pessoas: 60 €/hora; com 3 pessoas: 67 €/hora.");
     expect(r).toContain("O mínimo de horas é o de cada parceiro (na lista de hoje: entre 2 e 4 horas).");
     expect(r).toContain("ESTIMA PELO «DESDE» DA LISTA");
     expect(r).toMatch(/EXEMPLOS DE HOJE[^\n]*T1, 2 pessoas, 5–6,5 h, com a proteção: [^|]+\| T2, 2 pessoas, 6,5–9 h, com a proteção: [^|]+\| T3, 3 pessoas, 7–9 h, com a proteção: /);

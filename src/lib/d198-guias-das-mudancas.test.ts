@@ -20,8 +20,8 @@ import { calcularMudanca, desdeEmTexto } from "./calculadora-da-mudanca";
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 
 const TARIFA = {
-  precoHora2: 52,
-  precoHora3: 62,
+  precoHora2: 60,
+  precoHora3: 70,
   minimoHoras: 2,
   precoKm: 1,
   kmMinimo: 20,

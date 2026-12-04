@@ -2077,9 +2077,9 @@ describe("y) as mudanças ao preço de cada parceiro, na Vitória e no aviso ao 
  */
 describe("z) as mudanças pela lista nas páginas, no blog, na FAQ e no simulador (d7, parte do Site)", () => {
   const TARIFA = {
-    // Longe da referência (55 €/h com 3 desde a d60).
-    precoHora2: 52,
-    precoHora3: 62,
+    // Longe da referência e acima do piso (58/65 €/h desde a d209b).
+    precoHora2: 60,
+    precoHora3: 70,
     minimoHoras: 2,
     precoKm: 1,
     kmMinimo: 20,
@@ -3137,7 +3137,8 @@ describe("d157b) a lista de parceiros e o «desde» dão o mesmo valor com IVA p
     const { linhaDoParceiro } = await import("./lista-de-parceiros-no-whatsapp");
     const agora = new Date("2026-12-01T11:00:00Z");
     const achados: string[] = [];
-    for (const hora of [45, 40, 37.5, 41.35, 52.65, 65]) {
+    // d209b: acima do piso de 58 €/h (abaixo, o «desde» é o piso — ver d157c).
+    for (const hora of [60, 58, 59.5, 61.35, 72.65, 85]) {
       const c = {
         id: 1,
         nome: "Mudanças Exemplo",
@@ -3217,20 +3218,20 @@ describe("d157c) o «desde» é o total que se paga de facto, com o regime do pa
     },
   });
 
-  it("um isento a 40 €/h mais barato que um normal a 45 €/h: «desde 40,92 €», o mesmo número da lista", async () => {
+  it("um isento a 60 €/h mais barato que um normal a 65 €/h: «desde 61,38 €», o mesmo número da lista", async () => {
     const { desdeDaMudanca, desdeDaMudancaEmTexto } = await import("./tabela-das-mudancas");
     const pub = await import("./preco-publico-das-mudancas");
     const r = await import("./preco-de-referencia");
     const g = await import("./grupos-da-app");
     const { linhaDoParceiro } = await import("./lista-de-parceiros-no-whatsapp");
-    const isento = parceiro(1, 40, "isento");
-    const pp = pub.precoPublicoDosCandidatos([parceiro(2, 45, "normal"), isento], agora);
+    const isento = parceiro(1, 60, "isento");
+    const pp = pub.precoPublicoDosCandidatos([parceiro(2, 65, "normal"), isento], agora);
     const d = desdeDaMudanca(pp);
     const lista = linhaDoParceiro({ candidato: isento, id: "x", assinatura: "y" }, agora).hora2ComIvaCent;
     expect(d.comIvaCent).toBe(lista);
-    expect(d.comIvaCent).toBe(4092);
+    expect(d.comIvaCent).toBe(6138);
     expect(d.isento).toBe(true);
-    // Nenhum texto diz «40 € + IVA» (seria falso): o total, com «(IVA incluído)».
+    // Nenhum texto diz «60 € + IVA» (seria falso): o total, com «(IVA incluído)».
     const textos = [
       desdeDaMudancaEmTexto(pp),
       pub.precoDaMudancaCurto(pp),
@@ -3244,17 +3245,25 @@ describe("d157c) o «desde» é o total que se paga de facto, com o regime do pa
       g.desdeCurto("mudanca", pp),
     ];
     for (const t of textos) {
-      expect(t).toMatch(/40,92/);
-      expect(t).not.toMatch(/40(,00)? ?€?(\/h(ora)?)? ?\+ IVA/);
+      expect(t).toMatch(/61,38/);
+      expect(t).not.toMatch(/60(,00)? ?€?(\/h(ora)?)? ?\+ IVA/);
     }
-    expect(desdeDaMudancaEmTexto(pp)).toBe("desde 40,92 € por hora com 2 pessoas (IVA incluído)");
+    expect(desdeDaMudancaEmTexto(pp)).toBe("desde 61,38 € por hora com 2 pessoas (IVA incluído)");
   });
 
-  it("só com parceiros do regime normal, nada muda (45 €/h → 55,35 €, «+ IVA»)", async () => {
+  it("só com parceiros do regime normal, nada muda (62 €/h → 76,26 €, «+ IVA»)", async () => {
     const { desdeDaMudanca, desdeDaMudancaEmTexto } = await import("./tabela-das-mudancas");
     const pub = await import("./preco-publico-das-mudancas");
-    const pp = pub.precoPublicoDosCandidatos([parceiro(2, 45, "normal"), parceiro(3, 50, "normal")], agora);
-    expect(desdeDaMudanca(pp)).toEqual({ semIvaCent: 4500, comIvaCent: 5535, pessoas: 2, referencia: false });
-    expect(desdeDaMudancaEmTexto(pp)).toBe("desde 45,00 € + IVA por hora (55,35 € com IVA) com 2 pessoas");
+    const pp = pub.precoPublicoDosCandidatos([parceiro(2, 62, "normal"), parceiro(3, 70, "normal")], agora);
+    expect(desdeDaMudanca(pp)).toEqual({ semIvaCent: 6200, comIvaCent: 7626, pessoas: 2, referencia: false });
+    expect(desdeDaMudancaEmTexto(pp)).toBe("desde 62,00 € + IVA por hora (76,26 € com IVA) com 2 pessoas");
+  });
+
+  it("d209b: abaixo do piso (58 €/h com 2, 65 €/h com 3), o «desde» é o piso — isento ou não", async () => {
+    const { desdeDaMudanca } = await import("./tabela-das-mudancas");
+    const pub = await import("./preco-publico-das-mudancas");
+    const pp = pub.precoPublicoDosCandidatos([parceiro(1, 40, "isento"), parceiro(2, 45, "normal")], agora);
+    expect(desdeDaMudanca(pp)).toMatchObject({ semIvaCent: 5800, comIvaCent: 7134 });
+    expect(pp.tipo === "parceiros" && pp.desde3).toEqual({ semIvaCent: 6500, comIvaCent: 7995 });
   });
 });

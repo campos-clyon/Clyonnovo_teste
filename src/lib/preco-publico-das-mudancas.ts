@@ -31,6 +31,7 @@ import {
   ivaDoIsento,
   intervaloDeHorasCurto,
   intervaloDeHorasEmTexto,
+  precoPorHora,
   type Tipologia,
 } from "./tabela-das-mudancas";
 
@@ -117,6 +118,18 @@ export const TIPOLOGIAS_DOS_EXEMPLOS: readonly Tipologia[] = Object.freeze(["T1"
 export const SEM_PARCEIROS: PrecoPublicoDasMudancas = Object.freeze({ tipo: "referencia" });
 
 /**
+ * O PISO DO «DESDE» — d209b (CEO e dono, 04-12-2026: «Piso de 58 €/h»). O
+ * «desde» público nunca fica abaixo da hora de referência (`precoPorHora`):
+ * 58 €/h com 2 pessoas, 65 €/h com 3, sem IVA. Abaixo do piso, mostra-se o
+ * piso (com o IVA normal). As tarifas gravadas dos parceiros não mudam.
+ */
+export function comPisoDaHora(v: ValorDaHora, pessoas: 2 | 3): ValorDaHora {
+  const piso = Math.round(precoPorHora(pessoas) * 100);
+  if (v.semIvaCent >= piso) return v;
+  return { semIvaCent: piso, comIvaCent: Math.round(piso * (1 + TAXA_IVA)) };
+}
+
+/**
  * O «desde» dos parceiros: os que entrariam na lista de uma mudança qualquer
  * (sem conta de teste, aprovados, activos, com mudanças nas categorias, com a
  * tarifa e «aparecer na lista»), o preço da hora com 2 pessoas mais baixo.
@@ -159,8 +172,8 @@ export function precoPublicoDosCandidatos(candidatos: readonly CandidatoDaMudanc
     if (Number.isFinite(cent3) && cent3 > 0) menor3 = maisBarato(menor3, valorDe(c, cent3));
   }
   if (menor == null) return SEM_PARCEIROS;
-  const p: PrecoPublicoDasMudancas = { tipo: "parceiros", parceiros: quantos, desde: menor };
-  if (menor3 != null) p.desde3 = menor3;
+  const p: PrecoPublicoDasMudancas = { tipo: "parceiros", parceiros: quantos, desde: comPisoDaHora(menor, 2) };
+  if (menor3 != null) p.desde3 = comPisoDaHora(menor3, 3);
   const minimos = naLista.map((c) => Number(c.tarifa.minimoHoras)).filter((h) => Number.isFinite(h) && h > 0);
   if (minimos.length > 0) p.minimoHoras = { de: Math.min(...minimos), ate: Math.max(...minimos) };
   const exemplos = exemplosDaLista(naLista, ctx);

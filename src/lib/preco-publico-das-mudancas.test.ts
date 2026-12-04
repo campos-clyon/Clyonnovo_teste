@@ -63,7 +63,15 @@ describe("o «desde» sai dos parceiros que entrariam na lista", () => {
       candidato({ tarifa: { ...TARIFA, precoHora2: 45 } }),
       candidato({ tarifa: { ...TARIFA, precoHora2: 38.5 } }),
     ]);
-    expect(p).toMatchObject({ tipo: "parceiros", parceiros: 2, desde: { semIvaCent: 3850, comIvaCent: 4736 } });
+    // d209b: abaixo do piso de 58 €/h (2 pessoas), o «desde» é o piso, com o IVA normal.
+    expect(p).toMatchObject({ tipo: "parceiros", parceiros: 2, desde: { semIvaCent: 5800, comIvaCent: 7134 } });
+    // Acima do piso, o mais baixo dos parceiros.
+    const acima = precoPublicoDosCandidatos([
+      candidato({ tarifa: { ...TARIFA, precoHora2: 70, precoHora3: 80 } }),
+      candidato({ tarifa: { ...TARIFA, precoHora2: 62, precoHora3: 75 } }),
+    ]);
+    expect(acima.tipo === "parceiros" && acima.desde.semIvaCent).toBe(6200);
+    expect(acima.tipo === "parceiros" && acima.desde3?.semIvaCent).toBe(7500);
     // E o mais baixo com 3 pessoas (11-11-2026: T3 e T4+ só com 3), quando algum faz com 3.
     if (TARIFA.precoHora3 != null) expect(p.tipo === "parceiros" && p.desde3).toBeTruthy();
   });
@@ -79,7 +87,9 @@ describe("o «desde» sai dos parceiros que entrariam na lista", () => {
     ];
     expect(precoPublicoDosCandidatos(fora)).toEqual(SEM_PARCEIROS);
     const p = precoPublicoDosCandidatos([...fora, candidato()]);
-    expect(p.tipo === "parceiros" && p.desde.semIvaCent).toBe(4500);
+    // 45 €/h fica abaixo do piso (d209b): mostra-se 58.
+    expect(p.tipo === "parceiros" && p.desde.semIvaCent).toBe(5800);
+    expect(p.tipo === "parceiros" && p.desde3?.semIvaCent).toBe(6500);
   });
 
   it("sem candidatos, a referência", () => {
