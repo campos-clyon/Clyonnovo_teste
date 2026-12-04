@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-04",
+      "nota": "No dia do trabalho o pedido abre na folha: marque as horas sem «Cheguei» e acrescente dias com «+».\nA hora escreve-se como quiser (1215 fica 12:15). O mínimo à hora é de 2 horas.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-02-2",
       "nota": "Se faltarem dados para receber, o pedido diz-lhe o que falta e leva-o ao sítio de os completar, antes de escrever o preço.",
       "updates": []
