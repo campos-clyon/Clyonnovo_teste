@@ -67,8 +67,8 @@ describe("d71 (1) — a mudança com 2 pessoas quando a tabela o permite", () =>
 
   it("com parceiros na lista o preço continua a ser o da lista (d7)", async () => {
     const tarifa: TarifaDasMudancas = {
-      precoHora2: 42,
-      precoHora3: 57,
+      precoHora2: 60,
+      precoHora3: 67,
       minimoHoras: 2,
       precoKm: 0.8,
       kmMinimo: 10,

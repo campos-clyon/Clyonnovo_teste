@@ -220,7 +220,7 @@ describe("o aviso ao modelo estima pela lista, e só pela referência quando ela
     expect(prompt).not.toContain("EXEMPLOS NA REFERÊNCIA");
     expect(minimo).toBe("o mínimo de horas é o da tarifa de cada parceiro");
     for (const texto of [r, prompt, vitoria, minimo]) {
-      expect(texto.split("\n").filter(daReferencia)).toEqual([]);
+      expect(texto.split("\n").filter((l) => daReferencia(l))).toEqual([]);
     }
   });
 

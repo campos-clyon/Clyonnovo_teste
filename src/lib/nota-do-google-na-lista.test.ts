@@ -47,7 +47,7 @@ const PLACE_A = "ChIJAAAAAAAAAAAAAAAAAAAAAAA";
 const PLACE_B = "ChIJBBBBBBBBBBBBBBBBBBBBBBB";
 
 const TARIFA = {
-  precoHora2: 40,
+  precoHora2: 60,
   precoHora3: null,
   minimoHoras: 3,
   precoKm: 0.5,

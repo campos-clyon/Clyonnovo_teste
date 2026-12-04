@@ -165,8 +165,8 @@ const emLisboa = (cru: string) => instanteEmLisboa(cru) as Date;
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 
 const TARIFA: TarifaDasMudancas = {
-  precoHora2: 40,
-  precoHora3: 55,
+  precoHora2: 60,
+  precoHora3: 70,
   minimoHoras: 3,
   precoKm: 0.5,
   kmMinimo: 0,
@@ -443,8 +443,8 @@ describe("2. o preço que se congela é o que o cliente viu no cartão", () => {
 
     const base = assinaturaDoPreco(1, TARIFA);
     const mudancas: Array<Partial<TarifaDasMudancas>> = [
-      { precoHora2: 45 },
-      { precoHora3: 60 },
+      { precoHora2: 61 },
+      { precoHora3: 71 },
       { precoHora3: null },
       { minimoHoras: 4 },
       { precoKm: 0.6 },
@@ -472,7 +472,7 @@ describe("2. o preço que se congela é o que o cliente viu no cartão", () => {
     expect(igual.caminho).toBe("escolhidos");
 
     // O parceiro sobe a hora de 40 para 48 enquanto o cliente escreve o contacto.
-    estado.candidatos = [candidato(1, { ...TARIFA, precoHora2: 48 })];
+    estado.candidatos = [candidato(1, { ...TARIFA, precoHora2: 62 })];
     const mudou = await prepararEscolhaDaMudanca(escolha, NA_TRANSICAO);
     expect(mudou).toEqual({ caminho: "recusado", erro: PRECO_MUDOU, campo: "parceirosEscolhidos", precoMudou: true });
     // Nada se gravou: quem grava é a rota, e só no caminho «escolhidos».

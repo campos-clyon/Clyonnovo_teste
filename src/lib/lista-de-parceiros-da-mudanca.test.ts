@@ -27,8 +27,8 @@ import { instanteEmLisboa } from "./hora-de-lisboa";
  */
 
 const TARIFA: TarifaDasMudancas = {
-  precoHora2: 40,
-  precoHora3: 55,
+  precoHora2: 60,
+  precoHora3: 70,
   minimoHoras: 3,
   precoKm: 0.5,
   kmMinimo: 10,
@@ -148,10 +148,10 @@ describe("o cartão", () => {
   const cartao = cartaoDoParceiro({ ...c, tarifa: TARIFA }, CTX, "id-opaco", agora)!;
 
   it("o preço da hora com IVA e o sem IVA ao lado, nunca sozinho", () => {
-    expect(cartao.precoHora[2].semIvaCent).toBe(4000);
-    expect(cartao.precoHora[2].comIvaCent).toBe(4920);
-    expect(cartao.precoHora[2].texto).toMatch(/49,20.*com IVA.*40,00.*sem IVA/);
-    expect(cartao.precoHora[3]?.comIvaCent).toBe(6765);
+    expect(cartao.precoHora[2].semIvaCent).toBe(6000);
+    expect(cartao.precoHora[2].comIvaCent).toBe(7380);
+    expect(cartao.precoHora[2].texto).toMatch(/73,80.*com IVA.*60,00.*sem IVA/);
+    expect(cartao.precoHora[3]?.comIvaCent).toBe(8610);
     expect(cartao.fazComTres).toBe(true);
   });
 
@@ -173,12 +173,12 @@ describe("o cartão", () => {
     expect(cartao.horasTexto).toBe("Entre 6,5 e 9 h com 2 pessoas");
     expect(cartao.estimativa.minimo).toEqual({ semIvaCent: min.semIvaCent, comIvaCent: min.totalCent });
     expect(cartao.estimativa.maximo).toEqual({ semIvaCent: max.semIvaCent, comIvaCent: max.totalCent });
-    // 6,5 h × 40 + (40 − 10) km × 0,50 + 3 × 10 = 305 € sem IVA; 9 h → 405 €.
-    expect([min.semIvaCent, max.semIvaCent]).toEqual([30500, 40500]);
+    // 6,5 h × 60 + (40 − 10) km × 0,50 + 3 × 10 = 435 € sem IVA; 9 h → 585 €.
+    expect([min.semIvaCent, max.semIvaCent]).toEqual([43500, 58500]);
     // Ordena-se pelo meio.
     expect(cartao.estimativa.comIvaCent).toBe(Math.round((min.totalCent + max.totalCent) / 2));
     // O Intl põe um espaço que não parte a linha antes do €.
-    expect(cartao.estimativa.texto.replace(/\u00a0/g, " ")).toBe("Estimativa: 375–498 € com IVA (305–405 € sem IVA), com a proteção");
+    expect(cartao.estimativa.texto.replace(/\u00a0/g, " ")).toBe("Estimativa: 535–720 € com IVA (435–585 € sem IVA), com a proteção");
   });
 
   it("a proteção entra por omissão (só o que ele fornece); as caixas e o embalamento ficam à parte", () => {
@@ -189,8 +189,8 @@ describe("o cartão", () => {
     // T2: 45 caixas + 2 rolos de plástico bolha = 45 × 2 + 2 × 20 = 130 € sem IVA, por cima.
     expect(cartao.embalamento?.linhas.map((l) => [l.nome, l.quantidade])).toEqual([["Caixas", 45], ["Plástico bolha", 2]]);
     expect(cartao.embalamento?.total?.semIvaCent).toBe(13000);
-    expect(cartao.estimativaComEmbalamento?.minimo.semIvaCent).toBe(30500 + 13000);
-    expect(cartao.estimativaComEmbalamento?.texto.replace(/\u00a0/g, " ")).toMatch(/^Com caixas e embalamento: \d+–\d+ € com IVA \(435–535 € sem IVA\)$/);
+    expect(cartao.estimativaComEmbalamento?.minimo.semIvaCent).toBe(43500 + 13000);
+    expect(cartao.estimativaComEmbalamento?.texto.replace(/\u00a0/g, " ")).toMatch(/^Com caixas e embalamento: \d+–\d+ € com IVA \(565–715 € sem IVA\)$/);
     // A app publicada lê «Com o kit: …».
     expect(cartao.estimativaComKit.texto).toMatch(/, se também precisar de caixas e embalamento$/);
     // Alguns móveis não levam caixas.

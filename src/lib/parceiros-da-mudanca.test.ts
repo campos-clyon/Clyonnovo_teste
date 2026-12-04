@@ -53,7 +53,7 @@ import { enviarAosEscolhidos, pedidoDaListaDoPedido, prepararEscolhaDaMudanca } 
 import { congelarTarifa, tarifaCongeladaDeJson } from "./conta-da-mudanca";
 
 const TARIFA = {
-  precoHora2: 40,
+  precoHora2: 60,
   precoHora3: null,
   minimoHoras: 3,
   precoKm: 0.5,
@@ -234,7 +234,7 @@ describe("o envio aos escolhidos", () => {
     const congelada = tarifaCongeladaDeJson(m.tarifaCongeladaJson as string);
     expect(congelada).toEqual(congelarTarifa(TARIFA, undefined, agora));
     expect(m.pessoas).toBe(2);
-    expect(m.precoHora).toBe(40);
+    expect(m.precoHora).toBe(60);
     // 10h de Lisboa (Inverno, UTC+0) + 3 h = 13h00 em Lisboa.
     expect((m.prazoRespostaEm as Date).toISOString()).toBe("2026-11-10T13:00:00.000Z");
     // A taxa da plataforma sai do lado dele; o cliente paga o preço dele.
@@ -242,8 +242,8 @@ describe("o envio aos escolhidos", () => {
 
     // Mudar a tarifa depois não muda o que ficou congelado.
     TARIFA.precoHora2 = 99;
-    expect(tarifaCongeladaDeJson(m.tarifaCongeladaJson as string)?.precoHora2Cent).toBe(4000);
-    TARIFA.precoHora2 = 40;
+    expect(tarifaCongeladaDeJson(m.tarifaCongeladaJson as string)?.precoHora2Cent).toBe(6000);
+    TARIFA.precoHora2 = 60;
 
     const prova = (estado.prova[0] as { p: { escolhidos: Array<{ providerId: number }>; cartoesVistos: unknown[] } }).p;
     expect(prova.escolhidos.map((x) => x.providerId)).toEqual([1]);

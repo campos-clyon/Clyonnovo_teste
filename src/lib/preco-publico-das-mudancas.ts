@@ -475,14 +475,20 @@ export function precoDaMudancaNoWhatsApp(p: PrecoPublicoDasMudancas): string {
  * por hora», «NN €/hora») e o «mínimo (de) N horas» dela. Quem os diz tem de
  * dizer «referência» na mesma frase; com parceiros na lista, ninguém os diz.
  */
-export function dizAHoraOuOMinimoDaReferencia(texto: string): boolean {
+export function dizAHoraOuOMinimoDaReferencia(texto: string, preco?: PrecoPublicoDasMudancas): boolean {
+  /*
+   * d209c: com a lista, o «desde» de 3 pode ser o PISO (`comPisoDaHora`), que é
+   * igual à hora de referência. Aí dizer esse número não é dizer a referência.
+   */
+  const pisoDe3 = Math.round(precoPorHora(3) * 100);
+  const oPisoEstaADizerSe = preco?.tipo === "parceiros" && preco.desde3?.semIvaCent === pisoDe3;
   const n = (v: number) => (Number.isInteger(v) ? `${v}(?:,00)?` : v.toFixed(2).replace(".", ","));
   const hora = new RegExp(
     String.raw`(?<![\d,.])(?:${n(PRECO_POR_HORA)}|${n(REF_COM_IVA_CENT / 100)}) ?€ ?(?:\+ ?IVA ?|s\/IVA ?|sem IVA ?|com IVA ?)?(?:\/ ?h(?:ora)?(?![a-zà-ú])|por hora)`,
     "i",
   );
   const minimo = new RegExp(String.raw`m[íi]nimo (?:de )?${MINIMO_DE_HORAS} ?h(?:oras)?(?![a-zà-ú])`, "i");
-  return hora.test(texto) || minimo.test(texto);
+  return (!oPisoEstaADizerSe && hora.test(texto)) || minimo.test(texto);
 }
 
 /**

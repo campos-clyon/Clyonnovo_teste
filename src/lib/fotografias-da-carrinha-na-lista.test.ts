@@ -73,8 +73,8 @@ import { CONCELHOS_DA_COBERTURA } from "./concelhos-da-cobertura";
 const FOTO = "https://loja1abc.public.blob.vercel-storage.com/candidaturas/00000001-aaaa-bbbb-cccc-dddddddddddd.jpg";
 
 const TARIFA = {
-  precoHora2: 40,
-  precoHora3: 55,
+  precoHora2: 60,
+  precoHora3: 70,
   minimoHoras: 3,
   precoKm: 0.5,
   kmMinimo: 0,

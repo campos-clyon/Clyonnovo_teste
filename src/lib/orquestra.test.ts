@@ -2011,7 +2011,7 @@ describe("y) as mudanças ao preço de cada parceiro, na Vitória e no aviso ao 
   it("com parceiros na lista, ninguém diz a hora nem o mínimo da referência", async () => {
     const { daReferencia, textos } = await oQueSeDiz(COM);
     for (const [quem, texto] of Object.entries(textos)) {
-      expect(texto.split("\n").filter(daReferencia), quem).toEqual([]);
+      expect(texto.split("\n").filter((l) => daReferencia(l)), quem).toEqual([]);
     }
     expect(textos["a Vitória, a quem pergunta o preço"]).toContain("com 2 pessoas e desde");
     expect(textos["as regras da mudança para o modelo"]).toContain("O mínimo de horas é o de cada parceiro");
@@ -2023,7 +2023,7 @@ describe("y) as mudanças ao preço de cada parceiro, na Vitória e no aviso ao 
     for (const [quem, texto] of Object.entries(textos)) {
       // Frase a frase no que o cliente lê; linha a linha no que vai ao modelo.
       const partes = quem.startsWith("a Vitória") ? texto.split(/(?<=[.!?])\s+/) : texto.split("\n");
-      for (const parte of partes.filter(daReferencia)) {
+      for (const parte of partes.filter((l) => daReferencia(l))) {
         ditas += 1;
         expect(parte, quem).toMatch(/refer[êe]ncia/i);
       }
@@ -2180,11 +2180,24 @@ describe("z) as mudanças pela lista nas páginas, no blog, na FAQ e no simulado
     const { preco } = await comALista();
     const { daReferencia, textos } = await oQueSePublica(preco);
     for (const [quem, v] of Object.entries(textos)) {
-      expect(frases(v).filter(daReferencia), quem).toEqual([]);
+      expect(frases(v).filter((f) => daReferencia(f, preco)), quem).toEqual([]);
       // Nem a referência como preço: com a lista, sai de cena.
       expect(frases(v).filter((f) => /na refer[êe]ncia|refer[êe]ncia:? \d/i.test(f)), quem).toEqual([]);
     }
   }, 60_000);
+
+  it("d209c: o piso igual à hora de referência não conta como dizer a referência", async () => {
+    const m = await import("./preco-publico-das-mudancas");
+    // 3 pessoas a 64 €/h: abaixo do piso, fica fora da lista (só a de 2 conta); o «desde» de 3 é o piso.
+    const noPiso = m.precoPublicoDosCandidatos([candidato({ ...TARIFA, precoHora2: 60, precoHora3: 65 })]);
+    if (noPiso.tipo !== "parceiros") throw new Error("a lista de exemplo ficou vazia");
+    expect(noPiso.desde3?.semIvaCent).toBe(6500);
+    const frase = m.precoDaMudancaNaCabeca(noPiso);
+    expect(frase).toContain("65,00 € + IVA/h");
+    expect(m.dizAHoraOuOMinimoDaReferencia(frase, noPiso)).toBe(false);
+    // Sem a lista, o mesmo número continua a ser a referência.
+    expect(m.dizAHoraOuOMinimoDaReferencia(frase)).toBe(true);
+  });
 
   it("o cartão do guia em /mudancas lê o preço público, e a referência diz «com 3 pessoas»", async () => {
     const comp = readFileSync(join(RAIZ, "src/components/GuiasDoServico.tsx"), "utf8");
@@ -2254,7 +2267,7 @@ describe("z) as mudanças pela lista nas páginas, no blog, na FAQ e no simulado
         quem === "a página /precos/mudancas"
           ? (v as [Record<string, unknown>, string]).map((x) => (typeof x === "string" ? x : { resposta: x.resposta, faqs: x.faqs, caixa: x.caixa }))
           : v;
-      for (const f of frases(lido).filter(daReferencia)) {
+      for (const f of frases(lido).filter((l) => daReferencia(l))) {
         ditas += 1;
         expect(f, quem).toMatch(/refer[êe]ncia/i);
       }
@@ -3259,11 +3272,16 @@ describe("d157c) o «desde» é o total que se paga de facto, com o regime do pa
     expect(desdeDaMudancaEmTexto(pp)).toBe("desde 62,00 € + IVA por hora (76,26 € com IVA) com 2 pessoas");
   });
 
-  it("d209b: abaixo do piso (58 €/h com 2, 65 €/h com 3), o «desde» é o piso — isento ou não", async () => {
+  it("d209c: abaixo do piso (58 €/h com 2, 65 €/h com 3) sai da lista; com a lista vazia, a referência 58/65", async () => {
     const { desdeDaMudanca } = await import("./tabela-das-mudancas");
     const pub = await import("./preco-publico-das-mudancas");
-    const pp = pub.precoPublicoDosCandidatos([parceiro(1, 40, "isento"), parceiro(2, 45, "normal")], agora);
+    const abaixo = [parceiro(1, 40, "isento"), parceiro(2, 45, "normal")];
+    const pp = pub.precoPublicoDosCandidatos(abaixo, agora);
+    expect(pp).toEqual(pub.SEM_PARCEIROS);
     expect(desdeDaMudanca(pp)).toMatchObject({ semIvaCent: 5800, comIvaCent: 7134 });
-    expect(pp.tipo === "parceiros" && pp.desde3).toEqual({ semIvaCent: 6500, comIvaCent: 7995 });
+    // Com um acima do piso, só ele conta para o «desde».
+    const com = pub.precoPublicoDosCandidatos([...abaixo, parceiro(3, 61, "normal")], agora);
+    expect(com.tipo === "parceiros" && com.parceiros).toBe(1);
+    expect(desdeDaMudanca(com)).toMatchObject({ semIvaCent: 6100 });
   });
 });

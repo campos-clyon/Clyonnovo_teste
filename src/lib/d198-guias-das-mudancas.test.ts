@@ -112,7 +112,7 @@ describe("d198) os quatro guias das mudanças", () => {
         for (const a of artigos) {
           for (const f of texto(a).split(/(?<=[.!?;])\s+/)) {
             if (preco.tipo === "parceiros") expect(f, a.slug).not.toMatch(/na refer[êe]ncia/i);
-            if (dizAHoraOuOMinimoDaReferencia(f)) {
+            if (dizAHoraOuOMinimoDaReferencia(f, preco)) {
               expect(preco.tipo, f).toBe("referencia");
               expect(f).toMatch(/refer[êe]ncia/i);
             }

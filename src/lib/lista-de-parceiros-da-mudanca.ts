@@ -24,6 +24,7 @@ import {
   intervaloDeHorasEmTexto,
   meioDoIntervalo,
   pessoasParaACasa,
+  precoPorHora,
   soComTresPessoas,
   type IntervaloDeHoras,
   type QuantidadesDeMaterial,
@@ -265,7 +266,30 @@ export type MotivoForaDaLista =
   | "sem_tarifa"
   | "fora_da_lista"
   | "longe_demais"
-  | "sem_equipa_de_3";
+  | "sem_equipa_de_3"
+  | "abaixo_do_piso";
+
+/**
+ * O PISO DA LISTA — d209c (CEO e dono, 04-12-2026: «Esconder da lista»). Um
+ * parceiro cuja tarifa por hora para a equipa do pedido fica abaixo da hora de
+ * referência (`precoPorHora`: 58 €/h com 2 pessoas, 65 €/h com 3) não aparece
+ * na lista que o cliente escolhe. A tarifa gravada não muda, e ele continua a
+ * receber pedidos pela distribuição normal (que não passa por aqui).
+ */
+export function tarifaAbaixoDoPiso(tarifa: Pick<TarifaDasMudancas, "precoHora2" | "precoHora3">, pessoas: 2 | 3): boolean {
+  const hora = Number(pessoas === 3 ? tarifa.precoHora3 : tarifa.precoHora2);
+  if (!Number.isFinite(hora) || hora <= 0) return false;
+  return Math.round(hora * 100) < Math.round(precoPorHora(pessoas) * 100);
+}
+
+/** O aviso no painel do parceiro (d209c): a tarifa abaixo do piso, e onde a mudar. Null sem nada a dizer. */
+export function avisoDaTarifaAbaixoDoPiso(tarifa: { precoHora2: unknown; precoHora3: unknown }): string | null {
+  const n = (v: unknown) => Number(String(v ?? "").replace(",", "."));
+  const t = { precoHora2: n(tarifa.precoHora2), precoHora3: n(tarifa.precoHora3) };
+  const pessoas = ([2, 3] as const).find((p) => tarifaAbaixoDoPiso(t, p));
+  if (!pessoas) return null;
+  return `A sua tarifa está abaixo da referência de ${precoPorHora(pessoas)} €/h (${pessoas} pessoas) e não aparece na lista de parceiros que o cliente vê; atualize-a em Conta › Tarifa.`;
+}
 
 /**
  * Este parceiro entra na lista? A elegibilidade COMPLETA de sempre (aprovado,
@@ -296,7 +320,9 @@ export function porqueFicaDeFora(
   if (!c.tarifa) return "sem_tarifa";
   if (!c.tarifa.aparecerNaLista) return "fora_da_lista";
   if (!(c.tarifa.kmMaximo >= ctx.kmPercurso)) return "longe_demais";
-  if (pessoasParaACasa(ctx.tipologia, ctx.pessoas) === 3 && c.tarifa.precoHora3 == null) return "sem_equipa_de_3";
+  const equipa = pessoasParaACasa(ctx.tipologia, ctx.pessoas);
+  if (equipa === 3 && c.tarifa.precoHora3 == null) return "sem_equipa_de_3";
+  if (tarifaAbaixoDoPiso(c.tarifa, equipa)) return "abaixo_do_piso";
   return null;
 }
 

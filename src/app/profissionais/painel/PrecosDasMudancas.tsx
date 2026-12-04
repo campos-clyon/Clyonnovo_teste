@@ -14,6 +14,7 @@ import {
   type TarifaDasMudancas,
 } from "@/lib/conta-da-mudanca";
 import { dataEHoraEmLisboa } from "@/lib/hora-de-lisboa";
+import { avisoDaTarifaAbaixoDoPiso } from "@/lib/lista-de-parceiros-da-mudanca";
 import {
   TEXTOS_DOS_PRECOS_DAS_MUDANCAS as TEXTOS,
   avisoDasTresPessoas,
@@ -245,6 +246,12 @@ export default function PrecosDasMudancas({
       ) : (
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-slate-600">{TEXTOS.abertura}</p>
+          {/* d209c: abaixo do piso, fora da lista que o cliente vê. Só no ecrã; não se envia nada. */}
+          {avisoDaTarifaAbaixoDoPiso(campos) && (
+            <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              {avisoDaTarifaAbaixoDoPiso(campos)}
+            </p>
+          )}
 
           <section className="space-y-3 rounded-2xl border border-[#E2EEF3] bg-white p-4 shadow-sm">
             <h2 className="text-base font-bold text-[#0B1929]">A equipa</h2>

@@ -55,7 +55,7 @@ describe("d41 — quem não pode propor não recebe o pedido", () => {
     const candidato = {
       ...pro({ categorias: ["mudancas"], dadosParaReceberImpedem: true }),
       nome: "Parceiro", contaDeTeste: false, verificado: false, notaMedia: null, avaliacoes: 0,
-      tarifa: { precoHora2: 50, precoHora3: null, minimoHoras: 2, precoKm: 1, kmMinimo: 0, kmMaximo: 100, caixa: null, cartaoMetro: null, filmeRolo: null, plasticoBolhaRolo: null, aparecerNaLista: true },
+      tarifa: { precoHora2: 60, precoHora3: null, minimoHoras: 2, precoKm: 1, kmMinimo: 0, kmMaximo: 100, caixa: null, cartaoMetro: null, filmeRolo: null, plasticoBolhaRolo: null, aparecerNaLista: true },
     } as unknown as Parameters<typeof porqueFicaDeFora>[0];
     const ctx = { tipologia: null, desmontagem: false, pessoas: 2 as const, kmPercurso: 10, formaDePagamento: "na_plataforma" as const, cidade: "Lisboa" };
     expect(porqueFicaDeFora(candidato, 5, ctx)).toBe("nao_elegivel");
