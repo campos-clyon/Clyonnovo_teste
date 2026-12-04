@@ -190,5 +190,6 @@ describe("d209 — nenhuma página escreve o preço das mudanças à mão", () =
       }
     }
     expect(achados).toEqual([]);
-  });
+    // Lê todas as páginas: no servidor do GitHub passa dos 5 s por omissão (d215).
+  }, 30_000);
 });
