@@ -6,6 +6,7 @@ import { avisoDosItens } from "../../../src/lib/itens-a-mais";
 import { avisoDaBaseDoTrabalho, type Trabalho } from "../lib/trabalhos";
 import { ESPACO, LETRA, RAIO, useCores } from "../tema";
 import { ViaturaDaCarga } from "./ViaturaDaCarga";
+import { Recolhido } from "./Recolhido";
 
 /**
  * OS AVISOS DO VALOR — versão 12, os mesmos do painel (`Trabalhos.tsx`, por
@@ -41,9 +42,12 @@ export function AvisosDoValor({ t }: { t: Trabalho }) {
         </View>
       ) : null}
       {dosItens ? (
-        <View style={{ backgroundColor: c.marcaSuave, borderRadius: RAIO.m, padding: ESPACO.m }}>
-          <Text style={{ color: c.marca, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{dosItens}</Text>
-        </View>
+        /* d217: recolhido — uma linha por omissão; a tabela das peças abre-se. */
+        <Recolhido titulo="Se aparecer mais do que está nas fotografias">
+          <View style={{ backgroundColor: c.marcaSuave, borderRadius: RAIO.m, padding: ESPACO.m }}>
+            <Text style={{ color: c.marca, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{dosItens}</Text>
+          </View>
+        </Recolhido>
       ) : null}
     </View>
   );

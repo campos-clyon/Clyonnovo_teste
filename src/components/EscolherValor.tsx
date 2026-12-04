@@ -54,7 +54,16 @@ export default function EscolherValor({
   ajustar,
   sufixo = "",
   detalheDoValor,
+  atalhosProntos,
+  exemplo,
 }: {
+  /**
+   * d217: os atalhos já feitos (rótulo e valor), em vez dos passos sobre a
+   * referência — ex. −20 %, −10 %, +10 %, +20 % sobre o valor sugerido do pedido.
+   */
+  atalhosProntos?: { rotulo: string; valor: number }[];
+  /** d217: o número de exemplo no campo vazio (sem percentagem à vista). */
+  exemplo?: number | null;
   /** d182: um bloco por baixo do valor escolhido (o valor final do parceiro) — em vez de só uma linha. */
   detalheDoValor?: (valor: number) => ReactNode;
   /** O valor em cima da mesa, sobre o qual os atalhos são calculados. */
@@ -103,10 +112,12 @@ export default function EscolherValor({
 
   const ajustado = (v: number): number => (ajustar ? (ajustar(v) ?? v) : v);
 
-  const atalhos =
-    referencia != null && referencia > 0
+  const atalhos: { chave: string; valor: number; rotulo: string }[] = atalhosProntos
+    ? atalhosProntos.map((a) => ({ chave: a.rotulo, valor: ajustado(a.valor), rotulo: a.rotulo }))
+    : referencia != null && referencia > 0
       ? (passos ?? PASSOS[direccao]).map((passo) => ({
-          passo,
+          chave: String(passo),
+          rotulo: `${direccao === "abaixo" ? "−" : "+"}${Math.round(passo * 100)}%`,
           valor: ajustado(
             aosCentimos(
               direccao === "abaixo" ? referencia * (1 - passo) : referencia * (1 + passo),
@@ -139,7 +150,7 @@ export default function EscolherValor({
             inputMode="decimal"
             value={outro}
             onChange={(e) => setOutro(e.target.value)}
-            placeholder={referencia != null ? String(Math.round(referencia)) : "120"}
+            placeholder={exemplo != null ? String(exemplo).replace(".", ",") : referencia != null ? String(Math.round(referencia)) : "120"}
             aria-label="Valor a propor"
             className="w-full rounded-xl border-2 border-gray-300 bg-white py-3 pl-10 pr-4 text-lg font-semibold text-slate-900 outline-none transition focus:border-emerald-600"
           />
@@ -163,12 +174,12 @@ export default function EscolherValor({
             {rotuloDosAtalhos && (
               <p className="mb-2 mt-4 text-sm font-medium text-slate-900">{rotuloDosAtalhos}</p>
             )}
-            <div className={`grid grid-cols-3 gap-2 ${rotuloDosAtalhos ? "" : "mt-3"}`}>
+            <div className={`grid ${atalhos.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"} gap-2 ${rotuloDosAtalhos ? "" : "mt-3"}`}>
               {atalhos.map((a) => {
                 const activo = valorFinal === a.valor;
                 return (
                   <button
-                    key={a.passo}
+                    key={a.chave}
                     type="button"
                     onClick={() => setOutro(String(a.valor).replace(".", ","))}
                     aria-pressed={activo}
@@ -181,10 +192,7 @@ export default function EscolherValor({
                     <span className="text-[15px] font-bold leading-tight text-slate-900 sm:text-base">
                       {euros(a.valor, sufixo)}
                     </span>
-                    <span className="text-xs leading-tight text-acao">
-                      {direccao === "abaixo" ? "−" : "+"}
-                      {Math.round(a.passo * 100)}%
-                    </span>
+                    <span className="text-xs leading-tight text-acao">{a.rotulo}</span>
                   </button>
                 );
               })}
@@ -203,7 +211,7 @@ export default function EscolherValor({
             const activo = !aEscrever && escolhido === a.valor;
             return (
               <button
-                key={a.passo}
+                key={a.chave}
                 type="button"
                 onClick={() => {
                   setEscolhido(a.valor);
@@ -219,10 +227,7 @@ export default function EscolherValor({
                 <span className="text-[15px] font-bold leading-tight text-slate-900 sm:text-base">
                   {euros(a.valor, sufixo)}
                 </span>
-                <span className="text-xs leading-tight text-acao">
-                  {direccao === "abaixo" ? "−" : "+"}
-                  {Math.round(a.passo * 100)}%
-                </span>
+                <span className="text-xs leading-tight text-acao">{a.rotulo}</span>
               </button>
             );
           })}
@@ -261,7 +266,7 @@ export default function EscolherValor({
             autoFocus={aEscrever}
             value={outro}
             onChange={(e) => setOutro(e.target.value)}
-            placeholder={referencia != null ? String(Math.round(referencia)) : "120"}
+            placeholder={exemplo != null ? String(exemplo).replace(".", ",") : referencia != null ? String(Math.round(referencia)) : "120"}
             aria-label="Valor a propor"
             className="w-full rounded-xl border-2 border-gray-300 bg-white py-3 pl-10 pr-4 text-lg font-semibold text-slate-900 outline-none transition focus:border-cyan-600"
           />

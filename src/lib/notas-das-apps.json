@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-04-3",
+      "nota": "Ao propor, os atalhos e o exemplo do campo partem do valor sugerido pela CLYON. O seu custo fica em «Ver o seu custo»: é só o seu chão. Muito abaixo do sugerido, a app pergunta antes de enviar.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-04-2",
       "nota": "Em Conta › Faturação e IVA, o «Saiba mais» por baixo do regime explica o que quer dizer cada opção e a data a partir da qual tem de o indicar.",
       "updates": [

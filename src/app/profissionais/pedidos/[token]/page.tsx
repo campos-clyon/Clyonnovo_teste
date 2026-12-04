@@ -418,6 +418,7 @@ export default async function PaginaDoPedidoProfissional({
         propostasIniciais={propostasDe(negociacao.propostasJson)}
         valorAcordado={negociacao.valorAcordado != null ? Number(negociacao.valorAcordado) : null}
         minimoDoCliente={minimo}
+        valorSugeridoDoPedido={minimo}
         recebeSeAceitar={minimo != null ? quantoOProfissionalRecebe(minimo, taxasDaNegociacao(negociacao)) : null}
         sugestao={sugestao}
         taxas={taxasDaNegociacao(negociacao)}

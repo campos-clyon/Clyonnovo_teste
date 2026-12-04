@@ -8,6 +8,7 @@ import {
   textoSemPedidos,
 } from "./textos-aos-parceiros";
 import { A_SUA_PROPOSTA_VALE } from "./validade-da-proposta";
+import { PERGUNTA_DA_SUGESTAO, RESPOSTA_DA_SUGESTAO } from "./o-chao-nao-e-o-valor";
 
 /**
  * As perguntas que um profissional faz antes de escrever para o apoio.
@@ -280,9 +281,14 @@ export function perguntasDoProfissional(
   faturaUnica?: boolean,
 ): PerguntaFrequente[] {
   const antigas = perguntasDoProfissionalNoModeloAntigo(taxas);
-  if (!novoModeloEmVigor(agora)) return [...antigas, ...perguntasDaAppEDoAtendimento(), ...perguntasDoRegimeEDasFaturas()];
+  if (!novoModeloEmVigor(agora)) return [...antigas, ...perguntasDaProposta(), ...perguntasDaAppEDoAtendimento(), ...perguntasDoRegimeEDasFaturas()];
   const novas = respostasDoNovoModelo(taxas, faturaUnica ?? faturaUnicaEmVigor(agora));
-  return [...antigas.map((p) => novas[p.pergunta] ?? p), novas[PERGUNTA_DO_DINHEIRO_RECEBIDO], ...perguntasDaAppEDoAtendimento(), ...perguntasDoRegimeEDasFaturas()];
+  return [...antigas.map((p) => novas[p.pergunta] ?? p), novas[PERGUNTA_DO_DINHEIRO_RECEBIDO], ...perguntasDaProposta(), ...perguntasDaAppEDoAtendimento(), ...perguntasDoRegimeEDasFaturas()];
+}
+
+/** d217 (04-12-2026): a Sugestão CLYON não é o preço a propor — o custo mínimo é só o chão. */
+export function perguntasDaProposta(): PerguntaFrequente[] {
+  return [{ pergunta: PERGUNTA_DA_SUGESTAO, resposta: RESPOSTA_DA_SUGESTAO }];
 }
 
 /**

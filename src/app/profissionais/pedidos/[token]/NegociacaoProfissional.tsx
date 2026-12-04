@@ -24,6 +24,18 @@ import {
   PESSOAS_MAXIMAS,
 } from "@/lib/sugestao-ajustada";
 import {
+  BOTAO_ENVIAR_NA_MESMA,
+  BOTAO_REVER_O_VALOR,
+  COMO_PREENCHER_O_CHAO,
+  VER_O_SEU_CUSTO,
+  atalhosDoValor,
+  avisoDoValor,
+  baseDaProposta,
+  coloqueOSeuValor,
+  exemploDoValor,
+  fraseDoChao,
+} from "@/lib/o-chao-nao-e-o-valor";
+import {
   accoesDisponiveis,
   propostasRestantes,
   propostaPendente,
@@ -43,7 +55,7 @@ import type { BaseDoPreco } from "@/lib/base-do-preco";
 import { totalEstimadoCurto } from "@/lib/horas-do-trabalho";
 import type { MateriaisDaProposta } from "@/lib/materiais-da-proposta";
 import CamposDosMateriais, { estadoInicialDosMateriais, materiaisParaEnviar } from "./CamposDosMateriais";
-import { textosDoValorFinal, valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "@/lib/valor-final-para-o-parceiro";
+import { valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "@/lib/valor-final-para-o-parceiro";
 import { ValorFinalDoTrabalho } from "@/app/profissionais/painel/ValorFinalDoTrabalho";
 import { A_SUA_PROPOSTA_VALE } from "@/lib/validade-da-proposta";
 
@@ -72,6 +84,7 @@ export default function NegociacaoProfissional({
   propostasIniciais,
   valorAcordado,
   minimoDoCliente,
+  valorSugeridoDoPedido = null,
   recebeSeAceitar,
   sugestao = null,
   onMudou,
@@ -120,6 +133,11 @@ export default function NegociacaoProfissional({
   propostasIniciais: Proposta[];
   valorAcordado: number | null;
   minimoDoCliente: number | null;
+  /**
+   * d217: o «Valor sugerido pela CLYON» do pedido, sem IVA e na unidade do
+   * pedido — a base dos atalhos e do exemplo do campo. Sem ele, a conta do custo.
+   */
+  valorSugeridoDoPedido?: number | null;
   recebeSeAceitar: number | null;
   /**
    * A conta da CLYON feita para ELE — custos com os quilómetros dele, preço
@@ -224,6 +242,8 @@ export default function NegociacaoProfissional({
    */
   const [horasDitas, setHorasDitas] = useState<number | null>(null);
   const [pessoasDitas, setPessoasDitas] = useState<number | null>(null);
+  // d217: o valor muito abaixo do sugerido (ou do chão) à espera de «Sim, enviar na mesma».
+  const [baixoPorConfirmar, setBaixoPorConfirmar] = useState<{ valor: string; aviso: string } | null>(null);
 
   const agora = new Date();
 
@@ -469,6 +489,8 @@ export default function NegociacaoProfissional({
    * que são «um passo acima da sugestão CLYON» — que está logo por baixo.
    */
   const proporComSugestao = sugestaoAberta != null && podePropor;
+  // d217: a base dos atalhos e do exemplo — o valor sugerido do pedido, não a conta do custo.
+  const baseProposta = sugestaoAberta ? baseDaProposta(valorSugeridoDoPedido, sugestaoAberta.precoSugerido) : null;
 
   /*
    * O ERRO ANDA COM O BOTÃO, e não fica onde estava.
@@ -563,17 +585,15 @@ export default function NegociacaoProfissional({
       */}
       {proporComSugestao && sugestaoAberta && (
         <div className="mt-3">
-          <p className="mb-2 text-sm font-medium text-slate-900">
-            O seu valor a propor{base === "hora" ? " (por hora)" : base === "carga" ? " (por carga)" : ""}
-          </p>
+          <p className="mb-2 text-sm font-medium text-slate-900">{coloqueOSeuValor(base)}</p>
           <CamposDosMateriais estado={materiais} onMudar={setMateriais} obrigatorio={eMudanca} />
           <EscolherValor
             sufixo={sufixo}
-            referencia={sugestaoAberta.precoSugerido}
+            referencia={baseProposta}
             direccao="acima"
-            passos={[0.1, 0.2, 0.4]}
+            atalhosProntos={atalhosDoValor(baseProposta)}
+            exemplo={exemploDoValor(baseProposta)}
             escreverPrimeiro
-            rotuloDosAtalhos="Ou um passo acima da sugestão CLYON"
             aEnviar={aEnviar}
             legendaDoValor={(v) =>
               valorFinal(v)
@@ -583,8 +603,47 @@ export default function NegociacaoProfissional({
             detalheDoValor={(v) =>
               valorFinal(v) ? <ValorFinalDoTrabalho v={valorFinal(v)!} unidade={sufixo} estimativa={estimadoDoFinal(valorFinal(v)!)} compacto /> : null
             }
-            onPropor={(v) => agir("propor", v)}
+            onPropor={(v) => {
+              // d217: muito abaixo do valor sugerido (mais de 40 %) ou abaixo do chão — pergunta antes, sem bloquear.
+              const aviso = avisoDoValor(Number(v), baseProposta, sugestaoAberta.custoMinimo);
+              if (aviso) {
+                setBaixoPorConfirmar({ valor: v, aviso });
+                return;
+              }
+              setBaixoPorConfirmar(null);
+              void agir("propor", v);
+            }}
           />
+          {baixoPorConfirmar != null && (
+            <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <p className="flex items-start gap-2 text-sm font-bold text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                {baixoPorConfirmar.aviso}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = baixoPorConfirmar.valor;
+                    setBaixoPorConfirmar(null);
+                    void agir("propor", v);
+                  }}
+                  disabled={aEnviar}
+                  className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
+                >
+                  {BOTAO_ENVIAR_NA_MESMA}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBaixoPorConfirmar(null)}
+                  disabled={aEnviar}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {BOTAO_REVER_O_VALOR}
+                </button>
+              </div>
+            </div>
+          )}
           <p className="mt-2 text-xs text-slate-500">
             {restantes} de {MAX_PROPOSTAS_POR_LADO} propostas por usar.
           </p>
@@ -594,50 +653,23 @@ export default function NegociacaoProfissional({
       )}
 
       {sugestaoAberta ? (
-        /* A conta feita para ele: custos, preço sugerido, o que lhe fica. */
-        <div className="mt-3 rounded-xl border border-cyan-200 bg-cyan-50/60 p-4">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-cyan-800">
-            <Calculator className="h-4 w-4" aria-hidden="true" />
-            Sugestão CLYON, calculada para si
+        /*
+          d217: A CONTA DO CUSTO, RECOLHIDA. À vista fica só a frase do chão;
+          a conta (tempo, pessoas, parcelas) abre-se em «Ver o seu custo».
+          Havia quem propusesse o custo mínimo, ou os atalhos que partiam dele.
+        */
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="text-xs leading-relaxed text-slate-600">
+            {fraseDoChao(eu(sugestaoAberta.custoMinimo))}
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="rounded-lg bg-white/80 p-2.5">
-              <p className="text-[11px] uppercase tracking-wide text-slate-500">Custo mínimo</p>
-              <p className="text-base font-bold text-rose-700">{eu(sugestaoAberta.custoMinimo)}</p>
-              <p className="text-[10px] text-slate-400">abaixo é prejuízo{sugestaoAberta.porHora ? " · por hora" : ""}</p>
-            </div>
-            <div className="rounded-lg bg-white/80 p-2.5">
-              <p className="text-[11px] uppercase tracking-wide text-slate-500">A propor</p>
-              <p className="text-base font-bold text-[#0B1929]">{eu(sugestaoAberta.precoSugerido)}</p>
-              <p className="text-[10px] text-slate-400">sem IVA{sugestaoAberta.porCarga ? " · por carga" : sugestaoAberta.porHora ? " · por hora" : ""}</p>
-              {estimado(sugestaoAberta.precoSugerido) && (
-                <p className="text-[10px] text-slate-500">total {estimado(sugestaoAberta.precoSugerido)}</p>
-              )}
-              {/* d182: o que o cliente lhe pagaria por este valor (com IVA quando o há). */}
-              {valorFinal(sugestaoAberta.precoSugerido) && (
-                <p className="text-[10px] font-semibold text-slate-700">
-                  o cliente paga-lhe {textosDoValorFinal(valorFinal(sugestaoAberta.precoSugerido)!, sufixo).clientePaga}
-                </p>
-              )}
-            </div>
-            <div className="rounded-lg bg-white/80 p-2.5">
-              <p className="text-[11px] uppercase tracking-wide text-slate-500">Lucro estimado</p>
-              <p className="text-base font-bold text-emerald-700">{eu(sugestaoAberta.lucroEstimado)}</p>
-              <p className="text-[10px] text-slate-400">recebe {eu(sugestaoAberta.recebeSePropuser)}</p>
-            </div>
-          </div>
-          {/*
-            O TEMPO E A EQUIPA, EM CAMPOS.
-
-            Ficam por cima das parcelas porque é deles que as parcelas vêm: o
-            olho desce do que ele mexeu para o que isso mudou. Passo de meia
-            hora — ninguém orçamenta a dez minutos — e de uma pessoa.
-
-            A conta refaz-se enquanto ele escreve, sem ir ao servidor: a
-            sugestão já traz todas as parcelas, e refazê-la aqui dá exactamente
-            o mesmo número. Ver `sugestaoComOutroTempo`.
-          */}
-          <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg bg-white/80 p-3">
+          <details className="mt-2">
+            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-cyan-800">
+              <Calculator className="h-4 w-4" aria-hidden="true" />
+              {VER_O_SEU_CUSTO}
+            </summary>
+            <p className="mt-2 text-xs font-bold uppercase tracking-wide text-cyan-800">Sugestão CLYON, calculada para si</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{COMO_PREENCHER_O_CHAO}</p>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-[11px] uppercase tracking-wide text-slate-500">
                 Tempo estimado
@@ -700,6 +732,7 @@ export default function NegociacaoProfissional({
               <li key={linha}>· {linha}</li>
             ))}
           </ul>
+          </details>
           {/*
             O RELÓGIO SAIU DAQUI — 20-09-2026.
 

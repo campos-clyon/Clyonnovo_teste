@@ -39,7 +39,8 @@ describe("valores por hora, com o total estimado ao lado", () => {
     expect(NEGOCIACAO).toContain('const sufixo = base === "hora" ? "/hora" : base === "carga" ? "/carga" : "";');
     expect(NEGOCIACAO.match(/sufixo=\{sufixo\}/g)?.length).toBe(2);
     expect(NEGOCIACAO).toContain("totalEstimadoCurto(v, horasPrevistas)");
-    expect(NEGOCIACAO).toContain("{eu(sugestaoAberta.precoSugerido)}");
+    // d217: o chão diz-se com a unidade (o «A propor» da conta do custo saiu).
+    expect(NEGOCIACAO).toContain("{fraseDoChao(eu(sugestaoAberta.custoMinimo))}");
     expect(NEGOCIACAO).not.toMatch(/\{euros\(sugestaoAberta\.precoSugerido\)\}/);
     expect(NEGOCIACAO).not.toMatch(/Aceitar \{euros\(valorEmCima\)\}/);
     expect(TRABALHOS).toContain("base={lerBase(pedido.baseDoPreco)}");

@@ -2872,6 +2872,8 @@ function DetalheDoTrabalho({
           propostasIniciais={propostasDe(pedido.propostas)}
           valorAcordado={pedido.valorAcordado}
           minimoDoCliente={pedido.querPagar}
+          // d217: a base dos atalhos e do exemplo — o «Valor sugerido pela CLYON» do pedido, sem IVA.
+          valorSugeridoDoPedido={pedido.valorDaClyon != null ? (pedido.valorDoTrabalhoDaClyon ?? null) : null}
           recebeSeAceitar={
             pedido.querPagar != null ? quantoOProfissionalRecebe(pedido.querPagar, pedido.taxas) : null
           }

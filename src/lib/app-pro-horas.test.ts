@@ -62,8 +62,9 @@ describe("por hora: a unidade colada ao número e o total estimado ao lado", () 
     expect(DETALHE).toContain("sufixoDoValor(t)");
     expect(DETALHE).toContain("estimativaAoLado(t, t.valorDaClyon)");
     expect(DETALHE).toContain("estimativaAoLado(t, s.recebeSePropuser)");
-    expect(DETALHE).toContain('"Valor por hora, sem IVA"');
-    expect(DETALHE).toContain("{v} €{u}");
+    // d217 (04-12-2026): a linha do campo e os atalhos vêm da fonte única, com a unidade.
+    expect(DETALHE).toContain("{coloqueOSeuValor(t.baseDoPreco)}");
+    expect(DETALHE).toContain('{String(a.valor).replace(".", ",")} €{u}');
   });
 });
 

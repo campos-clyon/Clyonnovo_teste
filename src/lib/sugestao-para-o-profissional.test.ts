@@ -343,17 +343,17 @@ describe("a ordem do ecrã da negociação", () => {
   const ECRA = ler("src/app/profissionais/pedidos/[token]/NegociacaoProfissional.tsx");
 
   it("o campo dele vem antes da conta da CLYON", () => {
-    // Desde 31-10-2026 a etiqueta leva a unidade («(por hora)») a seguir.
-    const campo = ECRA.indexOf('O seu valor a propor{base === "hora"');
+    // Desde 31-10-2026 a etiqueta leva a unidade; desde a d217 (04-12-2026) vem de `coloqueOSeuValor(base)`.
+    const campo = ECRA.indexOf("{coloqueOSeuValor(base)}");
     const sugestao = ECRA.indexOf("Sugestão CLYON, calculada para si");
     expect(campo).toBeGreaterThan(0);
     expect(sugestao).toBeGreaterThan(campo);
   });
 
-  it("os atalhos continuam a dizer de onde saem", () => {
-    // +10/+20/+40 são «um passo acima da sugestão CLYON», e a sugestão está
-    // logo por baixo — a frase tem de continuar a fazer sentido.
-    expect(ECRA).toContain('rotuloDosAtalhos="Ou um passo acima da sugestão CLYON"');
+  it("os atalhos partem do valor sugerido do pedido (d217), não da conta do custo", () => {
+    // Eram +10/+20/+40 % sobre a conta do custo — havia quem a propusesse (#732).
+    expect(ECRA).toContain("atalhosDoValor(baseProposta)");
+    expect(ECRA).not.toContain("Ou um passo acima da sugestão CLYON");
   });
 
   it("o erro fica colado ao botão que o produz, e não sai duas vezes", () => {

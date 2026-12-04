@@ -47,6 +47,19 @@ import { concorrenciaDoPedido } from "../../../../src/lib/concorrencia";
 import { MAX_PROPOSTAS_POR_EXTENSO } from "../../../../src/lib/negociacao";
 import { horasPorExtenso, horasValidas, pessoasValidas } from "../../../../src/lib/sugestao-ajustada";
 import {
+  BOTAO_ENVIAR_NA_MESMA,
+  BOTAO_REVER_O_VALOR,
+  COMO_PREENCHER_O_CHAO,
+  VER_O_SEU_CUSTO,
+  atalhosDoValor,
+  avisoDoValor,
+  baseDaProposta,
+  coloqueOSeuValor,
+  exemploDoValor,
+  fraseDoChao,
+} from "../../../../src/lib/o-chao-nao-e-o-valor";
+import { Recolhido } from "../../componentes/Recolhido";
+import {
   NEGOCIACAO_TERMINADA,
   PORQUE_A_NEGOCIACAO_TERMINOU,
   porqueTerminou,
@@ -445,6 +458,8 @@ function Accoes({ t }: { t: Trabalho }) {
   // As horas e as pessoas que ele mudou na conta (null = as da CLYON).
   const [horasDitas, setHorasDitas] = useState<number | null>(null);
   const [pessoasDitas, setPessoasDitas] = useState<number | null>(null);
+  // d217: o valor muito abaixo do sugerido (ou do chão) à espera de «Sim, enviar na mesma».
+  const [baixoPorConfirmar, setBaixoPorConfirmar] = useState<{ valor: number; aviso: string } | null>(null);
   // Os materiais da proposta (31-10-2026): incluídos, ou à parte com o preço de cada um.
   const [materiais, setMateriais] = useState(() => escolhaInicial(t.materiais));
   const u = sufixoDoValor(t);
@@ -649,6 +664,15 @@ function Accoes({ t }: { t: Trabalho }) {
       : t.sugestao;
   // Só com as parcelas todas é que a conta se refaz; uma sugestão antiga não mostra os campos.
   const podeMudarAConta = t.sugestao != null && sugestaoComOutraEquipa(t.sugestao, t.sugestao.horas, t.sugestao.pessoas) != null;
+  /*
+   * d217: A BASE DOS ATALHOS E DO EXEMPLO é o «Valor sugerido pela CLYON» do
+   * pedido, sem IVA e na unidade dele — não a conta do custo (havia quem a
+   * propusesse). Sem ele, a conta. Numa mudança escolhida pelo cliente, a hora dele.
+   */
+  const baseProposta = escolhida
+    ? null
+    : baseDaProposta(t.valorDaClyon != null ? (t.valorDoTrabalhoDaClyon ?? null) : null, sugestao?.precoSugerido ?? null);
+  const exemplo = exemploDoValor(baseProposta);
   return (
     <Caixa>
       <TituloDaCaixa>{e.podeAceitar ? "O cliente fez uma proposta" : "A sua proposta"}</TituloDaCaixa>
@@ -658,7 +682,6 @@ function Accoes({ t }: { t: Trabalho }) {
       {escolhida ? <MapaDoPercurso percurso={t.percurso} /> : null}
       {t.estado === "aberta" && !escolhida ? <Concorrencia t={t} /> : null}
       {e.primeiraProposta ? <ValorSugeridoPelaClyon t={t} /> : null}
-      {e.primeiraProposta ? <SugeriaParaOsSeusCustos t={t} /> : null}
       <AvisosDoValor t={t} />
       {t.materiaisTexto ? <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>{t.materiaisTexto}</Text> : null}
       {t.serviceType === "mudanca" && (e.podeAceitar || e.podePropor) && !avisos ? (
@@ -709,91 +732,29 @@ function Accoes({ t }: { t: Trabalho }) {
         </View>
       ) : null}
 
-      {sugestao && e.primeiraProposta && e.podePropor && !escolhida ? (
-        <View style={[estilos.sugestao, { backgroundColor: c.marcaSuave }]}>
-          <Text style={{ color: c.marca, fontWeight: "700" }}>Sugestão CLYON, calculada para si</Text>
-          <Text style={{ color: c.tinta }}>
-            Propor {euros(sugestao.precoSugerido)}
-            {u} · recebe {euros(sugestao.recebeSePropuser)}
-            {u} · lucro estimado {euros(sugestao.lucroEstimado)}
-            {u}
-          </Text>
-          {aoLado(sugestao.recebeSePropuser) ? (
-            <Text style={{ color: c.tinta }}>Recebe no total {aoLado(sugestao.recebeSePropuser)}</Text>
-          ) : null}
-          {/* d182: o que o cliente lhe pagaria por esse valor (com IVA quando o há). */}
-          {valorFinalDe(t, sugestao.precoSugerido) ? (
-            <Text style={{ color: c.tinta, fontWeight: "600" }}>{textosDoValorFinal(valorFinalDe(t, sugestao.precoSugerido)!, u).resumo}</Text>
-          ) : null}
-          <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
-            Abaixo de {euros(sugestao.custoMinimo)}
-            {u} é prejuízo.
-          </Text>
-          {/* O tempo e a equipa, como no painel: a conta refaz-se aqui, sem ir ao site. */}
-          {podeMudarAConta ? (
-            <View style={{ gap: ESPACO.s, marginTop: ESPACO.xs }}>
-              <Contador
-                rotulo="Tempo estimado"
-                valor={horasPorExtenso(sugestao.horas)}
-                aoTirar={() => setHorasDitas(horasValidas(sugestao.horas - 0.5))}
-                aoPor={() => setHorasDitas(horasValidas(sugestao.horas + 0.5))}
-              />
-              <Contador
-                rotulo="Quantas pessoas"
-                valor={`${sugestao.pessoas} ${sugestao.pessoas === 1 ? "pessoa" : "pessoas"}`}
-                aoTirar={() => setPessoasDitas(pessoasValidas(sugestao.pessoas - 1))}
-                aoPor={() => setPessoasDitas(pessoasValidas(sugestao.pessoas + 1))}
-              />
-              {horasDitas != null || pessoasDitas != null ? (
-                <Text
-                  onPress={() => {
-                    setHorasDitas(null);
-                    setPessoasDitas(null);
-                  }}
-                  accessibilityRole="button"
-                  style={{ color: c.marca, fontWeight: "700", fontSize: LETRA.pequena + 1 }}
-                >
-                  Repor a nossa conta
-                </Text>
-              ) : null}
-              {(sugestao.pressupostos ?? []).map((linha) => (
-                <Text key={linha} style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>
-                  · {linha}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
       {e.podePropor && aPropor && !avisos ? (
         <View style={{ gap: ESPACO.s }}>
-          <Text style={{ color: c.tinta, fontWeight: "600" }}>
-            {t.baseDoPreco === "hora" ? "Valor por hora, sem IVA" : t.baseDoPreco === "carga" ? "Valor por carga, sem IVA" : "Valor do trabalho, sem IVA"}
-          </Text>
+          <Text style={{ color: c.tinta, fontWeight: "600" }}>{coloqueOSeuValor(t.baseDoPreco)}</Text>
           <TextInput
             value={texto}
             onChangeText={setTexto}
             keyboardType="decimal-pad"
-            placeholder="0,00"
+            placeholder={exemplo != null ? String(exemplo).replace(".", ",") : "0,00"}
             placeholderTextColor={c.suave}
             accessibilityLabel="Valor a propor, sem IVA"
             editable={!impedido}
             style={[estilos.campo, { borderColor: c.linha, color: c.tinta, backgroundColor: c.fundo }]}
           />
           {escolhida ? <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{escolhida.regraDaProposta}</Text> : null}
-          {sugestao && !escolhida ? (
+          {baseProposta != null ? (
             <View style={{ flexDirection: "row", gap: ESPACO.s, flexWrap: "wrap" }}>
-              {[0.1, 0.2, 0.4].map((p) => {
-                const v = Math.round(sugestao.precoSugerido * (1 + p));
-                return (
-                  <Pressable key={p} onPress={() => setTexto(String(v))} style={[estilos.atalho, { borderColor: c.linha }]}>
-                    <Text style={{ color: c.marca, fontWeight: "700" }}>
-                      +{Math.round(p * 100)}% · {v} €{u}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {atalhosDoValor(baseProposta).map((a) => (
+                <Pressable key={a.rotulo} onPress={() => setTexto(String(a.valor).replace(".", ","))} style={[estilos.atalho, { borderColor: c.linha }]}>
+                  <Text style={{ color: c.marca, fontWeight: "700" }}>
+                    {a.rotulo} · {String(a.valor).replace(".", ",")} €{u}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
           ) : null}
           {/*
@@ -815,18 +776,92 @@ function Accoes({ t }: { t: Trabalho }) {
                 ? `Recebe ${euros(quantoOProfissionalRecebe(valorProposto, t.taxas))}${u}, já com a taxa.${
                     aoLado(quantoOProfissionalRecebe(valorProposto, t.taxas)) ? ` No total, ${aoLado(quantoOProfissionalRecebe(valorProposto, t.taxas))}.` : ""
                   }`
-                : "Escreva o valor, por exemplo 120,50."}
+                : `Escreva o valor, por exemplo ${exemplo != null ? String(exemplo).replace(".", ",") : "120,50"}.`}
             </Text>
           )}
-          <Botao
-            titulo="Enviar proposta"
-            ocupado={aEnviar}
-            desactivado={impedido || valorProposto == null || faltaResponderAosMateriais(t.serviceType, materiais)}
-            aoCarregar={() => valorProposto != null && void agir({ accao: "propor", valor: valorProposto })}
-          />
+          {baixoPorConfirmar != null && baixoPorConfirmar.valor === valorProposto ? (
+            /* d217: muito abaixo do valor sugerido (mais de 40 %) ou abaixo do chão — pergunta antes, sem bloquear. */
+            <View style={{ gap: ESPACO.s }}>
+              <Mensagem tom="aviso" texto={baixoPorConfirmar.aviso} />
+              <Botao
+                titulo={BOTAO_ENVIAR_NA_MESMA}
+                ocupado={aEnviar}
+                desactivado={impedido || faltaResponderAosMateriais(t.serviceType, materiais)}
+                aoCarregar={() => {
+                  setBaixoPorConfirmar(null);
+                  void agir({ accao: "propor", valor: valorProposto });
+                }}
+              />
+              <Botao titulo={BOTAO_REVER_O_VALOR} tipo="secundario" aoCarregar={() => setBaixoPorConfirmar(null)} />
+            </View>
+          ) : (
+            <Botao
+              titulo="Enviar proposta"
+              ocupado={aEnviar}
+              desactivado={impedido || valorProposto == null || faltaResponderAosMateriais(t.serviceType, materiais)}
+              aoCarregar={() => {
+                if (valorProposto == null) return;
+                const aviso = escolhida ? null : avisoDoValor(valorProposto, baseProposta, sugestao?.custoMinimo ?? null);
+                if (aviso) {
+                  setBaixoPorConfirmar({ valor: valorProposto, aviso });
+                  return;
+                }
+                void agir({ accao: "propor", valor: valorProposto });
+              }}
+            />
+          )}
           <Text style={{ color: c.suave, fontSize: LETRA.pequena }}>
             {e.propostasPorUsar} de {MAX_PROPOSTAS_POR_LADO} propostas por usar.
           </Text>
+        </View>
+      ) : null}
+
+      {/*
+        d217: A CONTA DO CUSTO, RECOLHIDA E DEBAIXO DO CAMPO. À vista, só a
+        frase do chão; a conta (tempo, pessoas, parcelas) abre-se em «Ver o seu custo».
+      */}
+      {sugestao && e.primeiraProposta && e.podePropor && !escolhida ? (
+        <View style={[estilos.sugestao, { backgroundColor: c.marcaSuave }]}>
+          <Text style={{ color: c.tinta, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>
+            {fraseDoChao(`${euros(sugestao.custoMinimo)}${u}`)}
+          </Text>
+          <Recolhido titulo={VER_O_SEU_CUSTO}>
+            <Text style={{ color: c.marca, fontWeight: "700" }}>Sugestão CLYON, calculada para si</Text>
+            {podeMudarAConta ? (
+              <View style={{ gap: ESPACO.s, marginTop: ESPACO.xs }}>
+                <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>{COMO_PREENCHER_O_CHAO}</Text>
+                <Contador
+                  rotulo="Tempo estimado"
+                  valor={horasPorExtenso(sugestao.horas)}
+                  aoTirar={() => setHorasDitas(horasValidas(sugestao.horas - 0.5))}
+                  aoPor={() => setHorasDitas(horasValidas(sugestao.horas + 0.5))}
+                />
+                <Contador
+                  rotulo="Quantas pessoas"
+                  valor={`${sugestao.pessoas} ${sugestao.pessoas === 1 ? "pessoa" : "pessoas"}`}
+                  aoTirar={() => setPessoasDitas(pessoasValidas(sugestao.pessoas - 1))}
+                  aoPor={() => setPessoasDitas(pessoasValidas(sugestao.pessoas + 1))}
+                />
+                {horasDitas != null || pessoasDitas != null ? (
+                  <Text
+                    onPress={() => {
+                      setHorasDitas(null);
+                      setPessoasDitas(null);
+                    }}
+                    accessibilityRole="button"
+                    style={{ color: c.marca, fontWeight: "700", fontSize: LETRA.pequena + 1 }}
+                  >
+                    Repor a nossa conta
+                  </Text>
+                ) : null}
+                {(sugestao.pressupostos ?? []).map((linha) => (
+                  <Text key={linha} style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>
+                    · {linha}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </Recolhido>
         </View>
       ) : null}
 
@@ -856,12 +891,17 @@ function Accoes({ t }: { t: Trabalho }) {
 /** A nota do painel: a negociação é só de valores. */
 function NotaDaNegociacao() {
   const c = useCores();
+  // d217: recolhida — uma linha por omissão.
   return (
-    <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18, marginTop: ESPACO.xs }}>
-      Porque é que não há mensagens: a negociação é só de valores. Sem conversa não há combinação por fora — e é isso
-      que mantém o acordo por escrito, dos dois lados. Tem {MAX_PROPOSTAS_POR_EXTENSO} propostas.{" "}
-      {A_SUA_PROPOSTA_VALE}
-    </Text>
+    <View style={{ marginTop: ESPACO.xs }}>
+      <Recolhido titulo="Porque é que não há mensagens">
+        <Text style={{ color: c.suave, fontSize: LETRA.pequena, lineHeight: 18 }}>
+          Porque é que não há mensagens: a negociação é só de valores. Sem conversa não há combinação por fora — e é isso
+          que mantém o acordo por escrito, dos dois lados. Tem {MAX_PROPOSTAS_POR_EXTENSO} propostas.{" "}
+          {A_SUA_PROPOSTA_VALE}
+        </Text>
+      </Recolhido>
+    </View>
   );
 }
 
