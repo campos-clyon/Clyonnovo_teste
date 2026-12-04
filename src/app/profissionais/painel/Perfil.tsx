@@ -61,6 +61,7 @@ import CartaoDoPerfil from "./CartaoDoPerfil";
 import { novoModeloEmVigor } from "@/lib/novo-modelo";
 import { ajudaDoMbway, rotuloDoMbway } from "@/lib/rotulo-do-mbway";
 import { FRASES_DA_FATURA, FRASE_DA_GUIA } from "@/lib/perfil-fiscal";
+import { REGIME_DE_IVA_EXPLICACAO, REGIME_DE_IVA_SAIBA_MAIS_ROTULO } from "@/lib/textos-aos-parceiros";
 
 export type SeccaoDoPerfil = "dados" | "servicos" | "faturacao" | "banco" | "seguranca";
 
@@ -280,6 +281,8 @@ export default function Perfil({
    * não responde por ele à pergunta «com IVA ou isento?».
    */
   const [regimeEscolhido, setRegimeEscolhido] = useState(false);
+  // d56: o «Saiba mais» do regime — fechado por omissão.
+  const [regimeSaibaMais, setRegimeSaibaMais] = useState(false);
 
   // Palavra-passe — não vive no perfil, tem rota própria.
   const [actual, setActual] = useState("");
@@ -1147,6 +1150,20 @@ export default function Perfil({
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={() => setRegimeSaibaMais((v) => !v)}
+                aria-expanded={regimeSaibaMais}
+                aria-controls="regime-de-iva-saiba-mais"
+                className="mt-2 text-xs font-medium text-cyan-700 underline underline-offset-2"
+              >
+                {REGIME_DE_IVA_SAIBA_MAIS_ROTULO}
+              </button>
+              {regimeSaibaMais && (
+                <p id="regime-de-iva-saiba-mais" className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {REGIME_DE_IVA_EXPLICACAO}
+                </p>
+              )}
             </div>
 
             <Interruptor

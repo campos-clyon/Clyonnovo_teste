@@ -98,6 +98,16 @@ export const REGIME_DE_IVA_OBRIGATORIO_TEXTO =
   `A partir de ${DIA_DO_BLOQUEIO_DO_REGIME}, às 00h de Lisboa, se não tiver indicado no seu perfil o tipo de fatura que emite (com IVA ou com isenção de IVA), não poderá aceitar pedidos nem enviar propostas. ` +
   `Indique-o em ${ECRA_DO_REGIME}; tem de corresponder à verdade. Se não souber qual é o seu regime, confirme com o seu contabilista.`;
 
+/**
+ * d56 (04-12-2026) — O «SAIBA MAIS» POR BAIXO DA ESCOLHA DO REGIME (painel e app CLYON Pro
+ * leem estas constantes). Diz o tipo de fatura de cada opção; nunca aconselha um regime.
+ */
+export const REGIME_DE_IVA_SAIBA_MAIS_ROTULO = "Saiba mais";
+export const REGIME_DE_IVA_EXPLICACAO =
+  "Isento de IVA (art. 53.º do CIVA): as faturas que emite saem sem IVA. " +
+  "Normal — 23 %: as faturas que emite saem com IVA. " +
+  "Se não souber qual é o seu regime, confirme com o seu contabilista.";
+
 /** «15/12/2026» e «16/12/2026», das constantes. */
 const ANO_DA_FATURA_UNICA = FATURA_UNICA_DESDE.getUTCFullYear();
 export const CONTRATADOS_ATE_COM_ANO = `${CONTRATADOS_ATE_CURTA}/${ANO_DA_FATURA_UNICA}`;
