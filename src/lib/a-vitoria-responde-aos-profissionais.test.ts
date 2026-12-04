@@ -196,7 +196,7 @@ describe("as respostas — o texto do CEO, na voz da equipa", () => {
     for (const p of ["quem_me_paga", "iban_e_mbway"] as const) {
       expect(respostaAoProfissional(p), p).not.toMatch(/15\/11|22\/11|23\/11|30\/11|novembro/);
     }
-    expect(respostaAoProfissional("regime_de_iva")).toContain("A minha conta › Faturação");
+    expect(respostaAoProfissional("regime_de_iva")).toContain("Conta › Faturação e IVA");
     expect(respostaAoProfissional("pagou_em_dinheiro")).toContain("A taxa da plataforma é sempre a do pedido");
     expect(respostaAoProfissional("cliente_nao_pagou")).toContain("o acordo está guardado na plataforma");
     expect(respostaAoProfissional("como_sao_escolhidos")).toContain("Nos Trabalhos CLYON o valor é fixo");

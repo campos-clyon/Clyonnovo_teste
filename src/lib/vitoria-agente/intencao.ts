@@ -41,7 +41,7 @@
  */
 
 import type Anthropic from "@anthropic-ai/sdk";
-import { linkDaCandidatura, respostaAoCandidato } from "../candidato-a-parceiro";
+import { comANotaDaZonaCoberta, linkDaCandidatura, respostaAoCandidato } from "../candidato-a-parceiro";
 import type { IdDoConcelho } from "../concelhos-da-cobertura";
 import { EUROS_DAS_FONTES } from "../o-que-o-site-sabe";
 import { conhecimentoDoSite, OS_LIMITES, QUEM_E_A_VITORIA } from "./prompt-da-vitoria";
@@ -268,7 +268,7 @@ export const PASSO_A_UMA_PESSOA_DA_EQUIPA = "Obrigada pela mensagem. Passo-a a u
  */
 export function decidirPelaIntencao(
   l: LeituraDaIntencao | null,
-  c: { perguntaPendente: string | null; zona: IdDoConcelho | null },
+  c: { perguntaPendente: string | null; zona: IdDoConcelho | null; zonaJaCoberta?: boolean },
 ): DecisaoDaIntencao {
   if (!l) return { tipo: "regras", porque: "sem leitura do modelo" };
   switch (l.intencao) {
@@ -280,8 +280,8 @@ export function decidirPelaIntencao(
       const ligacao = linkDaCandidatura(c.zona);
       const texto = l.resposta ? comALigacao(l.resposta, ligacao) : "";
       const bloqueio = texto ? motivoParaBloquearAResposta(texto, true) : "sem resposta";
-      if (!bloqueio) return { tipo: "candidato", texto, doModelo: true };
-      return { tipo: "candidato", texto: respostaAoCandidato(c.zona), doModelo: false };
+      if (!bloqueio) return { tipo: "candidato", texto: comANotaDaZonaCoberta(texto, !!c.zonaJaCoberta), doModelo: true };
+      return { tipo: "candidato", texto: respostaAoCandidato(c.zona, !!c.zonaJaCoberta), doModelo: false };
     }
     case "parceiro_registado": {
       const ok = l.resposta && !motivoParaBloquearAResposta(l.resposta, false);

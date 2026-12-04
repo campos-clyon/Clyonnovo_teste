@@ -968,7 +968,8 @@ async function aoCandidato(telefone: string, texto: string): Promise<boolean> {
     return true;
   }
   const zona = cand.zonaDoCandidato(fio.filter((m) => m.direccao === "in").map((m) => m.texto).concat(texto));
-  await enviarTextoWhatsApp(telefone, cand.respostaAoCandidato(zona));
+  const { zonaJaCobertaNaBase } = await import("@/lib/zona-coberta-na-base");
+  await enviarTextoWhatsApp(telefone, cand.respostaAoCandidato(zona, zona ? await zonaJaCobertaNaBase(zona) : false));
   await fecharComoCandidato(telefone, rascunho);
   return true;
 }

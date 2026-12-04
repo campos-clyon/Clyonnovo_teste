@@ -19,6 +19,7 @@ import {
 import { dividasDe, type TrabalhoNaCarteira } from "./carteira";
 import { explicacaoDoStandBy } from "./valor-em-atraso";
 import { respostaAoProfissional } from "./vitoria-aos-profissionais";
+import { FATURAS_DO_TRABALHO_RESPOSTA } from "./textos-aos-parceiros";
 
 /*
  * d163 (CEO e dono, 30-11-2026) — O QUE O PARCEIRO LÊ, antes e depois de
@@ -139,6 +140,7 @@ describe("d163 — um trabalho concreto, pela flag dele", () => {
     const r = respostaAoProfissional("pagar_a_taxa", { porPagar: [{ pedidoId: 700, taxa: 10, ivaDaTaxa: 0, total: 10 }] } as never);
     expect(r).toContain("no trabalho #700, 10,00 € (só a taxa da plataforma, sem IVA)");
     const quem = respostaAoProfissional("quem_me_paga");
-    expect(quem).toContain("Nos contratados a partir de 16/12, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA.");
+    // d55: a frase única das faturas (a mesma da Ajuda), com as datas das constantes.
+    expect(quem).toContain(FATURAS_DO_TRABALHO_RESPOSTA);
   });
 });

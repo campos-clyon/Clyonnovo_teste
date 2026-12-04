@@ -1,4 +1,5 @@
 import { concelhoDoCodigoPostal, concelhoDoTexto, type IdDoConcelho } from "./concelhos-da-cobertura";
+import { NOTA_DE_ZONA_JA_COBERTA } from "./pagina-de-recrutamento";
 
 /*
  * QUEM QUER SER PARCEIRO, MOTORISTA OU AJUDANTE — 17-11-2026 (decisão d69).
@@ -89,13 +90,24 @@ export const OBRIGADA_PELO_INTERESSE = "Obrigada pelo interesse em trabalhar com
 export const AS_FOTOGRAFIAS_DA_CARRINHA =
   "Na candidatura juntam-se 1 a 4 fotografias da carrinha, que são obrigatórias. A equipa da CLYON vê a candidatura e fala consigo.";
 
-/** A resposta, em três linhas. Tem tradução fixa (traducoes-fixas-da-vitoria.json). */
-export function respostaAoCandidato(zona: IdDoConcelho | null): string {
+/**
+ * A resposta, em três linhas (quatro, se a zona dele já está bem coberta). Tem
+ * tradução fixa (traducoes-fixas-da-vitoria.json). d58 (04-12-2026): a quem vem
+ * de uma zona já coberta diz-se que fica em lista e é chamado quando houver
+ * pedidos — a mesma frase da nota do formulário (`NOTA_DE_ZONA_JA_COBERTA`).
+ */
+export function respostaAoCandidato(zona: IdDoConcelho | null, zonaJaCoberta = false): string {
   return [
     OBRIGADA_PELO_INTERESSE,
     `A candidatura de parceiro faz-se no site, em poucos minutos: ${linkDaCandidatura(zona)}`,
     AS_FOTOGRAFIAS_DA_CARRINHA,
+    ...(zonaJaCoberta ? [NOTA_DE_ZONA_JA_COBERTA] : []),
   ].join("\n");
+}
+
+/** A mesma frase, posta no fim de uma resposta que o modelo escreveu (uma só vez). */
+export function comANotaDaZonaCoberta(texto: string, zonaJaCoberta: boolean): string {
+  return zonaJaCoberta && !texto.includes(NOTA_DE_ZONA_JA_COBERTA) ? `${texto}\n${NOTA_DE_ZONA_JA_COBERTA}` : texto;
 }
 
 /** O porquê do fecho na Mesa das conversas — sai da fila dos clientes. */

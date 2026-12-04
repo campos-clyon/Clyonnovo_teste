@@ -11,11 +11,18 @@ import {
   GMAIL_RECEBIDO,
   IPHONE_USA_O_PAINEL,
   PARAR_E_VOLTAR_A_RECEBER_AVISOS,
+  FATURAS_DO_TRABALHO_RESPOSTA,
+  FOLHA_DE_HORAS_RESPOSTA,
   PEDIR_O_GMAIL,
   QUANDO_RESPONDEM,
+  REGIME_DE_IVA_OBRIGATORIO_TEXTO,
   textoSemPedidos,
 } from "./textos-aos-parceiros";
-import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE_CURTA, FATURA_UNICA_DESDE_DIA_E_MES } from "./taxas-plataforma";
+import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE, FATURA_UNICA_DESDE_DIA_E_MES } from "./taxas-plataforma";
+
+/** O dia da fatura única, da constante (nunca escrito à mão): é o «dia 16» que um parceiro pergunta. */
+const DIA_DA_FATURA_UNICA = String(FATURA_UNICA_DESDE.getUTCDate());
+const FALA_DO_DIA_DA_FATURA_UNICA = new RegExp(`\\bdia ${DIA_DA_FATURA_UNICA}\\b|\\b${DIA_DA_FATURA_UNICA} de dezembro\\b`);
 
 /**
  * A VITÓRIA RESPONDE AOS PROFISSIONAIS — d21 (CEO e dono, 13-11-2026). Puro.
@@ -81,7 +88,10 @@ export type TemaDaApp =
   | "iphone"
   | "gmail_do_teste"
   | "quando_respondem"
-  | "parar_e_voltar";
+  | "parar_e_voltar"
+  // d55/d57 (04-12-2026): as faturas do trabalho e a folha de horas, com a frase única da Ajuda.
+  | "fatura_unica"
+  | "folha_de_horas";
 
 export const TEMAS_DA_APP: readonly TemaDaApp[] = [
   "sem_pedidos",
@@ -90,6 +100,8 @@ export const TEMAS_DA_APP: readonly TemaDaApp[] = [
   "gmail_do_teste",
   "quando_respondem",
   "parar_e_voltar",
+  "fatura_unica",
+  "folha_de_horas",
 ];
 
 export type TemaDoParceiro = PerguntaDeDinheiro | TemaDaApp;
@@ -173,7 +185,7 @@ export function qualPerguntaDeDinheiro(texto: string): PerguntaDeDinheiro | null
     return "cliente_nao_pagou";
 
   // 6. O regime de IVA.
-  if (/\bregime (de )?iva\b|\bisent[oa]s?\b|\bart(igo|\.)? ?53\b|\b(porque|para que) (e que )?(me )?pedem o iva\b|\bregime do iva\b/.test(t))
+  if (/\bregime (de )?iva\b|\bisent[oa]s?\b|\bart(igo|\.)? ?53\b|\b(porque|para que) (e que )?(me )?pedem o iva\b|\bregime do iva\b|\b(tenho|preciso) de (confirmar|indicar|escolher|dizer) (o )?(meu )?(regime|tipo de fatura)\b/.test(t))
     return "regime_de_iva";
 
   // 5. O IBAN, o titular, o MB WAY (e um IBAN escrito na mensagem).
@@ -215,7 +227,7 @@ export function qualPerguntaDeDinheiro(texto: string): PerguntaDeDinheiro | null
 const UM_GMAIL = /[\w.+-]+@(?:gmail|googlemail)\.com\b/i;
 
 /**
- * QUAL É O TEMA — as 10 de dinheiro e os 6 da app (d10). O Gmail do teste
+ * QUAL É O TEMA — as 10 de dinheiro e os 8 da app (6 da d10, mais a fatura única e a folha de horas). O Gmail do teste
  * primeiro (traz um endereço), depois o dinheiro, depois os da app; a mesma
  * ordem decide os que se parecem («não recebo pedidos» nunca é «como sou
  * escolhido»). Lê a mensagem inteira, sem acentos. `null`: passa à equipa.
@@ -227,6 +239,26 @@ export function qualTemaDoParceiro(texto: string): TemaDoParceiro | null {
   // O Gmail para a lista dos testadores: um endereço Gmail, ou a Play a dizer que o item não está disponível.
   if (UM_GMAIL.test(texto) || /\b(este )?item nao (esta|fica|aparece) disponivel\b|\bnao esta disponivel (no|para o) (meu )?(pais|telemovel|dispositivo)\b/.test(t))
     return "gmail_do_teste";
+
+  // d57: a folha de horas (antes do dinheiro: «não me deixa dar por feito» não é a conta bloqueada).
+  if (
+    /\bfolha de horas\b/.test(t) ||
+    /\b(nao|nunca) (me )?(deixa|deixou|consigo|consegui|da para|posso)\b.*\bdar (o trabalho |a mudanca )?por (feito|concluid[oa]|terminad[oa]|fechad[oa])\b/.test(t) ||
+    /\b(como|onde|quando) (e que )?(se )?(preencho|preencher|preenche|ponho|registo|lanco|meto)\b.*\bhoras\b/.test(t) ||
+    /\bpreench\w* (as |a folha das )?horas\b/.test(t)
+  )
+    return "folha_de_horas";
+
+  // d55: quantas faturas, que fatura, que IVA cobrar, o dia 16 (a fatura única). O regime (isenção) vem do dinheiro.
+  const f = t.replace(/factur/g, "fatur");
+  if (
+    !/\b(regime|isent[oa]s?|art(igo|\.)? ?53)\b/.test(f) &&
+    (/\b(que|qual|quantas?|quantos?|quais)\b.{0,25}\bfaturas?\b/.test(f) ||
+      /\b(uma so|so uma|unica|duas|dupla) faturas?\b|\bfaturas? (unica|so|dupla)\b/.test(f) ||
+      /\bque iva (cobro|devo cobrar|ponho|passo|aplico|levo)\b|\b(cobro|ponho|passo) (o )?iva\b/.test(f) ||
+      (FALA_DO_DIA_DA_FATURA_UNICA.test(f) && /\b(que|o que|muda|mudou|acontece|a partir|fatur\w*|iva)\b/.test(f)))
+  )
+    return "fatura_unica";
 
   const dinheiro = qualPerguntaDeDinheiro(texto);
   if (dinheiro) return dinheiro;
@@ -279,7 +311,7 @@ export function qualTemaDoParceiro(texto: string): TemaDoParceiro | null {
 /** O valor exacto da referência de cada trabalho, como a carteira o tem. */
 function valoresDaReferencia(v: ValoresDaCarteira): string {
   if (v.porPagar.length === 0) {
-    // d163: nos contratados a partir de 15-12-2026, só a taxa, sem IVA.
+    // d163: nos contratados a partir de 16-12-2026, só a taxa, sem IVA.
     return `com o valor exato: a taxa da plataforma, com o IVA dela nos trabalhos contratados até ${CONTRATADOS_ATE_CURTA}. Neste momento não tem nenhum valor por pagar.`;
   }
   const cada = v.porPagar
@@ -307,9 +339,8 @@ export function respostaAoProfissional(
     case "quem_me_paga":
       return (
         "O cliente paga-lhe directamente, por transferência, MB WAY ou em dinheiro. " +
-        // d163: a partir de 15-12-2026, nos contratados desde então, uma só fatura ao cliente e só a taxa, sem IVA.
-        `Depois passa à CLYON a taxa da plataforma e o IVA dessa taxa, nos trabalhos contratados até ${CONTRATADOS_ATE_CURTA}. ` +
-        `Nos contratados a partir de ${FATURA_UNICA_DESDE_CURTA}, passa ao cliente uma só fatura, pelo total, e à CLYON só a taxa, sem IVA. ` +
+        // d55 (04-12-2026): as faturas, na frase única da Ajuda (as datas saem das constantes).
+        `${FATURAS_DO_TRABALHO_RESPOSTA} ` +
         "Os trabalhos antigos, já pagos à CLYON, seguem como estavam."
       );
     case "pagar_a_taxa":
@@ -354,11 +385,7 @@ export function respostaAoProfissional(
         "Mudar estes dados pede a sua palavra-passe."
       );
     case "regime_de_iva":
-      return (
-        "Para o cliente ver o total certo antes de o escolher: com IVA, se fatura com IVA, ou sem IVA, se está isento (art. 53.º). " +
-        "Escolha-o e grave em A minha conta › Faturação, mesmo que já lá esteja. " +
-        "Se estiver errado, o cliente paga-lhe um valor diferente do que viu."
-      );
+      return REGIME_DE_IVA_OBRIGATORIO_TEXTO;
     case "pagou_em_dinheiro":
       return (
         "O cliente deve pagar-lhe o valor que aparece no pedido, que já conta com o seu regime de IVA. " +
@@ -401,6 +428,10 @@ export function respostaAoTemaDaApp(
       return QUANDO_RESPONDEM;
     case "parar_e_voltar":
       return PARAR_E_VOLTAR_A_RECEBER_AVISOS;
+    case "fatura_unica":
+      return FATURAS_DO_TRABALHO_RESPOSTA;
+    case "folha_de_horas":
+      return FOLHA_DE_HORAS_RESPOSTA;
   }
 }
 

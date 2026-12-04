@@ -21,6 +21,7 @@ import {
   zonaDoCandidato,
 } from "../candidato-a-parceiro";
 import { conversaAnonimizada } from "./anonimizar";
+import type { IdDoConcelho } from "../concelhos-da-cobertura";
 import { clienteDoClaude, type ClienteDoClaude } from "./cliente";
 import { dentroDoTecto } from "./custo";
 import {
@@ -38,6 +39,8 @@ export type PortasDaIntencao = {
   fio: () => Promise<Array<{ direccao: string; texto: string }>>;
   perguntaPendente: (passo: string, dados: Record<string, unknown>) => string | null;
   gastoETecto: () => Promise<{ gastoUsd: number; tectoUsd: number }>;
+  /** d58: a zona dele já está bem coberta? (Sem esta porta, não se diz.) */
+  zonaJaCoberta?: (zona: IdDoConcelho) => Promise<boolean>;
   registar: (l: { resultado: unknown; modelo: string | null; uso: unknown; custoUsd: number; erro: string | null; texto: string | null }) => Promise<void>;
 };
 
@@ -62,6 +65,7 @@ export async function decidirAIntencaoComPortas(texto: string, agora: Date, p: P
     const ultima = conversaAnonimizada([{ direccao: "in", texto }], quem)[0].texto;
 
     const zona = zonaDoCandidato(fio.filter((m) => m.direccao === "in").map((m) => m.texto).concat(texto));
+    const zonaCoberta = zona && p.zonaJaCoberta ? p.zonaJaCoberta(zona).catch(() => false) : Promise.resolve(false);
     /*
      * d129c (26-11-2026): A RESPOSTA À PERGUNTA DA DÚVIDA («Quer pedir um
      * serviço ou trabalhar connosco como parceiro?») lê-se aqui, sem o modelo.
@@ -69,12 +73,12 @@ export async function decidirAIntencaoComPortas(texto: string, agora: Date, p: P
     const duvida = perguntouADuvida(fio);
     if (duvida) {
       const e = escolhaNaDuvida(texto);
-      if (e === "parceiro") return { tipo: "candidato", texto: respostaAoCandidato(zona), doModelo: false };
+      if (e === "parceiro") return { tipo: "candidato", texto: respostaAoCandidato(zona, await zonaCoberta), doModelo: false };
       if (e === "cliente") return perguntaPendente ? { tipo: "responder", texto: `Com certeza. ${perguntaPendente}` } : { tipo: "regras", porque: "escolheu pedir um serviço" };
     }
 
     const r = await lerAIntencao({ agora, conversa, ultima, perguntaFeita: perguntaPendente }, p.cliente);
-    let decisao = decidirPelaIntencao(r.leitura, { perguntaPendente, zona });
+    let decisao = decidirPelaIntencao(r.leitura, { perguntaPendente, zona, zonaJaCoberta: await zonaCoberta });
     /*
      * d129c: O CANDIDATO SÓ COM A INTENÇÃO EXPLÍCITA, e nunca a meio de uma
      * recolha de um cliente que está a responder (`guardaDoCandidato`).
@@ -129,6 +133,7 @@ export async function decidirAIntencao(telefone: string, texto: string, agora: D
         return null;
       }
     },
+    zonaJaCoberta: async (z) => (await import("../zona-coberta-na-base")).zonaJaCobertaNaBase(z),
     gastoETecto: async () => {
       const { gastoDeHojeUsd, tectoDiarioUsd } = await import("./na-base");
       return { gastoUsd: await gastoDeHojeUsd(agora), tectoUsd: await tectoDiarioUsd() };
