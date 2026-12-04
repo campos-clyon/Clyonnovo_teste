@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-04-2",
+      "nota": "Em Conta › Faturação e IVA, o «Saiba mais» por baixo do regime explica o que quer dizer cada opção e a data a partir da qual tem de o indicar.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-04",
       "nota": "No dia do trabalho o pedido abre na folha: marque as horas sem «Cheguei» e acrescente dias com «+».\nA hora escreve-se como quiser (1215 fica 12:15). O mínimo à hora é de 2 horas.",
       "updates": [

@@ -22,7 +22,7 @@ import {
 } from "../../../../src/lib/guia-de-residuos";
 import { diaEmLisboa } from "../../../../src/lib/hora-de-lisboa";
 import { faltasEm, type Perfil } from "../../lib/conta";
-import { asFaturasDoTrabalhoAoParceiro, corpoDoRegime, linhaDoPerfilFiscal, regimeInicial, REGIME_POR_CONFIRMAR } from "../../lib/novo-modelo";
+import { asFaturasDoTrabalhoAoParceiro, BOTAO_SAIBA_MAIS_DO_REGIME, corpoDoRegime, linhaDoPerfilFiscal, regimeInicial, REGIME_POR_CONFIRMAR, SAIBA_MAIS_DO_REGIME } from "../../lib/novo-modelo";
 import { ESPACO, LETRA, useCores } from "../../tema";
 
 /**
@@ -34,6 +34,29 @@ import { ESPACO, LETRA, useCores } from "../../tema";
  * painel manda-os sempre e desfaz a verificação a cada gravação. Aqui só
  * seguem quando ele os mudou.
  */
+/** Um botão que abre e fecha uma frase (fechado por omissão). */
+function SaibaMais({ rotulo, texto }: { rotulo: string; texto: string }) {
+  const c = useCores();
+  const [aberto, setAberto] = useState(false);
+  return (
+    <View style={{ gap: ESPACO.s }}>
+      <Pressable
+        onPress={() => setAberto((a) => !a)}
+        accessibilityRole="button"
+        accessibilityLabel={rotulo}
+        accessibilityState={{ expanded: aberto }}
+        hitSlop={8}
+        style={{ alignSelf: "flex-start", minHeight: 36, justifyContent: "center" }}
+      >
+        <Text style={{ color: c.marca, fontWeight: "700", fontSize: LETRA.pequena + 1, textDecorationLine: "underline" }}>
+          {rotulo} {aberto ? "▴" : "▾"}
+        </Text>
+      </Pressable>
+      {aberto ? <Text style={{ color: c.tinta, fontSize: LETRA.pequena + 1, lineHeight: 20 }}>{texto}</Text> : null}
+    </View>
+  );
+}
+
 export default function EcraDaFaturacao() {
   const c = useCores();
   const margens = useSafeAreaInsets();
@@ -171,6 +194,7 @@ function Formulario({ perfil, aoGravar }: { perfil: Perfil; aoGravar: () => Prom
               setRegimeEscolhido(true);
             }}
           />
+          <SaibaMais rotulo={BOTAO_SAIBA_MAIS_DO_REGIME} texto={SAIBA_MAIS_DO_REGIME} />
         </GrupoComErro>
       </Caixa>
 

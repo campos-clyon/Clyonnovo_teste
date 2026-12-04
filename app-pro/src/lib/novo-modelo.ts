@@ -36,6 +36,7 @@ import {
   type EstadoDoValorAPassar,
   type FaixaDoValorAPassar,
 } from "../../../src/lib/como-recebe-no-novo-modelo";
+import { REGIME_DE_IVA_OBRIGATORIO_TEXTO } from "../../../src/lib/textos-aos-parceiros";
 import type { ProntoParaReceber } from "../../../src/lib/pronto-para-receber";
 
 export { PAGAR_O_VALOR_EM_ATRASO, NOME_DA_FATURA, MENSAGENS_DA_FATURA, COMO_PAGAR_EM_PALAVRAS, PARTE_DA_CLYON_COM_RESERVA };
@@ -286,6 +287,16 @@ export function corpoDoRegime(
 
 /** A mesma frase do painel por baixo de «Regime de IVA» quando está por confirmar. */
 export const REGIME_POR_CONFIRMAR = "Por confirmar: escolha um dos dois e guarde.";
+
+/**
+ * O «Saiba mais» por baixo do regime (d56): o que cada opção quer dizer, sem
+ * aconselhar nenhuma, e depois a frase do site (data do bloqueio e
+ * «confirme com o seu contabilista» vêm de `REGIME_DE_IVA_OBRIGATORIO_TEXTO`).
+ */
+export const BOTAO_SAIBA_MAIS_DO_REGIME = "Saiba mais";
+export const SAIBA_MAIS_DO_REGIME =
+  "«Isento (art. 53.º)»: a fatura que emite é com isenção de IVA. «Normal — 23 %»: a fatura que emite é com IVA. " +
+  REGIME_DE_IVA_OBRIGATORIO_TEXTO;
 
 /** O que `GET /api/profissionais/termos` devolve (d20). Sem sessão vem só a parte pública. */
 export type EstadoDosTermos = {
