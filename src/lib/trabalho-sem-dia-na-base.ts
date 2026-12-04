@@ -20,6 +20,7 @@ import type { Pool } from "mysql2/promise";
 import { appendOrderHistory, assistentePode, ensureNegociacoesTable, ensureSimulatorOrdersTable, getPool, interromperNumeroWhatsApp, saidasDoNumeroWhatsApp } from "./db";
 import { eParaNaoContactar } from "./nao-contactar";
 import { naJanelaDeContacto } from "./janela-de-contacto";
+import { diaEmLisboa, inicioDoDiaEmLisboa } from "./hora-de-lisboa";
 import {
   chaveDoSemDia,
   correrOSemDia,
@@ -125,7 +126,7 @@ async function etapasDe(pool: Pool, chaves: string[]): Promise<Map<string, Etapa
   return m;
 }
 
-async function reservar(pool: Pool, t: TrabalhoParaOSemDia, falta: FaltaMarcar, etapa: EtapaDoSemDia): Promise<boolean> {
+async function reservar(pool: Pool, t: TrabalhoParaOSemDia, falta: FaltaMarcar, etapa: EtapaDoSemDia, agora: Date): Promise<boolean> {
   await pool.execute("INSERT IGNORE INTO trabalhosSemDia (negociacaoId, falta, pedidoId, providerId) VALUES (?, ?, ?, ?)", [
     t.negociacaoId,
     falta,
@@ -133,9 +134,16 @@ async function reservar(pool: Pool, t: TrabalhoParaOSemDia, falta: FaltaMarcar, 
     t.providerId,
   ]);
   const col = COLUNA[etapa];
+  /*
+   * d212: o lembrete é de cada dia — reserva-se se ainda não saiu HOJE (em
+   * Lisboa); a coluna guarda o último. As outras etapas, uma vez só.
+   */
+  const deHoje = etapa === "lembrete" ? inicioDoDiaEmLisboa(diaEmLisboa(agora)) : null;
   const [u] = (await pool.execute(
-    `UPDATE trabalhosSemDia SET ${col} = UTC_TIMESTAMP() WHERE negociacaoId = ? AND falta = ? AND ${col} IS NULL`,
-    [t.negociacaoId, falta],
+    deHoje
+      ? `UPDATE trabalhosSemDia SET ${col} = UTC_TIMESTAMP() WHERE negociacaoId = ? AND falta = ? AND (${col} IS NULL OR ${col} < ?)`
+      : `UPDATE trabalhosSemDia SET ${col} = UTC_TIMESTAMP() WHERE negociacaoId = ? AND falta = ? AND ${col} IS NULL`,
+    deHoje ? [t.negociacaoId, falta, deHoje.toISOString().slice(0, 19).replace("T", " ")] : [t.negociacaoId, falta],
   )) as [{ affectedRows?: number }, unknown];
   return Number(u.affectedRows ?? 0) === 1;
 }
@@ -184,7 +192,7 @@ export async function correrOsTrabalhosSemDia(agora: Date = new Date()): Promise
       aVitoriaTrata: (t) => daVitoria.has(t.negociacaoId),
       trabalhos: () => contratadosPorFazer(pool),
       etapas: (chaves) => etapasDe(pool, chaves),
-      reservar: (t, falta, etapa) => reservar(pool, t, falta, etapa),
+      reservar: (t, falta, etapa) => reservar(pool, t, falta, etapa, agora),
       enviarAoParceiro,
       passarAEquipa: async (t, motivo) => {
         if (String(t.telefoneCliente ?? "").replace(/\D/g, "").length >= 9) await interromperNumeroWhatsApp(String(t.telefoneCliente), motivo.slice(0, 480));

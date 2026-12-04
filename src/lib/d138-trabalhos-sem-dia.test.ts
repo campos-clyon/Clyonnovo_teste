@@ -21,6 +21,7 @@ import {
   type EtapasDoSemDia,
   type TrabalhoParaOSemDia,
 } from "./trabalho-sem-dia";
+import { diaEmLisboa } from "./hora-de-lisboa";
 
 /*
  * d138 — O TRABALHO SEM DIA (27-11-2026, o dono): «Não podemos aceitar que os
@@ -63,7 +64,9 @@ function mundo(lista: TrabalhoParaOSemDia[], opcoes: { naoContactar?: string[]; 
     reservar: async (t, falta, etapa) => {
       const k = `${t.negociacaoId}:${falta}`;
       const e = etapas.get(k) ?? {};
-      if (e[col[etapa]]) return false;
+      const ja = e[col[etapa]] as Date | undefined;
+      // d212: o lembrete reserva-se uma vez por dia de Lisboa; o resto, uma vez só.
+      if (ja && (etapa !== "lembrete" || diaEmLisboa(ja) === diaEmLisboa(agora))) return false;
       etapas.set(k, { ...e, [col[etapa]]: agora });
       return true;
     },
@@ -144,9 +147,9 @@ describe("d138 — os textos (quem marca é o parceiro)", () => {
     expect(avisoAoParceiro([666], "hora")).toContain("falta a hora");
   });
 
-  it("o lembrete: «O trabalho #N ainda não tem dia marcado. Marque-o hoje na app.»", () => {
-    expect(lembreteAoParceiro([558], "dia")).toBe("CLYON · O trabalho #558 ainda não tem dia marcado. Marque-o hoje na app.");
-    expect(lembreteAoParceiro([558], "hora")).toBe("CLYON · O trabalho #558 ainda não tem hora marcada. Marque-a hoje na app.");
+  it("o lembrete (d212): «O trabalho #N ainda não tem dia marcado. Marque-o hoje na app ou no painel.»", () => {
+    expect(lembreteAoParceiro([558], "dia")).toBe("CLYON · O trabalho #558 ainda não tem dia marcado. Marque-o hoje na app ou no painel.");
+    expect(lembreteAoParceiro([558], "hora")).toBe("CLYON · O trabalho #558 ainda não tem hora marcada. Marque-a hoje na app ou no painel.");
   });
 
   it("a resposta ao aviso reconhece-se pelo texto; «não consigo contactar o cliente» lê-se", () => {
@@ -177,10 +180,10 @@ describe("d138 — a decisão de cada passagem", () => {
     }
   });
 
-  it("d149: o lembrete 1 dia depois da contratação (não ao 2.º), uma vez, e nunca no dia do aviso", () => {
+  it("d212: o lembrete a partir de 1 dia depois da contratação, um por dia, e nunca no dia do aviso", () => {
     const d0 = lisboa("2026-11-20T15:00:00");
     const d1 = lisboa("2026-11-21T10:00:00");
-    const d2 = lisboa("2026-11-22T10:00:00");
+    const d2 = lisboa("2026-11-23T10:00:00"); // segunda (o domingo, 22, não tem mensagens — d212)
     const s0b = semDiaDoTrabalho({ criadaEm: lisboa(CONTRATO) }, d0)!;
     const s1 = semDiaDoTrabalho({ criadaEm: lisboa(CONTRATO) }, d1)!;
     const s2 = semDiaDoTrabalho({ criadaEm: lisboa(CONTRATO) }, d2)!;
@@ -190,6 +193,8 @@ describe("d138 — a decisão de cada passagem", () => {
     expect(oQueFazerAoTrabalho(s2, { avisoEm: lisboa(CONTRATO) }, d2).lembrar).toBe(true);
     expect(oQueFazerAoTrabalho(s2, { avisoEm: d2 }, d2).lembrar).toBe(false);
     expect(oQueFazerAoTrabalho(s2, { avisoEm: lisboa(CONTRATO), lembreteEm: d2 }, d2).lembrar).toBe(false);
+    // d212: o lembrete de ontem não impede o de hoje.
+    expect(oQueFazerAoTrabalho(s2, { avisoEm: lisboa(CONTRATO), lembreteEm: d1 }, d2).lembrar).toBe(true);
   });
 
   it("ao 4.º dia, a equipa — uma vez, mesmo fora da janela (é por dentro)", () => {
@@ -203,7 +208,7 @@ describe("d138 — a decisão de cada passagem", () => {
 });
 
 describe("d138 — a passagem, de ponta a ponta (base fingida)", () => {
-  it("0/1/4 dias: aviso no dia, lembrete no dia seguinte (d149), equipa ao 4.º — e nada repetido entre passagens", async () => {
+  it("0/1/4 dias: aviso no dia, lembrete todos os dias (d212, sem domingo), equipa ao 4.º — e nada repetido no mesmo dia", async () => {
     const m = mundo([trabalho()]);
     const passar = (iso: string) => correrOSemDia(m.deps(lisboa(iso)));
     await passar("2026-11-20T10:10:00");
@@ -213,16 +218,19 @@ describe("d138 — a passagem, de ponta a ponta (base fingida)", () => {
     expect(m.aoParceiro).toHaveLength(1);
     await passar("2026-11-21T10:00:00");
     await passar("2026-11-21T15:00:00");
-    expect(m.aoParceiro.map((x) => x.texto)[1]).toBe("CLYON · O trabalho #558 ainda não tem dia marcado. Marque-o hoje na app.");
+    expect(m.aoParceiro.map((x) => x.texto)[1]).toBe("CLYON · O trabalho #558 ainda não tem dia marcado. Marque-o hoje na app ou no painel.");
     expect(m.aoParceiro).toHaveLength(2);
+    // Domingo (22): nada.
     await passar("2026-11-22T10:00:00");
     expect(m.aoParceiro).toHaveLength(2);
     await passar("2026-11-23T10:00:00");
+    await passar("2026-11-23T16:00:00");
+    expect(m.aoParceiro).toHaveLength(3);
     expect(m.equipa).toHaveLength(0);
     await passar("2026-11-24T10:00:00");
     await passar("2026-11-24T10:10:00");
     expect(m.equipa).toEqual(["Sem data há 4 dias — combine já — trabalho #558 com Rui Exemplo"]);
-    expect(m.aoParceiro).toHaveLength(2);
+    expect(m.aoParceiro).toHaveLength(4);
     expect(m.aoCliente).toHaveLength(0);
   });
 

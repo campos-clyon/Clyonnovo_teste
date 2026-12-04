@@ -10,10 +10,12 @@
  *
  *   · logo a seguir (e já, para os que existem): o aviso ao parceiro —
  *     «Combine o dia e a hora com o cliente e marque-os no pedido #N»;
- *   · 1 dia depois da contratação sem data (d149, 29-11-2026: antes era ao
- *     2.º dia): o pedido curto ao parceiro para marcar o dia;
+ *   · d212 (04-12-2026, o dono: «sempre que passar de um dia»): a partir do
+ *     dia seguinte à contratação, UM lembrete curto POR DIA (dias 1, 2, 3…)
+ *     enquanto faltar o dia ou a hora — antes era um só (d149, ao 1.º dia);
  *   · ao 4.º dia: o cartão fica VERMELHO na Agenda e no «Precisa de si»
- *     («Sem data há N dias — combine já») e a conversa passa à equipa;
+ *     («Sem data há N dias — combine já») e a conversa passa à equipa — e os
+ *     lembretes diários continuam;
  *   · com o dia mas sem a HORA (meia-noite, o que fica de um dia sem hora),
  *     conta da mesma maneira — pede-se a hora.
  *
@@ -22,16 +24,18 @@
  * cliente recebe a confirmação curta do dia pelo caminho de sempre
  * (`aviso-de-data-ao-cliente.ts`).
  *
- * Mensagens só na janela de contacto (d7, 9h–20h); cada etapa uma vez por
- * trabalho; nunca o aviso e o lembrete no mesmo dia; os trabalhos do mesmo
- * parceiro vão juntos numa mensagem. O «não contactar» (d93) cala a pergunta
+ * Mensagens só na janela de contacto (d7, 9h–20h) e nunca ao domingo (d186,
+ * d212); o aviso uma vez por trabalho, o lembrete uma vez por dia; nunca o
+ * aviso e o lembrete do mesmo trabalho no mesmo dia; UMA mensagem por
+ * parceiro por passagem, com os pedidos dele todos, e um só lembrete por
+ * parceiro por dia. O «não contactar» (d93) cala a pergunta
  * ao cliente.
  */
 
-import { naJanelaDeContacto } from "./janela-de-contacto";
+import { naJanelaDeContacto, naJanelaDoClienteAutomatica } from "./janela-de-contacto";
 import { diaEmLisboa, instanteDaBase, pecasEmLisboa } from "./hora-de-lisboa";
 
-/** 1 dia depois da contratação sem data, o lembrete ao parceiro (d149; era ao 2.º dia). */
+/** A partir de 1 dia depois da contratação sem data, o lembrete ao parceiro — um por dia (d212; d149 era um só). */
 export const DIAS_PARA_O_LEMBRETE = 1;
 /** Ao 4.º dia sem data, vermelho e à equipa. */
 export const DIAS_PARA_A_EQUIPA = 4;
@@ -121,21 +125,28 @@ export type EtapasDoSemDia = {
 export type OQueFazer = { avisar: boolean; lembrar: boolean; equipa: boolean; perguntarAoCliente: boolean };
 
 /**
- * A DECISÃO DE UMA PASSAGEM. As mensagens só na janela de contacto; cada etapa
- * uma vez; o lembrete nunca no dia do aviso; a equipa ao 4.º dia (é por
+ * A DECISÃO DE UMA PASSAGEM. As mensagens só na janela de contacto (sem
+ * domingo); o aviso uma vez, o lembrete uma vez por dia (d212) e nunca no dia do aviso; a equipa ao 4.º dia (é por
  * dentro, não espera pela janela); a pergunta ao cliente só depois de o
  * parceiro a pedir, e não com a conversa já na equipa.
  */
 export function oQueFazerAoTrabalho(s: SemDia, e: EtapasDoSemDia | null | undefined, agora: Date): OQueFazer {
   const et = e ?? {};
-  const janela = naJanelaDeContacto(agora);
+  // d212: a janela de contacto (d7) e nunca ao domingo (d186).
+  const janela = naJanelaDeContacto(agora) && naJanelaDoClienteAutomatica(agora);
   const aviso = instanteDaBase(et.avisoEm ?? null);
   const hoje = diaEmLisboa(agora);
   const equipaJa = instanteDaBase(et.equipaEm ?? null) != null;
+  const ultimoLembrete = instanteDaBase(et.lembreteEm ?? null);
   return {
     avisar: janela && !aviso,
+    // d212: um por dia, enquanto faltar — nunca no dia do aviso, nem duas vezes no mesmo dia.
     lembrar:
-      janela && aviso != null && diaEmLisboa(aviso) !== hoje && !instanteDaBase(et.lembreteEm ?? null) && s.dias >= DIAS_PARA_O_LEMBRETE,
+      janela &&
+      aviso != null &&
+      diaEmLisboa(aviso) !== hoje &&
+      (ultimoLembrete == null || diaEmLisboa(ultimoLembrete) !== hoje) &&
+      s.dias >= DIAS_PARA_O_LEMBRETE,
     equipa: s.dias >= DIAS_PARA_A_EQUIPA && !equipaJa,
     perguntarAoCliente:
       janela && !equipaJa && s.dias < DIAS_PARA_A_EQUIPA && instanteDaBase(et.clientePedidoEm ?? null) != null && !instanteDaBase(et.clientePerguntadoEm ?? null),
@@ -162,18 +173,50 @@ export function avisoAoParceiro(pedidos: readonly number[], falta: FaltaMarcar):
     : `CLYON · Combine o dia e a hora com os clientes e marque-os nos pedidos ${lista(pedidos)} (app ou painel).`;
 }
 
-/** O lembrete, 1 dia depois da contratação (d149). */
+/**
+ * O lembrete de cada dia (d212): curto, com os números e onde marcar. Os
+ * pedidos do parceiro vão todos — os sem dia e os sem hora — numa mensagem.
+ */
 export function lembreteAoParceiro(pedidos: readonly number[], falta: FaltaMarcar): string {
-  const um = pedidos.length === 1;
-  if (falta === "hora") {
-    return um
-      ? `CLYON · O trabalho ${lista(pedidos)} ainda não tem hora marcada. Marque-a hoje na app.`
-      : `CLYON · Os trabalhos ${lista(pedidos)} ainda não têm hora marcada. Marque-a hoje na app.`;
-  }
-  return um
-    ? `CLYON · O trabalho ${lista(pedidos)} ainda não tem dia marcado. Marque-o hoje na app.`
-    : `CLYON · Os trabalhos ${lista(pedidos)} ainda não têm dia marcado. Marque-os hoje na app.`;
+  return lembreteDoDia(falta === "dia" ? pedidos : [], falta === "hora" ? pedidos : []);
 }
+
+/** O lembrete com os sem dia e os sem hora juntos. */
+export function lembreteDoDia(semDia: readonly number[], semHora: readonly number[]): string {
+  const ONDE = "na app ou no painel";
+  if (semDia.length > 0 && semHora.length > 0) {
+    return `CLYON · Ainda falta marcar o dia ${semDia.length === 1 ? "no trabalho" : "nos trabalhos"} ${lista(semDia)} e a hora ${semHora.length === 1 ? "no" : "nos"} ${lista(semHora)}. Marque-os hoje ${ONDE}.`;
+  }
+  if (semHora.length > 0) {
+    return semHora.length === 1
+      ? `CLYON · O trabalho ${lista(semHora)} ainda não tem hora marcada. Marque-a hoje ${ONDE}.`
+      : `CLYON · Os trabalhos ${lista(semHora)} ainda não têm hora marcada. Marque-a hoje ${ONDE}.`;
+  }
+  return semDia.length === 1
+    ? `CLYON · O trabalho ${lista(semDia)} ainda não tem dia marcado. Marque-o hoje ${ONDE}.`
+    : `CLYON · Os trabalhos ${lista(semDia)} ainda não têm dia marcado. Marque-os hoje ${ONDE}.`;
+}
+
+/**
+ * A MENSAGEM DE UMA PASSAGEM A UM PARCEIRO (d212): os avisos dos acabados de
+ * contratar e o lembrete dos que continuam sem dia, numa só.
+ */
+export function mensagemAoParceiroDoSemDia(itens: ReadonlyArray<{ tipo: "aviso" | "lembrete"; falta: FaltaMarcar; pedidoId: number }>): string {
+  const ids = (tipo: "aviso" | "lembrete", falta: FaltaMarcar) =>
+    [...new Set(itens.filter((i) => i.tipo === tipo && i.falta === falta).map((i) => i.pedidoId))].sort((a, b) => a - b);
+  const partes: string[] = [];
+  for (const falta of ["dia", "hora"] as const) {
+    const a = ids("aviso", falta);
+    if (a.length > 0) partes.push(avisoAoParceiro(a, falta));
+  }
+  const lDia = ids("lembrete", "dia");
+  const lHora = ids("lembrete", "hora");
+  if (lDia.length + lHora.length > 0) partes.push(lembreteDoDia(lDia, lHora));
+  return partes.map((p, i) => (i === 0 ? p : p.replace(/^CLYON · /, ""))).join(QUEBRA);
+}
+
+/** Entre as partes da mensagem, uma linha nova. */
+const QUEBRA = String.fromCharCode(10);
 
 /** O título do aviso na app Pro. */
 export function tituloNaApp(pedidos: readonly number[], falta: FaltaMarcar): string {
@@ -252,7 +295,7 @@ export type DependenciasDoSemDia = {
   trabalhos: () => Promise<TrabalhoParaOSemDia[]>;
   /** As etapas já feitas, por `${negociacaoId}:${falta}`. */
   etapas: (chaves: string[]) => Promise<Map<string, EtapasDoSemDia>>;
-  /** Reserva a etapa (uma vez só). false = já estava: não se faz outra vez. */
+  /** Reserva a etapa (uma vez só; o lembrete, uma vez por dia de Lisboa — d212). false = já estava: não se faz outra vez. */
   reservar: (t: TrabalhoParaOSemDia, falta: FaltaMarcar, etapa: EtapaDoSemDia) => Promise<boolean>;
   /** Manda ao parceiro (WhatsApp dos avisos e app Pro): os canais por onde saiu. */
   enviarAoParceiro: (t: TrabalhoParaOSemDia, texto: string, titulo: string, pedidos: number[]) => Promise<string[]>;
@@ -280,11 +323,22 @@ export async function correrOSemDia(d: DependenciasDoSemDia): Promise<{ linhas: 
   if (comFalta.length === 0) return { linhas };
   const etapas = await d.etapas(comFalta.map((x) => chaveDoSemDia(x.t.negociacaoId, x.s.falta)));
 
-  // As mensagens ao parceiro juntam-se por parceiro, por tipo e pelo que falta.
-  const grupos = new Map<string, { tipo: "aviso" | "lembrete"; falta: FaltaMarcar; t: TrabalhoParaOSemDia; membros: TrabalhoParaOSemDia[] }>();
+  /*
+   * d212: UMA mensagem por parceiro por passagem (os avisos e o lembrete
+   * juntos), e um só lembrete por parceiro por dia — se um trabalho dele já
+   * foi lembrado hoje, os outros ficam para o lembrete de amanhã.
+   */
+  const hoje = diaEmLisboa(d.agora);
+  const lembradosHoje = new Set<number>();
+  for (const { t, s } of comFalta) {
+    const l = instanteDaBase(etapas.get(chaveDoSemDia(t.negociacaoId, s.falta))?.lembreteEm ?? null);
+    if (l && diaEmLisboa(l) === hoje) lembradosHoje.add(t.providerId);
+  }
+  const grupos = new Map<number, { t: TrabalhoParaOSemDia; itens: Array<{ tipo: "aviso" | "lembrete"; falta: FaltaMarcar; t: TrabalhoParaOSemDia }> }>();
   for (const { t, s } of comFalta) {
     const e = etapas.get(chaveDoSemDia(t.negociacaoId, s.falta));
     const o = oQueFazerAoTrabalho(s, e, d.agora);
+    if (o.lembrar && lembradosHoje.has(t.providerId)) o.lembrar = false;
     if (d.aVitoriaTrata?.(t)) {
       o.equipa = false;
       o.perguntarAoCliente = false;
@@ -297,10 +351,9 @@ export async function correrOSemDia(d: DependenciasDoSemDia): Promise<{ linhas: 
     }
     const tipo = o.avisar ? "aviso" : o.lembrar ? "lembrete" : null;
     if (tipo) {
-      const k = `${t.providerId}:${tipo}:${s.falta}`;
-      const g = grupos.get(k) ?? { tipo, falta: s.falta, t, membros: [] };
-      g.membros.push(t);
-      grupos.set(k, g);
+      const g = grupos.get(t.providerId) ?? { t, itens: [] };
+      g.itens.push({ tipo, falta: s.falta, t });
+      grupos.set(t.providerId, g);
     }
     if (o.perguntarAoCliente && t.telefoneCliente && (await d.reservar(t, s.falta, "cliente"))) {
       if (await d.naoContactar(t.telefoneCliente).catch(() => true)) {
@@ -315,19 +368,21 @@ export async function correrOSemDia(d: DependenciasDoSemDia): Promise<{ linhas: 
   }
   // Um tecto por passagem (como os avisos de data): o que sobra sai na seguinte.
   for (const g of [...grupos.values()].slice(0, MENSAGENS_POR_PASSAGEM)) {
-    const reservados: number[] = [];
-    for (const m of g.membros) if (await d.reservar(m, g.falta, g.tipo)) reservados.push(m.pedidoId);
-    if (reservados.length === 0) continue;
-    const pedidos = [...new Set(reservados)].sort((a, b) => a - b);
-    const texto = g.tipo === "aviso" ? avisoAoParceiro(pedidos, g.falta) : lembreteAoParceiro(pedidos, g.falta);
-    const canais = await d.enviarAoParceiro(g.t, texto, tituloNaApp(pedidos, g.falta), pedidos).catch(() => [] as string[]);
-    const o = g.tipo === "aviso" ? "O aviso para marcar" : "O lembrete para marcar";
-    for (const id of pedidos) {
+    const feitos: typeof g.itens = [];
+    for (const i of g.itens) if (await d.reservar(i.t, i.falta, i.tipo)) feitos.push(i);
+    if (feitos.length === 0) continue;
+    const pedidos = [...new Set(feitos.map((i) => i.t.pedidoId))].sort((a, b) => a - b);
+    const texto = mensagemAoParceiroDoSemDia(feitos.map((i) => ({ tipo: i.tipo, falta: i.falta, pedidoId: i.t.pedidoId })));
+    const falta: FaltaMarcar = feitos.some((i) => i.falta === "dia") ? "dia" : "hora";
+    const canais = await d.enviarAoParceiro(g.t, texto, tituloNaApp(pedidos, falta), pedidos).catch(() => [] as string[]);
+    for (const i of feitos) {
+      const o = i.tipo === "aviso" ? "O aviso para marcar" : "O lembrete do dia para marcar";
       await d
-        .historico(id, canais.length ? `${o} ${g.falta === "dia" ? "o dia" : "a hora"} saiu a ${g.t.parceiro} (${canais.join(" e ")}).` : `${o} ${g.falta === "dia" ? "o dia" : "a hora"} NÃO saiu a ${g.t.parceiro}: sem os avisos do WhatsApp ligados nem a app.`)
+        .historico(i.t.pedidoId, canais.length ? `${o} ${i.falta === "dia" ? "o dia" : "a hora"} saiu a ${g.t.parceiro} (${canais.join(" e ")}).` : `${o} ${i.falta === "dia" ? "o dia" : "a hora"} NÃO saiu a ${g.t.parceiro}: sem os avisos do WhatsApp ligados nem a app.`)
         .catch(() => {});
     }
-    linhas.push(`${g.tipo} ${pedidos.map((p) => `#${p}`).join(",")} (${canais.join("+") || "sem canal"})`);
+    const tipos = [...new Set(feitos.map((i) => i.tipo))].join("+");
+    linhas.push(`${tipos} ${pedidos.map((p) => `#${p}`).join(",")} (${canais.join("+") || "sem canal"})`);
   }
   return { linhas };
 }
