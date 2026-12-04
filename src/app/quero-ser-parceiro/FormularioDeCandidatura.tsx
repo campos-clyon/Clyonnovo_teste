@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Camera, CheckCircle2, Loader2, X } from "lucide-react";
 import { CATEGORIAS_DOS_PROFISSIONAIS } from "@/lib/service-categories";
+import { NOTA_DE_ZONA_JA_COBERTA } from "@/lib/pagina-de-recrutamento";
 import { avisoDaZonaParaOParceiro } from "@/lib/parceiro-fora-da-zona";
 import { origemDaVisita } from "@/lib/origem-da-visita";
 import { origemParaACandidatura } from "@/lib/origem-da-candidatura";
@@ -332,6 +333,7 @@ export default function FormularioDeCandidatura({
             <span className="mt-1 block text-xs font-medium text-amber-700">
               {avisoDaZonaParaOParceiro(limiteDaZonaKm)}
             </span>
+            <span className="mt-1 block text-xs text-slate-500">{NOTA_DE_ZONA_JA_COBERTA}</span>
             {erroDe("cidade") && (
               <span className="mt-1 block text-xs text-red-600">{erroDe("cidade")}</span>
             )}

@@ -24,10 +24,10 @@ const PROIBIDO = /entulho|contentor|big ?bag|próprio dia|a CLYON paga|\d+ ?%|mi
 
 describe("o título e a descrição da /quero-ser-parceiro", () => {
   it("falam de trabalho com carrinha em Lisboa, e cabem no Google", () => {
-    expect(TITULO_DO_RECRUTAMENTO).toBe("Trabalho com carrinha: recolhas e mudanças em Lisboa");
+    expect(TITULO_DO_RECRUTAMENTO).toBe("Trabalho com carrinha: recolhas em Lisboa e Setúbal");
     expect([...`${TITULO_DO_RECRUTAMENTO} | CLYON`].length).toBeLessThanOrEqual(60);
     expect([...DESCRICAO_DO_RECRUTAMENTO].length).toBeLessThanOrEqual(155);
-    expect(DESCRICAO_DO_RECRUTAMENTO).toContain("Lisboa, Loures e Sintra");
+    expect(DESCRICAO_DO_RECRUTAMENTO).toContain("Lisboa, Loures, Sintra e Setúbal");
     expect(`${TITULO_DO_RECRUTAMENTO} ${DESCRICAO_DO_RECRUTAMENTO}`).not.toMatch(PROIBIDO);
   });
 });
@@ -38,6 +38,7 @@ describe("o bloco de Lisboa, Loures e da Linha de Sintra", () => {
       "lisboa",
       "loures",
       "sintra",
+      "setubal",
     ]);
     for (const l of ZONAS_DO_RECRUTAMENTO.ligacoes) {
       const u = new URL(l.href, "https://clyon.pt");

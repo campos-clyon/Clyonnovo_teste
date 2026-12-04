@@ -147,7 +147,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // a Linha de Sintra com as ligações por zona, e a linha das mudanças escolhidas (3 horas).
   // 30-11-2026 (d167): o «como recebe» diz que a parte da CLYON se paga na carteira, em «Pagar».
   // 30-11-2026 (d168): o testemunho de um parceiro, por cima do formulário.
-  "/quero-ser-parceiro": "2026-12-01",
+  // 04-12-2026 (d58): Setúbal (Palmela e Azeitão) no título, na descrição, no bloco das zonas e no primeiro ecrã; a nota da zona já coberta no formulário.
+  "/quero-ser-parceiro": "2026-12-04",
   // 17-11-2026 (d68): a Amora no título, na descrição e no H1 (a página para onde /recolha-moveis-amora vai).
   "/recolha-moveis-seixal": "2026-12-01",
   // 23-11-2026 (d5): o título de Lisboa (móveis) e o do Seixal (monos).

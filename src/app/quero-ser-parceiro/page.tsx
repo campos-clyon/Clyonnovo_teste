@@ -20,6 +20,7 @@ import ProcuraNaZona from "./ProcuraNaZona";
 import { APP_PRO_SO_EM_TESTE, APP_PRO_NA_PLAY } from "@/lib/links-da-app";
 import {
   DESCRICAO_DO_RECRUTAMENTO,
+  FRASE_DAS_ZONAS_NO_PRIMEIRO_ECRA,
   FOTOGRAFIA_DE_UM_PARCEIRO,
   TESTEMUNHO_DE_UM_PARCEIRO,
   TITULO_DO_RECRUTAMENTO,
@@ -117,6 +118,7 @@ export default async function QueroSerParceiroPage() {
             Recolhas de móveis e monos, esvaziamentos, mudanças e reparações. O cliente
             descreve o trabalho com fotografias; é só responder com o seu valor.
           </p>
+          <p className="mx-auto mt-3 max-w-xl text-sm font-medium text-slate-700">{FRASE_DAS_ZONAS_NO_PRIMEIRO_ECRA}</p>
           {pedidosDaSemana != null && (
             <p className="mx-auto mt-5 max-w-xl text-base text-slate-700">
               <strong className="text-2xl font-bold text-[#0B1929]">{pedidosDaSemana} pedidos</strong> de
