@@ -1,3 +1,6 @@
+import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE, FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
+import { dataPorExtensoEmLisboa } from "./hora-de-lisboa";
+import { REGIME_DE_IVA_OBRIGATORIO_DESDE } from "./novo-modelo";
 import { ATENDIMENTO_POR_EXTENSO } from "./horario-de-atendimento";
 
 /**
@@ -75,3 +78,41 @@ export const PARAR_E_VOLTAR_A_RECEBER_AVISOS =
   "Para deixar de receber os avisos de pedido novo por WhatsApp, responda PARAR a um deles. " +
   "Para voltar a recebê-los, ligue os avisos de pedido novo no WhatsApp em A minha conta, na app CLYON Pro ou no painel. " +
   "As notificações da app mudam-se nas definições do telemóvel.";
+
+/*
+ * d55 (04-12-2026, CEO e dono) — O REGIME DE IVA E A FATURA ÚNICA, DITOS IGUAL
+ * na Ajuda e (o I&D liga-o) na Vitória. As datas saem TODAS das constantes de
+ * `taxas-plataforma.ts`: nunca «16/12» nem «15/12» escritos aqui. Nunca se
+ * aconselha o regime: quem não sabe qual é confirma com o contabilista.
+ */
+
+/** O dia do bloqueio, da constante que o código usa para bloquear («16 de dezembro de 2026»). */
+export const DIA_DO_BLOQUEIO_DO_REGIME = dataPorExtensoEmLisboa(REGIME_DE_IVA_OBRIGATORIO_DESDE);
+
+/** O ecrã onde se indica o tipo de fatura (app CLYON Pro: Conta › Faturação e IVA; no painel, o mesmo nome). */
+export const ECRA_DO_REGIME = "Conta › Faturação e IVA";
+
+/** O regime de IVA (frase revista pelo Jurídico, 04-12-2026): sem «regime confirmado», sem aconselhar. */
+export const REGIME_DE_IVA_OBRIGATORIO_TEXTO =
+  `A partir de ${DIA_DO_BLOQUEIO_DO_REGIME}, às 00h de Lisboa, se não tiver indicado no seu perfil o tipo de fatura que emite (com IVA ou com isenção de IVA), não poderá aceitar pedidos nem enviar propostas. ` +
+  `Indique-o em ${ECRA_DO_REGIME}; tem de corresponder à verdade. Se não souber qual é o seu regime, confirme com o seu contabilista.`;
+
+/** «15/12/2026» e «16/12/2026», das constantes. */
+const ANO_DA_FATURA_UNICA = FATURA_UNICA_DESDE.getUTCFullYear();
+export const CONTRATADOS_ATE_COM_ANO = `${CONTRATADOS_ATE_CURTA}/${ANO_DA_FATURA_UNICA}`;
+export const FATURA_UNICA_DESDE_COM_ANO = `${FATURA_UNICA_DESDE_CURTA}/${ANO_DA_FATURA_UNICA}`;
+
+/** Quantas faturas tem um trabalho, antes e depois da fatura única (frase revista pelo Jurídico). */
+export const FATURA_UNICA_TEXTO =
+  `Os trabalhos contratados até ${CONTRATADOS_ATE_COM_ANO} mantêm as duas faturas; nos contratados a partir de ${FATURA_UNICA_DESDE_COM_ANO} há uma só fatura ao cliente, a do parceiro, e a CLYON fatura ao parceiro apenas a taxa da plataforma, isenta de IVA.`;
+
+/**
+ * A ressalva que a Ajuda leva sempre depois da fatura única: pode haver trabalhos
+ * contratados até à véspera ainda em curso (a ordem fala em 60 dias; tirar a
+ * ressalva é uma decisão, não um prazo automático).
+ */
+export const RESSALVA_DOS_CONTRATADOS_ANTES =
+  `Um trabalho contratado até ${CONTRATADOS_ATE_COM_ANO} continua com as duas faturas, mesmo que feche depois.`;
+
+/** A resposta completa da pergunta das faturas, com a ressalva. */
+export const FATURAS_DO_TRABALHO_RESPOSTA = `${FATURA_UNICA_TEXTO} ${RESSALVA_DOS_CONTRATADOS_ANTES}`;

@@ -1,4 +1,11 @@
-import { IPHONE_USA_O_PAINEL, PARAR_E_VOLTAR_A_RECEBER_AVISOS, QUANDO_RESPONDEM, textoSemPedidos } from "./textos-aos-parceiros";
+import {
+  FATURAS_DO_TRABALHO_RESPOSTA,
+  IPHONE_USA_O_PAINEL,
+  PARAR_E_VOLTAR_A_RECEBER_AVISOS,
+  QUANDO_RESPONDEM,
+  REGIME_DE_IVA_OBRIGATORIO_TEXTO,
+  textoSemPedidos,
+} from "./textos-aos-parceiros";
 import { A_SUA_PROPOSTA_VALE } from "./validade-da-proposta";
 
 /**
@@ -272,9 +279,9 @@ export function perguntasDoProfissional(
   faturaUnica?: boolean,
 ): PerguntaFrequente[] {
   const antigas = perguntasDoProfissionalNoModeloAntigo(taxas);
-  if (!novoModeloEmVigor(agora)) return [...antigas, ...perguntasDaAppEDoAtendimento()];
+  if (!novoModeloEmVigor(agora)) return [...antigas, ...perguntasDaAppEDoAtendimento(), ...perguntasDoRegimeEDasFaturas()];
   const novas = respostasDoNovoModelo(taxas, faturaUnica ?? faturaUnicaEmVigor(agora));
-  return [...antigas.map((p) => novas[p.pergunta] ?? p), novas[PERGUNTA_DO_DINHEIRO_RECEBIDO], ...perguntasDaAppEDoAtendimento()];
+  return [...antigas.map((p) => novas[p.pergunta] ?? p), novas[PERGUNTA_DO_DINHEIRO_RECEBIDO], ...perguntasDaAppEDoAtendimento(), ...perguntasDoRegimeEDasFaturas()];
 }
 
 /**
@@ -290,6 +297,17 @@ export function perguntasDaAppEDoAtendimento(): PerguntaFrequente[] {
     { pergunta: "Não me aparecem pedidos. O que verifico?", resposta: textoSemPedidos(null) },
     { pergunta: "Tenho iPhone: posso usar a CLYON Pro?", resposta: IPHONE_USA_O_PAINEL },
     { pergunta: "Como paro ou volto a receber avisos?", resposta: PARAR_E_VOLTAR_A_RECEBER_AVISOS },
+  ];
+}
+
+/**
+ * d55 (04-12-2026): o regime de IVA e as faturas — o mesmo texto que a Vitória
+ * passa a usar (`textos-aos-parceiros.ts`), com as datas das constantes.
+ */
+export function perguntasDoRegimeEDasFaturas(): PerguntaFrequente[] {
+  return [
+    { pergunta: "Tenho de confirmar o regime de IVA?", resposta: REGIME_DE_IVA_OBRIGATORIO_TEXTO },
+    { pergunta: "Quantas faturas tem um trabalho?", resposta: FATURAS_DO_TRABALHO_RESPOSTA },
   ];
 }
 
