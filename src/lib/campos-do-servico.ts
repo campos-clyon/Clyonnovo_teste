@@ -1,3 +1,4 @@
+import { CHAVE_DAS_PESSOAS_DO_PEDIDO, lerPessoasDoPedido } from "./tabela-das-mudancas";
 import { geocodificarMoradaDetalhado } from "./geocodificar";
 import { lerQuantidadeDeEntulho } from "./sacos-de-entulho";
 import {
@@ -43,6 +44,8 @@ export type CorpoComCamposDoServico = {
   estacionamentoDestino?: unknown;
   acessoDificilOrigem?: unknown;
   acessoDificilDestino?: unknown;
+  /** d209: «Pessoas na equipa» da mudança (2 a 8). */
+  pessoasNaEquipa?: unknown;
   entulhoEstado?: unknown;
   entulhoQuantidade?: unknown;
 };
@@ -105,6 +108,9 @@ export async function camposDoServico(
 
     paraOJson.originAccess = originAccess;
     paraOJson.destinationAccess = destinationAccess;
+    // d209: as pessoas na equipa, para os parceiros e para a folha.
+    const pessoas = lerPessoasDoPedido(corpo.pessoasNaEquipa);
+    if (pessoas != null) paraOJson[CHAVE_DAS_PESSOAS_DO_PEDIDO] = pessoas;
     paraOMotor.originAccess = originAccess;
     paraOMotor.destinationAccess = destinationAccess;
 

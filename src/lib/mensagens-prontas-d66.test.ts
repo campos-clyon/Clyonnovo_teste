@@ -215,7 +215,7 @@ describe("d62/d63: os acertos", () => {
   it("os cartões de /empresas e /sobre-nos com o com IVA ao lado", () => {
     expect(etiquetaComOIvaAoLado("esvaziamento_casa")).toBe("desde 260 € + IVA (319,80 € com IVA)");
     expect(etiquetaComOIvaAoLado("recolha_entulho")).toMatch(/€\/m³ \+ IVA \(.+€\/m³ com IVA\)$/);
-    expect(etiquetaComOIvaAoLado("mudanca")).toBe("referência desde 40 €/hora + IVA (49,20 €/hora com IVA)");
+    expect(etiquetaComOIvaAoLado("mudanca")).toBe("referência desde 58 €/hora + IVA (71,34 €/hora com IVA)");
     expect(etiquetaComOIvaAoLado("manutencao_casa")).toMatch(/^desde \d+ € \+ IVA \([\d,]+ € com IVA\)$/);
     for (const f of ["src/app/empresas/page.tsx", "src/app/sobre-nos/page.tsx"]) {
       const s = readFileSync(join(process.cwd(), f), "utf8");

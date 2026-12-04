@@ -1,3 +1,4 @@
+import { lerPessoasDoPedido } from "@/lib/tabela-das-mudancas";
 import { NextRequest, NextResponse } from "next/server";
 import { reservasDe } from "@/lib/reserva-na-base";
 import { ivaDaTaxaAssumidoDe, semFaturaDe } from "@/lib/iva-da-taxa-assumido-lido";
@@ -925,6 +926,8 @@ export async function GET(req: NextRequest) {
           vista.percursoKm != null && Number.isFinite(Number(vista.percursoKm))
             ? Number(vista.percursoKm)
             : null,
+        // d209: as pessoas na equipa da mudança, marcadas no backoffice (o painel e a app Pro).
+        pessoasNaEquipa: lerPessoasDoPedido(l.pessoasNaEquipa ?? null),
         entulhoEstado: (vista.entulhoEstado as string | undefined) ?? null,
         entulhoQuantidade: (vista.entulhoQuantidade as string | undefined) ?? null,
         entulhoQuantidadeDita: (vista.entulhoQuantidadeDita as string | undefined) ?? null,

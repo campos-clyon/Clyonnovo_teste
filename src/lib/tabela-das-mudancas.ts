@@ -10,7 +10,7 @@
  *   · a mudança é contratada À HORA — a base «hora», ao lado de «total» e
  *     «por carga» (`base-do-preco.ts`);
  *   · antes de alguém ver o trabalho, as horas contam-se pela TIPOLOGIA;
- *   · acima do raio incluído (15 km desde a d60), os 1,30 €/km contam TODOS os km, ida e volta;
+ *   · acima do raio incluído (20 km desde a d209), 1,50 € por cada km A MAIS, ida e volta;
  *   · a tabela PUBLICA-SE no site.
  *
  * Antes disto o motor dava 70 €/h com uma base fixa de 7 horas — 490 € a
@@ -27,15 +27,29 @@ import { baseDoPrecoDoCliente } from "./preco-do-cliente";
 import type { PrecoPublicoDasMudancas } from "./preco-publico-das-mudancas";
 
 /**
- * A. Mão de obra e viatura — viatura, motorista e dois ajudantes.
+ * A. Mão de obra e viatura.
  *
- * DESDE 16-11-2026 (d60, o CEO e o dono): a referência passa a 55 €/h com 3
- * pessoas (era 50 €), e há uma referência nova com 2 pessoas, 40 €/h. Só conta
- * com a lista de parceiros vazia: com parceiros, o preço é o de cada um.
+ * DESDE 04-12-2026 (d209, o CEO e o dono): o preço da hora sai de UMA função,
+ * `precoPorHora(pessoas)` — sem IVA, o que o cliente paga, com a taxa da
+ * plataforma dentro: 2 pessoas 58 €/h, 3 pessoas 65 €/h, e cada pessoa a mais
+ * +7 €/h (4 = 72, 5 = 79…). Eram 40 € (2), 55 € (3) e +13 € por pessoa (d60/d70).
+ * As constantes de baixo são esta função, para quem já as lia. Com parceiros
+ * na lista, o preço é o de cada um (a tarifa congelada não muda).
  */
-export const PRECO_POR_HORA = 55;
+export const PRECO_DA_HORA_DUAS_PESSOAS = 58;
+export const PRECO_DA_HORA_TRES_PESSOAS = 65;
+export const PRECO_POR_PESSOA_A_MAIS_SEM_IVA = 7;
 export const PESSOAS_NA_EQUIPA = 3;
-export const PRECO_POR_HORA_DUAS_PESSOAS = 40;
+
+/** O preço da hora da referência para n pessoas, sem IVA (2 → 58, 3 → 65, 4 → 72…). Abaixo de 2 conta 2. */
+export function precoPorHora(pessoas: number): number {
+  const n = Number.isFinite(pessoas) ? Math.max(2, Math.round(pessoas)) : PESSOAS_NA_EQUIPA;
+  if (n === 2) return PRECO_DA_HORA_DUAS_PESSOAS;
+  return PRECO_DA_HORA_TRES_PESSOAS + (n - PESSOAS_NA_EQUIPA) * PRECO_POR_PESSOA_A_MAIS_SEM_IVA;
+}
+
+export const PRECO_POR_HORA = precoPorHora(3);
+export const PRECO_POR_HORA_DUAS_PESSOAS = precoPorHora(2);
 /*
  * O MÍNIMO DE HORAS DA REFERÊNCIA — 2 horas desde 02-12-2026 (d192, o CEO e o
  * dono; eram 3 desde 13-10). É a fonte única: o site, o simulador, a folha, a
@@ -45,7 +59,7 @@ export const PRECO_POR_HORA_DUAS_PESSOAS = 40;
  */
 export const MINIMO_DE_HORAS = 2;
 
-/* ── AS PESSOAS A MAIS NA FOLHA — d70 (o CEO e o dono, 17-11-2026) ──────────
+/* ── AS PESSOAS A MAIS NA FOLHA — d70 (o CEO e o dono, 17-11-2026; +7 €/h desde a d209) ──
  *
  * Na folha da mudança (a do parceiro e a folha final da equipa) a equipa vai
  * de 2 a 8 pessoas. Acima de 3, a hora é a da equipa de 3 (a da folha ou a da
@@ -54,7 +68,6 @@ export const MINIMO_DE_HORAS = 2;
  * O simulador, a app de cliente, as páginas e a lista de parceiros continuam
  * com 2 ou 3: «só depois na folha com acordo do cliente» (dono).
  */
-export const PRECO_POR_PESSOA_A_MAIS_SEM_IVA = 13;
 export const PESSOAS_DA_FOLHA_MINIMO = 2;
 export const PESSOAS_DA_FOLHA_MAXIMO = 8;
 export type PessoasDaFolha = 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -72,7 +85,7 @@ export function pessoasAMais(pessoas: number): number {
 
 /**
  * O preço da hora para n pessoas (cêntimos, sem IVA) a partir do da equipa de
- * 3: 6200 com 3 → 7500 com 4 → 12700 com 8 (5 a mais). Com 2 ou 3 devolve o de 3 tal como
+ * 3: 6500 com 3 → 7200 com 4 → 10000 com 8 (5 a mais). Com 2 ou 3 devolve o de 3 tal como
  * vem (o de 2 é outro preço, o da tarifa).
  */
 export function precoDaHoraParaPessoasCent(precoDaEquipaDe3Cent: number, pessoas: PessoasDaFolha): number {
@@ -121,9 +134,13 @@ export function acordoParaGravar(a: {
   return { em: a.agora.toISOString(), por: a.quem.por, nome: a.quem.nome?.trim() ? a.quem.nome.trim().slice(0, 80) : null, pessoas: a.pessoas };
 }
 
-/** B. Deslocação — incluída até este raio (15 km desde a d60; eram 50); acima, cada km (ida e volta) paga-se. */
-export const RAIO_INCLUIDO_KM = 15;
-export const PRECO_POR_KM_LONGE = 1.3;
+/**
+ * B. Deslocação — d209 (04-12-2026): incluída até 20 km; acima, 1,50 € por cada
+ * km A MAIS, ida e volta: (km − 20) × 2 × 1,50 (110 km → 270 €), mais portagens.
+ * Eram 15 km e 1,30 € sobre TODOS os km (d60).
+ */
+export const RAIO_INCLUIDO_KM = 20;
+export const PRECO_POR_KM_LONGE = 1.5;
 
 /** D. Extras. */
 export const ELEVADOR_EXTERIOR = 120;
@@ -153,8 +170,9 @@ export const MATERIAIS: Material[] = [
  * profissional, e a taxa acresce-lhe: por isso parte-se do valor que, com a
  * taxa, dá os 50 € — 47,62 € com a taxa de 5 %.
  */
-export function valorDePartidaPorHora(taxas?: Taxas): number {
-  return baseDoPrecoDoCliente(PRECO_POR_HORA, taxas, "sem_iva") ?? PRECO_POR_HORA;
+export function valorDePartidaPorHora(taxas?: Taxas, pessoas: number = PESSOAS_NA_EQUIPA): number {
+  const hora = precoPorHora(pessoas);
+  return baseDoPrecoDoCliente(hora, taxas, "sem_iva") ?? hora;
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -460,13 +478,55 @@ export function pessoasDoMotor(tipologia: Tipologia | null | undefined): 2 | 3 {
   return pessoasParaACasa(tipologia, 2);
 }
 
-/** O preço da hora da referência para esta equipa, sem IVA. */
-export function precoPorHoraDaEquipa(pessoas: 2 | 3): number {
-  return pessoas === 2 ? PRECO_POR_HORA_DUAS_PESSOAS : PRECO_POR_HORA;
+/* ── AS PESSOAS NA EQUIPA DE UM PEDIDO — d209 (o CEO e o dono, 04-12-2026) ──
+ *
+ * No backoffice, Editar/Criar pedido de Mudança tem o campo «Pessoas na equipa»
+ * (2 a 8). Por omissão, pela tipologia, como o motor (`pessoasDoMotor`: T3 ou
+ * maior 3 pessoas, o resto 2). Escolher as pessoas mete o valor por hora
+ * (`precoPorHora`) e o mínimo. Grava-se no pedido (rawOrderJson, nesta chave)
+ * para os parceiros verem (painel, app Pro pela API, Mesa) e para a folha final
+ * abrir com as mesmas pessoas.
+ */
+export const CHAVE_DAS_PESSOAS_DO_PEDIDO = "pessoasNaEquipa" as const;
+
+/** «3», 3 → 3; fora de 2 a 8, ou não inteiro → null. */
+export function lerPessoasDoPedido(v: unknown): PessoasDaFolha | null {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v.trim()) : v;
+  return ePessoasDaFolha(n) ? n : null;
+}
+
+/** As pessoas gravadas num pedido (o rawOrderJson já lido, ou em texto). */
+export function pessoasDoPedido(raw: unknown): PessoasDaFolha | null {
+  let o: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      o = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!o || typeof o !== "object") return null;
+  return lerPessoasDoPedido((o as Record<string, unknown>)[CHAVE_DAS_PESSOAS_DO_PEDIDO]);
+}
+
+/** As pessoas por omissão de um pedido, pela tipologia que a descrição diz (T3 ou maior: 3). */
+export function pessoasPorOmissaoDoPedido(descricao: string | null | undefined): 2 | 3 {
+  return pessoasDoMotor(tipologiaDoTexto(descricao));
+}
+
+/** «2 pessoas · 58,00 €/h + IVA (71,34 € com IVA)» — a escolha do campo, com o preço. */
+export function pessoasComOPrecoEmTexto(pessoas: number): string {
+  const h = precoPorHora(pessoas);
+  return `${pessoas} pessoas · ${euros(h)}/h + IVA (${comIvaEscrito(h)} com IVA)`;
+}
+
+/** O preço da hora da referência para esta equipa, sem IVA (`precoPorHora`). */
+export function precoPorHoraDaEquipa(pessoas: number): number {
+  return precoPorHora(pessoas);
 }
 
 /** O mínimo da referência para esta equipa (as horas mínimas × o preço da hora), sem IVA. */
-export function minimoDaMudancaDaEquipa(pessoas: 2 | 3): number {
+export function minimoDaMudancaDaEquipa(pessoas: number): number {
   return precoPorHoraDaEquipa(pessoas) * MINIMO_DE_HORAS;
 }
 
@@ -481,11 +541,16 @@ export function andaresAPe(floor: string | number | null | undefined, hasElevato
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
-/** A deslocação: incluída até ao raio; acima, todos os km, ida e volta. */
-export function deslocacao(kmPercurso: number | null | undefined): number {
+/** Os km que se pagam: os que passam do raio incluído (0 até lá). */
+export function kmAMais(kmPercurso: number | null | undefined): number {
   const km = Number(kmPercurso);
   if (!Number.isFinite(km) || km <= RAIO_INCLUIDO_KM) return 0;
-  return Math.round(km * 2 * PRECO_POR_KM_LONGE * 100) / 100;
+  return Math.round((km - RAIO_INCLUIDO_KM) * 10) / 10;
+}
+
+/** A deslocação (d209): incluída até ao raio; acima, só os km a mais, ida e volta. */
+export function deslocacao(kmPercurso: number | null | undefined): number {
+  return Math.round(kmAMais(kmPercurso) * 2 * PRECO_POR_KM_LONGE * 100) / 100;
 }
 
 export type PontaDaMudanca = { floor?: string | number | null; hasElevator?: string | null };
@@ -539,6 +604,8 @@ export type OrcamentoDaMudanca = {
 
 const euros = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
 const arred = (v: number) => Math.round(v * 100) / 100;
+/** O mesmo valor com IVA, escrito como a tabela os escreve («61,50 €»). */
+const comIvaEscrito = (v: number) => euros(arred(v * (1 + TAXA_IVA)));
 /** «250,00–350,00 €», ou um valor só quando os extremos são iguais. */
 const eurosDeA = (de: number, ate: number) => (de === ate ? euros(de) : `${euros(de).replace(" €", "")}–${euros(ate)}`);
 
@@ -586,7 +653,7 @@ export function orcamentoDaMudanca(p: PedidoDeMudanca): OrcamentoDaMudanca {
 
   const linhas = [
     `${intervaloDeHorasEmTexto(intervalo).replace(/^entre/, "Entre")} × ${euros(porHora)} (viatura, motorista e ${pessoas === 2 ? "1 ajudante" : "2 ajudantes"}) = ${eurosDeA(maoMin, maoMax)}`,
-    desl > 0 ? `Deslocação: ${Number(p.kmPercurso).toFixed(0)} km × 2 × ${euros(PRECO_POR_KM_LONGE)} = ${euros(desl)} (mais portagens)` : null,
+    desl > 0 ? `Deslocação: ${horasEscritas(kmAMais(p.kmPercurso))} km acima dos ${RAIO_INCLUIDO_KM} × 2 × ${euros(PRECO_POR_KM_LONGE)} = ${euros(desl)} (mais portagens)` : null,
     andares > 0 ? `${andares} ${andares === 1 ? "andar" : "andares"} a pé × ${euros(porAndar)} = ${euros(custoDosAndares)}` : null,
     elevador > 0 ? `Elevador exterior: ${euros(elevador)}` : null,
     valorProtecao > 0 ? `Proteção (${materialEmTexto(PROTECAO_POR_TIPOLOGIA[t])}): ${euros(valorProtecao)}` : null,
@@ -702,9 +769,9 @@ export function desdeDaMudancaEmTexto(pp: PrecoPublicoDasMudancas | null | undef
   return d.referencia ? `na referência, ${frase}` : frase;
 }
 
-/** A deslocação numa frase. */
+/** A deslocação numa frase (d209: só os km a mais pagam). */
 export const DESLOCACAO_DA_MUDANCA =
-  `Até ${RAIO_INCLUIDO_KM} km a deslocação está incluída; acima disso, ${euros(PRECO_POR_KM_LONGE)} por km (ida e volta), mais portagens.`;
+  `O orçamento inclui a deslocação até ${RAIO_INCLUIDO_KM} km; acima, ${euros(PRECO_POR_KM_LONGE)} + IVA (${comIvaEscrito(PRECO_POR_KM_LONGE)} com IVA) por km a mais, ida e volta, mais portagens.`;
 
 /**
  * A MESMA DESLOCAÇÃO, A MEIO DE UMA FRASE E PARA O MODELO — 10-11-2026 (d28).
@@ -715,9 +782,9 @@ export const DESLOCACAO_DA_MUDANCA =
  * da orquestra chumba os números à mão.
  */
 export const DESLOCACAO_DA_MUDANCA_CURTA =
-  `acima de ${RAIO_INCLUIDO_KM} km, ${euros(PRECO_POR_KM_LONGE)} por km, ida e volta`;
+  `deslocação incluída até ${RAIO_INCLUIDO_KM} km; acima, ${euros(PRECO_POR_KM_LONGE)} + IVA por cada km a mais, ida e volta`;
 export const DESLOCACAO_DA_MUDANCA_PARA_O_MODELO =
-  `até ${RAIO_INCLUIDO_KM} km incluída; acima, ${PRECO_POR_KM_LONGE} €/km sobre todos os km, ida e volta, mais portagens`;
+  `até ${RAIO_INCLUIDO_KM} km incluída; acima, ${euros(PRECO_POR_KM_LONGE)} s/IVA (${comIvaEscrito(PRECO_POR_KM_LONGE)} c/IVA) por cada km a mais, ida e volta — (km − ${RAIO_INCLUIDO_KM}) × 2 × ${euros(PRECO_POR_KM_LONGE)} —, mais portagens`;
 
 /** O mínimo de uma mudança sem extras: as horas mínimas da equipa, sem IVA. */
 export const MINIMO_DA_MUDANCA = PRECO_POR_HORA * MINIMO_DE_HORAS;
@@ -726,20 +793,20 @@ export const MINIMO_DA_MUDANCA = PRECO_POR_HORA * MINIMO_DE_HORAS;
  * O MÍNIMO DIZ-SE SEMPRE COM AS PESSOAS — 17-11-2026 (d63, o CEO e o dono). Um
  * «mínimo 120 €» sozinho lia-se como o de qualquer mudança, e o motor, com a
  * equipa de 3, nunca cobra menos de `MINIMO_DA_MUDANCA`. As duas equipas, sempre
- * juntas: «mínimo 2 horas: 80 € + IVA com 2 pessoas, 110 € + IVA com 3» (d192).
+ * juntas: «mínimo 2 horas: 116 € + IVA com 2 pessoas, 130 € + IVA com 3» (d192, d209).
  */
 /** O mínimo com 2 pessoas (motorista e 1 ajudante), sem IVA. */
 export const MINIMO_DA_MUDANCA_DUAS_PESSOAS = PRECO_POR_HORA_DUAS_PESSOAS * MINIMO_DE_HORAS;
 
-/** «80 €», «98,40 €» — sem os cêntimos quando são zero. */
+/** «116 €», «142,68 €» — sem os cêntimos quando são zero. */
 const eurosDoMinimo = (v: number) => (Number.isInteger(arred(v)) ? `${arred(v)} €` : euros(arred(v)));
 
-/** «mínimo 2 horas: 80 € + IVA com 2 pessoas, 110 € + IVA com 3» — onde não se mostra o com IVA. */
+/** «mínimo 2 horas: 116 € + IVA com 2 pessoas, 130 € + IVA com 3» — onde não se mostra o com IVA. */
 export const MINIMO_DA_MUDANCA_EM_TEXTO =
   `mínimo ${MINIMO_DE_HORAS} horas: ${eurosDoMinimo(MINIMO_DA_MUDANCA_DUAS_PESSOAS)} + IVA com 2 pessoas, ` +
   `${eurosDoMinimo(MINIMO_DA_MUDANCA)} + IVA com ${PESSOAS_NA_EQUIPA}`;
 
-/** «mínimo 2 horas: 80 € + IVA (98,40 € com IVA) com 2 pessoas, 110 € + IVA (135,30 € com IVA) com 3» — onde se mostra preço. */
+/** «mínimo 2 horas: 116 € + IVA (142,68 € com IVA) com 2 pessoas, 130 € + IVA (159,90 € com IVA) com 3» — onde se mostra preço. */
 export const MINIMO_DA_MUDANCA_COM_IVA_EM_TEXTO =
   `mínimo ${MINIMO_DE_HORAS} horas: ${eurosDoMinimo(MINIMO_DA_MUDANCA_DUAS_PESSOAS)} + IVA (${eurosDoMinimo(MINIMO_DA_MUDANCA_DUAS_PESSOAS * (1 + TAXA_IVA))} com IVA) com 2 pessoas, ` +
   `${eurosDoMinimo(MINIMO_DA_MUDANCA)} + IVA (${eurosDoMinimo(MINIMO_DA_MUDANCA * (1 + TAXA_IVA))} com IVA) com ${PESSOAS_NA_EQUIPA}`;
@@ -757,9 +824,6 @@ export const EXTRAS_DA_MUDANCA =
   "Andares sem elevador pesam nas horas; desmontar e montar móveis conta-se à parte, peça a peça; os km e o material de embalamento " +
   "são os da tarifa do parceiro escolhido.";
 
-/** O mesmo valor com IVA, escrito como a tabela os escreve («61,50 €»). */
-const comIvaEscrito = (v: number) => euros(arred(v * (1 + TAXA_IVA)));
-
 /**
  * Uma linha da tabela: o que é, o valor sem IVA e, quando há número, o mesmo
  * com IVA — que vai por baixo, em letra pequena.
@@ -776,8 +840,9 @@ export function tabelaEmLinhas(): Array<{ titulo: string; linhas: LinhaDaTabelaD
     {
       titulo: "Mão de obra e viatura",
       linhas: [
-        ["Carrinha + motorista + 2 ajudantes (3 pessoas)", `${euros(PRECO_POR_HORA)} / hora`, `${comIvaEscrito(PRECO_POR_HORA)} / hora com IVA`],
         ["Carrinha + motorista + 1 ajudante (2 pessoas)", `${euros(PRECO_POR_HORA_DUAS_PESSOAS)} / hora`, `${comIvaEscrito(PRECO_POR_HORA_DUAS_PESSOAS)} / hora com IVA`],
+        ["Carrinha + motorista + 2 ajudantes (3 pessoas)", `${euros(PRECO_POR_HORA)} / hora`, `${comIvaEscrito(PRECO_POR_HORA)} / hora com IVA`],
+        ["Cada pessoa a mais", `+${euros(PRECO_POR_PESSOA_A_MAIS_SEM_IVA)} / hora`, `+${comIvaEscrito(PRECO_POR_PESSOA_A_MAIS_SEM_IVA)} / hora com IVA`],
         ["Mínimo", `${MINIMO_DE_HORAS} horas`],
         // d132b (26-11-2026): já não soma horas — conta à parte, pela tabela da montagem.
         ["Desmontagem e montagem de móveis", "à parte, peça a peça, pela tabela da montagem"],
@@ -789,8 +854,8 @@ export function tabelaEmLinhas(): Array<{ titulo: string; linhas: LinhaDaTabelaD
         [`Mudanças locais (até ${RAIO_INCLUIDO_KM} km)`, "incluída na tarifa horária"],
         [
           `Longas distâncias (mais de ${RAIO_INCLUIDO_KM} km)`,
-          `${euros(PRECO_POR_KM_LONGE)} / km, ida e volta, mais portagens`,
-          `${comIvaEscrito(PRECO_POR_KM_LONGE)} / km com IVA`,
+          `${euros(PRECO_POR_KM_LONGE)} por cada km a mais, ida e volta, mais portagens`,
+          `${comIvaEscrito(PRECO_POR_KM_LONGE)} / km a mais com IVA`,
         ],
       ],
     },

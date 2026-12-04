@@ -11,6 +11,7 @@ import {
 import { REGRAS_DAS_MUDANCAS, type TarifaDasMudancas } from "./conta-da-mudanca";
 import { TAXA_IVA } from "./taxas-plataforma";
 import {
+  DESLOCACAO_DA_MUDANCA,
   DESLOCACAO_DA_MUDANCA_PARA_O_MODELO,
   ELEVADOR_EXTERIOR,
   MINIMO_DE_HORAS,
@@ -443,6 +444,8 @@ export function precoDaMudancaNoWhatsApp(p: PrecoPublicoDasMudancas): string {
   if (p.tipo !== "parceiros") {
     return (
       `Nas mudanças, cada parceiro tem o seu preço por hora e o seu mínimo de horas; ${NA_REFERENCIA_DA_MUDANCA}. ` +
+      // d209: na referência, a deslocação (até 20 km incluída; acima, cada km a mais).
+      `${DESLOCACAO_DA_MUDANCA} ` +
       `As horas dependem da casa: ${HORAS_DA_MUDANCA_NUMA_FRASE}. ${fecho}`
     );
   }

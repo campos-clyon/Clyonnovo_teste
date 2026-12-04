@@ -480,7 +480,7 @@ function precoPorKm(preco: PrecoPublicoDasMudancas): BlogPost {
   const comMuitos = kmACobrar(idaEVolta, idaEVolta);
   const incluidosPoucos = percurso;
   const comPoucos = kmACobrar(idaEVolta, incluidosPoucos);
-  const naReferencia = `Na referência (hoje sem parceiros na lista), até ${RAIO_INCLUIDO_KM} km de percurso a deslocação está incluída; acima disso, cada km conta ida e volta, a ${valorSemEComIva(PRECO_POR_KM_LONGE)}, mais portagens.`;
+  const naReferencia = `Na referência (hoje sem parceiros na lista), até ${RAIO_INCLUIDO_KM} km de percurso a deslocação está incluída; acima disso, cada km a mais conta ida e volta, a ${valorSemEComIva(PRECO_POR_KM_LONGE)}, mais portagens.`;
   return {
     slug: "preco-por-km-numa-mudanca",
     title: "Mudanças: preço por km — como se conta a distância",
@@ -499,6 +499,7 @@ function precoPorKm(preco: PrecoPublicoDasMudancas): BlogPost {
     ],
     readingTime: "7 min",
     publishDate: "2026-12-03",
+    updatedDate: "2026-12-04",
     heroLabel: "Mudanças",
     intro:
       "Quem pesquisa o preço por km de uma mudança quer saber quanto pesa a distância na conta. Na CLYON a resposta é mais simples do que parece: a mudança paga-se à hora, e os km só entram quando o percurso passa dos que o parceiro escolhido já inclui. " +

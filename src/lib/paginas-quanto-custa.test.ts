@@ -146,8 +146,8 @@ describe("os números são os das tabelas do motor", () => {
         : { tipo: "faixa", de: a * PRECO_POR_HORA + protecao[i], ate: b * PRECO_POR_HORA + protecao[i] },
     );
     expect(linhas.map((l) => l.valor)).toEqual(esperado);
-    // O T3: 7–9 h a 55 € (d60) e 92 € de proteção = 477–587 € + IVA.
-    expect(linhas[4].valor).toEqual({ tipo: "faixa", de: 477, ate: 587 });
+    // O T3: 7–9 h a 65 € (d209) e 92 € de proteção = 547–677 € + IVA.
+    expect(linhas[4].valor).toEqual({ tipo: "faixa", de: 547, ate: 677 });
     expect(linhas[4].exemplo).toBe("Entre 7 e 9 h da equipa de 3, com a proteção · só com 3 pessoas");
   });
 
@@ -165,7 +165,8 @@ describe("os números são os das tabelas do motor", () => {
   it("mudanças: os quatro exemplos, com a conta feita à mão", () => {
     // Em intervalo e com a proteção desde 11-11-2026: [de, até].
     const totais = exemplosDeMudanca().map((e) => [e.totalSemIva, e.totalSemIvaAte]);
-    const km120 = Math.round(120 * 2 * PRECO_POR_KM_LONGE * 100) / 100;
+    // d209: só os km acima dos 20 incluídos, ida e volta.
+    const km120 = Math.round((120 - 20) * 2 * PRECO_POR_KM_LONGE * 100) / 100;
     expect(totais).toEqual([
       // T1, com elevador nas duas casas: 4–5 h, proteção 50 €.
       [4 * PRECO_POR_HORA + 50, 5 * PRECO_POR_HORA + 50],
@@ -173,7 +174,7 @@ describe("os números são os das tabelas do motor", () => {
       [5 * PRECO_POR_HORA + 3 * POR_ANDAR_SEM_ELEVADOR + 60, 7 * PRECO_POR_HORA + 3 * POR_ANDAR_SEM_ELEVADOR + 60],
       // T3, com desmontagem e montagem: 7–9 h + 2 h, proteção 92 €.
       [9 * PRECO_POR_HORA + 92, 11 * PRECO_POR_HORA + 92],
-      // T2 a 120 km: todos os km, ida e volta.
+      // T2 a 120 km: os km a mais, ida e volta.
       [5 * PRECO_POR_HORA + km120 + 60, 7 * PRECO_POR_HORA + km120 + 60],
     ]);
   });

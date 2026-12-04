@@ -61,9 +61,9 @@ describe("o material em dois níveis", () => {
     expect(TIPOLOGIAS.map((t) => EMBALAMENTO_POR_TIPOLOGIA[t]?.plasticoBolhaRolos ?? null)).toEqual([null, 1, 1, 2, 1, 2]);
   });
 
-  it("na referência, um T3 com a proteção: 477–587 € + IVA (d60: 55 €/h)", () => {
+  it("na referência, um T3 com a proteção: 547–677 € + IVA (d209: 65 €/h)", () => {
     const o = orcamentoDaMudanca({ tipologia: "T3", protecao: true });
-    expect([o.totalSemIvaMinimo, o.totalSemIvaMaximo]).toEqual([477, 587]);
+    expect([o.totalSemIvaMinimo, o.totalSemIvaMaximo]).toEqual([547, 677]);
     const comCaixas = orcamentoDaMudanca({ tipologia: "T3", protecao: true, embalamento: true });
     // 70 caixas × 2 € + 1 rolo de plástico bolha × 22 €.
     expect(comCaixas.totalSemIvaMinimo - o.totalSemIvaMinimo).toBe(70 * 2 + 22);

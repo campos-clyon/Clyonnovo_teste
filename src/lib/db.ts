@@ -5895,6 +5895,8 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
     elevadorDestino: string | null;
     estacionamentoDestino: string | null;
     percursoKm: string | null;
+    /** d209: as pessoas na equipa da mudança, marcadas no backoffice. */
+    pessoasNaEquipa?: string | null;
     entulhoEstado: string | null;
     entulhoQuantidade: string | null;
     entulhoQuantidadeDita?: string | null;
@@ -6033,6 +6035,9 @@ export async function negociacoesDoProfissional(providerId: number): Promise<
             CASE WHEN JSON_VALID(o.rawOrderJson)
                  THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.movingDistance.distanceKm'))
                  END AS percursoKm,
+            CASE WHEN JSON_VALID(o.rawOrderJson)
+                 THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.pessoasNaEquipa'))
+                 END AS pessoasNaEquipa,
             CASE WHEN JSON_VALID(o.rawOrderJson)
                  THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.entulhoState'))
                  END AS entulhoEstado,

@@ -28,8 +28,8 @@ describe("d192 — o mínimo das mudanças à hora é de 2 horas", () => {
   it("a fonte diz 2, e o que dela deriva acompanha", () => {
     expect(MINIMO_DE_HORAS).toBe(2);
     expect(MINIMO_DE_HORAS_FATURADAS).toBe(MINIMO_DE_HORAS);
-    expect(MINIMO_DA_MUDANCA_DUAS_PESSOAS).toBe(80);
-    expect(MINIMO_DA_MUDANCA).toBe(110);
+    expect(MINIMO_DA_MUDANCA_DUAS_PESSOAS).toBe(116); // d209: 2 × 58
+    expect(MINIMO_DA_MUDANCA).toBe(130); // d209: 2 × 65
     expect(MINIMO_DA_MUDANCA_EM_TEXTO).toContain("mínimo 2 horas");
     // 1 h 30 min cobra-se como 2 h; 2 h 10 min como 2,25 h.
     expect(horasFaturadas(90)).toBe(2);

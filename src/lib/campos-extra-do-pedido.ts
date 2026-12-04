@@ -7,6 +7,7 @@
  * escondidos — vindos do site ou da app de cliente, que manda os mesmos
  * campos. Puro: a Mesa usa-o no browser.
  */
+import { pessoasDoPedido } from "./tabela-das-mudancas";
 import { MATERIAIS, QUANTO_TRABALHO, RECHEIOS, TIPOS_DE_TRABALHO, nomeDaOpcao, tipologiasDoEsvaziamento } from "./respostas-do-simulador";
 
 export type CampoExtra = { rotulo: string; valor: string };
@@ -59,6 +60,11 @@ export function camposExtraDoPedido(
     por("Tipo de trabalho", nomeDaOpcao(TIPOS_DE_TRABALHO, texto(r.tipoDeTrabalho, 40)));
     por("Quanto trabalho", nomeDaOpcao(QUANTO_TRABALHO, texto(r.quantoTrabalho, 40)));
     por("Materiais", nomeDaOpcao(MATERIAIS, texto(r.materiais, 40)));
+  }
+  // d209: a equipa da mudança marcada no backoffice.
+  {
+    const pessoas = pessoasDoPedido(r);
+    if (pessoas != null) por("Pessoas na equipa", `${pessoas} pessoas`);
   }
   if (sim(r.needsDismantling)) por("Desmontagem", "Sim, é preciso desmontar");
   else if (nao(r.needsDismantling)) por("Desmontagem", "Não");

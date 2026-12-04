@@ -155,6 +155,8 @@ export type Pedido = {
   elevadorDestino?: string | null;
   estacionamentoDestino?: string | null;
   percursoKm?: number | null;
+  /** d209: as pessoas na equipa da mudança (2 a 8), marcadas no backoffice. */
+  pessoasNaEquipa?: number | null;
   /** Entulho: como está e quantos sacos são. */
   entulhoEstado?: string | null;
   entulhoQuantidade?: string | null;

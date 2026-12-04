@@ -136,7 +136,8 @@ describe("o caminho da base do preço, do formulário aos dois ecrãs", () => {
      * estar visível para os clientes»), e «Este valor é POR CARGA» passou a
      * apontar para o vazio. O aviso é o mesmo; a frase é que muda.
      */
-    expect(CLIENTE).toContain("avisoDaBaseParaOCliente(base)");
+    // d209: com o serviço (numa mudança à hora, a frase diz também a deslocação).
+    expect(CLIENTE).toContain("avisoDaBaseParaOCliente(base,");
   });
 });
 

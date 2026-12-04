@@ -232,8 +232,8 @@ function naReferencia(preco: PrecoPublicoDasMudancas): Conteudo {
       {
         question: "Quanto custa uma mudança para longe?",
         answer:
-          `Os km contam pela tarifa de cada parceiro, e cada um diz até que distância vai. Na referência, até ${RAIO_INCLUIDO_KM} km de percurso a deslocação está incluída; acima disso, ${euros(PRECO_POR_KM_LONGE)} por km, ` +
-          `contando todos os km, ida e volta, mais portagens: ${KM_DO_EXEMPLO} km são ${euros(deslocacao(KM_DO_EXEMPLO))} de deslocação, mais as horas.`,
+          `Os km contam pela tarifa de cada parceiro, e cada um diz até que distância vai. Na referência, até ${RAIO_INCLUIDO_KM} km de percurso a deslocação está incluída; acima disso, ${euros(PRECO_POR_KM_LONGE)} + IVA por cada km a mais, ` +
+          `ida e volta, mais portagens: ${KM_DO_EXEMPLO} km são ${euros(deslocacao(KM_DO_EXEMPLO))} de deslocação, mais as horas.`,
       },
       O_PRECO_E_FECHADO,
       {

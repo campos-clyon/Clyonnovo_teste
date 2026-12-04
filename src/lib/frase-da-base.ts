@@ -2,7 +2,7 @@ import type { BaseDoPreco } from "./base-do-preco";
 import { AS_CARGAS_CONFIRMAM_SE_NO_LOCAL, AS_HORAS_CONTAM_SE_NO_DIA, eurosCurtos, extraNoLocal, INCLUI, notaDoIsento } from "./extra-no-local";
 
 export { AS_CARGAS_CONFIRMAM_SE_NO_LOCAL, AS_HORAS_CONTAM_SE_NO_DIA };
-import { MINIMO_DE_HORAS, horasEscritas } from "./tabela-das-mudancas";
+import { DESLOCACAO_DA_MUDANCA, MINIMO_DE_HORAS, horasEscritas } from "./tabela-das-mudancas";
 
 /**
  * O QUE SE DIZ AO CLIENTE SEGUE A BASE DO PREÇO — d63 (CEO e dono, 18-11-2026).
@@ -40,7 +40,25 @@ export type ValorDaBase = {
   minimoHoras?: number | null;
   /** d186: o parceiro é isento de IVA — nunca «X + IVA (Y)»: o total e o porquê (`notaDoIsento`). */
   isento?: boolean;
+  /**
+   * d209: a deslocação é a da tarifa do parceiro escolhido na lista (os km dele) —
+   * então não se diz a da referência (`DESLOCACAO_DA_MUDANCA`).
+   */
+  deslocacaoDoParceiro?: boolean;
 };
+
+/** Uma mudança (o id do serviço)? */
+const eMudanca = (servico: string | null | undefined) => servico === "mudanca" || servico === "moving";
+
+/**
+ * A DESLOCAÇÃO NA MENSAGEM DA MUDANÇA — d209 (o CEO e o dono, 04-12-2026). À hora,
+ * numa mudança, a regra diz também que o orçamento inclui a deslocação até 20 km
+ * e o que custa cada km a mais (`DESLOCACAO_DA_MUDANCA`, a fonte única). Null nos
+ * outros serviços e quando a deslocação é a da tarifa do parceiro da lista.
+ */
+export function deslocacaoNaMensagem(servico: string | null | undefined, v: Pick<ValorDaBase, "deslocacaoDoParceiro"> = {}): string | null {
+  return eMudanca(servico) && v.deslocacaoDoParceiro !== true ? DESLOCACAO_DA_MUDANCA : null;
+}
 
 const temNumero = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
 
@@ -101,7 +119,7 @@ export function regraDaBase(base: BaseDoPreco, servico: string | null | undefine
     const total = temNumero(v.total) ? v.total : temNumero(v.semIva) ? v.semIva : null;
     return total != null ? `${AS_CARGAS_CONFIRMAM_SE_NO_LOCAL} ${exemploDasCargas(total)}` : AS_CARGAS_CONFIRMAM_SE_NO_LOCAL;
   }
-  if (base === "hora") return AS_HORAS_CONTAM_SE_NO_DIA;
+  if (base === "hora") return [AS_HORAS_CONTAM_SE_NO_DIA, deslocacaoNaMensagem(servico, v)].filter(Boolean).join(" ");
   return `${INCLUI} ${extraNoLocal(servico ?? null, "total")}`;
 }
 

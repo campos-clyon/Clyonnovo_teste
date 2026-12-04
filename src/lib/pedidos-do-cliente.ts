@@ -729,7 +729,10 @@ export async function pedidoDoClienteParaAApp(
       }),
       precisaFatura: Boolean(pedido.precisaFatura),
       precisaGuiaTransporte: Boolean(pedido.precisaGuiaTransporte),
-      avisos: [avisoDaBaseParaOCliente(base), avisoDosItens(base, "cliente", pedido.serviceType ?? null)].filter(
+      avisos: [
+        // d209: numa mudança à hora, também a deslocação (a da referência; a do parceiro da lista é a dele).
+        avisoDaBaseParaOCliente(base, null, pedido.serviceType ?? null, cruas.some((n) => (n as { tarifaCongeladaJson?: unknown }).tarifaCongeladaJson != null)),
+        avisoDosItens(base, "cliente", pedido.serviceType ?? null)].filter(
         (a): a is string => typeof a === "string" && a.length > 0,
       ),
       criadoEm: isoOuNulo(pedido.createdAt),

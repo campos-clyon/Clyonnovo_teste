@@ -236,7 +236,7 @@ describe("o sem IVA nunca sozinho, também nas listas (31-10-2026)", () => {
     const linhas = tabelaEmLinhas().flatMap((s) => s.linhas);
     const nus = linhas.filter(([, semIva, comIvaAoLado]) => UM_EURO.test(semIva) && !(comIvaAoLado && /com IVA$/.test(comIvaAoLado)));
     expect(nus).toEqual([]);
-    const hora = linhas.find(([o]) => o.startsWith("Carrinha"))!;
+    const hora = linhas.find(([o]) => o.startsWith("Carrinha") && o.includes("(3 pessoas)"))!;
     expect(hora[2]).toBe(`${PRECO_POR_HORA_COM_IVA.toFixed(2).replace(".", ",")} € / hora com IVA`);
     const componente = ler("src/components/mudancas/TabelaDasMudancas.tsx");
     expect(componente).toContain("{secao.linhas.map(([o, quanto, comIva]) =>");

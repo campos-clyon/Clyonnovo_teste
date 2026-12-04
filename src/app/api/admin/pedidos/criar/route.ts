@@ -6,7 +6,7 @@ import { lerForma } from "@/lib/forma-de-pagamento";
 import { requireAdmin } from "@/lib/admin-auth-helper";
 import { assumirPedidoSeLivre } from "@/lib/assistentes";
 import { createSimulatorOrder, appendOrderHistory, taxasActuais } from "@/lib/db";
-import { valorDePartidaPorHora } from "@/lib/tabela-das-mudancas";
+import { PESSOAS_DA_FOLHA, lerPessoasDoPedido, valorDePartidaPorHora } from "@/lib/tabela-das-mudancas";
 import { calculateFastEstimate } from "@/lib/pricing-helper";
 import { kmParaOrcamento } from "@/lib/distancia-estimada";
 import { moradaCompleta } from "@/lib/morada";
@@ -88,8 +88,11 @@ const texto = (v: unknown, max = 500): string | null => {
 export async function GET(req: NextRequest) {
   const { err } = await requireAdmin(req);
   if (err) return err;
+  const taxas = await taxasActuais().catch(() => undefined);
   return NextResponse.json({
-    valorDePartidaPorHora: valorDePartidaPorHora(await taxasActuais().catch(() => undefined)),
+    valorDePartidaPorHora: valorDePartidaPorHora(taxas),
+    // d209: o valor por hora de cada equipa (2 a 8 pessoas), para o campo «Pessoas na equipa».
+    valoresDePartidaPorHora: Object.fromEntries(PESSOAS_DA_FOLHA.map((n) => [n, valorDePartidaPorHora(taxas, n)])),
   });
 }
 
@@ -315,7 +318,11 @@ export async function POST(req: NextRequest) {
     const valorEscrito = corpo.valor != null && String(corpo.valor).trim() !== "";
     const arranque =
       lerBase(corpo.baseDoPreco) === "hora" && !valorEscrito
-        ? valorDePartidaPorHora(await taxasActuais().catch(() => undefined))
+        ? valorDePartidaPorHora(
+            await taxasActuais().catch(() => undefined),
+            // d209: com as pessoas na equipa escolhidas, a hora dessa equipa.
+            lerPessoasDoPedido((corpo as { pessoasNaEquipa?: unknown }).pessoasNaEquipa) ?? undefined,
+          )
         : valorDeArranque(corpo.valor ?? null, estimativa);
     const acesso = gerarTokenDeAcesso();
 

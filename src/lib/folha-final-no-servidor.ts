@@ -10,7 +10,7 @@ import { folhasFinaisDe, gravarFolhaFinal, transferidoAntesDasFolhasFinais, type
 import { quantoOProfissionalRecebe, taxasDaNegociacao } from "./taxas-plataforma";
 import { eSemFactura } from "./sem-factura";
 import type { RegimeDoProfissional } from "./pagamento-directo";
-import { acordoDasPessoasAMaisDe, type QuemRegistaOAcordo } from "./tabela-das-mudancas";
+import { acordoDasPessoasAMaisDe, pessoasDoPedido, type PessoasDaFolha, type QuemRegistaOAcordo } from "./tabela-das-mudancas";
 
 /**
  * A FOLHA FINAL NO SERVIDOR — d38 v2, commit b. A rota das horas
@@ -29,6 +29,8 @@ export type ContextoDaFolhaFinal = {
   porHora: boolean;
   tarifa: TarifaCongelada | null;
   pessoasEscolhidas: 2 | 3 | null;
+  /** d209: as pessoas na equipa marcadas no pedido (backoffice) — a folha abre com elas quando não há escolha da lista. */
+  pessoasDoPedido: PessoasDaFolha | null;
   kmDoPercurso: number | null;
   antes: { valorAcordado: number | null; taxaProfissional: number | null; profissional: number | null };
   taxa: Parameters<typeof fazerAFolhaFinal>[0]["taxa"];
@@ -69,6 +71,7 @@ export async function contextoDaFolhaFinal(pedidoId: number, linha: Linha): Prom
     porHora,
     tarifa,
     pessoasEscolhidas: pessoas === 2 || pessoas === 3 ? pessoas : null,
+    pessoasDoPedido: pessoasDoPedido(pedido?.rawOrderJson ?? null),
     // d158: ida e volta (2 × origem → destino), como na folha do dia.
     kmDoPercurso: (() => {
       const km = numero(daFolha?.kmPercurso);
@@ -118,6 +121,7 @@ export function folhaFinalParaOEcra(c: ContextoDaFolhaFinal) {
         }
       : null,
     pessoasEscolhidas: c.pessoasEscolhidas,
+    pessoasDoPedido: c.pessoasDoPedido,
     kmDoPercurso: c.kmDoPercurso,
     ultima: ultima ? { entrada: ultima.entrada, previa: ultima.previa, porQuem: ultima.porQuem, criadaEm: ultima.criadaEm } : null,
     historico: c.historico.map((h) => ({

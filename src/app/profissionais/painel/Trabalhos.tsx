@@ -1969,6 +1969,12 @@ function DetalheDoTrabalho({
               {fechado ? pedido.moradaDestino || pedido.localidadeDestino : pedido.localidadeDestino || pedido.moradaDestino}
             </p>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              {pedido.pessoasNaEquipa != null && (
+                <>
+                  <dt className="text-slate-500">Equipa</dt>
+                  <dd className="font-semibold text-tinta">{pedido.pessoasNaEquipa} pessoas</dd>
+                </>
+              )}
               {pedido.percursoKm != null && (
                 <>
                   <dt className="text-slate-500">Percurso</dt>

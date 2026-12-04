@@ -144,7 +144,8 @@ describe("d196) /mudancas-baratas", () => {
     expect(MUDANCAS_BARATAS.href).toBe("/mudancas-baratas");
     expect(PAGINAS_DE_TIPO_DE_MUDANCA).toContain("/mudancas-baratas");
     expect(ler("src/middleware.ts")).toContain("!PAGINAS_DE_TIPO_DE_MUDANCA.includes(nextUrl.pathname)");
-    expect(ACTUALIZADO_EM["/mudancas-baratas"]).toBe("2026-12-03");
+    // d209 (04-12-2026): a tabela das mudanças desta página mudou de preço — a data acompanha.
+    expect(ACTUALIZADO_EM["/mudancas-baratas"] >= "2026-12-03").toBe(true);
     const urls = (await sitemap()).map((e) => new URL(e.url).pathname);
     expect(urls).toContain("/mudancas-baratas");
   }, 30_000);

@@ -557,7 +557,7 @@ export function extrasDasMudancas(): LinhaDaTabela[] {
     },
     {
       oQue: `Percurso acima de ${RAIO_INCLUIDO_KM} km`,
-      exemplo: "Todos os km, ida e volta, mais portagens",
+      exemplo: "Cada km a mais, ida e volta, mais portagens",
       valor: { tipo: "exacto", valor: PRECO_POR_KM_LONGE },
       unidade: "km",
     },

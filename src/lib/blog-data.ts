@@ -718,7 +718,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
     ],
     readingTime: "8 min",
     publishDate: "2026-06-01",
-    updatedDate: "2026-11-16", // d60: os preços que pagam a saída.
+    updatedDate: "2026-12-04", // d209: o preço novo das mudanças (58/65 €/h, deslocação até 20 km).
     heroLabel: "Mudanças",
     intro:
       "O preço de uma mudança em Lisboa depende de vários fatores: o tamanho do apartamento, a distância entre moradas, o andar (com ou sem elevador), a necessidade de desmontagem e montagem de móveis e se quer incluir embalagem. Este guia ajuda a perceber valores reais e a evitar surpresas.",
@@ -833,7 +833,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
   },
   {
     slug: "pequenas-mudancas-em-lisboa-quando-compensa",
-    updatedDate: "2026-11-17", // d63: monos desde 60 €, esvaziamento desde 260 €, o mínimo da mudança com as pessoas.
+    updatedDate: "2026-12-04", // d209: o mínimo novo da mudança (2 h a 58/65 €/h).
     title: "Pequenas mudanças em Lisboa: quando compensa contratar uma equipa",
     metaTitle: "Pequenas Mudanças em Lisboa: Quando Compensa",
     description:
@@ -1303,7 +1303,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
     ],
     readingTime: "5 min",
     publishDate: "2026-10-15",
-    updatedDate: "2026-11-16", // d60: os preços que pagam a saída.
+    updatedDate: "2026-12-04", // d209: o preço novo das mudanças (58/65 €/h, deslocação até 20 km).
     heroLabel: "Mudanças",
     intro:
       "Muita gente muda de casa entre as duas margens do Tejo — de Lisboa para Almada, para o Seixal ou para o Barreiro, ou no sentido contrário. A travessia muda pouco a conta, mas muda o planeamento. Este guia junta o que pesa numa mudança entre margens, e como se escolhe o parceiro.",

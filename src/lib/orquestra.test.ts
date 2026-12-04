@@ -1873,14 +1873,17 @@ describe("u–x) emails, taxa, plataforma e distância pelas fontes (d28, parte 
     const { RAIO_INCLUIDO_KM, PRECO_POR_KM_LONGE, DESLOCACAO_DA_MUDANCA, DESLOCACAO_DA_MUDANCA_CURTA, DESLOCACAO_DA_MUDANCA_PARA_O_MODELO } =
       await import("./tabela-das-mudancas");
     const { regrasDaMudancaParaOModelo, SEM_PARCEIROS, MODELO_DA_MUDANCA_CURTO } = await import("./preco-publico-das-mudancas");
-    const porKm = PRECO_POR_KM_LONGE.toFixed(2).replace(".", ",") + " € por km";
+    // d209: «1,50 € + IVA … por km a mais».
+    const porKm = PRECO_POR_KM_LONGE.toFixed(2).replace(".", ",") + " € + IVA";
     for (const frase of [DESLOCACAO_DA_MUDANCA, DESLOCACAO_DA_MUDANCA_CURTA]) {
       expect(frase).toContain(RAIO_INCLUIDO_KM + " km");
       expect(frase).toContain(porKm);
       expect(frase).toMatch(/ida e volta/);
+      expect(frase).toMatch(/por (cada )?km a mais/);
     }
     expect(DESLOCACAO_DA_MUDANCA_PARA_O_MODELO).toContain("até " + RAIO_INCLUIDO_KM + " km incluída");
-    expect(DESLOCACAO_DA_MUDANCA_PARA_O_MODELO).toContain(PRECO_POR_KM_LONGE + " €/km sobre todos os km, ida e volta");
+    expect(DESLOCACAO_DA_MUDANCA_PARA_O_MODELO).toContain("por cada km a mais, ida e volta");
+    expect(DESLOCACAO_DA_MUDANCA_PARA_O_MODELO).not.toContain("sobre todos os km");
     expect(regrasDaMudancaParaOModelo(SEM_PARCEIROS)).toContain("Deslocação (referência): " + DESLOCACAO_DA_MUDANCA_PARA_O_MODELO + ".");
 
     const { getCidadeMudancaBySlug } = await import("./mudancas-cidades");

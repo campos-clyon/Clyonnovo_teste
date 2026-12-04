@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * d70 (17-11-2026) — NA FOLHA DA MUDANÇA, A EQUIPA VAI DE 2 A 8 PESSOAS.
  *
  * · acima de 3, a hora é a da equipa de 3 + PRECO_POR_PESSOA_A_MAIS_SEM_IVA por
- *   pessoa (62 → 75 com 4 → 127 com 8, sem IVA);
+ *   pessoa (62 → 69 com 4 → 97 com 8 desde a d209, sem IVA);
  * · cada pessoa a mais só com «O cliente concordou com as pessoas a mais»
  *   (quando e quem): sem a marca, o servidor recusa a folha;
  * · a taxa continua sobre horas + deslocação (as horas já com a hora maior);
- * · o cliente lê «4 pessoas, 75,00 €/h + IVA (92,25 € com IVA)»;
+ * · o cliente lê «4 pessoas, 69,00 €/h + IVA (84,87 € com IVA)»;
  * · o simulador, a lista de parceiros e as tarifas continuam com 2 ou 3.
  */
 
@@ -50,13 +50,13 @@ import * as naBase from "./folha-final-na-base";
 const AGORA = new Date("2026-11-17T12:00:00Z");
 
 describe("a fonte: o preço da hora para n pessoas", () => {
-  it("13 € sem IVA por pessoa acima de 3", () => {
-    expect(PRECO_POR_PESSOA_A_MAIS_SEM_IVA).toBe(13);
+  it("7 € sem IVA por pessoa acima de 3 (d209; era 13)", () => {
+    expect(PRECO_POR_PESSOA_A_MAIS_SEM_IVA).toBe(7);
     expect(precoDaHoraParaPessoasCent(6200, 3)).toBe(6200);
-    expect(precoDaHoraParaPessoasCent(6200, 4)).toBe(7500);
-    expect(precoDaHoraParaPessoasCent(6200, 8)).toBe(12700); // 62 + 5 × 13
-    expect(precoDaHoraParaPessoas(62, 4)).toBe(75);
-    expect(precoDaHoraParaPessoas(62, 8)).toBe(127);
+    expect(precoDaHoraParaPessoasCent(6200, 4)).toBe(6900);
+    expect(precoDaHoraParaPessoasCent(6200, 8)).toBe(9700); // 62 + 5 × 7 (d209; era 13)
+    expect(precoDaHoraParaPessoas(62, 4)).toBe(69);
+    expect(precoDaHoraParaPessoas(62, 8)).toBe(97);
     expect(PESSOAS_DA_FOLHA).toEqual([2, 3, 4, 5, 6, 7, 8]);
     expect(ePessoasDaFolha(8)).toBe(true);
     expect(ePessoasDaFolha(9)).toBe(false);
@@ -92,7 +92,7 @@ describe("a folha final da equipa (backoffice)", () => {
     expect(r).toEqual({ ok: false, erro: SEM_ACORDO_DAS_PESSOAS_A_MAIS });
   });
 
-  it("4 pessoas com a marca: 75 €/h sem IVA com 62 de base, e o acordo gravado com quem e quando", () => {
+  it("4 pessoas com a marca: 69 €/h sem IVA com 62 de base, e o acordo gravado com quem e quando", () => {
     const r = lerCorpoDaFolhaFinal({ ...corpo, acordoDasPessoasAMais: true }, registo);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -101,12 +101,12 @@ describe("a folha final da equipa (backoffice)", () => {
     expect(c.ok).toBe(true);
     if (!c.ok) return;
     expect(c.pessoas).toBe(4);
-    expect(c.horas.precoHoraCent).toBe(7500);
+    expect(c.horas.precoHoraCent).toBe(6900);
     expect(c.horas.precoDaEquipaDe3Cent).toBe(6200);
     expect(c.horas.pessoasAMais).toBe(1);
-    expect(c.horas.cent).toBe(30000);
+    expect(c.horas.cent).toBe(27600);
     // A taxa continua sobre horas + deslocação, as horas já com a hora maior.
-    expect(c.taxa.cent).toBe(3000);
+    expect(c.taxa.cent).toBe(2760);
   });
 
   it("3 e 8 pessoas", () => {
@@ -126,8 +126,8 @@ describe("a folha final da equipa (backoffice)", () => {
       modelo: { novoModelo: false, regime: "normal" },
       registo,
     });
-    expect(oito.ok && oito.folha.conta.horas.precoHoraCent).toBe(12700);
-    expect(oito.ok && oito.folha.conta.horas.cent).toBe(50800);
+    expect(oito.ok && oito.folha.conta.horas.precoHoraCent).toBe(9700);
+    expect(oito.ok && oito.folha.conta.horas.cent).toBe(38800);
   });
 
   it("a conta, chamada sem o acordo, também recusa (as duas portas)", () => {
@@ -142,7 +142,7 @@ describe("a folha final da equipa (backoffice)", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const c = contaDaFolhaFinal({ ...r.entrada, tarifa: t });
-    expect(c.ok && c.horas.precoHoraCent).toBe(7500);
+    expect(c.ok && c.horas.precoHoraCent).toBe(6900);
   });
 
   describe("a rota (simulação, sem base)", () => {
@@ -173,7 +173,7 @@ describe("a folha final da equipa (backoffice)", () => {
       const g = vi.mocked(naBase.gravarFolhaFinal).mock.calls[0][0];
       expect(g.entrada.pessoas).toBe(4);
       expect(g.entrada.acordoDasPessoasAMais).toMatchObject({ por: "admin", nome: "Ana", pessoas: 4 });
-      expect(g.conta.horas.precoHoraCent).toBe(7500);
+      expect(g.conta.horas.precoHoraCent).toBe(6900);
     });
   });
 
@@ -211,30 +211,30 @@ describe("a folha do parceiro (painel, Mesa, app Pro)", () => {
     expect(r).toMatchObject({ ok: false, campo: "pessoas", erro: SEM_ACORDO_DAS_PESSOAS_A_MAIS });
   });
 
-  it("4 pessoas com a marca: 75 €/h, o acordo do profissional, e o cliente lê-o com o com IVA ao lado", () => {
+  it("4 pessoas com a marca: 69 €/h, o acordo do profissional, e o cliente lê-o com o com IVA ao lado", () => {
     const r = lerFolha({ ...corpo, acordoDasPessoasAMais: true }, CTX, AGORA, { por: "profissional", nome: "Rui" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const f = r.folha;
     expect(f.pessoas).toBe(4);
     expect(f.conta.pessoas).toBe(4);
-    expect(f.horaCent).toBe(7500);
-    expect(f.conta.horas.cent).toBe(30000);
-    expect(f.conta.taxa.cent).toBe(Math.round((30000 + f.conta.km.cent) * REGRAS_DAS_MUDANCAS.taxa));
+    expect(f.horaCent).toBe(6900);
+    expect(f.conta.horas.cent).toBe(27600);
+    expect(f.conta.taxa.cent).toBe(Math.round((27600 + f.conta.km.cent) * REGRAS_DAS_MUDANCAS.taxa));
     expect(f.acordoDasPessoasAMais).toEqual({ em: AGORA.toISOString(), por: "profissional", nome: "Rui", pessoas: 4 });
     const cliente = folhaNoEcra(f, "cliente", 3);
     expect(cliente.avisoDaEquipa).toContain("A equipa foi de 4 pessoas, com o seu acordo registado a 17/11/2026 pelo parceiro");
-    expect(cliente.avisoDaEquipa).toContain("75,00 €/h + IVA (92,25 € com IVA)");
-    expect(cliente.avisoDaEquipa).toContain("13,00 € + IVA (15,99 € com IVA) por cada pessoa a mais");
+    expect(cliente.avisoDaEquipa).toContain("69,00 €/h + IVA (84,87 € com IVA)");
+    expect(cliente.avisoDaEquipa).toContain("7,00 € + IVA (8,61 € com IVA) por cada pessoa a mais");
     expect(cliente.resumo).toContain("com 4 pessoas");
     expect(cliente.linhas.find((l) => l.rotulo === "Horas (equipa de 4)")?.nota).toContain("equipa de 3 a 62,00 €/h + 1 pessoa a mais");
     const parceiro = folhaNoEcra(f, "parceiro", 3);
     expect(parceiro.avisoDaEquipa).toContain("com o acordo do cliente registado a 17/11/2026 por si");
   });
 
-  it("8 pessoas: 127 €/h (62 + 5 × 13); e sem preço da equipa de 3 não há mais de 3", () => {
+  it("8 pessoas: 97 €/h (62 + 5 × 7 (d209; era 13)); e sem preço da equipa de 3 não há mais de 3", () => {
     const r = lerFolha({ ...corpo, pessoas: 8, acordoDasPessoasAMais: true }, CTX, AGORA);
-    expect(r.ok && r.folha.horaCent).toBe(12700);
+    expect(r.ok && r.folha.horaCent).toBe(9700);
     const sem3 = { ...CTX, pessoasEscolhidas: 2 as const, tarifa: congelarTarifa({ ...TARIFA, precoHora3: null }) };
     expect(lerFolha({ ...corpo, acordoDasPessoasAMais: true }, sem3, AGORA).ok).toBe(false);
     expect(camposDaFolha(null, sem3).pessoasMaximas).toBe(2);

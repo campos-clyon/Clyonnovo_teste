@@ -194,6 +194,10 @@ export async function POST(
       coords ? { lat: coords.lat, lng: coords.lng } : null,
     );
     Object.assign(raw, proprios.paraOJson);
+    // d209: «Pessoas na equipa» apagada no formulário (ou o serviço deixou de ser mudança) — sai do pedido.
+    if ((corpo as { pessoasNaEquipa?: unknown }).pessoasNaEquipa !== undefined && proprios.paraOJson.pessoasNaEquipa == null) {
+      delete raw.pessoasNaEquipa;
+    }
 
     raw.editadoPelaClyonEm = new Date().toISOString();
     // d128: a distância à base da morada editada (a origem, numa mudança) — a que decide o «fora da zona».

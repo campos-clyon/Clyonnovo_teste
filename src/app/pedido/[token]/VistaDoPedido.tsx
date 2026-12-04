@@ -423,7 +423,7 @@ export default async function VistaDoPedido({
         que o orçamento cobre. Continuam a fazer falta, e agora estão sozinhos
         — por isso a secção mudou de nome e só aparece quando há algum.
       */}
-      {(avisoDaBaseParaOCliente(base) || avisoDosItens(base, "cliente", pedido.serviceType ?? null)) && (
+      {(avisoDaBaseParaOCliente(base, null, pedido.serviceType ?? null, escolhidos != null) || avisoDosItens(base, "cliente", pedido.serviceType ?? null)) && (
       <section className="mt-4 rounded-2xl border border-[#E2EEF3] bg-white p-5 shadow-sm">
         <h2 className="text-sm font-bold uppercase tracking-wide text-tinta-fraca">
           Antes de fechar
@@ -435,9 +435,9 @@ export default async function VistaDoPedido({
             Um «150 €» sem unidade tanto é o trabalho inteiro como cada viagem
             ao aterro — e a diferença só aparece no fim, com o trabalho feito.
           */}
-          {avisoDaBaseParaOCliente(base) && (
+          {avisoDaBaseParaOCliente(base, null, pedido.serviceType ?? null, escolhidos != null) && (
             <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold leading-relaxed text-amber-900">
-              {avisoDaBaseParaOCliente(base)}
+              {avisoDaBaseParaOCliente(base, null, pedido.serviceType ?? null, escolhidos != null)}
             </p>
           )}
 

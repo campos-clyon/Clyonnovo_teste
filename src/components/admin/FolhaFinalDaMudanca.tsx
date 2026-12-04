@@ -65,6 +65,8 @@ type DoServidor = {
   antes: { valorAcordado: number | null; profissional: number | null };
   tarifa: { precoHora2: number; precoHora3: number | null; minimoHoras: number; precoKm: number; kmMinimo: number } | null;
   pessoasEscolhidas: 2 | 3 | null;
+  /** d209: as pessoas na equipa marcadas no pedido. */
+  pessoasDoPedido?: PessoasDaFolha | null;
   kmDoPercurso: number | null;
   ultima: { entrada: Entrada | null; previa: Previa | null; porQuem: string | null; criadaEm: string | null } | null;
   historico: {
@@ -128,7 +130,8 @@ function formularioInicial(d: DoServidor): Formulario {
       motivo: "",
     };
   }
-  const pessoas = d.pessoasEscolhidas ?? 2;
+  // d209: a escolhida na lista; senão, a marcada no pedido; senão, 2.
+  const pessoas: PessoasDaFolha = d.pessoasEscolhidas ?? d.pessoasDoPedido ?? 2;
   return {
     pessoas,
     acordoDasPessoasAMais: false,

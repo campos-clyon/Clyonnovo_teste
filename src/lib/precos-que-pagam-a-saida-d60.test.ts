@@ -91,9 +91,9 @@ describe("d60 — o esvaziamento e as mudanças", () => {
     expect(lerTipologiaDoEsvaziamento("esvaziamento_apartamento", "T3/T4")).toBe("T3");
   });
 
-  it("a referência das mudanças: 40 €/h com 2 pessoas, 55 €/h com 3, 15 km incluídos", () => {
-    expect([PRECO_POR_HORA_DUAS_PESSOAS, PRECO_POR_HORA, RAIO_INCLUIDO_KM]).toEqual([40, 55, 15]);
-    expect(deslocacao(15)).toBe(0);
-    expect(deslocacao(20)).toBe(52);
+  it("a referência das mudanças desde a d209: 58 €/h com 2 pessoas, 65 €/h com 3, 20 km incluídos", () => {
+    expect([PRECO_POR_HORA_DUAS_PESSOAS, PRECO_POR_HORA, RAIO_INCLUIDO_KM]).toEqual([58, 65, 20]);
+    expect(deslocacao(20)).toBe(0);
+    expect(deslocacao(30)).toBe(30);
   });
 });

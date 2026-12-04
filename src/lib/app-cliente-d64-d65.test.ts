@@ -120,8 +120,8 @@ describe("d65 — a app Pro pelo modelo do trabalho e pela referência das mudan
     expect(detalhe).toContain('"já com a taxa da plataforma descontada · o valor é sem IVA"');
   });
 
-  it("os exemplos da hora são os da referência pública (40 e 55 €/h), não números à mão", () => {
-    expect([PRECO_POR_HORA_DUAS_PESSOAS, PRECO_POR_HORA]).toEqual([40, 55]);
+  it("os exemplos da hora são os da referência pública (58 e 65 €/h desde a d209), não números à mão", () => {
+    expect([PRECO_POR_HORA_DUAS_PESSOAS, PRECO_POR_HORA]).toEqual([58, 65]);
     const m = ler("app-pro/src/app/conta/mudancas.tsx");
     expect(m).toContain("placeholder={`ex.: ${PRECO_POR_HORA_DUAS_PESSOAS}`}");
     expect(m).toContain("placeholder={`ex.: ${PRECO_POR_HORA}`}");

@@ -23,7 +23,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 03-12-2026 (d196, SEO das mudanças): títulos e descrições das mudanças sem o valor no título, guia próprio
   // nas 8 cidades principais e um parágrafo nas outras, /mudancas-baratas nova, o hub com FAQ novas e a
   // página inicial com as mudanças por zona.
-  "/mudancas-baratas": "2026-12-03",
+  "/mudancas-baratas": "2026-12-04",
   "/mudancas/lisboa": "2026-12-03",
   "/mudancas/alcochete": "2026-12-03",
   "/mudancas/barreiro": "2026-12-03",
@@ -116,7 +116,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 29-10-2026: «parceiro»; e a garagem, o sótão e a cave na tabela do esvaziamento).
   "/precos/esvaziamento-de-casas": "2026-11-17",
   // 03-12-2026 (d198): liga aos guias das horas e do km.
-  "/precos/mudancas": "2026-12-03",
+  // 04-12-2026 (d209): o preço novo das mudanças (58/65 €/h, deslocação até 20 km e 1,50 € por km a mais).
+  "/precos/mudancas": "2026-12-04",
   "/contactos": "2026-12-01",
   "/servicos/esvaziamento-apartamento": "2026-11-26",
   "/servicos/manutencao-casa": "2026-11-26",
@@ -134,7 +135,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/esvaziamento-de-casas": "2026-11-26",
   "/esvaziamento-de-casas-amadora": "2026-11-17",
   // 11-11-2026: as mudanças ao preço de cada parceiro (o «desde» dos parceiros da lista, ou a referência).
-  "/mudancas": "2026-12-03",
+  "/mudancas": "2026-12-04",
   "/transporte-de-moveis": "2026-12-03",
   "/pequenas-mudancas": "2026-12-03",
   "/mudancas-de-escritorio": "2026-12-03",

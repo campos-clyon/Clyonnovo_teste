@@ -90,9 +90,16 @@ export function avisoDaBase(b: BaseDoPreco): string | null {
  * é mais curto e mais claro do que uma perífrase; onde não há, mentia. A
  * decisão que as duas transmitem é a mesma, e é isso que interessa.
  */
-export function avisoDaBaseParaOCliente(b: BaseDoPreco, minimoHoras?: number | null): string | null {
+export function avisoDaBaseParaOCliente(
+  b: BaseDoPreco,
+  minimoHoras?: number | null,
+  /** d209: o serviço — numa mudança à hora, a frase diz também a deslocação. */
+  servico?: string | null,
+  /** d209: a deslocação é a da tarifa do parceiro da lista. */
+  deslocacaoDoParceiro?: boolean,
+): string | null {
   // d63 (18-11-2026): a frase única da base (`frase-da-base.ts`), sem o número (o valor está nas propostas).
-  return b === "total" ? null : fraseDaBase(b, null, { minimoHoras });
+  return b === "total" ? null : fraseDaBase(b, servico ?? null, { minimoHoras, deslocacaoDoParceiro });
 }
 
 /**

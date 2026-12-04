@@ -26,7 +26,7 @@ describe("o preço das mudanças no título", () => {
   it("com parceiros, o «desde» deles; sem nenhum, a referência — sempre com o IVA", () => {
     // d177 (01-12-2026): o padrão dos títulos — o par «+ IVA = …» quando cabe, senão só o com IVA.
     expect(precoDaMudancaNoTitulo(COM_PARCEIROS)[0]).toBe("desde 42,50 €/h + IVA = 52,28 €/h");
-    expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toBe("referência desde 49,20 €/h c/ IVA");
+    expect(precoDaMudancaNoTitulo(SEM_PARCEIROS)[0]).toBe("referência desde 71,34 €/h c/ IVA");
     // d196 (03-12-2026): o título das terras deixou de levar o valor (vai na descrição).
     expect(tituloDaMudanca("Moita")).toBe("Mudanças na Moita: preço à hora e propostas");
   });
@@ -59,7 +59,7 @@ describe("o preço das mudanças no título", () => {
 describe("o preço das mudanças na descrição", () => {
   it("com parceiros, o «desde» com o com IVA ao lado; sem eles, a referência", () => {
     expect(precoDaMudancaNaDescricao(COM_PARCEIROS)).toBe("desde 42,50 €/h + IVA (52,28 € com IVA), equipa de 2 — compare parceiros e escolha");
-    expect(precoDaMudancaNaDescricao(SEM_PARCEIROS)).toContain("referência desde 40 €/h + IVA (49,20 € com IVA), equipa de 2");
+    expect(precoDaMudancaNaDescricao(SEM_PARCEIROS)).toContain("referência desde 58 €/h + IVA (71,34 € com IVA), equipa de 2");
     // d196: sem o «— compare parceiros e escolha», para caber «Propostas de parceiros aprovados…».
     for (const f of ["src/app/mudancas/page.tsx", "src/app/mudancas/[cidade]/page.tsx"]) {
       expect(ler(f), f).toContain("${precoDaMudancaNaDescricao(preco, { comparar: false })}.");
@@ -86,15 +86,15 @@ describe("os artigos de mudanças dizem o modelo e a referência", () => {
     expect(a.description).toContain(`${PRECO_POR_HORA} €/h + IVA`);
     const linhas = a.sections.flatMap((s) => s.bullets ?? []);
     // Em intervalo e com a proteção (11-11-2026).
-    expect(linhas).toContain("T2: entre 5 e 7 h com 3 pessoas — 335–445 € + IVA (412,05–547,35 € com IVA) na referência, com a proteção");
-    expect(linhas).toContain("T3: entre 7 e 9 h, só com 3 pessoas — 477–587 € + IVA (586,71–722,01 € com IVA) na referência, com a proteção");
-    expect(a.updatedDate).toBe("2026-11-16");
+    expect(linhas).toContain("T2: entre 5 e 7 h com 3 pessoas — 385–515 € + IVA (473,55–633,45 € com IVA) na referência, com a proteção");
+    expect(linhas).toContain("T3: entre 7 e 9 h, só com 3 pessoas — 547–677 € + IVA (672,81–832,71 € com IVA) na referência, com a proteção");
+    expect(a.updatedDate).toBe("2026-12-04");
   });
 
   it("as pequenas mudanças já não prometem «uma a duas horas» — o mínimo são 3, na referência", () => {
     const texto = JSON.stringify(artigo("pequenas-mudancas-em-lisboa-quando-compensa"));
     expect(texto).not.toContain("uma a duas horas");
     // d63: o mínimo diz-se com as pessoas — «mínimo 2 horas: 80 € + IVA (…) com 2 pessoas, 110 € + IVA (…) com 3» (d192).
-    expect(texto).toContain("mínimo 2 horas: 80 € + IVA (98,40 € com IVA) com 2 pessoas, 110 € + IVA (135,30 € com IVA) com 3");
+    expect(texto).toContain("mínimo 2 horas: 116 € + IVA (142,68 € com IVA) com 2 pessoas, 130 € + IVA (159,90 € com IVA) com 3");
   });
 });

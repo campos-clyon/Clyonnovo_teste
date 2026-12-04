@@ -61,10 +61,10 @@ describe("d62/d63 — o com IVA ao lado de cada etiqueta é a etiqueta × 1,23",
     expect(valores(pequena), `${servico}: ${grande} | ${pequena}`).toEqual(valores(grande).map(comIva));
   }
 
-  it("sem parceiros na lista: a mudança diz 40 €/h e 49,20 €/h", () => {
-    expect(etiquetaDoCartao("mudanca")).toBe("referência desde 40 €/hora + IVA");
-    expect(comIvaDaEtiqueta("mudanca")).toBe("referência desde 49,20 €/hora com IVA");
-    expect(comIvaDaEtiqueta("mudanca")).not.toContain("67,65");
+  it("sem parceiros na lista: a mudança diz 58 €/h e 71,34 €/h (d209)", () => {
+    expect(etiquetaDoCartao("mudanca")).toBe("referência desde 58 €/hora + IVA");
+    expect(comIvaDaEtiqueta("mudanca")).toBe("referência desde 71,34 €/hora com IVA");
+    expect(comIvaDaEtiqueta("mudanca")).not.toContain("79,95");
     for (const s of Object.keys(PRECOS)) if (s !== "recolha_moveis") mesmoPreco(s);
   });
 

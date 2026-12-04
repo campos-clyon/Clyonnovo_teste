@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { DESLOCACAO_DA_MUDANCA } from "./tabela-das-mudancas";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -36,7 +37,9 @@ describe("d63 — a frase da base", () => {
 
   it("por hora: o valor por hora com IVA ao lado, o mínimo real e as horas na folha", () => {
     expect(fraseDaBase("hora", "mudanca", { semIva: 50, total: 61.5, minimoHoras: 4 })).toBe(
-      "O valor é 50 €/h + IVA (61,50 €/h), com mínimo de 4 horas. As horas contam-se no dia e o total fica na folha que valida no fim.",
+      "O valor é 50 €/h + IVA (61,50 €/h), com mínimo de 4 horas. As horas contam-se no dia e o total fica na folha que valida no fim. " +
+        // d209: numa mudança, a deslocação da fonte única.
+        DESLOCACAO_DA_MUDANCA,
     );
     expect(fraseDaBase("hora", "mudanca", { semIva: 50, total: 61.5 })).toContain("com mínimo de 2 horas");
   });

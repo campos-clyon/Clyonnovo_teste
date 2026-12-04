@@ -91,14 +91,14 @@ function perguntaOPreco(preco: PrecoPublicoDasMudancas): string {
 describe("a leitura que os testes usam apanha as frases de antes", () => {
   it("a hora e o mínimo da referência, escritos de qualquer das maneiras", () => {
     for (const frase of [
-      "Equipa de 3 a 55 €/h + IVA",
-      "a referência é 55,00 € + IVA por hora (67,65 € com IVA), equipa de 3",
-      "Para estimar usa a referência de 55 €/hora (equipa de 3)",
-      "estima pela referência (55 € s/IVA por hora)",
-      "67,65 €/hora com IVA",
+      "Equipa de 3 a 65 €/h + IVA",
+      "a referência é 65,00 € + IVA por hora (79,95 € com IVA), equipa de 3",
+      "Para estimar usa a referência de 65 €/hora (equipa de 3)",
+      "estima pela referência (65 € s/IVA por hora)",
+      "79,95 €/hora com IVA",
       "mínimo 2 horas",
       "mínimo de 2 horas",
-      "Mudança à hora: 55 € + IVA por hora (mínimo 2 h).",
+      "Mudança à hora: 65 € + IVA por hora (mínimo 2 h).",
     ]) {
       expect(daReferencia(frase), frase).toBe(true);
     }

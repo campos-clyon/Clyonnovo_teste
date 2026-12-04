@@ -12,7 +12,13 @@ import {
   type FotografiaNoFormulario,
 } from "@/lib/fotografias-do-pedido";
 import { lerBase, etiquetaDaBase, avisoDaBase, ePorUnidade, type BaseDoPreco } from "@/lib/base-do-preco";
-import { PRECO_POR_HORA } from "@/lib/tabela-das-mudancas";
+import {
+  PESSOAS_DA_FOLHA,
+  lerPessoasDoPedido,
+  pessoasComOPrecoEmTexto,
+  pessoasPorOmissaoDoPedido,
+  precoPorHora,
+} from "@/lib/tabela-das-mudancas";
 import { codigoPostalGuardado, completarComAMorada } from "@/lib/morada-partida";
 import { PESO_DO_SACO, SACOS_POR_BIG_BAG } from "@/lib/sacos-de-entulho";
 import { Briefcase, CheckCircle2, Copy, Loader2, Pencil, Plus, RotateCw, Send, Users } from "lucide-react";
@@ -98,6 +104,8 @@ function camposDoServicoGuardados(rawOrderJson: string | null | undefined) {
     acessoDificilDestino: Boolean((acessoD as Record<string, unknown> | undefined)?.difficultAccess),
     entulhoEstado: String(cru.entulhoState ?? ""),
     entulhoQuantidade: String(cru.entulhoQuantidade ?? ""),
+    // d209: as pessoas na equipa gravadas («» = por omissão, pela tipologia).
+    pessoasNaEquipa: String(lerPessoasDoPedido(cru.pessoasNaEquipa) ?? ""),
   };
 }
 
@@ -313,6 +321,8 @@ export default function RegistarPedido({
    * resposta, a ajuda fica sem ele, em vez de um número errado.
    */
   const [horaDePartida, setHoraDePartida] = useState<number | null>(null);
+  /** d209: o valor por hora de cada equipa (2 a 8 pessoas), do servidor, com as taxas de hoje. */
+  const [horasPorPessoas, setHorasPorPessoas] = useState<Record<string, number> | null>(null);
   useEffect(() => {
     if (!token) return;
     let vivo = true;
@@ -320,6 +330,9 @@ export default function RegistarPedido({
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (vivo && d && typeof d.valorDePartidaPorHora === "number") setHoraDePartida(d.valorDePartidaPorHora);
+        if (vivo && d && d.valoresDePartidaPorHora && typeof d.valoresDePartidaPorHora === "object") {
+          setHorasPorPessoas(d.valoresDePartidaPorHora as Record<string, number>);
+        }
       })
       .catch(() => {});
     return () => {
@@ -458,6 +471,8 @@ export default function RegistarPedido({
     estacionamentoDestino: "",
     acessoDificilOrigem: false,
     acessoDificilDestino: false,
+    // d209: «Pessoas na equipa» — vazio = por omissão, pela tipologia (T3 ou maior: 3).
+    pessoasNaEquipa: "",
     // ── Entulho: o que é e quanto é ──
     entulhoEstado: "",
     entulhoQuantidade: "",
@@ -467,6 +482,15 @@ export default function RegistarPedido({
 
   const doisEnderecos = PRECISA_DE_DOIS_ENDERECOS(f.serviceType);
   const pedeSacos = PRECISA_DE_SACOS(f.serviceType);
+  /*
+   * AS PESSOAS NA EQUIPA — d209 (04-12-2026). As escolhidas, ou as da
+   * tipologia que a descrição diz (T3 ou maior: 3; o resto: 2). Vão com o
+   * pedido, e o valor por hora de cada equipa é `precoPorHora` (58/65/72…)
+   * — com as taxas de hoje, o número que o servidor devolve.
+   */
+  const pessoasDaEquipa = lerPessoasDoPedido(f.pessoasNaEquipa) ?? pessoasPorOmissaoDoPedido(f.description);
+  const horaDaEquipa = (n: number) => horasPorPessoas?.[String(n)] ?? precoPorHora(n);
+  const corpoDoPedido = () => ({ ...f, pessoasNaEquipa: doisEnderecos ? String(pessoasDaEquipa) : "" });
 
   const muda = (k: keyof typeof f, v: string | boolean) => {
     setF((d) => {
@@ -479,6 +503,11 @@ export default function RegistarPedido({
       if (k === "serviceType") {
         if (v === "mudanca") novo.baseDoPreco = "hora";
         else if (d.baseDoPreco === "hora") novo.baseDoPreco = "total";
+      }
+      // d209: escolher as pessoas mete o valor por hora dessa equipa (e com ele o mínimo).
+      if (k === "pessoasNaEquipa" && d.baseDoPreco === "hora") {
+        const n = lerPessoasDoPedido(v);
+        if (n != null) novo.valor = String(horasPorPessoas?.[String(n)] ?? precoPorHora(n));
       }
       return novo;
     });
@@ -501,6 +530,7 @@ export default function RegistarPedido({
       description: "",
       valor: "",
       baseDoPreco: "total",
+      pessoasNaEquipa: "",
     }));
     setResultado(null);
     setEnviado(null);
@@ -716,7 +746,7 @@ export default function RegistarPedido({
         {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ ...f, files: fotos, ...(recolhaWhatsApp ? { recolhaWhatsApp } : {}) }),
+        body: JSON.stringify({ ...corpoDoPedido(), files: fotos, ...(recolhaWhatsApp ? { recolhaWhatsApp } : {}) }),
       });
       const dados = await res.json();
       if (!res.ok) {
@@ -1454,6 +1484,31 @@ export default function RegistarPedido({
           sobre ele que os profissionais disseram «aceito». Fica à vista, só
           para ler.
         */}
+        {/*
+          PESSOAS NA EQUIPA — d209 (04-12-2026). Só numa mudança. Escolher mete o
+          valor por hora dessa equipa (58/65/72… € + IVA) e o mínimo por baixo;
+          grava-se no pedido para os parceiros a verem e para a folha final.
+        */}
+        {doisEnderecos && (
+          <label className="text-xs text-slate-400">
+            Pessoas na equipa
+            <select
+              value={f.pessoasNaEquipa}
+              onChange={(e) => muda("pessoasNaEquipa", e.target.value)}
+              className={campo}
+            >
+              <option value="">Pela tipologia: {pessoasComOPrecoEmTexto(pessoasPorOmissaoDoPedido(f.description))}</option>
+              {PESSOAS_DA_FOLHA.map((n) => (
+                <option key={n} value={String(n)}>
+                  {pessoasComOPrecoEmTexto(n)}
+                </option>
+              ))}
+            </select>
+            <span className="mt-0.5 block text-[10px] text-slate-500">
+              Os parceiros vêem a equipa no pedido. Mais de 3 pessoas só com o acordo do cliente.
+            </span>
+          </label>
+        )}
         {valorFixo != null ? (
           <div className="rounded-xl border border-cyan-900/60 bg-slate-950/60 p-3 text-xs text-slate-400 sm:col-span-2">
             <ValorETaxaDoTrabalho
@@ -1542,9 +1597,9 @@ export default function RegistarPedido({
             onChange={(e) => muda("valor", e.target.value)}
             placeholder={
               f.baseDoPreco === "hora"
-                ? horaDePartida != null
-                  ? `vazio = ${horaDePartida.toFixed(2).replace(".", ",")} €/h (${PRECO_POR_HORA} € + IVA ao cliente)`
-                  : `vazio = a hora da tabela (${PRECO_POR_HORA} € + IVA ao cliente)`
+                ? doisEnderecos || horaDePartida == null
+                  ? `vazio = ${horaDaEquipa(pessoasDaEquipa).toFixed(2).replace(".", ",")} €/h (${pessoasDaEquipa} pessoas, ${precoPorHora(pessoasDaEquipa)} € + IVA ao cliente)`
+                  : `vazio = ${horaDePartida.toFixed(2).replace(".", ",")} €/h (${precoPorHora(3)} € + IVA ao cliente)`
                 : "vazio = usa a estimativa"
             }
             inputMode="decimal"

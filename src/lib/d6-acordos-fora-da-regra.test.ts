@@ -15,7 +15,7 @@ describe("d6 (1) um acordo abaixo do preço mínimo pede motivo escrito", () => 
   it("os mínimos: recolha 60 € e mudança 2 h à referência (d192)", () => {
     expect(minimoDoServico("recolha_moveis")).toBe(60);
     expect(minimoDoServico("recolha_monos")).toBe(60);
-    expect(minimoDoServico("mudanca")).toBe(80);
+    expect(minimoDoServico("mudanca")).toBe(116); // d209: 2 h × 58 €
     expect(minimoDoServico("esvaziamento_casa")).toBeNull();
   });
 
