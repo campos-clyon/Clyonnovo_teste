@@ -12,7 +12,8 @@ import { CONTRATADOS_ATE_COM_ANO, DIA_DO_BLOQUEIO_DO_REGIME, ECRA_DO_REGIME, FAT
 import { REGIME_DE_IVA_OBRIGATORIO_DESDE } from "./novo-modelo";
 import { dataPorExtensoEmLisboa } from "./hora-de-lisboa";
 
-/*
+/* relógio: datas explícitas (a Ajuda recebe a data por parâmetro).
+ *
  * d55 (04-12-2026): o regime de IVA e a fatura única dizem-se numa só redacção
  * (`textos-aos-parceiros.ts`), lida pela Ajuda e pela Vitória; as datas vêm das
  * constantes, nunca escritas à mão.
@@ -56,12 +57,12 @@ describe("d55 — a Ajuda diz o regime de IVA e a fatura única", () => {
 
 describe("d55 — sem datas escritas à mão, e a Vitória não diverge", () => {
   it("textos-aos-parceiros.ts não escreve datas da fatura única", () => {
-    const fonte = ler("src/lib/textos-aos-parceiros.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    const fonte = ler("src/lib/textos-aos-parceiros.ts").replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, "").replace(/\/\/.*$/gm, "");
     expect(fonte).not.toMatch(/\b1[56]\s*\/\s*12\b|\b1[56] de dezembro\b/i);
   });
 
   it("a Vitória, se diz a fatura única, lê as datas das constantes e não as escreve", () => {
-    const fonte = ler("src/lib/vitoria-aos-profissionais.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    const fonte = ler("src/lib/vitoria-aos-profissionais.ts").replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, "").replace(/\/\/.*$/gm, "");
     expect(fonte).not.toMatch(/\b1[56]\s*\/\s*12\b|\b1[56] de dezembro\b/i);
   });
 });

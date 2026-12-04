@@ -5,7 +5,7 @@ import { perguntasDoProfissional } from "./ajuda-plataforma";
 import { FOLHA_DE_HORAS_RESPOSTA } from "./textos-aos-parceiros";
 import { FOLGA_DO_RELOGIO_MS, MINUTOS_DO_ARREDONDAMENTO, minimoDeHorasEmPalavras } from "./horas-do-trabalho";
 
-/* d57 (04-12-2026): a folha de horas na Ajuda, com os números das constantes. */
+/* relógio: datas explícitas. d57 (04-12-2026): a folha de horas na Ajuda, com os números das constantes. */
 describe("d57 — a pergunta da folha de horas", () => {
   it("está na Ajuda, antes e depois do modelo novo, com a resposta única", () => {
     for (const agora of [new Date("2026-11-01T12:00:00Z"), new Date("2026-12-20T12:00:00Z")]) {
