@@ -21,6 +21,7 @@
  * O teste d199-recolhas-sem-repeticao.test.ts guarda isto.
  */
 
+import { CAMARA_LX_LINHA_VERDE } from "./telefones-da-camara-de-lisboa";
 import type { ServicoSlug } from "./cidades-local";
 
 export type PerguntaPropria = { q: string; a: string };
@@ -80,7 +81,7 @@ export const RECOLHAS_POR_CIDADE: RecolhasDaCidade[] = [
         faqs: [
           {
             q: "Posso deixar o mono na rua em Lisboa à espera da recolha da Câmara?",
-            a: "Não. Em Lisboa, os monos só vão para o local, no dia e à hora combinados com a Câmara (pelo Na Minha Rua LX, pelo 800 910 211 ou na junta de freguesia); deixá-los na rua sem esse acordo não é permitido. Se não pode esperar pela data, ou não consegue descê-los, um parceiro tira-os de dentro de casa.",
+            a: `Não. Em Lisboa, os monos só vão para o local, no dia e à hora combinados com a Câmara (pelo Na Minha Rua LX, pelo ${CAMARA_LX_LINHA_VERDE} ou na junta de freguesia); deixá-los na rua sem esse acordo não é permitido. Se não pode esperar pela data, ou não consegue descê-los, um parceiro tira-os de dentro de casa.`,
           },
         ],
       },

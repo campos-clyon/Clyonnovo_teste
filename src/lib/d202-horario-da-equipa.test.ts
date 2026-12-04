@@ -57,9 +57,10 @@ describe("d202 — o horário da equipa: segunda a sábado, das 9h às 20h", () 
      *  - caixa-dos-contactos: o prazo interno das 2 h do backoffice (à espera
      *    de decisão — ver o relatório da d202);
      *  - pedido-da-app-de-cliente: a hora preferida do TRABALHO (do parceiro);
-     *  - recolha-gratuita-na-cidade: o horário de um serviço da Câmara.
+     *  - recolha-gratuita-na-cidade: o horário de um serviço da Câmara;
+     *  - telefones-da-camara-de-lisboa: o horário da linha fixa da Câmara (d60), lido por aquele ficheiro.
      */
-    const FORA = ["src/lib/caixa-dos-contactos.ts", "src/lib/pedido-da-app-de-cliente.ts", "src/lib/recolha-gratuita-na-cidade.ts"];
+    const FORA = ["src/lib/caixa-dos-contactos.ts", "src/lib/pedido-da-app-de-cliente.ts", "src/lib/recolha-gratuita-na-cidade.ts", "src/lib/telefones-da-camara-de-lisboa.ts"];
     const antigo = /(das 0?8h às 20h|das 08:00 às 20:00|Seg–Sáb 08:00–20:00|8am to 8pm|de 8h à 20h|de 8:00 a 20:00)/i;
     const achados = [join(raiz, "src"), join(raiz, "ponte-whatsapp")]
       .flatMap((d) => {

@@ -18,6 +18,7 @@
  * Betel não abriu nesse dia; a REMAR não diz que vai a Setúbal) ficou de fora.
  */
 
+import { CAMARA_LX_LINHA_FIXA_COM_HORARIO, CAMARA_LX_LINHA_VERDE, CAMARA_LX_LINHA_VERDE_GRATUITA } from "./telefones-da-camara-de-lisboa";
 import { PRECOS } from "@/lib/precos-publicos";
 import { MOVEIS_POR_PECA } from "@/lib/preco-de-referencia";
 import { PROPOSTAS_EM_ATE } from "@/lib/promessas-publicas";
@@ -72,7 +73,7 @@ export const RECOLHA_GRATUITA_NA_CIDADE: Record<string, RecolhaGratuitaNaCidade>
       titulo: "Pela Câmara de Lisboa: grátis, com marcação",
       frases: [
         "A remoção de objetos volumosos é gratuita e reservada a pessoas em nome individual; empresas e associações recorrem a um coletor particular.",
-        "Pede-se na Na Minha Rua LX, pelo 800 910 211 (chamada gratuita), pelo 218 170 552 (dias úteis das 8h às 20h, sábado das 10h às 18h) ou na junta de freguesia.",
+        `Pede-se na Na Minha Rua LX, pelo ${CAMARA_LX_LINHA_VERDE_GRATUITA}, pelo ${CAMARA_LX_LINHA_FIXA_COM_HORARIO} ou na junta de freguesia.`,
         "O dia, a hora e o local combinam-se com a Câmara, e levar os móveis até esse local é consigo — deixá-los na rua sem esse acordo não é permitido.",
       ],
       fontes: [
@@ -88,7 +89,7 @@ export const RECOLHA_GRATUITA_NA_CIDADE: Record<string, RecolhaGratuitaNaCidade>
     faqs: [
       {
         q: "A recolha de móveis usados é gratuita em Lisboa?",
-        a: `Pela Câmara, sim: é gratuita para particulares e pede-se na Na Minha Rua LX ou pelo 800 910 211; os móveis ficam no local e no dia combinados. Se estão dentro de casa ou não pode esperar, um parceiro da CLYON vai buscá-los — é pago, ${PRECO_DOS_MOVEIS}.`,
+        a: `Pela Câmara, sim: é gratuita para particulares e pede-se na Na Minha Rua LX ou pelo ${CAMARA_LX_LINHA_VERDE}; os móveis ficam no local e no dia combinados. Se estão dentro de casa ou não pode esperar, um parceiro da CLYON vai buscá-los — é pago, ${PRECO_DOS_MOVEIS}.`,
       },
       {
         q: "Onde doar móveis usados em Lisboa?",

@@ -101,6 +101,7 @@ type Regra =
   | "c-promessa"
   | "d-prazo"
   | "e-telefone"
+  | "d60-camara"
   | "f-servico"
   | "g-hora"
   | "h-taxa"
@@ -323,6 +324,7 @@ const DO_BACKOFFICE = (f: string) =>
  * Não são excepções: são o sítio certo.
  */
 const FONTE_DO_TELEFONE = "src/lib/telefone-da-clyon.ts";
+const FONTE_DOS_TELEFONES_DA_CAMARA = "src/lib/telefones-da-camara-de-lisboa.ts";
 const FONTE_DOS_SERVICOS = "src/lib/service-categories.ts";
 /*
  * As frases que a CLYON não diz, escritas UMA vez para os avisos ao modelo
@@ -881,6 +883,15 @@ function semIvaSozinho(texto: string): string | null {
 /** Os números da CLYON (o do atendimento e o da API do WhatsApp), escritos à mão. */
 const TELEFONE = /(?<!\d)(\+?351[\s.-]?)?93[1][\s.-]?(632[\s.-]?622|493[\s.-]?991)(?!\d)/;
 
+/**
+ * d60) Os telefones da Câmara de Lisboa (800 910 211 e 218 170 552), escritos à
+ * mão. Só vivem em telefones-da-camara-de-lisboa.ts.
+ */
+const TELEFONE_DA_CAMARA = /(?<!\d)(800[\s.-]?910[\s.-]?211|218[\s.-]?17[\s.-]?0?[\s.-]?5[\s.-]?52)(?!\d)/;
+/** d60) O 218 não é gratuito: «gratuit…», «grátis» ou «free» ao lado dele. */
+const GRATUITO_JUNTO_AO_218 =
+  /(gratuit|gr[áa]tis|free)[^.;\n)]{0,40}(?<!\d)218[\s.-]?17[\s.-]?0?[\s.-]?5[\s.-]?52(?!\d)|(?<!\d)218[\s.-]?17[\s.-]?0?[\s.-]?5[\s.-]?52(?!\d)[^.;\n)]{0,40}(gratuit|gr[áa]tis|free)/i;
+
 const IDS_DOS_SERVICOS = new Set(SERVICE_CATEGORIES.map((c) => c.id));
 
 const LER_O_RELOGIO = new Set([
@@ -1078,6 +1089,9 @@ function achadosDe(f: string): Achado[] {
       for (const re of PRAZO) marcar("d-prazo", re.exec(texto));
     }
     if (f !== FONTE_DO_TELEFONE) marcar("e-telefone", TELEFONE.exec(texto));
+    // d60) Os telefones da Câmara só pela constante; «gratuita» nunca ao lado do 218 (nem na fonte).
+    if (f !== FONTE_DOS_TELEFONES_DA_CAMARA) marcar("d60-camara", TELEFONE_DA_CAMARA.exec(texto));
+    marcar("d60-camara", GRATUITO_JUNTO_AO_218.exec(texto));
     if (f !== FONTE_DAS_AVALIACOES) for (const re of AVALIACOES_A_MAO) marcar("j-avaliacoes", re.exec(texto));
     if (/\s/.test(texto) && !E_SQL.test(texto)) {
       if (!DOS_ASSISTENTES.has(f) && !NAO_E_A_TAXA.test(texto)) marcar("h-taxa", TAXA_COM_OUTRO_NOME.exec(texto));
@@ -1542,6 +1556,24 @@ describe("a orquestra: o site inteiro fala a mesma língua", () => {
     const { textos } = lerFicheiro(FONTE_DAS_FRASES_PROIBIDAS);
     const todas = new Set<string>([...FRASES_PROIBIDAS.promessa, ...FRASES_PROIBIDAS.voz, ...FRASES_PROIBIDAS.brasil]);
     expect(textos.map((t) => t.texto).filter((t) => !todas.has(t))).toEqual([]);
+  });
+
+  it("d60: os telefones da Câmara de Lisboa — «gratuita» só junto ao 800, nunca ao 218", async () => {
+    const t = await import("./telefones-da-camara-de-lisboa");
+    expect(t.CAMARA_LX_LINHA_VERDE_GRATUITA).toMatch(/^800 910 211 \(chamada gratuita\)$/);
+    expect(t.CAMARA_LX_LINHA_FIXA_COM_HORARIO).toMatch(/^218 170 552 /);
+    expect(GRATUITO_JUNTO_AO_218.test(t.CAMARA_LX_LINHA_FIXA_COM_HORARIO)).toBe(false);
+    // O que se lê já composto (os modelos juntam as constantes): nenhuma frase com o 218 diz «gratuit…».
+    const { RECOLHA_GRATUITA_NA_CIDADE } = await import("./recolha-gratuita-na-cidade");
+    const { CITY_SERVICE_CONTENT } = await import("./city-content");
+    const compostos = JSON.stringify([RECOLHA_GRATUITA_NA_CIDADE, CITY_SERVICE_CONTENT]);
+    expect(compostos).toContain(t.CAMARA_LX_LINHA_FIXA);
+    expect(GRATUITO_JUNTO_AO_218.test(compostos)).toBe(false);
+    // O detector apanha o que deve.
+    expect(GRATUITO_JUNTO_AO_218.test("ou pelo 218 170 552 (chamada gratuita)")).toBe(true);
+    expect(GRATUITO_JUNTO_AO_218.test("chamada gratuita, 218 170 552")).toBe(true);
+    expect(TELEFONE_DA_CAMARA.test("pelo 800 910 211")).toBe(true);
+    expect(TELEFONE_DA_CAMARA.test("pelo 800910211")).toBe(true);
   });
 
   it("nenhum desencontro fora da lista de excepções", () => {

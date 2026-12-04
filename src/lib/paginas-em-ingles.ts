@@ -1,3 +1,4 @@
+import { CAMARA_LX_LINHA_VERDE_EN } from "./telefones-da-camara-de-lisboa";
 import { caminhoDoServicoNaCidade } from "./caminho-da-cidade";
 import { PRECOS, PRECO_DA_PRIMEIRA_GRANDE, PRECO_POR_ITEM, RECOLHA_MINIMA_DOS_MOVEIS, type PrecoPublico } from "./precos-publicos";
 import { FATURA_UNICA_DESDE, TAXA_IVA, faturaUnicaEmVigor } from "./taxas-plataforma";
@@ -49,7 +50,7 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     estacionamento:
       "Much of the centre is EMEL paid parking. In Chiado, Baixa, Bairro Alto and Alfama a loading space should be booked in advance — without it the van parks far away and the job takes twice as long. Mention it in your request.",
     camara:
-      "Lisbon City Council collects bulky household items free of charge. You book it through Na Minha Rua LX, on 800 910 211 (free call) or at your parish council; the day, time and spot are agreed with the Council, and carrying the items to that spot is up to you. A paid collection makes sense when you need a set date, or the items carried out of the flat rather than from the pavement.",
+      `Lisbon City Council collects bulky household items free of charge. You book it through Na Minha Rua LX, on ${CAMARA_LX_LINHA_VERDE_EN} or at your parish council; the day, time and spot are agreed with the Council, and carrying the items to that spot is up to you. A paid collection makes sense when you need a set date, or the items carried out of the flat rather than from the pavement.`,
   },
   {
     slug: "junk-removal-cascais",

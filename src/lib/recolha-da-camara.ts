@@ -19,6 +19,7 @@
  * bloco: é melhor não dizer nada do que dar um número de telefone errado a
  * quem quer deitar fora um sofá.
  */
+import { CAMARA_LX_LINHA_VERDE_GRATUITA } from "./telefones-da-camara-de-lisboa";
 
 export type FonteOficial = {
   /** Quem publica — «Câmara Municipal de Almada». */
@@ -113,7 +114,7 @@ export const RECOLHA_DA_CAMARA: Record<string, RecolhaDaCamara> = {
     de: "de Lisboa",
     monos: {
       texto:
-        "A Câmara de Lisboa recolhe sem custo os monos das casas. Pede-se no Na Minha Rua LX, pelo 800 910 211 (chamada gratuita) ou na junta de freguesia. O dia, a hora e o local combinam-se com a Câmara, e levar os objetos até esse local é com quem os deita fora — deixá-los na rua sem esse acordo não é permitido.",
+        `A Câmara de Lisboa recolhe sem custo os monos das casas. Pede-se no Na Minha Rua LX, pelo ${CAMARA_LX_LINHA_VERDE_GRATUITA} ou na junta de freguesia. O dia, a hora e o local combinam-se com a Câmara, e levar os objetos até esse local é com quem os deita fora — deixá-los na rua sem esse acordo não é permitido.`,
       fontes: [
         {
           nome: "Câmara Municipal de Lisboa",

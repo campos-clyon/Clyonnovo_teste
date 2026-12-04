@@ -1,3 +1,4 @@
+import { CAMARA_LX_LINHA_FIXA, CAMARA_LX_LINHA_VERDE, CAMARA_LX_LINHA_VERDE_GRATUITA } from "./telefones-da-camara-de-lisboa";
 import { AVALIACOES, PRAZO_DE_RESPOSTA, NOTAS_EM_FRASE } from "./seo-data";
 import { ESVAZIAMENTO_POR_TIPOLOGIA, PRECOS, SEM_IVA_NA_FRASE } from "./precos-publicos";
 import { ENTULHO_EM_FRASE, desdeSemEComIva, faixaSemEComIva } from "./preco-de-referencia";
@@ -964,7 +965,7 @@ export const CITY_SERVICE_CONTENT: Record<string, CityServiceContent> = {
     accessNotes:
       "Nos blocos altos há elevador, mas alguns são de cabina pequena, onde um sofá de três lugares não entra: diga no pedido as medidas da peça maior e o andar. Na Encarnação conte com o que está no quintal e no anexo. O estacionamento é largo e gratuito na maior parte da freguesia.",
     neighborhoodHighlight:
-      "A recolha da Câmara pede-se na Na Minha Rua LX, pelo 800 910 211 (chamada gratuita) ou pelo 218 170 552. O Ecocentro do Lumiar, da Valorsul, é o mais perto e é público e gratuito; não recebe entulho de obras.",
+      `A recolha da Câmara pede-se na Na Minha Rua LX, pelo ${CAMARA_LX_LINHA_VERDE_GRATUITA} ou pelo ${CAMARA_LX_LINHA_FIXA}. O Ecocentro do Lumiar, da Valorsul, é o mais perto e é público e gratuito; não recebe entulho de obras.`,
     nearbyAreas: ["Alvalade","Lumiar","Loures","Lisboa"],
     faqs: [
       {
@@ -1189,7 +1190,7 @@ export const CITY_SERVICE_CONTENT: Record<string, CityServiceContent> = {
     accessNotes:
       "Estacionar é largo e gratuito na maior parte da freguesia. Diga no pedido o andar e as medidas da peça maior, para se saber se desce no elevador ou pela escada.",
     neighborhoodHighlight:
-      "A Câmara de Lisboa recolhe volumosos sem custo a quem pede em nome individual, na Na Minha Rua LX ou pelo 800 910 211. Empresas e associações têm de recorrer a um coletor particular. O Ecocentro do Lumiar, da Valorsul, é público e gratuito.",
+      `A Câmara de Lisboa recolhe volumosos sem custo a quem pede em nome individual, na Na Minha Rua LX ou pelo ${CAMARA_LX_LINHA_VERDE}. Empresas e associações têm de recorrer a um coletor particular. O Ecocentro do Lumiar, da Valorsul, é público e gratuito.`,
     nearbyAreas: ["Alvalade","Lumiar","Loures","Lisboa"],
     faqs: [
       {
