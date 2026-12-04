@@ -16,6 +16,9 @@
  *  - CANCELADO FICA CANCELADO: um pedido cancelado/arquivado/rejeitado só
  *    conta em «pedidos», «proposta» e nas colunas de fecho; não conta como
  *    aceite, feito ou pago — salvo se o trabalho foi mesmo confirmado ou pago.
+ *  - ACEITE: o dia do preço aceite ou, na falta dele, o primeiro marco de
+ *    quem foi contratado, enviado, confirmado ou feito (d59): um trabalho
+ *    feito conta sempre como aceite.
  *  - Contas de teste fora.
  *  - Só de leitura: esta conta nunca escreve.
  */
@@ -96,6 +99,21 @@ export function comIva(semIva: number | null | undefined): number | null {
   return Math.round(Number(semIva) * (1 + TAXA_IVA) * 100) / 100;
 }
 
+/**
+ * O dia em que o pedido passou a aceite. Um trabalho combinado fora do fluxo
+ * (fecho pela equipa, feito sem negociação aceite) não tem «preço aceite»
+ * nem «contratada», mas foi feito: quem foi contratado, enviado, confirmado
+ * ou feito conta como aceite no dia do primeiro desses marcos (d59).
+ */
+export function aceiteEfectivo(l: LinhaDoResumo, lerData: (v: Data) => Date | null): Data {
+  let melhor: { d: Date; v: Data } | null = null;
+  for (const v of [l.aceiteEm, l.contratadaEm, l.trabalhoEnviadoEm, l.confirmadoEm, l.feitoEm]) {
+    const d = lerData(v);
+    if (d && (!melhor || d < melhor.d)) melhor = { d, v };
+  }
+  return melhor ? melhor.v : null;
+}
+
 export function resumoPorServico(linhas: readonly LinhaDoResumo[], agora: Date = new Date()): ResumoPorServico {
   const semanas = semanasDoFunil(SEMANAS_DO_RESUMO, agora); // 0 = esta
   const desde = semanas[semanas.length - 1].desde;
@@ -137,7 +155,7 @@ export function resumoPorServico(linhas: readonly LinhaDoResumo[], agora: Date =
 
     if (dentro(l.criadoEm)) somar("pedidos");
     if (dentro(l.propostaEm)) somar("comProposta");
-    if (dentro(l.aceiteEm) && (!fechado || feitoDeVerdade)) somar("aceites");
+    if (dentro(aceiteEfectivo(l, instanteDaBase)) && (!fechado || feitoDeVerdade)) somar("aceites");
     if (fechado && dentro(l.fechadoEm)) {
       if (l.motivoDoFecho === "sem_resposta") somar("semResposta");
       else if (l.motivoDoFecho) somar("cancelados");

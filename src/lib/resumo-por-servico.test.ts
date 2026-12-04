@@ -90,4 +90,26 @@ describe("resumo por serviço (d27)", () => {
     expect(codigo).not.toMatch(/\b(INSERT|UPDATE|DELETE|ALTER|DROP)\b\s/i);
     expect(codigo).not.toMatch(/export async function (POST|PUT|PATCH|DELETE)/);
   });
+
+  it("d59: um trabalho feito sem preço aceite registado conta como aceite (fecho pela equipa)", () => {
+    const r = resumoPorServico(
+      [
+        linha({ id: 1, servico: "esvaziamento", status: "concluido", criadoEm: "2026-11-20 10:00:00", feitoEm: "2026-11-27 10:00:00", confirmadoEm: "2026-11-27 10:00:00" }),
+        linha({ id: 2, servico: "esvaziamento", status: "concluido", criadoEm: "2026-11-20 10:00:00", feitoEm: "2026-11-28 10:00:00" }),
+        linha({ id: 3, servico: "esvaziamento", status: "novo", criadoEm: "2026-11-20 10:00:00", contratadaEm: "2026-11-26 10:00:00" }),
+        linha({ id: 4, servico: "esvaziamento", status: "novo", criadoEm: "2026-11-20 10:00:00" }),
+      ],
+      AGORA,
+    );
+    const e = r.servicos.find((s) => s.servico === "esvaziamento")!;
+    expect([e.pedidos, e.aceites, e.feitos]).toEqual([4, 3, 2]);
+  });
+
+  it("d59: cancelado sem trabalho confirmado continua a não contar como aceite", () => {
+    const r = resumoPorServico(
+      [linha({ id: 1, status: "cancelado", criadoEm: "2026-11-20 10:00:00", feitoEm: "2026-11-27 10:00:00", motivoDoFecho: "preco", fechadoEm: "2026-11-28 10:00:00" })],
+      AGORA,
+    );
+    expect(r.total.aceites).toBe(0);
+  });
 });
