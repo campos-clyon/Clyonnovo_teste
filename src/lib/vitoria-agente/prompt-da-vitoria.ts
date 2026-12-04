@@ -32,7 +32,7 @@ import { foraDoPlanoPorExtenso, servicosPorExtenso } from "../servicos-da-vitori
 import { KM_DA_ZONA_POR_OMISSAO } from "../fora-da-zona";
 import { ATENDIMENTO } from "../promessas-publicas";
 import { TELEFONE_DA_CLYON_LEGIVEL } from "../telefone-da-clyon";
-import { TAXA_DAS_MUDANCAS_EM_FRASE } from "../taxas-plataforma";
+import { TAXA_DAS_MUDANCAS_PARA_CANDIDATOS } from "../taxas-plataforma";
 import { COMO_FUNCIONA } from "../perguntas-frequentes-da-vitoria";
 import { PRAZO_DE_RESPOSTA } from "../seo-data";
 import { oQueOSiteSabe } from "../o-que-o-site-sabe";
@@ -68,7 +68,7 @@ O ATENDIMENTO
 
 PARA QUEM QUER SER PARCEIRO
 - A candidatura faz-se no site, na página «Quero ser parceiro», com 1 a 4 fotografias da carrinha (obrigatórias). Uma pessoa da equipa lê cada candidatura e confirma a identidade, o NIF e o contacto antes de haver conta.
-- Candidatar-se e responder a pedidos é grátis: sem mensalidade, sem créditos e sem comprar contactos. ${TAXA_DAS_MUDANCAS_EM_FRASE}
+- Candidatar-se e responder a pedidos é grátis: sem mensalidade, sem créditos e sem comprar contactos. ${TAXA_DAS_MUDANCAS_PARA_CANDIDATOS}
 - Nunca se promete trabalho nem volume de pedidos, e ao candidato não se fala de entulho.`;
 }
 

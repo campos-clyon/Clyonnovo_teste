@@ -134,8 +134,8 @@ function rotuloDoTotal(pago: boolean | null, emMao: boolean): string {
 }
 
 /**
- * UM TRABALHO CLYON — o valor é o preço ao cliente sem IVA, e a taxa (10, 15
- * ou 20 %) sai dele; nos antigos (sem taxa) o valor era o do profissional e o
+ * UM TRABALHO CLYON — o valor é o preço ao cliente sem IVA, e a taxa escolhida
+ * sai dele; nos antigos (sem taxa) o valor era o do profissional e o
  * preço ao cliente escreveu-se à parte, e a percentagem calcula-se. Sem o
  * preço ao cliente não há conta (`null`) — não se inventa.
  */
@@ -709,7 +709,7 @@ function contaSemFaturaDoNovoModelo(c: ContaDoPagamentoDirecto, taxas: Taxas, ta
 
 /**
  * UM TRABALHO CLYON NO MODELO DE 15-11 — d54 (17-11-2026). O valor fixo é o
- * preço ao cliente sem IVA e a taxa (10, 15 ou 20 %) sai dele (`taxasDoTrabalhoClyon`):
+ * preço ao cliente sem IVA e a taxa escolhida sai dele (`taxasDoTrabalhoClyon`):
  * o cliente paga ao profissional o valor com IVA, e o profissional passa à CLYON
  * a taxa e o IVA dela — a mesma `contaDoNovoModelo` das negociações, nunca a
  * conta antiga («IVA vai para a empresa parceira», «A pagar ao profissional»).

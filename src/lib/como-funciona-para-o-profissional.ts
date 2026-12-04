@@ -196,6 +196,19 @@ export function passosDoProfissional(agora: Date = new Date()): PassoDoProfissio
   return passosDoProfissionalDoModelo(novoModeloEmVigor(agora), faturaUnicaEmVigor(agora));
 }
 
+/**
+ * A TAXA DITA A QUEM SE CANDIDATA, SEM NÚMEROS — d216 (CEO e dono, 04-12-2026).
+ * Nas páginas públicas e de recrutamento não se mostram percentagens nem
+ * escalões: diz-se que há uma taxa da plataforma só quando há trabalho feito, e
+ * que o parceiro vê o que fica para si em cada pedido, antes de responder. O
+ * detalhe (valor, taxa, ganho) mostra-se no pedido, na app, na carteira e na
+ * fatura. Os Termos dizem a taxa: são o contrato.
+ */
+export const A_TAXA_PARA_CANDIDATOS =
+  "Propõe o seu valor, sem IVA, e o cliente vê o total a pagar (com IVA incluído, ou sem IVA se estiver isento). " +
+  "A CLYON cobra uma taxa da plataforma só quando há trabalho feito, sem mensalidade e sem pagar para responder. " +
+  "Em cada pedido vê, antes de responder, quanto fica para si.";
+
 export const VALOR_DO_EXEMPLO = 350;
 
 function euros(v: number): string {

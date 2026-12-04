@@ -305,15 +305,15 @@ describe("as peças estão ligadas", () => {
   });
 
   /*
-   * O MODELO DE 08-10-2026: o valor é o preço ao cliente, sem IVA, e a taxa —
-   * 10, 15 ou 20 % — sai do lado do profissional. O exemplo do dono.
+   * O MODELO DE 08-10-2026: o valor é o preço ao cliente, sem IVA, e a taxa
+   * escolhida sai do lado do profissional (números fictícios).
    */
-  it("350 € a 20 %: ganhos estimados de 280 € — e só há três taxas", () => {
-    expect(quantoOProfissionalRecebe(350, taxasDoTrabalhoClyon(0.2))).toBe(280);
-    expect(lerTaxaDoTrabalho("20")).toEqual({ ok: true, taxa: 0.2 });
-    expect(lerTaxaDoTrabalho(0.15)).toEqual({ ok: true, taxa: 0.15 });
-    expect(lerTaxaDoTrabalho("10 %")).toEqual({ ok: true, taxa: 0.1 });
-    for (const v of ["12", 0.3, "", null, "abc"]) expect(lerTaxaDoTrabalho(v).ok, String(v)).toBe(false);
+  it("350 € a 8 %: ganhos estimados de 322 € — e a rota só aceita as taxas permitidas", () => {
+    expect(quantoOProfissionalRecebe(350, taxasDoTrabalhoClyon(0.08))).toBe(322);
+    const F = { limite: 100, abaixo: 0.04, acima: 0.08 };
+    expect(lerTaxaDoTrabalho("8", F)).toEqual({ ok: true, taxa: 0.08 });
+    expect(lerTaxaDoTrabalho("4 %", F)).toEqual({ ok: true, taxa: 0.04 });
+    for (const v of ["12", 0.3, "", null, "abc"]) expect(lerTaxaDoTrabalho(v, F).ok, String(v)).toBe(false);
   });
 
   it("a escolha é uma transacção que prende o pedido ANTES das negociações", () => {

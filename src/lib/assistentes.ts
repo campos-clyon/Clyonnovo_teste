@@ -386,7 +386,7 @@ export async function estatisticasDosAssistentes(
  *   · num pedido da plataforma, as taxas DESSA negociação sobre o acordado,
  *     mais o acréscimo do «pagar depois» — `comissaoDaClyon`;
  *   · num Trabalho CLYON, o preço ao cliente menos o que o profissional
- *     recebe — com a taxa de 10, 15 ou 20 % que se escolheu, ou, nos antigos,
+ *     recebe — com a taxa que se escolheu, ou, nos antigos,
  *     com o preço ao cliente escrito à parte;
  *   · num trabalho fechado à mão, sem negociação, o lucro que se escreveu.
  *

@@ -2,18 +2,17 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Camera, ExternalLink, HandCoins, MapPin, MinusCircle, ShieldCheck, Smartphone } from "lucide-react";
-import { taxasActuais } from "@/lib/db";
+import { TAXA_DAS_MUDANCAS_PARA_CANDIDATOS } from "@/lib/taxas-plataforma";
 import { limiteDaZonaKm } from "@/lib/fora-da-zona-na-base";
 import { SITE_URL } from "@/lib/seo-data";
 import {
   passosDoProfissional,
   O_QUE_A_CLYON_NAO_FAZ,
   comoRecebe,
-  comissaoEmPalavras,
+  A_TAXA_PARA_CANDIDATOS,
   depoisDeAprovado,
 } from "@/lib/como-funciona-para-o-profissional";
 import FormularioDeCandidatura from "./FormularioDeCandidatura";
-import { modeloDeHoje } from "@/lib/iva-incluido";
 import { MINIMO_PARA_MOSTRAR, pedidosDosUltimos7Dias, pedidosParaMostrar } from "@/lib/pedidos-da-semana";
 import { pedidosDoMesPorConcelho } from "@/lib/cobertura-na-base";
 import ProcuraNaZona from "./ProcuraNaZona";
@@ -77,22 +76,20 @@ const PORQUE = [
 ];
 
 /*
- * A comissão lê as taxas da base (`taxasActuais`), que mudam no backoffice:
- * sem isto, a página ficava com as do dia do build até ao deploy seguinte.
+ * Os pedidos da semana e da zona vêm da base: sem isto, a página ficava com os
+ * do dia do build até ao deploy seguinte.
  */
 export const revalidate = 3600;
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 
 export default async function QueroSerParceiroPage() {
-  const [taxas, limiteDaZona, daSemana, doMesPorConcelho] = await Promise.all([
-    taxasActuais(),
+  const [limiteDaZona, daSemana, doMesPorConcelho] = await Promise.all([
     // d15 (27-11-2026): o limite da zona vem das Configs (zona_km_maximo), nunca escrito aqui.
     limiteDaZonaKm(),
     pedidosDosUltimos7Dias(),
     // Por zona (04-11-2026, d16): só os concelhos com o mínimo — ver ProcuraNaZona.
     pedidosDoMesPorConcelho(MINIMO_PARA_MOSTRAR),
   ]);
-  const exemplo = comissaoEmPalavras(taxas, modeloDeHoje(), agoraDoModelo());
   const pedidosDaSemana = pedidosParaMostrar(daSemana);
 
   return (
@@ -211,24 +208,19 @@ export default async function QueroSerParceiroPage() {
           </div>
 
           {/*
-            A comissão dita ANTES do formulário, e não depois.
+            A TAXA DITA ANTES DO FORMULÁRIO, SEM NÚMEROS (d216, 04-12-2026).
 
-            Quem descobre a percentagem já dentro sente-se enganado, e um
-            profissional que se sente enganado não volta — conta aos outros. O
-            número vem das taxas em vigor: quando as taxas mudaram, um número
-            escrito à mão nesta página teria ficado a mentir.
-
-            30-09-2026: dizia «6 % do valor acordado; num trabalho de 300 €
-            ficam-lhe 282 €; a fatura do serviço é sua». Eram as taxas de
-            origem, e não as de hoje (11 % do que o cliente paga), e uma
-            factura que deixou de ser dele. Passa a ser o exemplo do dono, e
-            as duas formas de receber.
+            Quem se candidata fica a saber, antes de se inscrever, que há uma
+            taxa da plataforma só quando há trabalho feito e que vê em cada
+            pedido o que fica para si. As percentagens não se escrevem nas
+            páginas públicas: mostram-se ao parceiro no pedido, na app, na
+            carteira e na fatura; os Termos dizem-nas, porque são o contrato.
           */}
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 text-left sm:text-center">
             <p className="text-sm leading-relaxed text-slate-700">
-              {exemplo.frase} A taxa da plataforma só existe quando fecha um trabalho.
+              {A_TAXA_PARA_CANDIDATOS}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-700">{exemplo.nasMudancas}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700">{TAXA_DAS_MUDANCAS_PARA_CANDIDATOS}</p>
             <ul className="mx-auto mt-3 max-w-xl space-y-1.5 text-left">
               {comoRecebe(agoraDoModelo()).map((c) => (
                 <li key={c.forma} className="text-sm leading-relaxed text-slate-600">

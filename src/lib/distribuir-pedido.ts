@@ -455,7 +455,7 @@ export async function distribuirPedido(
      * `oferta-clyon.ts`.
      *
      * `taxas` desde 08-10-2026: o valor passou a ser o preço ao cliente, e a
-     * taxa escolhida (10/15/20 %) sai do lado do profissional. Sem elas, as da
+     * taxa escolhida sai do lado do profissional. Sem elas, as da
      * oferta antiga — zero: o valor era o que ele recebia.
      */
     /** `quando` (d135b): o dia marcado do pedido, para o aviso curto o dizer. */

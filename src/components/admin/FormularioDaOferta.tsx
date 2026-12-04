@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import type { Alcance } from "@/components/admin/RegistarPedido";
-import { faltaOMotivoDaTaxa, lerValorFixo, taxasDoTrabalhoClyon } from "@/lib/oferta-clyon";
+import { faltaOMotivoDaTaxa, lerTaxaDoTrabalho, lerValorFixo, taxasDoTrabalhoClyon } from "@/lib/oferta-clyon";
 import { quantoOProfissionalRecebe } from "@/lib/taxas-plataforma";
 import ValorETaxaDoTrabalho from "@/components/admin/ValorETaxaDoTrabalho";
 import type { BaseDoPreco } from "@/lib/base-do-preco";
@@ -66,9 +66,12 @@ export function FormularioDaOferta({
   atribuirInicial?: { providerId: number; profissional: string } | null;
 }) {
   const [valor, setValor] = useState(valorInicial ?? "");
-  // A taxa da CLYON, 10/15/20 % — 08-10-2026. Sem escolha não se oferece:
-  // é o número que decide o que o profissional ganha.
-  const [taxa, setTaxa] = useState<number | null>(taxaInicial ?? null);
+  // A taxa da CLYON — 08-10-2026. Sem escolha não se oferece: é o número que
+  // decide o que o profissional ganha. Numa cópia, uma taxa que já não se
+  // oferece (d216) não passa: fica a do escalão do valor.
+  const [taxa, setTaxa] = useState<number | null>(() =>
+    taxaInicial != null && lerTaxaDoTrabalho(taxaInicial).ok ? taxaInicial : null,
+  );
   // Abaixo do escalão, o motivo é obrigatório (25-10-2026, d18).
   const [motivoTaxa, setMotivoTaxa] = useState(motivoInicial ?? "");
   const [base, setBase] = useState<BaseDoPreco>(baseInicial);

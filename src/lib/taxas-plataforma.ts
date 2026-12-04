@@ -303,6 +303,15 @@ export const TAXA_DAS_MUDANCAS_SEM_NUMERO =
   "(vê-a no ecrã dos seus preços das mudanças); o material que fornecer não leva taxa.";
 
 /**
+ * A mesma regra, sem número, para quem ainda não é parceiro (d216): a página
+ * /quero-ser-parceiro e a Vitória a falar com candidatos. As percentagens só se
+ * mostram ao parceiro, no pedido que lhe é oferecido ou atribuído.
+ */
+export const TAXA_DAS_MUDANCAS_PARA_CANDIDATOS =
+  "Nas mudanças em que o cliente o escolhe na lista de parceiros, pelos seus preços, a taxa da plataforma conta só sobre as horas e os km; " +
+  "o material que fornecer não leva taxa.";
+
+/**
  * IVA à taxa normal portuguesa.
  *
  * Aplica-se a todos os trabalhos, e desde 22-09-2026 sem ressalva nenhuma.

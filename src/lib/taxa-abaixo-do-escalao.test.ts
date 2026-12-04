@@ -5,65 +5,84 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  ESCALOES_DA_TAXA,
   faltaOMotivoDaTaxa,
   lerMotivoDaTaxa,
   MOTIVO_DA_TAXA_MAXIMO,
   taxaAbaixoDoEscalao,
+  TAXAS_DO_TRABALHO_CLYON,
+  type EscaloesDaTaxa,
 } from "./oferta-clyon";
 import ValorETaxaDoTrabalho from "@/components/admin/ValorETaxaDoTrabalho";
 
 /**
- * ABAIXO DO ESCALÃO, SÓ COM O MOTIVO ESCRITO — 25-10-2026 (decisão d18).
+ * ABAIXO DO ESCALÃO, SÓ COM O MOTIVO ESCRITO — decisão d18.
  *
- * O dono manteve os três escalões da taxa de um Trabalho CLYON. Quem escolher
- * à mão uma taxa ABAIXO da do escalão do valor tem de escrever porquê; sem o
- * motivo, não se grava. Subir acima do escalão não pede nada. O motivo fica no
- * trabalho e lê-se no cartão do trabalho e nos Pagamentos.
+ * Quem escolher à mão uma taxa ABAIXO da do escalão do valor tem de escrever
+ * porquê; sem o motivo, não se grava. Subir acima do escalão não pede nada. O
+ * motivo fica no trabalho e lê-se no cartão do trabalho e nos Pagamentos.
+ *
+ * A regra testa-se com escalões FICTÍCIOS (o repositório é público); o ecrã e a
+ * base, com os em vigor, lidos de oferta-clyon.ts.
  */
 
 (globalThis as { React?: typeof React }).React = React;
 
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 
+/** Escalões fictícios: abaixo de 100 €, 4 %; de 100 € para cima, 8 %. */
+const F: EscaloesDaTaxa = { limite: 100, abaixo: 0.04, acima: 0.08 };
+
+/** Os em vigor, sem os escrever: a taxa baixa, a alta, e um valor de cada lado do limite. */
+const BAIXA = TAXAS_DO_TRABALHO_CLYON[0];
+const ALTA = TAXAS_DO_TRABALHO_CLYON[TAXAS_DO_TRABALHO_CLYON.length - 1];
+const ACIMA = ESCALOES_DA_TAXA.limite + 50;
+const ABAIXO = Math.max(10, ESCALOES_DA_TAXA.limite - 50);
+const pct = (t: number) => `${Math.round(t * 100)} %`;
+
 describe("a regra", () => {
   it("só fica abaixo quem desce da taxa do escalão", () => {
-    expect(taxaAbaixoDoEscalao(350, 0.1)).toBe(true);
-    expect(taxaAbaixoDoEscalao(350, 0.15)).toBe(false);
-    expect(taxaAbaixoDoEscalao(350, 0.2)).toBe(false);
-    expect(taxaAbaixoDoEscalao(150, 0.1)).toBe(false);
-    expect(taxaAbaixoDoEscalao(800, 0.15)).toBe(true);
-    expect(taxaAbaixoDoEscalao(800, 0.2)).toBe(false);
+    expect(taxaAbaixoDoEscalao(150, 0.04, F)).toBe(true);
+    expect(taxaAbaixoDoEscalao(150, 0.08, F)).toBe(false);
+    expect(taxaAbaixoDoEscalao(100, 0.04, F)).toBe(true);
+    expect(taxaAbaixoDoEscalao(99.99, 0.04, F)).toBe(false);
+    expect(taxaAbaixoDoEscalao(50, 0.08, F)).toBe(false);
   });
 
   it("na taxa do escalão, ou acima, não se pede motivo — e um que venha não se guarda", () => {
-    expect(lerMotivoDaTaxa(350, 0.15, undefined)).toEqual({ ok: true, motivo: null });
-    expect(lerMotivoDaTaxa(350, 0.2, "")).toEqual({ ok: true, motivo: null });
-    expect(lerMotivoDaTaxa(150, 0.2, "qualquer coisa")).toEqual({ ok: true, motivo: null });
+    expect(lerMotivoDaTaxa(150, 0.08, undefined, F)).toEqual({ ok: true, motivo: null });
+    expect(lerMotivoDaTaxa(50, 0.08, "qualquer coisa", F)).toEqual({ ok: true, motivo: null });
   });
 
   it("abaixo do escalão, sem motivo (ou só com espaços, ou curto de mais), não grava, e diz porquê", () => {
     for (const motivo of [undefined, null, "", "   ", "ok", 42]) {
-      const r = lerMotivoDaTaxa(350, 0.1, motivo);
+      const r = lerMotivoDaTaxa(150, 0.04, motivo, F);
       expect(r.ok).toBe(false);
       if (r.ok) continue;
-      expect(r.erro).toContain("A taxa de 10 % fica abaixo da do escalão deste valor (15 %)");
+      expect(r.erro).toContain("A taxa de 4 % fica abaixo da do escalão deste valor (8 %)");
       expect(r.erro).toContain("Escreva o motivo — sem ele, não se grava.");
     }
   });
 
   it("com o motivo, grava-o aparado e com tamanho limitado", () => {
-    expect(lerMotivoDaTaxa(800, 0.1, "  Cliente   recorrente  ")).toEqual({ ok: true, motivo: "Cliente recorrente" });
-    const longo = lerMotivoDaTaxa(800, 0.15, "x".repeat(1000));
+    expect(lerMotivoDaTaxa(800, 0.04, "  Cliente   recorrente  ", F)).toEqual({ ok: true, motivo: "Cliente recorrente" });
+    const longo = lerMotivoDaTaxa(800, 0.04, "x".repeat(1000), F);
     expect(longo.ok && longo.motivo?.length).toBe(MOTIVO_DA_TAXA_MAXIMO);
   });
 
+  it("com os escalões em vigor: a baixa acima do limite pede motivo, a alta não", () => {
+    expect(taxaAbaixoDoEscalao(ACIMA, BAIXA)).toBe(true);
+    expect(taxaAbaixoDoEscalao(ACIMA, ALTA)).toBe(false);
+    expect(taxaAbaixoDoEscalao(ABAIXO, BAIXA)).toBe(false);
+  });
+
   it("o ecrã sabe quando falta o motivo para poder gravar", () => {
-    expect(faltaOMotivoDaTaxa("350", 0.1, "")).toBe(true);
-    expect(faltaOMotivoDaTaxa("350", 0.1, "Combinado antes da tabela")).toBe(false);
-    expect(faltaOMotivoDaTaxa("350", 0.15, "")).toBe(false);
+    expect(faltaOMotivoDaTaxa(String(ACIMA), BAIXA, "")).toBe(true);
+    expect(faltaOMotivoDaTaxa(String(ACIMA), BAIXA, "Combinado antes da tabela")).toBe(false);
+    expect(faltaOMotivoDaTaxa(String(ACIMA), ALTA, "")).toBe(false);
     // Sem valor ou sem taxa ainda não há o que dizer.
-    expect(faltaOMotivoDaTaxa("", 0.1, "")).toBe(false);
-    expect(faltaOMotivoDaTaxa("350", null, "")).toBe(false);
+    expect(faltaOMotivoDaTaxa("", BAIXA, "")).toBe(false);
+    expect(faltaOMotivoDaTaxa(String(ACIMA), null, "")).toBe(false);
   });
 });
 
@@ -81,21 +100,28 @@ describe("o campo do valor e da taxa", () => {
     ).replace(/<!-- -->/g, "");
 
   it("abaixo do escalão abre a caixa do motivo, e sem ele diz que não se grava", () => {
-    const html = desenhar("350", 0.1, "");
+    const html = desenhar(String(ACIMA), BAIXA, "");
     expect(html).toContain("Motivo para ficar abaixo do escalão (obrigatório)");
     expect(html).toContain("<textarea");
     expect(html).toContain("Escreva o motivo — sem ele, não se grava.");
   });
 
   it("com o motivo escrito, a caixa fica e o erro sai", () => {
-    const html = desenhar("350", 0.1, "Cliente recorrente");
+    const html = desenhar(String(ACIMA), BAIXA, "Cliente recorrente");
     expect(html).toContain("Motivo para ficar abaixo do escalão (obrigatório)");
     expect(html).not.toContain("sem ele, não se grava");
   });
 
-  it("na taxa do escalão, ou acima, não há caixa nenhuma", () => {
-    expect(desenhar("350", 0.15, "")).not.toContain("Motivo para ficar abaixo do escalão");
-    expect(desenhar("350", 0.2, "")).not.toContain("Motivo para ficar abaixo do escalão");
+  it("na taxa do escalão não há caixa nenhuma", () => {
+    expect(desenhar(String(ACIMA), ALTA, "")).not.toContain("Motivo para ficar abaixo do escalão");
+    expect(desenhar(String(ABAIXO), BAIXA, "")).not.toContain("Motivo para ficar abaixo do escalão");
+  });
+
+  it("um trabalho com uma taxa que já não se oferece diz que tem de escolher outra (d216)", () => {
+    const antiga = ALTA + 0.05;
+    const html = desenhar(String(ACIMA), antiga, "");
+    expect(html).toContain(`Este trabalho tem a taxa de ${pct(antiga)}, que já não se oferece.`);
+    expect(desenhar(String(ACIMA), ALTA, "")).not.toContain("que já não se oferece");
   });
 });
 
@@ -208,7 +234,7 @@ beforeEach(() => {
     id: 430,
     status: "atribuido",
     valorFixoClyon: "350.00",
-    taxaClyon: "0.1000",
+    taxaClyon: String(BAIXA),
     motivoTaxaClyon: null,
     baseDoPreco: null,
   };
@@ -222,7 +248,7 @@ const doMotivo = () => base.escritas.filter((e) => /SET motivoTaxaClyon = \?/.te
 
 describe("mudar o valor, com o motivo", () => {
   it("o motivo grava-se com o valor e a taxa novos", async () => {
-    const r = await db.mudarValorDoTrabalhoClyon(430, 800, 0.15, null, "Cliente recorrente");
+    const r = await db.mudarValorDoTrabalhoClyon(430, ACIMA + 100, ALTA, null, "Cliente recorrente");
     expect(r.ok).toBe(true);
     expect(doMotivo().map((e) => e.params)).toEqual([["Cliente recorrente", 430]]);
     expect(base.commits).toBe(1);
@@ -230,13 +256,13 @@ describe("mudar o valor, com o motivo", () => {
 
   it("subir para o escalão limpa o motivo", async () => {
     base.pedido = { ...base.pedido!, motivoTaxaClyon: "Cliente recorrente" };
-    const r = await db.mudarValorDoTrabalhoClyon(430, 350, 0.15, null, null);
+    const r = await db.mudarValorDoTrabalhoClyon(430, 350, ALTA, null, null);
     expect(r.ok).toBe(true);
     expect(doMotivo().map((e) => e.params)).toEqual([[null, 430]]);
   });
 
   it("com o mesmo valor e a mesma taxa, escrever só o motivo grava-o e não incomoda ninguém", async () => {
-    const r = await db.mudarValorDoTrabalhoClyon(430, 350, 0.1, null, "Valor combinado antes da tabela");
+    const r = await db.mudarValorDoTrabalhoClyon(430, 350, BAIXA, null, "Valor combinado antes da tabela");
     expect(r).toMatchObject({ ok: true, soOMotivo: true, avisar: [] });
     expect(base.escritas.map((e) => e.params)).toEqual([["Valor combinado antes da tabela", 430]]);
     expect(base.escritas.some((e) => /UPDATE negociacoes/.test(e.sql))).toBe(false);
@@ -245,7 +271,7 @@ describe("mudar o valor, com o motivo", () => {
 
   it("o mesmo valor, a mesma taxa e o mesmo motivo continuam a ser «igual»", async () => {
     base.pedido = { ...base.pedido!, motivoTaxaClyon: "Cliente recorrente" };
-    const r = await db.mudarValorDoTrabalhoClyon(430, 350, 0.1, null, "Cliente recorrente");
+    const r = await db.mudarValorDoTrabalhoClyon(430, 350, BAIXA, null, "Cliente recorrente");
     expect(r).toEqual({ ok: false, porque: "igual" });
     expect(base.escritas).toEqual([]);
   });

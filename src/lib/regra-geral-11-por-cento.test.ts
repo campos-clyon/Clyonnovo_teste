@@ -125,7 +125,7 @@ describe("só os pedidos novos, e só as negociações — 22-10-2026", () => {
     expect(F.indexOf("return taxasActuais();")).toBeGreaterThan(F.indexOf("if (linhas[0])"));
   });
 
-  it("os Trabalhos CLYON de valor fixo ficam com a taxa escolhida (10, 15 ou 20 %)", () => {
+  it("os Trabalhos CLYON de valor fixo ficam com a taxa escolhida", () => {
     const C = DB.slice(DB.indexOf("export async function criarNegociacao("));
     // Numa oferta, as taxas da oferta — as Configs não lhe tocam.
     expect(C).toContain("const taxas = dados.oferta\n    ? dados.oferta.taxas\n");

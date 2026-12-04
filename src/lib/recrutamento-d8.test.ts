@@ -56,7 +56,7 @@ describe("o bloco de Lisboa, Loures e da Linha de Sintra", () => {
     const PAGINA = ler("src/app/quero-ser-parceiro/page.tsx");
     const cartoes = PAGINA.indexOf("{PORQUE.map(");
     const bloco = PAGINA.indexOf("{ZONAS_DO_RECRUTAMENTO.titulo}");
-    const taxa = PAGINA.indexOf("{exemplo.frase}");
+    const taxa = PAGINA.indexOf("{A_TAXA_PARA_CANDIDATOS}");
     expect(cartoes).toBeGreaterThan(-1);
     expect(bloco).toBeGreaterThan(cartoes);
     expect(taxa).toBeGreaterThan(bloco);

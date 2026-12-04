@@ -22,13 +22,12 @@ import { rotuloDoValorPorBase, sufixoDaBase } from "@/lib/valor-por-base";
 /**
  * O VALOR E A TAXA DE UM TRABALHO CLYON — 08-10-2026.
  *
- * *«O pedido ao ser criado vem com o valor final que será cobrado pelo serviço
- * (…) ao criá-lo vamos colocar os 20 % de taxa; para o pro vai aparecer
- * "trabalho oferecido pela CLYON no valor de 350, ganhos estimados de 280,
- * deseja aceitar?"»* As taxas são três: 10, 15 ou 20 %.
+ * O valor é o preço ao cliente, sem IVA; a taxa é uma das permitidas
+ * (`TAXAS_DO_TRABALHO_CLYON`, pelos escalões de oferta-clyon.ts), e o
+ * profissional vê o valor e os ganhos estimados antes de aceitar.
  *
  * Usado ao oferecer (`FormularioDaOferta`) e ao corrigir depois (o cartão do
- * trabalho): o mesmo campo, as mesmas três taxas, e a mesma frase do que o
+ * trabalho): o mesmo campo, as mesmas taxas, e a mesma frase do que o
  * profissional vai ler — para quem escreve ver o número dele antes de enviar.
  *
  * E O QUE A CLYON GANHA, À VISTA — 10-10-2026. *«Quando eu colocar o valor e
@@ -166,6 +165,16 @@ export default function ValorETaxaDoTrabalho({
             );
           })}
         </div>
+        {/*
+          UMA TAXA QUE JÁ NÃO SE OFERECE (d216): um trabalho criado antes guarda
+          a dele; ao corrigir o valor ou a taxa, escolhe-se uma das de cima.
+        */}
+        {taxa != null && !TAXAS_DO_TRABALHO_CLYON.some((t) => Math.abs(t - taxa) < 1e-9) && (
+          <span className="mt-1.5 block text-xs text-amber-300">
+            Este trabalho tem a taxa de {Math.round(taxa * 100)} %, que já não se oferece. Para gravar uma
+            mudança, escolha uma das de cima.
+          </span>
+        )}
         <span className="mt-1.5 block text-xs text-slate-400">
           {ESCALOES_EM_PALAVRAS}
           {doEscalao != null && taxa != null && Math.abs(taxa - doEscalao) > 1e-9 && (

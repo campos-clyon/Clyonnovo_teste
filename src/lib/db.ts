@@ -506,8 +506,8 @@ export async function taxasActuais(): Promise<Taxas> {
  * leva as mesmas, e o cliente nunca vê duas propostas contadas de duas
  * maneiras. Sem nenhuma, as de hoje (`taxasActuais`).
  *
- * Não contam as ofertas da CLYON (valor fixo, com a taxa que se escolhe —
- * 10, 15 ou 20 %), as marcadas sem factura (as taxas juntaram-se depois) nem
+ * Não contam as ofertas da CLYON (valor fixo, com a taxa que se escolhe),
+ * as marcadas sem factura (as taxas juntaram-se depois) nem
  * as em dinheiro de antes do IVA incluído (`taxasParaAForma` transformou-as).
  * Falhar a leitura dá as de hoje, como antes disto existir.
  */

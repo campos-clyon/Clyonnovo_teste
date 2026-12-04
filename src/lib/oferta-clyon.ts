@@ -59,73 +59,71 @@ export function modoDaOferta(v: unknown): ModoDaOferta | null {
 export const TAXAS_DA_OFERTA: Taxas = { cliente: 0, profissional: 0 };
 
 /**
- * A TAXA DE UM TRABALHO CLYON — 08-10-2026.
+ * A TAXA DE UM TRABALHO CLYON — o valor é o PREÇO AO CLIENTE, sem IVA, e a
+ * negociação nasce com a taxa do lado do profissional: o motor de sempre
+ * (`quantoOProfissionalRecebe`) dá-lhe os ganhos, a carteira paga-lhos e a
+ * CLYON fica com o resto. Os trabalhos de antes (sem `taxaClyon`) ficam com
+ * `TAXAS_DA_OFERTA`: o valor deles era o que o profissional recebia.
  *
- * *«O pedido ao ser criado vem com o valor final que será cobrado pelo serviço
- * (…) ex.: 350 que o cliente aceitou pagar; ao criá-lo vamos colocar os 20 %
- * de taxa; para o pro vai aparecer "trabalho oferecido pela CLYON no valor de
- * 350, ganhos estimados de 280, deseja aceitar?"»* — e as taxas são três: 10,
- * 15 ou 20 %.
- *
- * Desde aí o valor de um Trabalho CLYON é o PREÇO AO CLIENTE, sem IVA, e a
- * negociação nasce com a taxa do lado do profissional — o motor de sempre
- * (`quantoOProfissionalRecebe`) dá-lhe os 280 €, a carteira paga-lhos, e a
- * CLYON fica com 70 €. Os trabalhos de antes ficam com `TAXAS_DA_OFERTA`: o
- * valor deles era o que o profissional recebia.
+ * Cada trabalho guarda a taxa com que nasceu (`taxaClyon`): mudar os escalões
+ * aqui não reescreve nenhum trabalho já criado.
  */
-export const TAXAS_DO_TRABALHO_CLYON = [0.1, 0.15, 0.2] as const;
 
 /**
- * A TAXA POR ESCALÃO — 19-10-2026. *«Vamos colocar as taxas com valores
- * escalonados: abaixo de 200, 10 %; abaixo de 600, 15 %; acima de 601, 20 %.»*
- * Pelo valor sem IVA, e sem buracos: até 199,99 € → 10 %; de 200 a 600 € →
- * 15 %; mais de 600 € → 20 % (decisão dele para os limites). É a taxa que o
- * ecrã escolhe sozinho; quem oferece pode escolher outra das três.
+ * OS ESCALÕES (d216) — pelo valor sem IVA: abaixo do `limite`, a taxa de
+ * `abaixo`; do limite para cima, a de `acima`. Só há estas duas taxas.
+ * As funções recebem os escalões por parâmetro (por omissão, estes): os
+ * testes usam escalões fictícios, e um dia vêm das Configs sem mexer nelas.
  */
-/** Os limites, sem IVA: 200 € já é o segundo escalão, e 600 € ainda é. */
-export const INICIO_DO_SEGUNDO_ESCALAO = 200;
-export const FIM_DO_SEGUNDO_ESCALAO = 600;
-const [TAXA_DO_PRIMEIRO, TAXA_DO_SEGUNDO, TAXA_DO_TERCEIRO] = TAXAS_DO_TRABALHO_CLYON;
+export type EscaloesDaTaxa = { limite: number; abaixo: number; acima: number };
 
-export function taxaPeloValor(valor: number): (typeof TAXAS_DO_TRABALHO_CLYON)[number] {
-  if (valor < INICIO_DO_SEGUNDO_ESCALAO) return TAXA_DO_PRIMEIRO;
-  if (valor <= FIM_DO_SEGUNDO_ESCALAO) return TAXA_DO_SEGUNDO;
-  return TAXA_DO_TERCEIRO;
+export const ESCALOES_DA_TAXA: EscaloesDaTaxa = { limite: 300, abaixo: 0.1, acima: 0.15 };
+
+/** As taxas que se podem escolher num Trabalho CLYON, da mais baixa para a mais alta. */
+export function taxasPermitidas(e: EscaloesDaTaxa = ESCALOES_DA_TAXA): number[] {
+  return e.abaixo === e.acima ? [e.abaixo] : [Math.min(e.abaixo, e.acima), Math.max(e.abaixo, e.acima)];
+}
+
+export const TAXAS_DO_TRABALHO_CLYON: readonly number[] = taxasPermitidas();
+
+/** A taxa do escalão deste valor (sem IVA). */
+export function taxaPeloValor(valor: number, e: EscaloesDaTaxa = ESCALOES_DA_TAXA): number {
+  return valor < e.limite ? e.abaixo : e.acima;
 }
 
 /*
- * OS ESCALÕES E AS TAXAS EM PALAVRAS, LIDOS DAQUI — 28-10-2026 (d8). O ecrã
- * dos Trabalhos CLYON e o erro da rota escreviam «10 %, 15 % ou 20 %» à mão:
- * mudar uma taxa aqui deixava-os a dizer a antiga.
+ * OS ESCALÕES E AS TAXAS EM PALAVRAS, LIDOS DAQUI (d8). O ecrã dos Trabalhos
+ * CLYON e o erro da rota não escrevem números à mão.
  */
 const pontos = (t: number) => `${Math.round(t * 100)} %`;
 const emEuros = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")} €`;
 
-/** «Pelo valor sem IVA: até 199,99 € → 10 % · de 200 a 600 € → 15 % · mais de 600 € → 20 %.» */
-export const ESCALOES_EM_PALAVRAS =
-  `Pelo valor sem IVA: até ${emEuros(INICIO_DO_SEGUNDO_ESCALAO - 0.01)} → ${pontos(TAXA_DO_PRIMEIRO)} · ` +
-  `de ${INICIO_DO_SEGUNDO_ESCALAO} a ${emEuros(FIM_DO_SEGUNDO_ESCALAO)} → ${pontos(TAXA_DO_SEGUNDO)} · ` +
-  `mais de ${emEuros(FIM_DO_SEGUNDO_ESCALAO)} → ${pontos(TAXA_DO_TERCEIRO)}.`;
+export function escaloesEmPalavras(e: EscaloesDaTaxa = ESCALOES_DA_TAXA): string {
+  return `Pelo valor sem IVA: abaixo de ${emEuros(e.limite)} → ${pontos(e.abaixo)} · de ${emEuros(e.limite)} para cima → ${pontos(e.acima)}.`;
+}
 
-/** «Escolha a taxa: 10 %, 15 % ou 20 %.» */
-export const ESCOLHA_A_TAXA = `Escolha a taxa: ${TAXAS_DO_TRABALHO_CLYON.slice(0, -1).map(pontos).join(", ")} ou ${pontos(
-  TAXAS_DO_TRABALHO_CLYON[TAXAS_DO_TRABALHO_CLYON.length - 1],
-)}.`;
+export function escolhaATaxa(e: EscaloesDaTaxa = ESCALOES_DA_TAXA): string {
+  const t = taxasPermitidas(e).map(pontos);
+  return t.length === 1 ? `A taxa é de ${t[0]}.` : `Escolha a taxa: ${t.slice(0, -1).join(", ")} ou ${t[t.length - 1]}.`;
+}
+
+export const ESCALOES_EM_PALAVRAS = escaloesEmPalavras();
+export const ESCOLHA_A_TAXA = escolhaATaxa();
 
 /**
- * ABAIXO DO ESCALÃO, SÓ COM O MOTIVO ESCRITO — 25-10-2026 (decisão d18).
+ * ABAIXO DO ESCALÃO, SÓ COM O MOTIVO ESCRITO (d18).
  *
- * O dono manteve os três escalões. Quem escolher à mão uma taxa ABAIXO da do
- * escalão do valor escreve porquê; sem o motivo, não se grava. Subir acima do
- * escalão não pede nada. O motivo fica no trabalho (`motivoTaxaClyon`) e
- * lê-se no cartão do trabalho e nos Pagamentos.
+ * Quem escolher à mão uma taxa ABAIXO da do escalão do valor escreve porquê;
+ * sem o motivo, não se grava. Subir acima do escalão não pede nada. O motivo
+ * fica no trabalho (`motivoTaxaClyon`) e lê-se no cartão do trabalho e nos
+ * Pagamentos.
  */
 export const MOTIVO_DA_TAXA_MINIMO = 5;
 export const MOTIVO_DA_TAXA_MAXIMO = 300;
 
 /** A taxa escolhida fica abaixo da do escalão deste valor? */
-export function taxaAbaixoDoEscalao(valor: number, taxa: number): boolean {
-  return taxa < taxaPeloValor(valor) - 1e-9;
+export function taxaAbaixoDoEscalao(valor: number, taxa: number, e: EscaloesDaTaxa = ESCALOES_DA_TAXA): boolean {
+  return taxa < taxaPeloValor(valor, e) - 1e-9;
 }
 
 const emPct = (t: number) => `${Math.round(t * 100)} %`;
@@ -139,14 +137,15 @@ export function lerMotivoDaTaxa(
   valor: number,
   taxa: number,
   motivo: unknown,
+  e: EscaloesDaTaxa = ESCALOES_DA_TAXA,
 ): { ok: true; motivo: string | null } | { ok: false; erro: string } {
-  if (!taxaAbaixoDoEscalao(valor, taxa)) return { ok: true, motivo: null };
+  if (!taxaAbaixoDoEscalao(valor, taxa, e)) return { ok: true, motivo: null };
   const texto = typeof motivo === "string" ? motivo.replace(/\s+/g, " ").trim() : "";
   if (texto.length < MOTIVO_DA_TAXA_MINIMO) {
     return {
       ok: false,
       erro:
-        `A taxa de ${emPct(taxa)} fica abaixo da do escalão deste valor (${emPct(taxaPeloValor(valor))}). ` +
+        `A taxa de ${emPct(taxa)} fica abaixo da do escalão deste valor (${emPct(taxaPeloValor(valor, e))}). ` +
         "Escreva o motivo — sem ele, não se grava.",
     };
   }
@@ -160,8 +159,11 @@ export function faltaOMotivoDaTaxa(valor: string, taxa: number | null, motivo: s
   return !lerMotivoDaTaxa(lido.valor, taxa, motivo).ok;
 }
 
-/** «20», «20 %», 20, 0.2 → 0,20 — e só uma das três. */
-export function lerTaxaDoTrabalho(v: unknown): { ok: true; taxa: number } | { ok: false; erro: string } {
+/** «12», «12 %», 12, 0.12 → 0,12 — e só uma das taxas permitidas. */
+export function lerTaxaDoTrabalho(
+  v: unknown,
+  e: EscaloesDaTaxa = ESCALOES_DA_TAXA,
+): { ok: true; taxa: number } | { ok: false; erro: string } {
   const n =
     typeof v === "number"
       ? v
@@ -169,8 +171,8 @@ export function lerTaxaDoTrabalho(v: unknown): { ok: true; taxa: number } | { ok
         ? Number(v.replace("%", "").replace(",", ".").trim())
         : NaN;
   const fraccao = n > 1 ? n / 100 : n;
-  const certa = TAXAS_DO_TRABALHO_CLYON.find((t) => Math.abs(t - fraccao) < 1e-9);
-  return certa != null ? { ok: true, taxa: certa } : { ok: false, erro: ESCOLHA_A_TAXA };
+  const certa = taxasPermitidas(e).find((t) => Math.abs(t - fraccao) < 1e-9);
+  return certa != null ? { ok: true, taxa: certa } : { ok: false, erro: escolhaATaxa(e) };
 }
 
 /** As taxas da negociação de um Trabalho CLYON: nada ao cliente, a taxa ao profissional. */

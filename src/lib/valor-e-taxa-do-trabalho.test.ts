@@ -3,6 +3,7 @@ import * as React from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ValorETaxaDoTrabalho from "@/components/admin/ValorETaxaDoTrabalho";
+import { TAXAS_DO_TRABALHO_CLYON } from "@/lib/oferta-clyon";
 
 // Nos testes o JSX do componente sai como `React.createElement` (o Next
 // compila-o de outra maneira), e precisa do `React` à mão quando desenha.
@@ -24,9 +25,8 @@ const desenhar = (valor: string, taxa: number | null) =>
 describe("com o valor escrito", () => {
   it("cada taxa diz o que a CLYON ganha com ela, antes de se escolher", () => {
     const html = desenhar("350", null);
-    expect(html).toContain("CLYON 35,00 €");
-    expect(html).toContain("CLYON 52,50 €");
-    expect(html).toContain("CLYON 70,00 €");
+    // Uma por taxa permitida (d216: os números saem das taxas, não daqui).
+    for (const t of TAXAS_DO_TRABALHO_CLYON) expect(html).toContain(`CLYON ${(350 * t).toFixed(2).replace(".", ",")} €`);
     // Sem taxa escolhida ainda não há conta.
     expect(html).not.toContain("Como fica a conta");
   });
@@ -69,7 +69,7 @@ describe("com o valor escrito", () => {
 describe("sem valor", () => {
   it("não há números para mostrar — nem nas taxas", () => {
     const html = desenhar("", 0.2);
-    expect(html).not.toContain("CLYON 70,00 €");
+    expect(html).not.toMatch(/CLYON \d/);
     expect(html).not.toContain("Como fica a conta");
   });
 });

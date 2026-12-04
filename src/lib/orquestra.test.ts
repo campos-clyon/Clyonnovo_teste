@@ -1259,8 +1259,8 @@ describe("a orquestra: o site inteiro fala a mesma língua", () => {
 
     // k) a percentagem da taxa
     expect(taxaAMao("Nas negociações, a CLYON fica com 11 % do valor do trabalho, sem IVA")).toBe("11 %");
-    expect(taxaAMao("Escolha a taxa: 10 %, 15 % ou 20 %.")).toBe("10 %");
-    expect(taxaAMao("Taxa da plataforma ‹› Pelo valor sem IVA: até 199,99 € → 10 % · de 200 a 600 € → 15 %")).toBe("10 %");
+    expect(taxaAMao("Escolha a taxa: 4 % ou 8 %.")).toBe("4 %");
+    expect(taxaAMao("Taxa da plataforma ‹› Pelo valor sem IVA: abaixo de 100 € → 4 % · de 100 € para cima → 8 %")).toBe("4 %");
     expect(taxaAMao("com a comissão de 6,5% descontada")).toBe("6,5%");
     expect(taxaAMao("Nas negociações, a CLYON fica com ‹› do valor do trabalho, sem IVA")).toBeNull();
     expect(taxaAMao("Com fatura (taxa + IVA 23%)")).toBeNull();
@@ -2440,8 +2440,11 @@ describe("z) as mudanças pela lista nas páginas, no blog, na FAQ e no simulado
     expect(t.TAXA_DAS_MUDANCAS_SEM_NUMERO).not.toMatch(/\d\s?%/);
     expect(t.TAXA_DAS_MUDANCAS_SEM_NUMERO).toContain("só sobre as horas e os km");
     expect(comissaoEmPalavras(taxas, "iva_incluido").nasMudancas).toBe(t.TAXA_DAS_MUDANCAS_EM_FRASE);
+    // d216: a quem se candidata, a mesma regra sem o número (as percentagens só no pedido oferecido).
+    expect(t.TAXA_DAS_MUDANCAS_PARA_CANDIDATOS).not.toMatch(/\d\s?%/);
+    expect(t.TAXA_DAS_MUDANCAS_PARA_CANDIDATOS).toContain("só sobre as horas e os km");
     for (const f of ["src/app/profissionais/page.tsx", "src/app/quero-ser-parceiro/page.tsx"]) {
-      expect(readFileSync(join(RAIZ, f), "utf8"), f).toContain("{exemplo.nasMudancas}");
+      expect(readFileSync(join(RAIZ, f), "utf8"), f).toContain("{TAXA_DAS_MUDANCAS_PARA_CANDIDATOS}");
     }
   });
 

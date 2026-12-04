@@ -380,9 +380,8 @@ export async function POST(req: NextRequest) {
   const valor = lerValorFixo(corpo.valor);
   if (!valor.ok) return NextResponse.json({ error: valor.erro }, { status: 400 });
   /*
-   * O VALOR É O PREÇO AO CLIENTE, sem IVA, E A TAXA É UMA DE TRÊS — 08-10-2026.
-   * «350 que o cliente aceitou pagar; ao criá-lo vamos colocar os 20 % de
-   * taxa» → o profissional vê «no valor de 350 €, ganhos estimados de 280 €».
+   * O VALOR É O PREÇO AO CLIENTE, sem IVA, E A TAXA É UMA DAS PERMITIDAS
+   * (`lerTaxaDoTrabalho`) — o profissional vê o valor e os ganhos estimados.
    */
   const taxa = lerTaxaDoTrabalho(corpo.taxa);
   if (!taxa.ok) return NextResponse.json({ error: taxa.erro }, { status: 400 });

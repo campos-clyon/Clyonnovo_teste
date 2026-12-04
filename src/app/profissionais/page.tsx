@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Camera, HandCoins, Lock, MapPin } from "lucide-react";
 import { PROMESSA } from "@/lib/pagamento-na-plataforma";
 import { taxasActuais } from "@/lib/db";
-import { comoRecebe, comissaoEmPalavras } from "@/lib/como-funciona-para-o-profissional";
+import { A_TAXA_PARA_CANDIDATOS, comoRecebe, comissaoEmPalavras } from "@/lib/como-funciona-para-o-profissional";
+import { TAXA_DAS_MUDANCAS_PARA_CANDIDATOS } from "@/lib/taxas-plataforma";
 import { promessaGeral } from "@/lib/pagamento-na-plataforma";
 import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 import { modeloDeHoje } from "@/lib/iva-incluido";
@@ -193,8 +194,8 @@ export default async function ProfissionaisPage() {
               à CLYON não se diz aqui, porque não está decidido (30-09-2026).
             */}
             <div className="border-t border-[#E2EEF3] bg-[#F4F8FB] px-6 py-4 text-left">
-              <p className="text-xs leading-relaxed text-slate-600">{exemplo.frase}</p>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">{exemplo.nasMudancas}</p>
+              <p className="text-xs leading-relaxed text-slate-600">{A_TAXA_PARA_CANDIDATOS}</p>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">{TAXA_DAS_MUDANCAS_PARA_CANDIDATOS}</p>
               <ul className="mt-3 space-y-1.5">
                 {comoRecebe(agoraDoModelo()).map((c) => (
                   <li key={c.forma} className="text-xs leading-relaxed text-slate-500">
