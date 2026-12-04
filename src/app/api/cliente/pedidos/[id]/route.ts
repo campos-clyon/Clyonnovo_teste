@@ -33,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const convidado = Number.isInteger(pedidoId) ? await convidadoDoPedido(req, pedidoId) : null;
     if (!convidado) return NextResponse.json({ ok: false, error: "Não autenticado" }, { status: 401 });
     try {
-      const vista = await pedidoDoConvidadoParaAApp(pedidoId);
+      const vista = await pedidoDoConvidadoParaAApp(pedidoId, new Date(), convidado);
       if (!vista) return NextResponse.json({ ok: false, error: "Pedido não encontrado." }, { status: 404 });
       return NextResponse.json({ ok: true, ...vista }, { headers: { "Cache-Control": "no-store" } });
     } catch (err) {

@@ -420,7 +420,7 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
         </Cartao>
       ) : null}
 
-      {/* d4: no link sem conta, depois de contratar, o parceiro e o total; os dados de pagamento ficam para a conta. */}
+      {/* d4: no link sem conta, depois de contratar, o parceiro, o total e o caminho para criar conta (registar o pagamento é da conta). */}
       {convidado && p.pagarSemConta ? (
         <Cartao destaque>
           <Subtitulo>{p.pagarSemConta.titulo}</Subtitulo>
@@ -492,10 +492,13 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
           </Cartao>
           {/*
             O modelo de 15-11 (d10): paga ao parceiro — o IBAN, o MB WAY, como vai pagar e as duas faturas.
-            Quem decide é o servidor; fora do modelo novo o bloco não desenha nada. O convidado vê-o depois de criar conta.
+            Quem decide é o servidor; fora do modelo novo o bloco não desenha nada. O convidado (d215) vê-o só para ler,
+            com o que o servidor manda em `pagarComALigacao` (sem opções nem «Já paguei»).
           */}
           {!convidado ? (
             <PagarAoParceiro pedidoId={pedidoId} negociacaoId={contratada.id} pedirComo={pedir} daR5={contratada.pagamento ? contratada.pagamento.aoParceiro : undefined} />
+          ) : p.pagarComALigacao ? (
+            <PagarAoParceiro pedidoId={pedidoId} negociacaoId={contratada.id} pedirComo={pedir} daR5={p.pagarComALigacao} />
           ) : null}
           {/* «O trabalho já foi feito?» (d15): só quando o servidor pergunta. */}
           <TrabalhoJaFeito pedidoId={pedidoId} pergunta={contratada.perguntaDoFecho} pedir={pedir} aoMudar={depoisDeAgir} />

@@ -92,7 +92,7 @@ export function TrabalhoClyon({
               d54 (17-11-2026): um Trabalho CLYON do modelo de 15-11 paga-se ao parceiro, como as negociações —
               o mesmo bloco «Pagar a …», sem referência da CLYON. Quem decide é o servidor (`pagamento.pagaAoParceiro`
               e `pagamento.aoParceiro`, ou a rota quando a R5 não o manda); fora do modelo novo não desenha nada.
-              O convidado vê-o depois de criar conta.
+              O convidado (d215) vê-o só para ler, com o que o servidor manda em `pagarComALigacao`.
             */}
             {!convidado ? (
               <PagarAoParceiro
@@ -101,6 +101,8 @@ export function TrabalhoClyon({
                 pedirComo={pedirComo}
                 daR5={n.pagamento ? n.pagamento.aoParceiro : undefined}
               />
+            ) : pedido.pagarComALigacao ? (
+              <PagarAoParceiro pedidoId={pedido.id} negociacaoId={fim.negociacaoId} pedirComo={pedirComo} daR5={pedido.pagarComALigacao} />
             ) : null}
             <Acompanhar pedidoId={pedido.id} n={n} agir={agir} />
           </>

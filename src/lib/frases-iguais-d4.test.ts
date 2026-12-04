@@ -6,7 +6,7 @@ import {
   PAGA_DIRETAMENTE_AO_PARCEIRO,
   PAGA_DIRETAMENTE_AO_PARCEIRO_CONTRATADO,
 } from "./pagar-ao-parceiro";
-import { cartaoDePagarSemConta, vistoParaQuemSoTemOLink } from "./pagar-so-com-o-link";
+import { cartaoDePagarSemConta, vistoParaQuemSoTemOLink, vistoParaQuemTemALigacao } from "./pagar-so-com-o-link";
 import { textoDaEspera } from "../../app-cliente/src/lib/pedidos";
 
 /**
@@ -51,15 +51,32 @@ describe("d4 (1) — a app mostra a frase do estado como a rota a manda", () => 
   });
 });
 
-describe("d4 (2) — o link sem conta não mostra os dados de pagamento", () => {
+describe("d4 (2) — sem conta: o cartão; a ligação válida lê os dados, só a conta escreve (d215)", () => {
   it("o cartão diz o parceiro, o total e o caminho para criar conta", () => {
     const c = cartaoDePagarSemConta("Parceiro Exemplo", 452.03);
     expect(c.titulo).toBe("Pagar a Parceiro Exemplo · 452,03 €");
-    expect(c.texto).toBe("Paga diretamente a Parceiro Exemplo. Para ver os dados de pagamento e registar o pagamento, crie a sua conta — leva um minuto.");
+    expect(c.texto).toBe("Paga diretamente a Parceiro Exemplo. Para registar o pagamento, crie a sua conta — leva um minuto.");
     expect(cartaoDePagarSemConta("Parceiro Exemplo", null).titulo).toBe("Pagar a Parceiro Exemplo");
   });
 
-  it("a vista do convidado é uma lista própria: nem IBAN, nem titular, nem MB WAY", () => {
+  it("d215: a vista da ligação válida leva os dados para pagar e nada para escrever", () => {
+    const completo = {
+      parceiro: "Parceiro Exemplo",
+      conta: { total: 100 },
+      paraPagar: { iban: "PT50000000000000000000000", titular: "X", mbway: "900000000", outro: "nao" },
+      registo: { estado: "por_pagar", pago: false, texto: null, botao: "b", total: 100, podeDizerQuePagou: true, confirmacoes: { a: "b" } },
+      opcoes: [{ id: "mbway" }],
+      comoPagar: "mbway",
+      faturas: { frase: "f" },
+    };
+    const v = vistoParaQuemTemALigacao(completo);
+    expect(v.paraPagar).toEqual({ iban: "PT50000000000000000000000", titular: "X", mbway: "900000000" });
+    expect(v.opcoes).toEqual([]);
+    expect(v.registo?.podeDizerQuePagou).toBe(false);
+    expect(JSON.stringify(v)).not.toMatch(/faturas|comoPagar|confirmacoes|"outro"/);
+  });
+
+  it("sem ligação válida, a vista do convidado é uma lista própria: nem IBAN, nem titular, nem MB WAY", () => {
     const completo = {
       parceiro: "Parceiro Exemplo",
       conta: { total: 100 },
@@ -72,20 +89,21 @@ describe("d4 (2) — o link sem conta não mostra os dados de pagamento", () => 
     expect(vistoParaQuemSoTemOLink(completo).convidado).toBe(true);
   });
 
-  it("a rota só dá os dados a quem entrou pela sessão da conta, e recusa o POST ao link", () => {
+  it("a rota dá os dados à conta e à ligação válida (só para ler), e recusa o POST ao link", () => {
     const r = ler("src", "app", "api", "pagamentos", "ao-parceiro", "route.ts");
-    expect(r).toMatch(/if \(!acesso\.trabalho\.porSessao\) return NextResponse\.json\(vistoParaQuemSoTemOLink\(visto\)\)/);
+    expect(r).toContain("acesso.trabalho.porLigacao ? vistoParaQuemTemALigacao(visto) : vistoParaQuemSoTemOLink(visto)");
     expect(r).toMatch(/if \(!t\.porSessao\) return NextResponse\.json\(\{ ok: false, error: PAGAR_SO_COM_CONTA, convidado: true \}, \{ status: 403 \}\)/);
     const a = ler("src", "lib", "acesso-ao-pagamento.ts");
     expect(a).toMatch(/emailDoCliente: \(pedido\.contactEmail \?\? ""\)\.trim\(\)\.toLowerCase\(\) \|\| null,\n\s+porSessao,/);
   });
 
-  it("a R5 do convidado leva o cartão e nunca o pagamento", () => {
+  it("a R5 do convidado leva o cartão, e os dados só pela vista da ligação (d215) — nunca o pagamento da conta", () => {
     const l = ler("src", "lib", "pedidos-do-cliente.ts");
     const i = l.indexOf("export async function pedidoDoConvidadoParaAApp(");
     const corpo = l.slice(i).replace(/^\s*\/\/.*$/gm, "");
     expect(corpo).toContain("pagarSemConta,");
-    expect(corpo).not.toMatch(/aoParceiro|paraPagar|iban|mbway/i);
+    expect(corpo).toContain("pagarComALigacao,");
+    expect(corpo).not.toMatch(/pagamentoParaAApp\(|\.aoParceiro|paraPagar|iban|mbway/i);
   });
 
   it("a app desenha o cartão só no link sem conta", () => {

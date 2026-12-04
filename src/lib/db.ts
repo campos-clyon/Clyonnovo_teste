@@ -3151,7 +3151,12 @@ export async function promoverPedidoAPlataforma(
    * Com o COALESCE, uma segunda tentativa gravava o hash antigo e enviava ao
    * cliente o token novo. Os dois não correspondiam, e o link que ele abria
    * dizia-lhe que não existia.
+   *
+   * d215 (04-12-2026): como as outras rotações (d161), a ligação de antes fica
+   * guardada e continua a abrir o mesmo pedido até ao prazo dela — a que o
+   * cliente recebeu antes da promoção não morre.
    */
+  await guardarALigacaoAnterior(pool, pedidoId, hash);
   const [res] = await pool.execute(
     `UPDATE simulatorOrders
         SET valorDesejadoCliente = ?,

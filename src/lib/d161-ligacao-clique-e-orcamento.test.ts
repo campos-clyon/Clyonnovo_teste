@@ -79,7 +79,8 @@ describe("A — a ligação do cliente não morre", () => {
     });
     const PAGINA = ler("src/app/pedido/[token]/page.tsx");
     expect(PAGINA).toContain("<LigacaoQueJaNaoAbre");
-    expect(PAGINA).toContain("{LIGACAO_JA_NAO_VALIDA}");
+    expect(PAGINA).toContain("titulo = LIGACAO_JA_NAO_VALIDA");
+    expect(PAGINA).toContain("{titulo}");
   });
 
   it("com o pedido cancelado mostra a mensagem (e arquivado ou recusado também); concluído ainda abre", () => {

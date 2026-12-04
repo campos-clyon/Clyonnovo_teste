@@ -424,8 +424,14 @@ export type Pedido = {
   precoAceiteEmTexto?: string | null;
   /** d39: o valor único que a CLYON lhe enviou (título, valor com o IVA ao lado, quem faz); null nos outros pedidos. */
   valorUnico?: ValorUnico | null;
-  /** d4: só no link sem conta, depois de contratar: «Pagar a {parceiro} · {total}» e a frase de criar conta (sem IBAN nem MB WAY). */
+  /** d4: só no link sem conta, depois de contratar: «Pagar a {parceiro} · {total}» e a frase de criar conta. */
   pagarSemConta?: { titulo: string; texto: string } | null;
+  /**
+   * d215: só no link sem conta, depois de contratar — o bloco «Pagar a …» só para
+   * ler (o IBAN e o MB WAY do parceiro contratado, sem opções nem «Já paguei»).
+   * `null` antes do contrato; ausente num site antigo.
+   */
+  pagarComALigacao?: VistoDoPagarAoParceiro | null;
 };
 
 export type TextosDoPedido = {

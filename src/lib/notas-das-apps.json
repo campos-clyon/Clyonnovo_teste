@@ -211,6 +211,11 @@
   ],
   "cliente": [
     {
+      "id": "cliente-2026-12-04",
+      "nota": "Quem abre o pedido pela ligação, sem conta, já vê os dados para pagar ao parceiro que contratou. Para registar o pagamento, continua a ser preciso criar conta.",
+      "updates": []
+    },
+    {
       "id": "cliente-2026-12-02",
       "nota": "A proposta diz até quando é válida.\nO separador dos pedidos cancelados passa a chamar-se «Cancelados e arquivados».",
       "updates": []

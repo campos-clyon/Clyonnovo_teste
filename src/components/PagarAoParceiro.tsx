@@ -17,7 +17,10 @@ import { CRIAR_CONTA_PARA_PAGAR } from "@/lib/pagar-so-com-o-link";
 
 type Visto = {
   pagaAoParceiro: boolean;
-  /** d4: quem só tem o link vê este cartão em vez dos dados de pagamento. */
+  /**
+   * d4: sem conta, o cartão de criar conta. d215: com a ligação válida de um trabalho
+   * contratado vem também o IBAN e o MB WAY — só para ler (sem opções nem «Já paguei»).
+   */
   convidado?: boolean;
   cartao?: { titulo: string; texto: string };
   frase?: string;
@@ -146,7 +149,9 @@ export default function PagarAoParceiro({
   }
 
   if (!visto?.pagaAoParceiro) return null;
-  if (visto.convidado && visto.cartao) {
+  // d215: sem conta e sem os dados (sem ligação válida), só o cartão; com eles, o bloco só de leitura.
+  const soLeitura = soParaVer || visto.convidado === true;
+  if (visto.convidado && visto.cartao && visto.paraPagar === undefined && visto.semDados === undefined) {
     return (
       <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
         <h3 className="text-base font-semibold text-slate-900">{visto.cartao.titulo}</h3>
@@ -201,7 +206,7 @@ export default function PagarAoParceiro({
       <p className="mt-2 text-xs text-slate-500">
         Pague só para estes dados. Se alguém lhe pedir que pague para outra conta ou outro número, não pague e fale connosco.
       </p>
-      {!soParaVer && visto.opcoes && visto.opcoes.length > 0 && (
+      {!soLeitura && visto.opcoes && visto.opcoes.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {visto.opcoes.map((o) => (
             <button
@@ -219,7 +224,7 @@ export default function PagarAoParceiro({
           ))}
         </div>
       )}
-      {!soParaVer && visto.registo?.podeDizerQuePagou && visto.registo.estado !== "cliente_disse" && (
+      {!soLeitura && visto.registo?.podeDizerQuePagou && visto.registo.estado !== "cliente_disse" && (
         <div className="mt-3">
           {!aConfirmar ? (
             <button
@@ -254,6 +259,14 @@ export default function PagarAoParceiro({
         </div>
       )}
       {erro && <p className="mt-2 text-sm text-red-700">{erro}</p>}
+      {visto.convidado && visto.cartao && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <p>{visto.cartao.texto}</p>
+          <a href="/entrar" className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white">
+            {CRIAR_CONTA_PARA_PAGAR}
+          </a>
+        </div>
+      )}
       {visto.faturas && (
         <div className="mt-4 border-t border-slate-100 pt-3">
           <p className="text-slate-600">{visto.faturas.frase}</p>

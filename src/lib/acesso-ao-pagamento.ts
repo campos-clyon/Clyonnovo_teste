@@ -5,7 +5,7 @@ import {
 } from "./db";
 import { reservaDaLinha } from "./reserva";
 import { hashDeToken, verificarTokenDeAcesso } from "./pedido-acesso";
-import { ligacaoDoPedidoValida } from "./ligacoes-do-pedido";
+import { ligacaoDoPedidoValida, pedidoFechadoParaAsLigacoes } from "./ligacoes-do-pedido";
 import { regimeDeIva, taxasDaNegociacao, comSemFatura, type RegimeIva, type Taxas } from "./taxas-plataforma";
 import { lerForma, type FormaDePagamento } from "./forma-de-pagamento";
 import type { ModeloDoPreco } from "./iva-incluido";
@@ -110,6 +110,12 @@ export type TrabalhoAPagar = {
    * Quem só tem o link não vê o IBAN nem o MB WAY do parceiro.
    */
   porSessao?: boolean;
+  /**
+   * d215 (04-12-2026): entrou por uma ligação VÁLIDA do pedido (a de agora ou uma
+   * anterior no prazo, ou a sessão de convidado da app, que nasce dela). Com o
+   * trabalho contratado, vê o IBAN e o MB WAY do parceiro — só para ler.
+   */
+  porLigacao?: boolean;
 };
 
 export type Acesso =
@@ -152,6 +158,13 @@ export type CredencialDePagamento = {
    * continua a dar 409. Como `backoffice`, NUNCA vem de um corpo de pedido.
    */
   soParaVer?: boolean;
+  /**
+   * d215: o pedido da SESSÃO DE CONVIDADO da app, já validada à porta da rota
+   * (`convidadoDoPedido`, que só aceita a chave e o código do aparelho certos,
+   * no prazo da ligação de que nasceu). Como `backoffice`, NUNCA vem de um corpo
+   * de pedido: só `pedidoDoConvidadoParaAApp` a monta, com o convidado da porta.
+   */
+  convidadoDoPedido?: number;
 };
 
 export async function trabalhoQueSePodePagar(
@@ -224,7 +237,11 @@ export async function trabalhoQueSePodePagar(
    * cliente. Forjar uma credencial para passar na própria porta é sempre isto:
    * funciona até ao dia em que o material com que se forja não existe.
    */
-  if (credencial.backoffice !== true && !porSessao && !porToken) return NAO_ENCONTRADO;
+  const porConvidado =
+    typeof credencial.convidadoDoPedido === "number" &&
+    Number.isInteger(credencial.convidadoDoPedido) &&
+    credencial.convidadoDoPedido === Number(pedido.id);
+  if (credencial.backoffice !== true && !porSessao && !porToken && !porConvidado) return NAO_ENCONTRADO;
 
   const linha = (await negociacoesDoPedido(pedidoId)).find((n) => n.id === negociacaoId);
   if (!linha) return NAO_ENCONTRADO;
@@ -326,6 +343,10 @@ export async function trabalhoQueSePodePagar(
       nomeDoCliente: ((pedido as { contactName?: string | null }).contactName ?? "").trim() || null,
       emailDoCliente: (pedido.contactEmail ?? "").trim().toLowerCase() || null,
       porSessao,
+      // d215: a ligação conta pela regra das ligações — no prazo e com o pedido aberto (d161).
+      porLigacao:
+        !porSessao &&
+        ((porToken && !pedidoFechadoParaAsLigacoes((pedido as { status?: unknown }).status)) || porConvidado),
     },
   };
 }

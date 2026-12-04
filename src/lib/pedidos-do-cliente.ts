@@ -65,7 +65,7 @@ import { estadoDoPedido } from "./estado-do-pedido";
 import { instanteDaBase } from "@/lib/hora-de-lisboa";
 import { precoEmTresLinhas } from "@/lib/preco-em-tres-linhas";
 import { TAXA_IVA } from "@/lib/taxas-plataforma";
-import { cartaoDePagarSemConta } from "@/lib/pagar-so-com-o-link";
+import { cartaoDePagarSemConta, vistoParaQuemTemALigacao } from "@/lib/pagar-so-com-o-link";
 import { METODO_TRANSFERENCIA } from "@/lib/transferencia-bancaria";
 import { TRANSFERENCIA_BANCARIA } from "@/lib/palavras-do-pagamento";
 
@@ -804,13 +804,35 @@ export type PedidoNaApp = NonNullable<Awaited<ReturnType<typeof pedidoDoClienteP
  * aqui — não a vista da conta com campos tirados à mão: um campo novo na
  * vista da conta não chega ao convidado sem passar por aqui.
  */
-export async function pedidoDoConvidadoParaAApp(pedidoId: number, agora: Date = new Date()) {
+export async function pedidoDoConvidadoParaAApp(
+  pedidoId: number,
+  agora: Date = new Date(),
+  /** d215: o convidado já validado à porta da rota (`convidadoDoPedido`). Sem ele, nada de dados de pagamento. */
+  convidado?: { pedidoId: number } | null,
+) {
   const v = await pedidoDoClienteParaAApp(pedidoId, "", agora, { convidado: true });
   if (!v) return null;
   const p = v.pedido;
-  // d4: quem só tem o link não vê o IBAN nem o MB WAY — vê o parceiro, o total e o caminho para criar conta.
+  // d4: o parceiro, o total e o caminho para criar conta (registar o pagamento é da conta).
   const contratada = v.negociacoes.find((n) => n.estado === "acordada" && n.novoModelo);
   const pagarSemConta = contratada ? cartaoDePagarSemConta(contratada.profissional.nome, contratada.novoModelo?.total ?? null) : null;
+  // d215 (04-12-2026): a sessão de convidado nasce de uma ligação válida e morre
+  // com ela — vê os dados para pagar ao parceiro CONTRATADO, só para ler, pela mesma
+  // porta e a mesma lista de campos da ligação no site (`vistoParaQuemTemALigacao`).
+  // Só a negociação acordada (a do contrato, ou a do Trabalho CLYON); qualquer falha
+  // dá `null` — o cartão de criar conta fica.
+  const negociacaoContratada = contratada?.id ?? (p.fimClyon as { negociacaoId?: number } | null | undefined)?.negociacaoId ?? null;
+  const pagarComALigacao =
+    convidado && Number(convidado.pedidoId) === Number(pedidoId) && negociacaoContratada != null
+      ? await (async () => {
+          const acesso = await trabalhoQueSePodePagar(pedidoId, Number(negociacaoContratada), { convidadoDoPedido: Number(convidado.pedidoId) });
+          if (!acesso.ok || !acesso.trabalho.novoModelo || !acesso.trabalho.porLigacao) return null;
+          return vistoParaQuemTemALigacao(await oQueOClienteVeDoParceiro(acesso.trabalho));
+        })().catch((err) => {
+          console.error("[pedidos-do-cliente] pagar com a ligação:", err instanceof Error ? err.message : err);
+          return null;
+        })
+      : null;
   return {
     convidado: true as const,
     pedido: {
@@ -840,6 +862,8 @@ export async function pedidoDoConvidadoParaAApp(pedidoId: number, agora: Date = 
       valorUnico: p.valorUnico,
       // O convidado não paga: o pagamento já vem a null (R15).
       pagarSemConta,
+      // d215: o IBAN e o MB WAY do parceiro contratado, só para ler; `null` antes do contrato.
+      pagarComALigacao,
       fimClyon: p.fimClyon,
     },
     negociacoes: v.negociacoes,

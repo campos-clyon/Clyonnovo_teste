@@ -7,7 +7,7 @@ import { registarSemFalhar } from "@/lib/db";
 import { COMO_PAGAR_EM_PALAVRAS, lerComoPagar } from "@/lib/pagar-ao-parceiro";
 import { gravarComoPagarAoParceiro } from "@/lib/pagar-ao-parceiro-na-base";
 import { oQueOClienteVeDoParceiro } from "@/lib/pagar-ao-parceiro-para-o-cliente";
-import { PAGAR_SO_COM_CONTA, vistoParaQuemSoTemOLink } from "@/lib/pagar-so-com-o-link";
+import { PAGAR_SO_COM_CONTA, vistoParaQuemSoTemOLink, vistoParaQuemTemALigacao } from "@/lib/pagar-so-com-o-link";
 import { dizerQueJaPagou } from "@/lib/pagamento-registado-no-servidor";
 
 export const runtime = "nodejs";
@@ -25,7 +25,8 @@ export const dynamic = "force-dynamic";
  * (transferência, MB WAY ou dinheiro — sem dinheiro a partir do tecto legal).
  *
  * O IBAN e o MB WAY só saem daqui: nunca na lista, no perfil público, nem antes
- * de contratar (`trabalhoQueSePodePagar` recusa um trabalho por fechar).
+ * de contratar (`trabalhoQueSePodePagar` recusa um trabalho por fechar). Sem
+ * conta, a ligação válida lê-os (d215); escrever (POST) é só com a conta (d4).
  */
 
 function tokenDoPedido(req: NextRequest, corpo?: { token?: unknown }): string | undefined {
@@ -55,8 +56,14 @@ export async function GET(req: NextRequest) {
   if (!acesso.trabalho.novoModelo) return NextResponse.json({ pagaAoParceiro: false });
   try {
     const visto = await oQueOClienteVe(acesso.trabalho);
-    // d4: quem só tem o link (sem sessão da conta) não recebe o IBAN nem o MB WAY — só o cartão para criar conta.
-    if (!acesso.trabalho.porSessao) return NextResponse.json(vistoParaQuemSoTemOLink(visto));
+    /*
+     * d215 (04-12-2026): sem a conta, a ligação VÁLIDA de um trabalho contratado vê
+     * o IBAN e o MB WAY do parceiro contratado — só para ler (lista própria de
+     * campos, sem «Já paguei»). Sem ligação válida, só o cartão (d4).
+     */
+    if (!acesso.trabalho.porSessao) {
+      return NextResponse.json(acesso.trabalho.porLigacao ? vistoParaQuemTemALigacao(visto) : vistoParaQuemSoTemOLink(visto));
+    }
     return NextResponse.json(visto);
   } catch (e) {
     console.error("[pagamentos/ao-parceiro GET]", e);

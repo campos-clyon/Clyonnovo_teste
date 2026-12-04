@@ -4,7 +4,7 @@ import { Clock, FileText } from "lucide-react";
 import { getSimulatorOrderByAcessoTokenHash } from "@/lib/db";
 import { hashDeToken } from "@/lib/pedido-acesso";
 import { ligacaoDoPedidoValida } from "@/lib/ligacoes-do-pedido";
-import { LIGACAO_JA_NAO_VALIDA, pedidoDeNovaLigacao } from "@/lib/ligacao-ja-nao-valida";
+import { LIGACAO_CORTADA, LIGACAO_JA_NAO_VALIDA, ligacaoCortada, pedidoDeNovaLigacao } from "@/lib/ligacao-ja-nao-valida";
 import { BUSINESS_PHONE } from "@/lib/seo-data";
 import VistaDoPedido from "./VistaDoPedido";
 
@@ -46,6 +46,15 @@ export default async function PaginaDoPedido({
   // «Enviar valores para pagamento» (d19) põe `?pagar=1` no link: o ecrã abre no pagamento (d20).
   const pagar = (await searchParams)?.pagar;
   const focarNoPagamento = (Array.isArray(pagar) ? pagar[0] : pagar) === "1";
+
+  /*
+   * d215: UMA LIGAÇÃO CORTADA NÃO É UMA LIGAÇÃO QUE EXPIROU. Um token sem a forma
+   * de um token (com «…», caracteres de fora, comprimento errado) diz-se cortado,
+   * com o caminho certo — e nem chega à base. Não revela nada: a forma é pública.
+   */
+  if (ligacaoCortada(token)) {
+    return <LigacaoQueJaNaoAbre titulo={LIGACAO_CORTADA} porque="A ligação que abriu está incompleta." />;
+  }
 
   const pedido = await getSimulatorOrderByAcessoTokenHash(hashDeToken(token));
   /*
@@ -103,14 +112,22 @@ export default async function PaginaDoPedido({
  * O ECRÃ DA LIGAÇÃO QUE JÁ NÃO ABRE (d161): a frase da regra, o botão do
  * WhatsApp da CLYON com o pedido já escrito, e o porquê quando se pode dizer.
  */
-function LigacaoQueJaNaoAbre({ porque, pedidoId = null }: { porque: string | null; pedidoId?: number | null }) {
+function LigacaoQueJaNaoAbre({
+  porque,
+  pedidoId = null,
+  titulo = LIGACAO_JA_NAO_VALIDA,
+}: {
+  porque: string | null;
+  pedidoId?: number | null;
+  titulo?: string;
+}) {
   const numeroWhatsapp = BUSINESS_PHONE.replace(/[^\d]/g, "");
   const Icone = porque ? Clock : FileText;
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md items-center px-4">
       <div className="w-full rounded-2xl border border-[#E2EEF3] bg-white p-6 text-center">
         <Icone className="mx-auto h-8 w-8 text-tinta-fraca" aria-hidden="true" />
-        <h1 className="mt-3 text-lg font-bold text-tinta">{LIGACAO_JA_NAO_VALIDA}</h1>
+        <h1 className="mt-3 text-lg font-bold text-tinta">{titulo}</h1>
         <p className="mt-2 text-sm leading-relaxed text-tinta-fraca">
           {porque ??
             "Pode ter passado o prazo, o pedido pode ter sido fechado, ou a ligação pode ter chegado cortada."}
