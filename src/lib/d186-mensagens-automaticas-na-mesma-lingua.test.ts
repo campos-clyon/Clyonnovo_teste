@@ -318,12 +318,6 @@ describe("d186 — o prompt, as lições, os textos ao parceiro e as traduções
     expect(ler("lib/vitoria-agente/aviso-ao-modelo.ts")).not.toMatch(/paga o valor todo, com IVA, diretamente/);
   });
 
-  it("as lições com «duas faturas» já não se aprovam", () => {
-    const f = ler("lib/licoes-da-vitoria-na-base.ts");
-    const corpo = f.slice(f.indexOf("function deFaturaAntigaHoje"), f.indexOf("export type DecisaoSobreALicao"));
-    expect(corpo).not.toMatch(/if \(!faturaUnicaEmVigor\(agoraDoModelo\(\)\)\) return null;/);
-  });
-
   it("ao parceiro, sem o modelo antigo", () => {
     expect(ler("lib/avisos-antes-de-cotar.ts")).not.toMatch(/cobra a taxa dela/);
     const dados = ler("lib/email-dados-de-pagamento-do-profissional.ts");

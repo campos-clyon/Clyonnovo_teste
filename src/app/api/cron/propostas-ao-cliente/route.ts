@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 import { passagemUnicaDosEnviados, resumoDaRotinaDasPropostas, rotinaDasPropostas } from "@/lib/envio-das-propostas-ao-cliente-na-base";
 import { bearerConfere } from "@/lib/segredo-igual";
 

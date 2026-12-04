@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import traducoes from "./traducoes-fixas-da-vitoria.json";
 import { ITENS_A_MAIS_PARA_O_CLIENTE } from "./itens-a-mais";
-import { motivoParaBloquear } from "./licoes-da-vitoria";
+import { motivoParaBloquear } from "./frases-que-nao-saem";
 import {
   EXEMPLO_DOS_ANDARES,
   MINIMO_DA_MUDANCA_COM,

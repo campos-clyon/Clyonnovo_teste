@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { carimbarPassagem } from "./licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "./passagens-das-rotinas";
 import { ROTINAS, estadoDaRotina, estadoDasRotinas, contarVermelhas, type UltimaPassagem } from "./rotinas";
 
 /**
@@ -36,7 +36,7 @@ describe("todas as rotas de src/app/api/cron carimbam a passagem", () => {
   for (const nome of pastas) {
     it(`${nome}: chama carimbarPassagem("${nome}", …)`, () => {
       const rota = ler(`src/app/api/cron/${nome}/route.ts`);
-      expect(rota).toContain(`import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";`);
+      expect(rota).toContain(`import { carimbarPassagem } from "@/lib/passagens-das-rotinas";`);
       expect(rota).toMatch(new RegExp(`carimbarPassagem\\(\\s*"${nome}"`));
     });
 

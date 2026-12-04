@@ -7085,24 +7085,6 @@ export async function contarPorFazer(): Promise<Record<string, number>> {
     console.error("[contarPorFazer:foraDaZona]", e instanceof Error ? e.message : e);
   }
   /*
-   * AS LIÇÕES DA VITÓRIA POR REVER — 27-10-2026 (d11). Uma fila, como a de
-   * cima: fica no selo do WhatsApp até alguém aprovar, corrigir ou recusar.
-   * Sem a tabela (a rotina ainda não correu) não há nada a somar.
-   */
-  try {
-    const [linhas] = (await pool.execute(
-      "SELECT COUNT(*) AS n FROM licoesDaVitoria WHERE estado = 'por_rever'",
-    )) as any[];
-    saida.whatsapp = Number((linhas as Array<{ n: number }>)[0]?.n ?? 0);
-    // d35 (01-12-2026): desde 16-12, as aprovadas que falam das duas faturas também contam (deixaram de valer).
-    const { contarLicoesQueDeixaramDeValer } = await import("./licoes-da-vitoria-na-base");
-    saida.whatsapp += await contarLicoesQueDeixaramDeValer();
-  } catch (e) {
-    if ((e as { code?: string })?.code !== "ER_NO_SUCH_TABLE") {
-      console.error("[contarPorFazer:licoesDaVitoria]", e instanceof Error ? e.message : e);
-    }
-  }
-  /*
    * AS MENSAGENS ATRASADAS NA FILA — 27-10-2026 (d7). Mais de 2 h e não
    * saíram sozinhas: ficam no selo do WhatsApp até alguém as enviar ou
    * descartar. Sem a coluna (a ponte ainda não passou) não há nada a somar.
@@ -10301,7 +10283,8 @@ let _simulatorOrdersEnsured = false;
 // 31 — `descricaoOriginal`, `linguaDaDescricao` e `descricaoPorTraduzir` (15-11-2026, d46), a descrição sempre em português.
 // 37 — `viaturaDaCarga` (30-11-2026, d164), a viatura de uma proposta por carga.
 // 38 — `orcamentoTokenExpiraEm` (01-12-2026, d184), o prazo do link de orçamento.
-const MIGRATION_VERSION = 39;
+// 40 — `DROP TABLE licoesDaVitoria` (04-12-2026, d213), as lições da Vitória saem.
+const MIGRATION_VERSION = 40;
 let _migrationVersion = 0;
 
 export async function ensureSimulatorOrdersTable() {
@@ -10596,6 +10579,10 @@ export async function ensureSimulatorOrdersTable() {
     // quem vê o telefone do cliente; nunca recebe mensagens automáticas.
     `ALTER TABLE simulatorOrders ADD COLUMN segundoContactoNome VARCHAR(120) NULL DEFAULT NULL`,
     `ALTER TABLE simulatorOrders ADD COLUMN segundoContactoTelefone VARCHAR(40) NULL DEFAULT NULL`,
+    // v40 — AS LIÇÕES DA VITÓRIA SAEM (04-12-2026, d213). A Vitória responde pelo
+    // agente e pelo que o site diz; as lições acabaram, por ordem do dono, sem
+    // cópia. Só esta tabela: as passagens das rotinas ficam.
+    `DROP TABLE IF EXISTS licoesDaVitoria`,
     // Os pedidos que já existem passam a ter o valor desejado igual ao que
     // pediram como mínimo — era esse o número que o profissional via.
     `UPDATE simulatorOrders SET valorDesejadoCliente = valorMinimoCliente

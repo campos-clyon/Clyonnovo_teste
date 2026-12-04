@@ -29,7 +29,7 @@ import { purgarProgramaDaApp } from "@/lib/programa-da-app-na-base";
 import { DIAS_DO_PROGRAMA_DEPOIS_DE_SAIR } from "@/lib/programa-da-app";
 import { bearerConfere } from "@/lib/segredo-igual";
 import { purgarConversas } from "@/lib/conversas-na-base";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 import { contactosAMeioEmPalavras, passoSecundario, resumoComAsFalhas } from "@/lib/passos-da-purga";
 import {
   purgarComAsRegrasNovas,

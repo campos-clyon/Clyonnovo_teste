@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registarSemFalhar } from "@/lib/db";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 import { lerAsConversasParadas } from "@/lib/ler-as-conversas";
 import { bearerConfere } from "@/lib/segredo-igual";
 

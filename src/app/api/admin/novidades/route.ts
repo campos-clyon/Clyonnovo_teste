@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
      * o administrador: o painel «Rotinas» é dele.
      */
     if (colab.papel === "admin") {
-      const { contarRotinasVermelhas } = await import("@/lib/licoes-da-vitoria-na-base");
+      const { contarRotinasVermelhas } = await import("@/lib/passagens-das-rotinas");
       const vermelhas = await contarRotinasVermelhas();
       if (vermelhas > 0) porFazer.configs = (porFazer.configs ?? 0) + vermelhas;
       /*

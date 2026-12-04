@@ -4,7 +4,7 @@
  * Seis das sete rotinas só escreviam no registo quando mexiam em alguma
  * coisa: «não houve nada a fazer» e «morreu ou rebentou» pareciam iguais no
  * backoffice. Agora cada passagem fica carimbada em `passagensDasRotinas`
- * (`carimbarPassagem`, em `licoes-da-vitoria-na-base.ts`), também quando não
+ * (`carimbarPassagem`, em `passagens-das-rotinas.ts`), também quando não
  * há nada e quando rebenta, e o painel «Rotinas» (Configs, só administrador)
  * mostra a última de cada uma.
  *
@@ -63,7 +63,6 @@ export const ROTINAS: readonly Rotina[] = [
   { nome: "validade-dos-orcamentos", titulo: "Validade dos orçamentos: lembretes e fecho de «A aguardar cliente» (interruptor nas Configs)", horario: "0 * * * *", intervaloMin: 60 },
   { nome: "libertar-por-prazo", titulo: "Trabalhos libertados por prazo", horario: "0 4 * * *", intervaloMin: 24 * 60 },
   { nome: "purgar-pedidos", titulo: "Purga dos pedidos antigos", horario: "30 4 * * *", intervaloMin: 24 * 60 },
-  { nome: "licoes-da-vitoria", titulo: "Lições da Vitória", horario: "20 5 * * *", intervaloMin: 24 * 60 },
   // 17-11-2026 (d59): o lembrete único da app de cliente, 3 dias depois do convite — desligado até os textos estarem aprovados.
   { nome: "lembrete-da-app", titulo: "App de cliente: lembrete a quem foi convidado e não aderiu (desligado por omissão)", horario: "0 10 * * *", intervaloMin: 24 * 60 },
   // 19-11-2026 (d71), no ritmo da d88 (23-11-2026): o «Pedir o que falta» sozinho, 30 min depois de o pedido entrar, repetido no dia seguinte (3 no máximo), arquivo no dia a seguir à 3.ª (9h–20h; interruptor nas Configs).

@@ -6,8 +6,8 @@
  * os km incluídos. Os números velhos não voltam em lado nenhum:
  *
  * - o teste da orquestra lê `PRECOS_ANTES_DA_D60` em todos os textos de src/;
- * - a guarda das lições e das respostas livres da Vitória
- *   (`motivoParaBloquear`, em licoes-da-vitoria.ts) lê `precoDeAntesDaD60`,
+ * - a guarda das respostas livres da Vitória
+ *   (`motivoParaBloquear`, em frases-que-nao-saem.ts) lê `precoDeAntesDaD60`,
  *   que junta àquelas as duas frases que só a conversa costuma dizer: a peça
  *   grande ao preço das seguintes sem a primeira, e a moradia abaixo do «desde»
  *   que o site publica.
@@ -60,7 +60,7 @@ function frases(texto: string): string[] {
 
 /**
  * O MOTIVO, SE O TEXTO DIZ UM PREÇO DE ANTES DA d60 — ou null.
- * Lido pela guarda das lições e das respostas livres da Vitória.
+ * Lido pela guarda das respostas livres da Vitória.
  */
 export function precoDeAntesDaD60(texto: string): string | null {
   const t = String(texto ?? "");

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enviarOsAvisosDoCancelamentoEmFila } from "@/lib/avisos-do-cancelamento-na-base";
 import { bearerConfere } from "@/lib/segredo-igual";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 
 export const runtime = "nodejs";
 

@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const { err } = await requireAdminGeral(req);
   if (err) return err;
   try {
-    const { ultimaPassagemDeCadaRotina } = await import("@/lib/licoes-da-vitoria-na-base");
+    const { ultimaPassagemDeCadaRotina } = await import("@/lib/passagens-das-rotinas");
     const { ultimas, carimbosHaSegundos } = await ultimaPassagemDeCadaRotina();
     const estados = estadoDasRotinas(ultimas, carimbosHaSegundos);
     // d1 (23-11-2026): o espaço da base — o alarme dos 85 % do volume do Railway. Uma falha a medir não derruba as rotinas.

@@ -3,7 +3,7 @@ import { libertarTrabalhosPorPrazo, registarSemFalhar } from "@/lib/db";
 import { avisarProfissionalTrabalhoConfirmado } from "@/lib/avisar-confirmacao";
 import { DIAS_ATE_LIBERTAR_SOZINHO } from "@/lib/trabalho";
 import { bearerConfere } from "@/lib/segredo-igual";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 
 export const runtime = "nodejs";
 

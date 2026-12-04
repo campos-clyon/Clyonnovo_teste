@@ -12,7 +12,7 @@
  * usam (`promessas-publicas.ts`, `perguntas-frequentes-da-vitoria.ts`,
  * `seo-data.ts`, `precos-publicos.ts`, `sacos-de-entulho.ts`,
  * `tabela-das-mudancas.ts`, `itens-a-mais.ts`, `pagamento-na-plataforma.ts`).
- * Um preço que mude lá muda aqui no mesmo deploy — e a guarda das lições
+ * Um preço que mude lá muda aqui no mesmo deploy — e a guarda das respostas
  * (`EUROS_DAS_FONTES`) passa a aceitar o número novo e a recusar o velho.
  *
  * ESTE FICHEIRO É PURO.
@@ -273,9 +273,9 @@ O QUE NUNCA SE DIZ
 /* ── A guarda dos números ──────────────────────────────────────────────── */
 
 /**
- * OS EUROS QUE O SITE PUBLICA — sem IVA e com IVA. Uma lição ou uma resposta
- * livre com um valor em euros fora desta lista fica bloqueada: nem a Vitória
- * nem uma lição mudam um preço.
+ * OS EUROS QUE O SITE PUBLICA — sem IVA e com IVA. Uma resposta
+ * livre com um valor em euros fora desta lista fica bloqueada: a Vitória não
+ * muda um preço.
  */
 export const EUROS_DAS_FONTES: readonly number[] = (() => {
   const sem = new Set<number>();

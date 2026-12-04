@@ -12,7 +12,7 @@
  * esse tempo o passo conta como falhado, e a passagem segue.
  */
 
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 
 /** O limite das voltas à Vitória (chamadas ao modelo). */
 export const LIMITE_DA_VOLTA_MS = 45_000;

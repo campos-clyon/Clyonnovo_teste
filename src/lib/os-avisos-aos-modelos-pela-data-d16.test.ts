@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { O_QUE_A_CLYON_FAZ_NO_MODELO_ANTIGO, O_QUE_A_CLYON_FAZ_NO_NOVO_MODELO, oQueAClyonFaz } from "./frase-unica";
 import { instrucaoDaLeitura } from "./leitura-das-conversas";
-import { instrucaoDaLicao } from "./propor-licoes";
 import { buildAnalysisPrompt } from "./prompt-do-orcamento";
 import { QUEM_E_A_CLYON_NO_MODELO_ANTIGO, QUEM_E_A_CLYON_NO_NOVO_MODELO, quemEACLYON } from "./whatsapp-compreensao";
 import { COMO_SE_PAGA_NO_WHATSAPP } from "./o-pagamento-da-vitoria";
@@ -47,13 +46,10 @@ describe("o que a CLYON faz, pela data", () => {
 });
 
 describe("os avisos aos modelos", () => {
-  it("a leitura das conversas e as lições: a de sempre antes, a nova depois", () => {
+  it("a leitura das conversas: a de sempre antes, a nova depois", () => {
     expect(instrucaoDaLeitura(ANTES)).toContain(O_QUE_A_CLYON_FAZ_NO_MODELO_ANTIGO);
     expect(instrucaoDaLeitura(DEPOIS)).toContain(O_QUE_A_CLYON_FAZ_NO_NOVO_MODELO);
     expect(instrucaoDaLeitura(DEPOIS)).not.toContain(ANTIGA);
-    expect(instrucaoDaLicao(ANTES)).toContain(O_QUE_A_CLYON_FAZ_NO_MODELO_ANTIGO);
-    expect(instrucaoDaLicao(DEPOIS)).toContain(O_QUE_A_CLYON_FAZ_NO_NOVO_MODELO);
-    expect(instrucaoDaLicao(DEPOIS)).not.toContain(ANTIGA);
   });
 
   it("com a data simulada (fora da produção), o orçamentista diz o modelo novo", () => {

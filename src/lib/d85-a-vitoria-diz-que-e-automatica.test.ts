@@ -11,7 +11,7 @@ import {
 } from "./voz-da-vitoria";
 import { pedeUmaPessoa, recolhaNova, respostaAQuemPedeUmaPessoa, responderNaRecolha, PASSO_A_ALGUEM_DA_EQUIPA } from "./whatsapp-recolha";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
-import { motivoParaBloquear } from "./licoes-da-vitoria";
+import { motivoParaBloquear } from "./frases-que-nao-saem";
 import { motivoParaBloquearOAgente } from "./vitoria-agente/guarda";
 import { AVISO_AO_MODELO } from "./vitoria-agente/aviso-ao-modelo";
 import { rotuloDoAutor } from "./conversas-da-clyon";
@@ -151,7 +151,6 @@ describe("o aviso ao modelo", () => {
     for (const f of [
       "src/lib/voz-da-vitoria.ts",
       "src/lib/vitoria-agente/aviso-ao-modelo.ts",
-      "src/lib/propor-licoes.ts",
       "src/lib/traduzir-para-o-cliente.ts",
       "src/lib/conversas-da-clyon.ts",
       "src/lib/textos-do-seguimento-da-app.ts",

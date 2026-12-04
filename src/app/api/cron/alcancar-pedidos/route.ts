@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registarSemFalhar } from "@/lib/db";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 import { correrOAlcance } from "@/lib/correr-o-alcance";
 import { resumoDoAlcance } from "@/lib/alcancar-pedidos";
 import { urlDeAccaoDoPedido } from "@/lib/url-do-site";

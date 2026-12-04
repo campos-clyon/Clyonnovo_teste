@@ -21,7 +21,7 @@ import {
 } from "@/lib/conferir-o-pagamento";
 import { avisarQueOPagamentoEntrou } from "@/lib/avisar-pagamento-recebido";
 import { bearerConfere } from "@/lib/segredo-igual";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 import { fecharOsQueChegaramADia, fecharSePagoDosDoisLados } from "@/lib/fecho-automatico";
 import { agrupadosParaSondar, fecharAgrupadoSemPagar, type PagamentoAgrupado } from "@/lib/pagamento-agrupado-na-base";
 import { aplicarPagamentoNaCarteira } from "@/lib/aplicar-pagamento-na-carteira";

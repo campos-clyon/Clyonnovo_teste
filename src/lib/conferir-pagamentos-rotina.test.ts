@@ -39,7 +39,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/licoes-da-vitoria-na-base", () => ({
+vi.mock("@/lib/passagens-das-rotinas", () => ({
   carimbarPassagem: async <T,>(_n: string, fazer: () => Promise<T>, resumo: (r: T) => typeof base.carimbo) => {
     const r = await fazer();
     base.carimbo = resumo(r);

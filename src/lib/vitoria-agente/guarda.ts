@@ -16,7 +16,7 @@
  * Um texto bloqueado não sai: volta-se às regras de sempre.
  */
 
-import { motivoParaBloquear } from "../licoes-da-vitoria";
+import { motivoParaBloquear } from "../frases-que-nao-saem";
 import { DIZ_QUE_NAO_BATE_CERTO } from "../trabalho-clyon-na-conversa";
 import { eurosNoTexto } from "../o-que-o-site-sabe";
 import { FATURA_UNICA_DESDE_CURTA } from "../taxas-plataforma";

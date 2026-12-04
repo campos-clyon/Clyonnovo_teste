@@ -30,7 +30,7 @@ const OS_INTERRUPTORES: Array<{ qual: Qual; nome: string; texto: string; ligadoD
     qual: "ensaio",
     nome: "Vitória agente — ensaio",
     texto:
-      "Ligado, depois de cada resposta das regras o agente (Claude) lê a mesma conversa, sem dados de pessoas, e grava o que teria dito e feito, para comparar no «Ensaio da Vitória» (WhatsApp › Lições). Nunca envia nada a ninguém.",
+      "Ligado, depois de cada resposta das regras o agente (Claude) lê a mesma conversa, sem dados de pessoas, e grava o que teria dito e feito, para comparar no «Ensaio da Vitória» (WhatsApp › Ensaio da Vitória). Nunca envia nada a ninguém.",
     ligadoDiz: "LIGADO (ensaio, nada sai)",
   },
   {
@@ -51,7 +51,7 @@ const OS_INTERRUPTORES: Array<{ qual: Qual; nome: string; texto: string; ligadoD
     qual: "recolha",
     nome: "Vitória agente — recolha (ensaio)",
     texto:
-      "Ligado, a quem ainda não tem pedido o agente conduz a recolha dos dados ao lado da Vitória de sempre: o nome, a morada e o NIF lê-os o código e tapa-os antes de irem ao modelo; o resto ele grava num rascunho-sombra, pelos validadores da recolha, até ao resumo. Nada sai para o cliente, o rascunho real não se toca e nenhum pedido nasce. Compara-se no «Ensaio da Vitória» (WhatsApp › Lições). Tecto próprio por dia, dentro do geral.",
+      "Ligado, a quem ainda não tem pedido o agente conduz a recolha dos dados ao lado da Vitória de sempre: o nome, a morada e o NIF lê-os o código e tapa-os antes de irem ao modelo; o resto ele grava num rascunho-sombra, pelos validadores da recolha, até ao resumo. Nada sai para o cliente, o rascunho real não se toca e nenhum pedido nasce. Compara-se no «Ensaio da Vitória» (WhatsApp › Ensaio da Vitória). Tecto próprio por dia, dentro do geral.",
     ligadoDiz: "LIGADO (ensaio da recolha, nada sai)",
   },
 ];

@@ -514,9 +514,9 @@ const FONTES_DE_PRECOS = new Set([
 const DO_ORCAMENTISTA = new Set(["src/lib/prompt-do-orcamento.ts"]);
 /** A Vitória: o que ela diz, o que lê, o que traduz, e as rotas que a fazem falar. */
 const DA_VITORIA = (f: string) =>
-  /^src\/lib\/(voz-da-vitoria|o-que-o-site-sabe|[\w-]*-da-vitoria[\w-]*|[\w-]*whatsapp[\w-]*|[\w-]*conversas?[\w-]*|leitor-da-recolha|pedido-da-recolha|o-que-falta-no-pedido|mensagem-do-que-falta|traduzir-para-o-cliente|propor-licoes|assistente-automatico|assistente-categorias|fila-do-cliente)\.ts$/.test(
+  /^src\/lib\/(voz-da-vitoria|o-que-o-site-sabe|[\w-]*-da-vitoria[\w-]*|[\w-]*whatsapp[\w-]*|[\w-]*conversas?[\w-]*|leitor-da-recolha|pedido-da-recolha|o-que-falta-no-pedido|mensagem-do-que-falta|traduzir-para-o-cliente|assistente-automatico|assistente-categorias|fila-do-cliente)\.ts$/.test(
     f,
-  ) || /^src\/app\/api\/(whatsapp|admin\/whatsapp|cron\/(assistente|ler-conversas|licoes-da-vitoria))\//.test(f);
+  ) || /^src\/app\/api\/(whatsapp|admin\/whatsapp|cron\/(assistente|ler-conversas))\//.test(f);
 const FALA_DE_PRECOS = (f: string) => !FONTES_DE_PRECOS.has(f) && (DO_ORCAMENTISTA.has(f) || DA_VITORIA(f));
 const EUROS_A_MAO = /(?<![\p{L}\d_.,])\d+(?:[  .]\d{3})*(?:[.,]\d{1,2})?\s?(?:€|euros?(?!\p{L})|EUR(?!\p{L}))|€\s?\d+(?:[.,]\d{1,2})?/giu;
 
@@ -761,7 +761,7 @@ const ENTRE_A_EQUIPA = new Set([
   "src/lib/financas.ts",
   "src/lib/financas-na-base.ts",
   "src/lib/google-sheets.ts",
-  "src/lib/licoes-da-vitoria.ts",
+  "src/lib/frases-que-nao-saem.ts",
   "src/lib/livro-da-carteira.ts",
   "src/lib/mesa-das-conversas.ts",
   "src/lib/papel-do-painel.ts",
@@ -853,7 +853,6 @@ const PARA_UM_MODELO = /^[A-ZÀ-Ú][A-ZÀ-Ú0-9 —–/-]{7,}[(:]/u;
 const AO_MODELO = new Set([
   "src/lib/pricing-helper.ts",
   "src/lib/prompt-do-orcamento.ts",
-  "src/lib/propor-licoes.ts",
   "src/lib/o-que-o-site-sabe.ts",
 ]);
 /** As contas de um pedido: o cliente vê o que vai pagar, com IVA, e o sem IVA ao lado (ou o regime antigo). */

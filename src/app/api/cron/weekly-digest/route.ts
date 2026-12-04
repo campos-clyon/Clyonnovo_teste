@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPool, ensureSimulatorOrdersTable } from "@/lib/db";
 import { sendWeeklyDigestEmail, type DigestOrder } from "@/lib/email-digest";
 import { bearerConfere } from "@/lib/segredo-igual";
-import { carimbarPassagem } from "@/lib/licoes-da-vitoria-na-base";
+import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

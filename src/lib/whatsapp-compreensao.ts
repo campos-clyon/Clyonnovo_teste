@@ -24,7 +24,7 @@
  */
 
 import { foraDoPlanoPorExtenso, servicosPorExtenso, SERVICOS_DA_VITORIA } from "./servicos-da-vitoria";
-import { licoesParaOModelo, motivoParaBloquear } from "./licoes-da-vitoria";
+import { motivoParaBloquear } from "./frases-que-nao-saem";
 import { oQueOSiteSabe } from "./o-que-o-site-sabe";
 import { escadaLimpa, modeloDoGemini } from "./modelo-do-gemini";
 import { novoModeloEmVigor } from "./novo-modelo";
@@ -108,7 +108,7 @@ export type Compreensao = {
   campos: CamposCrus;
   /**
    * A RESPOSTA LIVRE — 27-10-2026 (decisão d11). Quando o cliente fez uma
-   * pergunta que o site (ou uma lição aprovada) responde, a resposta, como a
+   * pergunta que o site responde, a resposta, como a
    * Vitória a diria. Já passou pela guarda (`motivoParaBloquear`): sem
    * preços fora do site, sem promessas que não se fazem. Vazia, a pergunta
    * fica anotada para uma pessoa da CLYON, como sempre.
@@ -263,13 +263,11 @@ ${servicos}
 ${LICOES_DAS_CONVERSAS}
 
 A RESPOSTA LIVRE — "resposta":
-- Se a última mensagem do cliente tiver uma PERGUNTA sobre a CLYON, o serviço, o pagamento, o IVA, a fatura, o prazo, o material, o que se pode mandar — e a resposta estiver no que o site diz (abaixo) ou nas lições da equipa —, escreve em "resposta" a resposta, como a Vitória a diria: português de Portugal, delicada, no feminino, curta (no máximo 3 frases), sem emojis e sem cumprimentos (a Vitória já cumprimentou).
+- Se a última mensagem do cliente tiver uma PERGUNTA sobre a CLYON, o serviço, o pagamento, o IVA, a fatura, o prazo, o material, o que se pode mandar — e a resposta estiver no que o site diz (abaixo) —, escreve em "resposta" a resposta, como a Vitória a diria: português de Portugal, delicada, no feminino, curta (no máximo 3 frases), sem emojis e sem cumprimentos (a Vitória já cumprimentou).
 - Se não houver pergunta, ou se a resposta não estiver lá, ou se for sobre o caso dele em concreto (o preço do pedido dele, a data, quem vai), "resposta" fica "". Nunca inventes; na dúvida, "".
 - A resposta nunca pede dados nem faz a pergunta seguinte — isso é a Vitória que faz.
 
 ${oQueOSiteSabe()}
-
-${licoesParaOModelo()}
 
 O que já se sabe deste pedido, para não repetires nem apagares — devolve um campo destes só se ela o estiver a mudar agora:
 ${JSON.stringify(jaSabido)}
@@ -433,8 +431,8 @@ function limpar(bruto: unknown): Compreensao | null {
 }
 
 /**
- * A resposta livre do modelo, se puder ser dita — ou nada. A guarda é a das
- * lições: nenhum preço fora do site, nenhuma promessa que não se faz, nunca
+ * A resposta livre do modelo, se puder ser dita — ou nada. A guarda é a de
+ * frases-que-nao-saem.ts: nenhum preço fora do site, nenhuma promessa que não se faz, nunca
  * «IA» nem «a nossa equipa vai». Pura.
  */
 export function respostaLivre(bruto: unknown): string | null {

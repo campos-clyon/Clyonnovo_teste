@@ -2,7 +2,6 @@ import { afterEach, describe, it, expect } from "vitest";
 import type { PedidoParaOAssistente } from "./db";
 import { novidadesDoPedido } from "./assistente-automatico";
 import { fraseDoLinkDoFecho } from "./link-de-quem-fecha-pelo-whatsapp";
-import { respostaDoSiteOuDasLicoes, respostaPelasLicoes, licoesParaOModelo, type LicaoEmUso } from "./licoes-da-vitoria";
 import { mensagemDasPropostas, NADA_ADIANTADO_PAGA_AO_PARCEIRO, propostasParaOCliente, trabalhoFechado } from "./mensagem-das-propostas";
 import { oQueOSiteSabe } from "./o-que-o-site-sabe";
 import {
@@ -120,34 +119,15 @@ describe("o aviso ao modelo (o que o site sabe)", () => {
   });
 });
 
-describe("as lições que falam do dinheiro como antes", () => {
-  const LICOES: LicaoEmUso[] = [
-    {
-      id: 1,
-      pergunta: "Tenho de pagar a caução antes do trabalho?",
-      respostaProposta: "Sim, paga a caução pela plataforma e o valor fica com a CLYON até confirmar.",
-    } as LicaoEmUso,
-    { id: 2, pergunta: "Levam também os cabides do roupeiro?", respostaProposta: "Levam, sim — diga-o no pedido." } as LicaoEmUso,
-  ];
-
-  it("até 14-11 valem; desde 15-11 a do dinheiro fica de fora, as outras continuam", () => {
-    expect(respostaPelasLicoes("Tenho de pagar a caução antes do trabalho?", LICOES, ANTES)?.id).toBe(1);
-    expect(respostaPelasLicoes("Tenho de pagar a caução antes do trabalho?", LICOES, DEPOIS)).toBeNull();
-    expect(respostaPelasLicoes("Levam também os cabides do roupeiro?", LICOES, DEPOIS)?.id).toBe(2);
-    expect(licoesParaOModelo(LICOES, ANTES)).toContain("caução");
-    expect(licoesParaOModelo(LICOES, DEPOIS)).not.toContain("caução");
-  });
-});
-
 describe("a data simulada — o relógio do modelo", () => {
   it("com NOVO_MODELO_DATA_SIMULADA a 15-11, a Vitória responde como a 15-11", () => {
     process.env.NOVO_MODELO_DATA_SIMULADA = "2026-11-15T10:00:00Z";
-    const r = respostaDoSiteOuDasLicoes("Como é que se paga?", { contar: false })!;
+    const r = respostaFrequente("Como é que se paga?")!;
     expect(r).toBe(COMO_SE_PAGA_NO_WHATSAPP);
     limpo(r);
     limpo(oQueOSiteSabe());
     process.env.NOVO_MODELO_DATA_SIMULADA = "2026-11-14T10:00:00Z";
-    expect(respostaDoSiteOuDasLicoes("Como é que se paga?", { contar: false })).toBe(COMO_SE_PAGA);
+    expect(respostaFrequente("Como é que se paga?")).toBe(COMO_SE_PAGA);
   });
 });
 

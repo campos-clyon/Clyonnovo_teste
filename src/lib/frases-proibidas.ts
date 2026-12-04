@@ -2,7 +2,7 @@
  * AS FRASES QUE A CLYON NÃO DIZ, NUM SÍTIO SÓ — 27-10-2026 (decisão d12).
  *
  * A Vitória tem de as conhecer para não as dizer: o aviso ao modelo cita-as
- * («nunca "no próprio dia"»), e a guarda das lições reconhece-as. Escritas à
+ * («nunca "no próprio dia"»), e a guarda das respostas (frases-que-nao-saem.ts) reconhece-as. Escritas à
  * mão em cada aviso, o teste da orquestra (orquestra.test.ts) não distinguia
  * a citação da promessa, e ficavam como excepções.
  *

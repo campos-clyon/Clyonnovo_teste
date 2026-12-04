@@ -110,7 +110,7 @@ describe("a ligação à base e ao selo", () => {
 
 describe("os fios estão ligados", () => {
   it("o selo, o painel e a passagem do assistente usam a régua", () => {
-    expect(ler("src/lib/licoes-da-vitoria-na-base.ts")).toContain("pontePesaNoSelo");
+    expect(ler("src/lib/passagens-das-rotinas.ts")).toContain("pontePesaNoSelo");
     expect(ler("src/app/api/admin/rotinas/route.ts")).toContain("ponteEmAvaria");
     expect(ler("src/app/api/cron/assistente/route.ts")).toContain("avisarSeAPonteCalou");
     expect(ler("src/lib/ponte-calada-na-base.ts")).not.toMatch(/whatsapp.*enviar|enfileirar/i);

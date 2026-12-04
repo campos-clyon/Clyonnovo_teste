@@ -46,7 +46,7 @@ describe("d1 — onde está", () => {
     expect(rota).toContain("medirOEspaco");
     expect(rota).toContain("espaco?.alarme");
     expect(ler("src/components/admin/AdminRotinasPanel.tsx")).toContain("espaco.frase");
-    expect(ler("src/lib/licoes-da-vitoria-na-base.ts")).toContain("espaco?.alarme");
+    expect(ler("src/lib/passagens-das-rotinas.ts")).toContain("espaco?.alarme");
   });
 
   it("a medição é só de leitura: nenhuma escrita nem apagar", () => {

@@ -226,7 +226,7 @@ describe("(7) a Vitória: «ele vem hoje?» de um trabalho contratado", () => {
   it("a pergunta lê-se antes das perguntas do site (o «hoje» levava o NO_MESMO_DIA)", () => {
     const w = ler("src/lib/whatsapp-negociacao.ts");
     const aqui = w.indexOf("perguntaQuandoChega(conteudo.texto)");
-    const site = w.indexOf("respostaDoSiteOuDasLicoes(conteudo.texto, { contar: false })");
+    const site = w.indexOf("respostaFrequente(conteudo.texto) ||");
     expect(aqui).toBeGreaterThan(-1);
     expect(site).toBeGreaterThan(aqui);
   });

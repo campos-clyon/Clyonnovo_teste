@@ -49,7 +49,7 @@ vi.mock("@/lib/db", () => ({
     execute: async () => [[{ formaDePagamento: base.forma, semFactura: 0, createdAt: new Date("2026-11-05T10:00:00Z") }], undefined],
   }),
 }));
-vi.mock("@/lib/licoes-da-vitoria-na-base", () => ({
+vi.mock("@/lib/passagens-das-rotinas", () => ({
   carimbarPassagem: async <T,>(_n: string, fazer: () => Promise<T>) => fazer(),
 }));
 vi.mock("@/lib/pedir-ao-eupago", () => ({

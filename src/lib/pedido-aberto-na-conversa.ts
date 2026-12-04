@@ -36,7 +36,6 @@ import { andarComLado } from "./pedido-da-recolha";
 import { descricaoOrganizada } from "./descricao-do-pedido";
 import { estacionamentoDaConversa } from "./campos-na-descricao";
 import { eDaEquipa } from "./rajada-do-whatsapp";
-import { respostaDoSiteOuDasLicoes } from "./licoes-da-vitoria";
 import { blocoDasFontes, CABECA_DO_BLOCO, textoComUmSoBloco } from "./fontes-da-descricao";
 import { mesmaSegundaMorada, separarASegundaMorada, type SegundaMorada } from "./segunda-morada";
 import {
@@ -50,6 +49,7 @@ import {
   type TrocaDeSitio,
 } from "./troca-de-sitio";
 import { emTerra } from "./preposicao-da-terra";
+import { respostaFrequente } from "./perguntas-frequentes-da-vitoria";
 
 /**
  * O CLIENTE QUE JÁ TEM PEDIDO — a Vitória continua-o, em vez de recomeçar.
@@ -482,15 +482,15 @@ export function pedeAsPropostas(texto: string): boolean {
 /**
  * A RESPOSTA A UMA PERGUNTA SOBRE O PEDIDO — 29-10-2026. «Podem enviar
  * proposta para sábado de manhã?» foi lida como a resposta ao «quando» e a
- * pergunta ficou sem resposta (e sem aviso a ninguém). O que o site e as
- * lições sabem, primeiro; as propostas, que chegam por aqui; a resposta
+ * pergunta ficou sem resposta (e sem aviso a ninguém). O que o site sabe,
+ * primeiro; as propostas, que chegam por aqui; a resposta
  * livre do modelo; e só no fim fica anotada — e aí a equipa fica a saber.
  */
 export function respostaAPerguntaNoPedido(
   texto: string,
   ctx: Pick<ContextoDoPedidoAberto, "compreensao" | "contratado">,
 ): { resposta: string; paraAEquipa: boolean } {
-  const frequente = respostaDoSiteOuDasLicoes(texto);
+  const frequente = respostaFrequente(texto);
   if (frequente) return { resposta: frequente, paraAEquipa: false };
   if (!ctx.contratado && pedeAsPropostas(texto)) return { resposta: AS_PROPOSTAS_CHEGAM_POR_AQUI, paraAEquipa: false };
   if (ctx.compreensao?.resposta) return { resposta: ctx.compreensao.resposta, paraAEquipa: false };
@@ -765,11 +765,10 @@ export function responderNoPedidoAberto(
    * Perguntou o preço, a hora, se levam o material — responde-se, e segue. E
    * as perguntas de depois do pedido que o site já responde: os vídeos, o que
    * é uma carga, o prazo, o IVA, os contentores, quem faz, como se paga —
-   * ver `perguntas-frequentes-da-vitoria.ts` (27-10-2026, decisão d2). E as
-   * lições aprovadas pela equipa, e a resposta livre do modelo, antes de a
-   * deixar anotada (27-10-2026, decisão d11).
+   * ver `perguntas-frequentes-da-vitoria.ts` (27-10-2026, decisão d2). E a
+   * resposta livre do modelo, antes de a deixar anotada (27-10-2026, decisão d11).
    */
-  const frequente = t ? respostaDoSiteOuDasLicoes(t) : null;
+  const frequente = t ? respostaFrequente(t) : null;
   if (t && (frequente || perguntaPeloPreco(t) || eUmaPergunta(t))) {
     const preco = notaDoPrecoPara(t, "confirmar", ctx.jaExplicouOPreco === true, p.servico, d.entulhoQuantidade);
     const outras = respostasAsPerguntas(t, d);

@@ -3061,13 +3061,6 @@ export async function tratarMensagemDoCliente(
   }
 
   /*
-   * AS LIÇÕES APROVADAS PELA EQUIPA — 27-10-2026 (decisão d11). Lidas da base
-   * com cache de um minuto: aprovar uma lição no backoffice muda a resposta
-   * da conversa seguinte, sem deploy. Ver `licoes-da-vitoria.ts`.
-   */
-  await (await import("@/lib/licoes-da-vitoria-na-base")).refrescarLicoes();
-
-  /*
    * SÓ IMAGENS, SEM UMA PALAVRA — 20-10-2026.
    *
    * Até hoje não chegavam aqui. Agora chegam, para a Vitória agradecer e
@@ -3629,8 +3622,8 @@ export async function tratarMensagemDoCliente(
        * a carga?», «posso mandar um vídeo?» (27-10-2026, decisão d2) —, e a
        * conversa passa na mesma a uma pessoa: o acordo é feito à mão.
        */
-      const { respostaDoSiteOuDasLicoes } = await import("@/lib/licoes-da-vitoria");
-      const frequente = respostaDoSiteOuDasLicoes(conteudo.texto);
+      const { respostaFrequente } = await import("@/lib/perguntas-frequentes-da-vitoria");
+      const frequente = respostaFrequente(conteudo.texto);
       await passarAUmaPessoa(
         telefone,
         `Cliente do trabalho CLYON #${doTrabalhoClyon}`,
@@ -3897,10 +3890,10 @@ export async function tratarMensagemDoCliente(
    * `perguntas-frequentes-da-vitoria.ts` e `excluiDoTrabalho`.
    */
   if (conteudo.tipo === "texto") {
-    const { respostaDoSiteOuDasLicoes } = await import("@/lib/licoes-da-vitoria");
+    const { respostaFrequente } = await import("@/lib/perguntas-frequentes-da-vitoria");
     const { excluiDoTrabalho } = await import("@/lib/leitor-da-recolha");
     const linhas = conteudo.texto.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-    if (respostaDoSiteOuDasLicoes(conteudo.texto, { contar: false }) || linhas.some((l) => excluiDoTrabalho(l))) {
+    if (respostaFrequente(conteudo.texto) || linhas.some((l) => excluiDoTrabalho(l))) {
       if (await responderNoPedidoDoCliente(telefone, pedidos, conteudo.texto, conteudo.imagens ?? 0, conteudo.videos ?? 0)) {
         return;
       }

@@ -100,12 +100,11 @@ import { eMarcaDeImagem } from "./rajada-do-whatsapp";
 import { jaFalouComEle } from "./o-que-a-equipa-ja-disse";
 import { emTerra } from "./preposicao-da-terra";
 import { estimativaDoEntulhoDito } from "./preco-do-entulho-na-conversa";
-import { respostaDoSiteOuDasLicoes } from "./licoes-da-vitoria";
 import { datasDitas, parteDoDiaNaFrase, primeiraPreferida, quandoComVariasDatas } from "./datas-ditas";
 import { semAHoraLimite } from "./hora-limite";
 import { linguaPedida, semPedidoDeLingua } from "./lingua-do-cliente";
 import { momentoDeSaida, naJanelaDasMensagensAutomaticas } from "./janela-das-mensagens-automaticas";
-import { COMO_FUNCIONA, perguntaOQueAconteceAgora } from "./perguntas-frequentes-da-vitoria";
+import { COMO_FUNCIONA, perguntaOQueAconteceAgora, respostaFrequente } from "./perguntas-frequentes-da-vitoria";
 import { separarASegundaMorada, type SegundaMorada } from "./segunda-morada";
 import type { AnuncioDeImovel } from "./anuncio-de-imovel";
 
@@ -3068,14 +3067,13 @@ function elevadorDaResposta(t: string, factos: FactosSoltos): "yes" | "small" | 
 
 /**
  * A uma pergunta que não é do formulário: a disponibilidade, a hora e o
- * material têm resposta (26-10-2026); depois, o que o site diz e as lições
- * aprovadas pela equipa, e a resposta livre do modelo, já guardada
+ * material têm resposta (26-10-2026); depois, o que o site diz, e a resposta livre do modelo, já guardada
  * (27-10-2026, decisão d11). Só o resto fica anotado para uma pessoa da CLYON.
  */
 function respostaAUmaPergunta(t: string, d: DadosDaRecolha, livre?: string | null, passo?: PassoDaRecolha): string {
   // d200: «O destino aonde vou morar?» é ele a confirmar a pergunta — explica-se, e ela segue.
   const esclarecida = passo ? esclarecerAPergunta(t, passo) : null;
-  return esclarecida || respostasAsPerguntas(t, d) || respostaDoSiteOuDasLicoes(t) || livre || PERGUNTA_ANOTADA;
+  return esclarecida || respostasAsPerguntas(t, d) || respostaFrequente(t) || livre || PERGUNTA_ANOTADA;
 }
 
 /** Fala de doar ou de vender o que é para levar — ver o Tomé, 13-10-2026. */
