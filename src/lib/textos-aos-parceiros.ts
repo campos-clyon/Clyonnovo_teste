@@ -1,3 +1,4 @@
+import { FOLGA_DO_RELOGIO_MS, MINUTOS_DO_ARREDONDAMENTO, minimoDeHorasEmPalavras } from "./horas-do-trabalho";
 import { CONTRATADOS_ATE_CURTA, FATURA_UNICA_DESDE, FATURA_UNICA_DESDE_CURTA } from "./taxas-plataforma";
 import { dataPorExtensoEmLisboa } from "./hora-de-lisboa";
 import { REGIME_DE_IVA_OBRIGATORIO_DESDE } from "./novo-modelo";
@@ -116,3 +117,13 @@ export const RESSALVA_DOS_CONTRATADOS_ANTES =
 
 /** A resposta completa da pergunta das faturas, com a ressalva. */
 export const FATURAS_DO_TRABALHO_RESPOSTA = `${FATURA_UNICA_TEXTO} ${RESSALVA_DOS_CONTRATADOS_ANTES}`;
+
+/*
+ * d57 (04-12-2026) — A FOLHA DE HORAS NUMA MUDANÇA. Os números saem de
+ * `horas-do-trabalho.ts` (arredondamento, folga do «agora», mínimo): nunca à mão.
+ */
+export const FOLHA_DE_HORAS_RESPOSTA =
+  "Preenche-se no dia do trabalho: a hora de início e a de fim de cada dia (se o trabalho teve mais de um dia, acrescente os dias). " +
+  `A hora de fim pode ser «agora», com ${FOLGA_DO_RELOGIO_MS / 60_000} minutos de folga. ` +
+  `Conta-se ao quarto de hora, para cima (${MINUTOS_DO_ARREDONDAMENTO} minutos), com o mínimo da tarifa do parceiro (${minimoDeHorasEmPalavras()} se não tiver outra). ` +
+  "O cliente confirma ou contesta as horas. Sem a folha, o trabalho não se dá por feito; e não é preciso carregar em «Cheguei».";

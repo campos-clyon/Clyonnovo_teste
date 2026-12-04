@@ -1,5 +1,6 @@
 import {
   FATURAS_DO_TRABALHO_RESPOSTA,
+  FOLHA_DE_HORAS_RESPOSTA,
   IPHONE_USA_O_PAINEL,
   PARAR_E_VOLTAR_A_RECEBER_AVISOS,
   QUANDO_RESPONDEM,
@@ -308,6 +309,8 @@ export function perguntasDoRegimeEDasFaturas(): PerguntaFrequente[] {
   return [
     { pergunta: "Tenho de confirmar o regime de IVA?", resposta: REGIME_DE_IVA_OBRIGATORIO_TEXTO },
     { pergunta: "Quantas faturas tem um trabalho?", resposta: FATURAS_DO_TRABALHO_RESPOSTA },
+    // d57 (04-12-2026): a folha de horas numa mudança.
+    { pergunta: "Como preencho a folha de horas numa mudança?", resposta: FOLHA_DE_HORAS_RESPOSTA },
   ];
 }
 
