@@ -15,7 +15,7 @@ import { NextRequest } from "next/server";
  */
 
 const AGORA = new Date("2026-12-04T12:00:00Z");
-const IBAN_FICTICIO = "PT50000000000000000000099";
+const IBAN_FICTICIO = "PT50000000000000000000000";
 
 const estado = vi.hoisted(() => ({
   pedido: null as null | Record<string, unknown>,
@@ -48,7 +48,7 @@ vi.mock("./pagar-ao-parceiro-para-o-cliente", () => ({
     pagaAoParceiro: true,
     frase: "Paga diretamente ao parceiro que contratou.",
     parceiro: "Parceiro Exemplo",
-    paraPagar: { iban: IBAN_FICTICIO, titular: "Parceiro Exemplo", mbway: "910000000" },
+    paraPagar: { iban: IBAN_FICTICIO, titular: "Parceiro Exemplo", mbway: "900000001" },
     semDados: null,
     registo: { estado: "por_pagar", pago: false, texto: null, podeDizerQuePagou: true, botao: "Já paguei", total: 123, confirmacoes: { mbway: "?" } },
     dadosPorConfirmar: false,
@@ -120,7 +120,7 @@ describe("d215 (1) — a ligação válida de um trabalho contratado vê os dado
     expect(r.status).toBe(200);
     const j = await r.json();
     expect(j.convidado).toBe(true);
-    expect(j.paraPagar).toEqual({ iban: IBAN_FICTICIO, titular: "Parceiro Exemplo", mbway: "910000000" });
+    expect(j.paraPagar).toEqual({ iban: IBAN_FICTICIO, titular: "Parceiro Exemplo", mbway: "900000001" });
     expect(j.totalEmTexto).toContain("123,00 €");
     // Nada de escrever nem de ver mais do que o necessário.
     expect(j.opcoes).toEqual([]);
