@@ -1274,14 +1274,16 @@ export async function responderAoLembreteDoOrcamento(
   // d90: «vou pensar» ao lembrete — a resposta delicada e o seguimento sozinho (que pára a validade).
   if (leitura === null && (await tentarOVaiPensar(telefone, texto, c.pedidoId))) return;
 
-  if (leitura === null || leitura === "duvidas") {
-    await base.pararOCiclo(c.pedidoId, leitura === "duvidas" ? "«2» — dúvidas ou outra data" : "o cliente escreveu").catch(() => {});
-    await passarAUmaPessoa(
-      telefone,
-      leitura === "duvidas"
-        ? `Pedido #${c.pedidoId}: tem dúvidas ou quer outra data («2» ao lembrete do orçamento)`
-        : `Respondeu ao lembrete do orçamento do pedido #${c.pedidoId} — responder`,
-    );
+  // d218 (o #712): o «2» é da Vitória — pergunta a dúvida ou a data, e a resposta segue a conversa de sempre.
+  if (leitura === "duvidas") {
+    await base.pararOCiclo(c.pedidoId, "«2» — dúvidas ou outra data: a Vitória perguntou qual").catch(() => {});
+    const { QUAL_E_A_DUVIDA_OU_A_DATA } = await import("@/lib/voz-da-vitoria");
+    await enviarTextoWhatsApp(telefone, QUAL_E_A_DUVIDA_OU_A_DATA);
+    return;
+  }
+  if (leitura === null) {
+    await base.pararOCiclo(c.pedidoId, "o cliente escreveu").catch(() => {});
+    await passarAUmaPessoa(telefone, `Respondeu ao lembrete do orçamento do pedido #${c.pedidoId} — responder`);
     return;
   }
 
@@ -1348,7 +1350,8 @@ export async function responderAoLembreteDoOrcamento(
  *     não repete a pergunta;
  *   · «1» (d111): com UMA proposta aceita-a (o fecho de sempre); com VÁRIAS,
  *     a lista numerada e «Qual quer escolher?»; sem nenhuma, a equipa;
- *   · «2»: outra data — passa a uma pessoa;
+ *   · «2»: outra data ou uma dúvida — a Vitória pergunta qual (d218), e a
+ *     resposta segue a conversa de sempre;
  *   · a escolha por palavras («Gostaria de escolher a proposta da X», d111):
  *     aceita essa; na dúvida, a lista;
  *   · o resto: passa a uma pessoa.
@@ -1410,11 +1413,15 @@ export async function responderAoSeguimentoDoCliente(
   // d111: «Gostaria de escolher a proposta da X» — aceita essa (na dúvida, a lista).
   if (leitura === null && (await d111.escolhaPorPalavrasNoSeguimento(telefone, c.pedidoId, texto))) return;
 
-  await base.pararSeguimento(c.pedidoId, leitura === "duvidas" ? "«2» — quer outra data" : "o cliente respondeu", agora).catch(() => false);
-  await passarAUmaPessoa(
-    telefone,
-    leitura === "duvidas" ? MOTIVOS_DO_SEGUIMENTO.outraData(c.pedidoId) : MOTIVOS_DO_SEGUIMENTO.respondeu(c.pedidoId),
-  );
+  // d218 (o #712): o «2» é da Vitória — pergunta a data ou a dúvida; a resposta segue a conversa de sempre.
+  if (leitura === "duvidas") {
+    await base.pararSeguimento(c.pedidoId, "«2» — outra data ou uma dúvida: a Vitória perguntou qual", agora).catch(() => false);
+    const { QUAL_E_A_DUVIDA_OU_A_DATA } = await import("@/lib/voz-da-vitoria");
+    await enviarTextoWhatsApp(telefone, QUAL_E_A_DUVIDA_OU_A_DATA);
+    return;
+  }
+  await base.pararSeguimento(c.pedidoId, "o cliente respondeu", agora).catch(() => false);
+  await passarAUmaPessoa(telefone, MOTIVOS_DO_SEGUIMENTO.respondeu(c.pedidoId));
 }
 
 /**
@@ -3358,7 +3365,7 @@ export async function tratarMensagemDoCliente(
     /*
      * A RESPOSTA AO LEMBRETE DO ORÇAMENTO — 18-11-2026 (d62). Com o lembrete
      * (ou o último aviso) enviado e o ciclo a correr: «1» avança com a proposta
-     * do lembrete, «2» passa à equipa, «3» pergunta se confirma e só o
+     * do lembrete, «2» pergunta a dúvida ou a data (d218), «3» pergunta se confirma e só o
      * CANCELAR cancela (d2; os dados saem 7 dias depois, pela purga); outra
      * coisa qualquer pára a contagem e passa à equipa. Com o
      * interruptor desligado não há ciclos, e segue tudo como sempre. Ver
@@ -3442,7 +3449,9 @@ export async function tratarMensagemDoCliente(
           return;
         }
         if (r.tipo === "duvida") {
-          await passarAUmaPessoa(telefone, `Pedido #${r.pedidoId}: tem uma dúvida («2» ao lembrete do que falta)`);
+          // d218: o «2» é da Vitória — pergunta a dúvida; a resposta segue a conversa de sempre.
+          const { QUAL_E_A_DUVIDA } = await import("@/lib/voz-da-vitoria");
+          await enviarTextoWhatsApp(telefone, QUAL_E_A_DUVIDA).catch(() => false);
           return;
         }
       }

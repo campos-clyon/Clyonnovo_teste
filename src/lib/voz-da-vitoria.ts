@@ -174,6 +174,23 @@ export const MENSAGEM_DE_PASSAR_A_UMA_PESSOA =
   `Combinado, vou chamar uma pessoa da equipa, que lhe responde aqui (${ATENDIMENTO_POR_EXTENSO}).`;
 
 /**
+ * O «2» AOS LEMBRETES É DA VITÓRIA — d218 (CEO e dono, 05-12-2026), o #712.
+ * O lembrete diz «Responda 1 para avançar, 2 se tiver dúvidas ou quiser outra
+ * data, ou 3 se já não precisar». A cliente respondeu «2» e levou logo
+ * `MENSAGEM_DE_PASSAR_A_UMA_PESSOA`; a dúvida era porque é que as propostas
+ * tinham valores tão diferentes, que a Vitória sabe responder. O «2» passa a
+ * ser uma pergunta dela: qual é a dúvida (ou a data), e a resposta que vier é
+ * da conversa de sempre (a Vitória agente). Só passa à equipa se ela não
+ * souber, se o cliente pedir uma pessoa, ou nos casos que já são da equipa.
+ * Têm tradução fixa.
+ */
+export const QUAL_E_A_DUVIDA_OU_A_DATA =
+  "Claro! Diga-me qual é a sua dúvida, ou que dia lhe dava mais jeito, que eu ajudo por aqui.";
+
+/** d218: o «2» ao lembrete do que falta («2 se tiver uma dúvida»). */
+export const QUAL_E_A_DUVIDA = "Claro! Diga-me qual é a sua dúvida, que eu ajudo por aqui.";
+
+/**
  * «DO YOU SPEAK ENGLISH?» — «Yes, of course!» — 28-10-2026 (decisão d35).
  *
  * Levou `PERGUNTA_ANOTADA`, e a conversa continuou em português. Um pedido de

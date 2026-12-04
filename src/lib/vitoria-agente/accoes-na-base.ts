@@ -23,6 +23,7 @@ import { propostasParaOAgente, type NegociacaoParaOAgente, type PedidoParaOFecho
 import type { PerguntaDoSite } from "./ferramentas";
 import type { FonteDoCancelamento } from "../cancelar-pelo-lembrete";
 import { SELO_DO_VERIFICADO } from "../parceiro-verificado";
+import { PORQUE_AS_PROPOSTAS_SAO_DIFERENTES } from "../perguntas-frequentes-da-vitoria";
 
 /* ── Os pendentes ────────────────────────────────────────────────────────── */
 
@@ -117,6 +118,8 @@ export async function perguntasDoSite(agora: Date): Promise<PerguntaDoSite[]> {
       pergunta: "O selo dos parceiros (o que quer dizer)",
       resposta: `O selo «${SELO_DO_VERIFICADO}» aparece junto dos parceiros a quem a CLYON confirmou o NIF, a identidade e o contacto. Diz-se de um parceiro só quando a proposta dele o mostra.`,
     },
+    // d218 (o #712): «porque é que as propostas têm valores tão diferentes?».
+    { pergunta: "Porque é que as propostas têm valores tão diferentes", resposta: PORQUE_AS_PROPOSTAS_SAO_DIFERENTES },
     {
       pergunta: "Como cancelar um pedido",
       resposta: `Enquanto não há trabalho contratado nem data marcada, cancela-se pelo WhatsApp: pede-se a confirmação («${textoDaConfirmacaoDoCancelamento(0).replace("#0", "#N")}») e só o CANCELAR cancela. Com trabalho contratado ou data marcada, quem trata é uma pessoa da equipa.`,

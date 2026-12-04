@@ -81,6 +81,7 @@ vi.mock("@/lib/validade-do-orcamento-na-base", async () => {
 
 import { responderAoLembreteDoOrcamento } from "./whatsapp-negociacao";
 import { aUltimaSaidaE, textoDaConfirmacaoDoCancelamento, textoDoLembrete } from "./validade-do-orcamento";
+import { QUAL_E_A_DUVIDA_OU_A_DATA } from "./voz-da-vitoria";
 
 const TEL = "351910000000";
 const PEDIDO = 612;
@@ -190,12 +191,25 @@ describe("a conversa do «3» ao lembrete do orçamento (d2)", () => {
     expect(estado.passadas[0]).toContain("cancelar à mão");
   });
 
-  it("um «2» depois da pergunta segue o caminho de sempre: a contagem pára e passa à equipa", async () => {
+  it("um «2» depois da pergunta segue o caminho de sempre: a contagem pára e (d218) a Vitória pergunta a dúvida ou a data", async () => {
     await oClienteEscreve("3");
     await oClienteEscreve("2");
     expect(estado.cancelado).toBe(false);
     expect(estado.chamadas.map((c) => c.f)).toEqual(["cancelarPeloLembrete", "parar"]);
-    expect(estado.passadas[0]).toContain("tem dúvidas ou quer outra data");
+    expect(estado.passadas).toEqual([]);
+    expect(estado.enviados.at(-1)).toBe(QUAL_E_A_DUVIDA_OU_A_DATA);
+  });
+
+  it("d218: «2» sozinho ao lembrete — a Vitória pergunta, e não passa à equipa; quem pede uma pessoa ainda passa", async () => {
+    await oClienteEscreve("2");
+    expect(estado.passadas).toEqual([]);
+    expect(estado.enviados.at(-1)).toBe(QUAL_E_A_DUVIDA_OU_A_DATA);
+    expect(estado.enviados.join(" ")).not.toContain("vou chamar uma pessoa");
+    estado.enviados = [LEMBRETE];
+    estado.passadas = [];
+    estado.chamadas = [];
+    await oClienteEscreve("Prefiro falar com uma pessoa da equipa.");
+    expect(estado.passadas).toHaveLength(1);
   });
 });
 

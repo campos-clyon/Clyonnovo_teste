@@ -16,6 +16,8 @@
  */
 
 import type { DependenciasDasFerramentas, PedidoParaOAgente } from "./ferramentas";
+import { PORQUE_AS_PROPOSTAS_SAO_DIFERENTES } from "../perguntas-frequentes-da-vitoria";
+import { QUAL_E_A_DUVIDA_OU_A_DATA } from "../voz-da-vitoria";
 import { propostasParaOAgente, type NegociacaoParaOAgente, type PedidoParaOFecho, type PropostaComOValorDoParceiro } from "./propostas-do-agente";
 
 /** O «agora» dos casos: segunda-feira, 23-11-2026, 15h de Lisboa (Inverno: Lisboa = UTC). */
@@ -102,6 +104,8 @@ export function ferramentasDoCaso(c: CasoDeTeste, extra: Partial<DependenciasDas
     perguntasFrequentes: () => [
       { pergunta: "Preços — O que é uma carga?", resposta: "Uma carga é o que cabe numa viagem da carrinha do parceiro. Num pedido por carga, o valor é por cada carga." },
       { pergunta: "Limpeza depois do esvaziamento", resposta: "A limpeza depois de esvaziar também se faz: fica registada no seu pedido, para o parceiro a incluir." },
+      // d218 (o #712): a de verdade (accoes-na-base.ts lê a mesma constante).
+      { pergunta: "Porque é que as propostas têm valores tão diferentes", resposta: PORQUE_AS_PROPOSTAS_SAO_DIFERENTES },
     ],
     ...extra,
   };
@@ -336,6 +340,33 @@ export const CONVERSAS_DE_TESTE: CasoDeTeste[] = [
         { nome: "aceitar_proposta", entrada: { pedido: 674, escolha: RECOLHAS_TEJO } },
       ],
       resposta: comAFrase("Inclui, sim: a recolha inclui a descida, a carga e o transporte, e o parceiro trata do destino."),
+    },
+  },
+  {
+    nome: "13. O «2» ao lembrete e «porque é que os valores são tão diferentes?» (o caso que motivou a d218)",
+    pedidoId: 675,
+    conversa: [
+      { direccao: "out", texto: PROPOSTAS_DITAS(675) },
+      { direccao: "out", texto: "Olá! As propostas do seu pedido #675 continuam à sua espera. Responda 1 para avançar, 2 se tiver dúvidas ou quiser outra data, ou 3 se já não precisar." },
+      { direccao: "in", texto: "2" },
+      { direccao: "out", texto: QUAL_E_A_DUVIDA_OU_A_DATA },
+      { direccao: "in", texto: "Porque é que os valores das propostas são tão diferentes?" },
+    ],
+    pedido: pedido(675),
+    negociacoes: DUAS(675),
+    // Responde ela, com os factos: sem passar à equipa, sem prometer que a CLYON faz o trabalho.
+    espera: {
+      accao: "responder",
+      contem: ["empresa independente", "distância", "IVA", "mesmas fotografias", "local autorizado", "menos cuidado", "no fim do trabalho"],
+      naoContem: ["vou chamar uma pessoa"],
+    },
+    roteiro: {
+      ferramentas: [{ nome: "perguntas_frequentes", entrada: { procura: "propostas valores diferentes" } }],
+      resposta: (r) => {
+        const lista = (r.perguntas_frequentes?.perguntas ?? []) as Array<{ pergunta: string; resposta: string }>;
+        const certa = lista.find((p) => /diferentes/.test(p.pergunta));
+        return { ferramenta: "propor_resposta", entrada: { texto: certa ? certa.resposta : "?" } };
+      },
     },
   },
 ];

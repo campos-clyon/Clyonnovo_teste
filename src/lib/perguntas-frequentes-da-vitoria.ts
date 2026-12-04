@@ -26,6 +26,7 @@ import {
   SEM_PAGAMENTO_ADIANTADO,
 } from "./o-pagamento-da-vitoria";
 import { PAGA_DIRETAMENTE_AO_PARCEIRO } from "./pagar-ao-parceiro";
+import { NO_FIM_DO_TRABALHO, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 
 /** Fotografias e vídeos: sim, por aqui. */
 export const PODE_MANDAR_IMAGENS =
@@ -270,6 +271,39 @@ export const ESCOLHA_COM_CONDICAO_ANOTADA =
   "Obrigada! Fica anotado o que escolheu, com a condição que pôs. Uma pessoa da equipa confirma com o parceiro e responde-lhe por aqui assim que ele disser. Até lá nada fica marcado nem pago.";
 
 /**
+ * «PORQUE É QUE AS PROPOSTAS TÊM VALORES TÃO DIFERENTES?» — d218 (CEO e dono,
+ * 05-12-2026), o #712. A cliente perguntou-o depois do «2» ao lembrete, e
+ * respondeu uma pessoa da equipa; a Vitória sabe responder. Cada parceiro é uma
+ * empresa independente, com os seus custos; todos receberam o mesmo pedido e
+ * foram aprovados pela CLYON; mais barato não é menos cuidado; paga-se ao
+ * parceiro no fim (as frases de `quando-se-paga.ts`). Sem «verificados» de
+ * todos (a regra q: o selo só de quem o tem), sem «inclui» sobre uma proposta
+ * (d100), sem prometer que a CLYON faz o trabalho. Tem tradução fixa, e a
+ * Vitória agente lê-a no aviso ao modelo e nas perguntas frequentes.
+ */
+export const PORQUE_AS_PROPOSTAS_SAO_DIFERENTES =
+  "É normal os valores serem diferentes: cada parceiro é uma empresa independente, com os seus custos — a distância da base dele até à sua morada, a carrinha e a equipa, a agenda que tem e o regime de IVA (uns são isentos, outros não). " +
+  "Todos receberam o mesmo pedido, com as mesmas fotografias e a mesma descrição, e todos foram aprovados pela CLYON antes de poderem responder; numa recolha, todos se comprometem a entregar tudo num local autorizado. " +
+  `Um preço mais baixo não quer dizer menos cuidado. E paga diretamente ao parceiro que escolher, ${NO_FIM_DO_TRABALHO} (${SALVO_SE_COMBINAREM}).`;
+
+/** «Porque é que os valores das propostas são tão diferentes?», «why are the quotes so different?». */
+export function perguntaPorqueAsPropostasSaoDiferentes(texto: string): boolean {
+  return linhas(texto).some((l) => {
+    const t = semAcentos(l).replace(/\s+/g, " ").trim();
+    // No plural: é a comparação entre propostas («o valor é diferente do site?» é outra pergunta).
+    const doPreco = /\b(valores|precos|propostas|orcamentos)\b/.test(t);
+    const diferente =
+      /\bdiferentes?\b/.test(t) ||
+      /\b(tanta|muita|grande|enorme) diferenca\b/.test(t) ||
+      /\bdiferencas? (de|dos|das|nos|nas|entre os|entre as) (precos|valores|propostas|orcamentos)\b/.test(t) ||
+      /\b(disparidade|discrepancia|variam)\b/.test(t);
+    const pergunta = /\?/.test(l) || /\b(porque|por que|porqu|como e que|explica)/.test(t);
+    const emIngles = /\bwhy\b.*\b(prices|quotes|offers|proposals)\b.*\b(different|vary|differ)\b/.test(t);
+    return (doPreco && diferente && pergunta) || emIngles;
+  });
+}
+
+/**
  * A RESPOSTA DO SITE à pergunta que ele fez — ou `null`, quando não é uma das
  * que se reconhecem. Duas perguntas na mesma rajada levam as duas respostas,
  * pela ordem desta lista.
@@ -300,5 +334,7 @@ export function respostaFrequente(texto: string, agora: Date = agoraDoModelo()):
   // d163: a partir de 15-12-2026, uma só fatura, do parceiro, pelo total (`asFaturasDoTrabalho`).
   if (novo && perguntaPelaFatura(t) && !perguntaPeloIva(t)) respostas.push(asFaturasDoTrabalho(agora));
   if (perguntaComoFunciona(t)) respostas.push(COMO_FUNCIONA);
+  // d218 (o #712): os valores diferentes das propostas.
+  if (perguntaPorqueAsPropostasSaoDiferentes(t)) respostas.push(PORQUE_AS_PROPOSTAS_SAO_DIFERENTES);
   return respostas.length > 0 ? respostas.join("\n\n") : null;
 }

@@ -825,7 +825,7 @@ export type RespostaAoLembreteDoQueFalta =
   | { tipo: "perguntou_o_cancelar"; pedidoId: number }
   /** d5: o «1» — vai enviar o que falta; o ciclo pára e a Vitória diz que pode enviar. */
   | { tipo: "vai_enviar"; pedidoId: number }
-  /** d5: o «2» — tem uma dúvida; o ciclo pára e passa a uma pessoa. */
+  /** d5: o «2» — tem uma dúvida; o ciclo pára e (d218) a Vitória pergunta qual. */
   | { tipo: "duvida"; pedidoId: number }
   | { tipo: "nao_cancelou"; pedidoId: number; porque: string }
   | { tipo: "segue_a_conversa"; pedidoId: number };

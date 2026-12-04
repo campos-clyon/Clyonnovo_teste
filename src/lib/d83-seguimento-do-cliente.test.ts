@@ -84,6 +84,7 @@ import { responderAoSeguimentoDoCliente } from "./whatsapp-negociacao";
 import { aUltimaSaidaE, textoDaConfirmacaoDoCancelamento, textoDoFechoAoCliente } from "./validade-do-orcamento";
 import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
+import { QUAL_E_A_DUVIDA_OU_A_DATA } from "./voz-da-vitoria";
 import {
   AS_OPCOES_DO_SEGUIMENTO,
   clienteRespondeuAoSeguimento,
@@ -418,10 +419,11 @@ describe("a conversa do seguimento", () => {
     expect(estado.passadas[0]).toContain("escolher o parceiro");
   });
 
-  it("«2» → o ciclo pára e passa à equipa (outra data)", async () => {
+  it("«2» → o ciclo pára e (d218) a Vitória pergunta a data ou a dúvida — não passa à equipa", async () => {
     await oClienteEscreve("2");
-    expect(estado.chamadas[0]).toEqual({ f: "parar", porque: "«2» — quer outra data" });
-    expect(estado.passadas[0]).toContain("outra data");
+    expect(estado.chamadas[0]).toEqual({ f: "parar", porque: "«2» — outra data ou uma dúvida: a Vitória perguntou qual" });
+    expect(estado.passadas).toEqual([]);
+    expect(estado.enviados.at(-1)).toBe(QUAL_E_A_DUVIDA_OU_A_DATA);
   });
 
   it("d129: «3» → cancela logo (sem pedir o CANCELAR), com a mensagem do porquê da d126", async () => {

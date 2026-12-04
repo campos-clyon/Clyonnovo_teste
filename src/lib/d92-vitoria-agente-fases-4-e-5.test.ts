@@ -279,8 +279,8 @@ function accaoDe(r: ResultadoDoAgente): string {
 }
 
 describe("o conjunto de conversas de teste (SDK simulado)", () => {
-  it("são doze, todas inventadas, com uma em inglês (d97: a 12.ª, «inclui o transporte?»)", () => {
-    expect(CONVERSAS_DE_TESTE.length).toBe(12);
+  it("são treze, todas inventadas, com uma em inglês (d97: a 12.ª, «inclui o transporte?»; d218: a 13.ª, os valores diferentes)", () => {
+    expect(CONVERSAS_DE_TESTE.length).toBe(13);
     expect(CONVERSAS_DE_TESTE.some((c) => /\b(Hi|Which|I'll)\b/.test(c.conversa.at(-1)!.texto))).toBe(true);
   });
 
