@@ -75,6 +75,7 @@ export async function GET(req: NextRequest) {
      * 8h00, ou que «enviaria a …» com o interruptor desligado). Nunca rebenta a lista.
      */
     const { linhasDoEnvioAutomaticoNaMesa } = await import("@/lib/envio-automatico-aos-parceiros-na-base");
+    const { linhaDoIncompletoNaMesa } = await import("@/lib/envio-automatico-aos-parceiros");
     const envios = await linhasDoEnvioAutomaticoNaMesa(pedidos.map((p) => Number(p.id)));
     // d128: «fora da zona» — a morada (ou a origem da mudança) acima do limite das Configs.
     const { foraDaZonaDosPedidos } = await import("@/lib/fora-da-zona-na-base");
@@ -84,7 +85,8 @@ export async function GET(req: NextRequest) {
         ...p,
         foraDaZona: foraDaZona.get(Number(p.id)) ?? null,
         lembreteDoQueFalta: lembretes.linhas.get(Number(p.id)) ?? null,
-        envioAutomatico: envios.get(Number(p.id)) ?? null,
+        // d219b: o incompleto também diz porque não seguiu para os parceiros.
+        envioAutomatico: envios.get(Number(p.id)) ?? linhaDoIncompletoNaMesa(p.faltas, (p as { serviceType?: string | null }).serviceType),
       })),
       lembretesAcabados: lembretes.acabados,
     });

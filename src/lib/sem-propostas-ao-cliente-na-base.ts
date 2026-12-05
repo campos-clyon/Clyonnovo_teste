@@ -15,7 +15,8 @@
 
 import { appendOrderHistory, getPool } from "./db";
 import { instanteDaBase } from "./hora-de-lisboa";
-import { eDeTeste, emailValido, telemovelPortugues } from "./lembrete-do-que-falta";
+import { eDeTeste, emailValido } from "./lembrete-do-que-falta";
+import { telemovelDoClienteNaBase } from "./telemovel-do-cliente-na-base";
 import {
   assuntoSemPropostas,
   decidirOAvisoSemPropostas,
@@ -187,7 +188,8 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function oCliente(pool: Pool, c: CandidatoSemPropostas, agora: Date) {
   const db = await import("./db");
-  const telemovel = telemovelPortugues(c.contactPhone);
+  // d219b: o estrangeiro também, quando é o número da conversa.
+  const telemovel = await telemovelDoClienteNaBase(c.contactPhone);
   let comUmaPessoa = false;
   let bloqueado = false;
   if (telemovel) {

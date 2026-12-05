@@ -3,7 +3,7 @@ import { pecasEmLisboa, diaMesEHoraEmLisboa, diaEmLisboa, horaEmLisboa, instante
 import { pedidoFechado } from "./pedido-arrumado";
 import { notaQueSegura } from "./nota-que-segura";
 import { eDeTeste } from "./lembrete-do-que-falta";
-import { arrumarAsFaltas, type ChaveDaFalta } from "./mensagem-do-que-falta";
+import { arrumarAsFaltas, listaPorExtenso, rotuloDaFalta, type ChaveDaFalta } from "./mensagem-do-que-falta";
 import { IDS_DA_LISTA } from "./servicos-da-vitoria";
 import { FORA_DO_PLANO, grupoDoServico } from "./service-categories";
 import { eDaEquipa } from "./rajada-do-whatsapp";
@@ -306,6 +306,20 @@ export function linhaDoEnvioAutomaticoNaMesa(
   if (l.motivo === "desligado") return `Envio automático desligado nas Configs${n ? ` — enviaria a ${parceiros(n)}` : ""}${quando}.`;
   const motivo = l.motivo ? MOTIVOS_DO_ENVIO_AUTOMATICO[l.motivo] : MOTIVOS_DO_ENVIO_AUTOMATICO.falhou;
   return `Não seguiu sozinho para os parceiros: ${motivo}${quando}.`;
+}
+
+/**
+ * d219b (CEO e dono, 05-12-2026) — O INCOMPLETO TAMBÉM DIZ PORQUE PAROU. O
+ * envio automático não grava nada de um pedido incompleto (não é candidato), e
+ * a Mesa ficava calada: o #738 esteve 16 h nos «Orçamentos novos» sem o número
+ * da porta e sem uma linha a dizê-lo. Agora: «Não seguiu para os parceiros:
+ * falta o número da porta.» Sem faltas, null. Pura.
+ */
+export function linhaDoIncompletoNaMesa(faltas: readonly unknown[] | null | undefined, servico?: string | null): string | null {
+  const chaves = arrumarAsFaltas(faltas);
+  if (chaves.length === 0) return null;
+  const lista = listaPorExtenso(chaves.map((c) => rotuloDaFalta(c, servico)));
+  return `Não seguiu para os parceiros: falta ${lista}.`;
 }
 
 /** Lê um motivo gravado na base; o que não se conhece fica null. */

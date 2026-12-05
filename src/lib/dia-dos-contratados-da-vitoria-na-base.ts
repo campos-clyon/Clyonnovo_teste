@@ -33,7 +33,8 @@ import {
   registarSemFalhar,
 } from "./db";
 import { diaEmLisboa, instanteDaBase } from "./hora-de-lisboa";
-import { eDeTeste, telemovelPortugues } from "./lembrete-do-que-falta";
+import { eDeTeste } from "./lembrete-do-que-falta";
+import { telemovelDoClienteNaBase } from "./telemovel-do-cliente-na-base";
 import { nomeDeTeste } from "./aviso-aos-profissionais";
 import { contratadoEm, oQueFaltaMarcar } from "./trabalho-sem-dia";
 import {
@@ -159,7 +160,7 @@ async function contratadosPorFazer(pool: Pool, soOPedido?: number): Promise<Cont
     soOPedido ? [soOPedido] : [],
   )) as [Array<Record<string, unknown>>, unknown];
   const teste = emailsDeTesteDoAmbiente();
-  return rows.map((r) => {
+  return Promise.all(rows.map(async (r) => {
     let variosDias = false;
     try {
       const v = JSON.parse(String(r.diasDoTrabalhoJson ?? "null"));
@@ -177,7 +178,8 @@ async function contratadosPorFazer(pool: Pool, soOPedido?: number): Promise<Cont
       querWhatsApp: Number(r.whatsappAvisos ?? 0) === 1,
       servico: (r.serviceType as string | null) ?? null,
       cliente: (r.contactName as string | null) ?? null,
-      telemovel: telemovelPortugues(r.contactPhone as string | null),
+      // d219b: o estrangeiro também, quando é o número da conversa.
+      telemovel: await telemovelDoClienteNaBase(r.contactPhone as string | null),
       deTeste:
         Number(r.contaDeTeste ?? 0) === 1 ||
         nomeDeTeste(r.parceiro as string | null) ||
@@ -189,7 +191,7 @@ async function contratadosPorFazer(pool: Pool, soOPedido?: number): Promise<Cont
       criadaEm: (r.criadaEm as Date | string | null) ?? null,
       feito: false,
     };
-  });
+  }));
 }
 
 type LinhaDoEstado = EstadoDaVitoria & {

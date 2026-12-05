@@ -1,4 +1,4 @@
-import { passosEmFalta, type DadosDaRecolha, type PassoDaRecolha } from "./whatsapp-recolha";
+import { moradaTemNumeroDaPorta, passosEmFalta, type DadosDaRecolha, type PassoDaRecolha } from "./whatsapp-recolha";
 import { dadosDoPedido } from "./pedido-aberto-na-conversa";
 import { codigoPostalGuardado, completarComAMorada, partirMorada } from "./morada-partida";
 import { eResDoChao } from "./res-do-chao";
@@ -252,6 +252,8 @@ export function faltasDoPasso(passo: PassoDaRecolha, d: DadosDaRecolha): ChaveDa
     case "descricao":
       return ["descricao"];
     // A factura há sempre, e o NIF pede-se depois do sim (13-10-2026).
+    case "numeroDaPorta":
+      return ["numeroDaPorta"];
     case "fatura":
     case "nif":
     case "confirmar":
@@ -261,8 +263,8 @@ export function faltasDoPasso(passo: PassoDaRecolha, d: DadosDaRecolha): ChaveDa
 
 /** A morada tem número de porta? Tira-se o código postal antes de procurar algarismos. */
 function temNumeroDePorta(morada: string): boolean {
-  const rua = partirMorada(morada).rua;
-  return /\d/.test(rua) || /\bs\s*\/\s*n\b|\bsem\s+n[uú]mero\b/i.test(rua);
+  // d219b: a mesma conta da Vitória, que agora o pede antes do resumo.
+  return moradaTemNumeroDaPorta(morada);
 }
 
 /** O QUE FALTA, pela ordem de pedir. Vazio = o pedido está completo. */

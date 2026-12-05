@@ -14,7 +14,7 @@
  */
 
 import { appendOrderHistory, getPool } from "./db";
-import { telemovelPortugues } from "./lembrete-do-que-falta";
+import { telemovelDoClienteNaBase } from "./telemovel-do-cliente-na-base";
 import { pedidoFechado } from "./pedido-arrumado";
 import { decidirORecebido, HORAS_ATE_O_RECEBIDO_PERDER_A_VEZ, naJanelaDoRecebido, textoDoRecebido } from "./recebemos-o-pedido";
 
@@ -54,7 +54,8 @@ async function lerOPedido(pool: Pool, pedidoId: number): Promise<PedidoLido | nu
 }
 
 async function situacao(pool: Pool, p: PedidoLido) {
-  const telemovel = telemovelPortugues(p.contactPhone);
+  // d219b: o estrangeiro também, quando é o número da conversa.
+  const telemovel = await telemovelDoClienteNaBase(p.contactPhone);
   if (!telemovel) return { telemovel: null, naoContactar: false, bloqueado: false, comUmaPessoa: false };
   const db = await import("./db");
   const { eParaNaoContactar } = await import("./nao-contactar");

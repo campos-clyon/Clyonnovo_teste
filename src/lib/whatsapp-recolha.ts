@@ -162,6 +162,8 @@ export type PassoDaRecolha =
   | "servico"
   | "nome"
   | "morada"
+  /** d219b: a rua veio sem o número da porta — pede-se antes do resumo. */
+  | "numeroDaPorta"
   | "codigoPostal"
   | "moradaDestino"
   | "codigoPostalDestino"
@@ -1444,6 +1446,8 @@ export function perguntaDo(
       return dados.floor != null
         ? "Qual é a morada, por favor? Rua e número, e o código postal se o tiver — é por aí que o parceiro se orienta."
         : "Qual é a morada, por favor? Rua, número e andar, e o código postal se o tiver — é por aí que o parceiro se orienta.";
+    case "numeroDaPorta":
+      return "Obrigada! E o número da porta, por favor? É o que leva o parceiro até si. Se a casa não tiver número, diga-me «sem número».";
     case "codigoPostal":
       // Só o que falta: o Romão escreveu «Moscavide» na morada.
       if (dados.postalCode && !dados.city) return "E a localidade?";
@@ -1917,6 +1921,7 @@ function ordemDosPassos(dados: DadosDaRecolha): PassoDaRecolha[] {
     "servico",
     "nome",
     "morada",
+    "numeroDaPorta",
     "codigoPostal",
     ...(dados.serviceType === "mudanca" ? (["moradaDestino", "codigoPostalDestino"] as PassoDaRecolha[]) : []),
     "andar",
@@ -1951,6 +1956,7 @@ function ordemDosPassos(dados: DadosDaRecolha): PassoDaRecolha[] {
 
 /** Os passos que se dão por arrumados à segunda pergunta sem resposta. */
 const PASSOS_QUE_SE_DEIXAM: PassoDaRecolha[] = [
+  "numeroDaPorta",
   "codigoPostal",
   "codigoPostalDestino",
   "andar",
@@ -2028,6 +2034,8 @@ function respondido(passo: PassoDaRecolha, d: DadosDaRecolha): boolean {
     case "morada":
       // Basta a zona (d48): com a localidade ou o código postal, a rua fica para depois.
       return Boolean(d.address) || (d.soAZona === true && Boolean(d.city || d.postalCode));
+    case "numeroDaPorta":
+      return precisaDoNumeroDaPorta(d) === false;
     case "codigoPostal":
       return d.soAZona === true ? Boolean(d.postalCode || d.city) : Boolean(d.postalCode && d.city);
     case "moradaDestino":
@@ -2434,6 +2442,47 @@ export function separarOAndarDaMorada(morada: string): { rua: string; lado: stri
     return { rua: `${antes.replace(/[\s,.;-]+$/, "")}${daMorada}`, lado };
   }
   return { rua: morada, lado: null };
+}
+
+/**
+ * A MORADA TEM NÚMERO DA PORTA? — d219b (CEO e dono, 05-12-2026). A mesma
+ * conta do «o que falta» (`o-que-falta-no-pedido.ts`, que a usa daqui): tira-se
+ * o código postal e procura-se um algarismo na rua, ou o «s/n».
+ */
+export function moradaTemNumeroDaPorta(morada: string): boolean {
+  const rua = partirMorada(morada).rua;
+  return /\d/.test(rua) || /\bs\s*\/\s*n\b|\bsem\s+n[uú]mero\b/i.test(rua);
+}
+
+/**
+ * FALTA PEDIR O NÚMERO DA PORTA? — d219b, o #738. A rua veio sem número e a
+ * Vitória disse «Já tenho tudo»; o envio aos parceiros não segue um pedido sem
+ * ele, e o pedido ficou parado. Agora pede-se antes do resumo — só quando há
+ * rua escrita (a zona sozinha, d48, e a «rua por confirmar» seguem como antes).
+ */
+export function precisaDoNumeroDaPorta(d: DadosDaRecolha): boolean {
+  const morada = (d.address ?? "").trim();
+  if (!morada || d.soAZona === true || /rua por confirmar/i.test(morada)) return false;
+  return !moradaTemNumeroDaPorta(morada);
+}
+
+/** A resposta ao «E o número da porta?»: o número (junta-se à rua), «sem número», ou a morada toda outra vez. */
+export function lerONumeroDaPorta(d: DadosDaRecolha, t: string): boolean {
+  const texto = t.trim();
+  const c = semAcentos(texto).toLowerCase();
+  if (/\bs\s*\/\s*n\b|\bsem\s+numero\b|\bnao\s+(?:tem|ha)\s+numero\b/.test(c)) {
+    d.address = `${(d.address ?? "").trim()} s/n`.trim().slice(0, 300);
+    return true;
+  }
+  // A morada inteira outra vez, já com o número.
+  if (texto.length >= 8 && PALAVRAS_DE_MORADA.test(semAcentos(texto)) && /\d/.test(texto)) {
+    guardarMorada(d, texto);
+    return moradaTemNumeroDaPorta(d.address ?? "");
+  }
+  const m = texto.match(/^(?:(?:o\s+)?n(?:[uú]mero|\.?\s*[ºo°])?\.?\s*(?:da\s+porta\s*)?(?:[eé]\s*(?:o\s*)?)?)?(\d{1,4}\s?[a-zA-Z]?)\b/i);
+  if (!m || texto.length > 60) return false;
+  d.address = `${(d.address ?? "").trim()} n.º ${m[1].replace(/\s+/g, "").toUpperCase()}`.slice(0, 300);
+  return true;
 }
 
 export function guardarMorada(d: DadosDaRecolha, texto: string, jaPartida = false): void {
@@ -3800,6 +3849,8 @@ export function outraVez(passo: PassoDaRecolha, d: DadosDaRecolha): string {
       return d.postalCode
         ? "Peço desculpa, não apanhei bem. Qual é a localidade?"
         : "Peço desculpa, não apanhei bem o código postal. Pode escrevê-lo outra vez, por favor? Ou diga-me só a localidade.";
+    case "numeroDaPorta":
+      return "Peço desculpa, não apanhei o número da porta. Pode escrevê-lo, por favor? Se a casa não tiver número, diga-me «sem número».";
     case "moradaDestino":
       return "A rua e o número do destino, por favor.";
     case "codigoPostalDestino":
@@ -3903,6 +3954,8 @@ function lerAResposta(
       guardarMorada(d, t);
       return true;
     }
+    case "numeroDaPorta":
+      return lerONumeroDaPorta(d, t);
     case "codigoPostal": {
       const { postalCode, city } = codigoPostalELocalidade(comHifenNoCodigoPostal(t));
       const localidade = city && nomeDoTexto(city.replace(/[\/-]/g, " "), true) ? city : null;

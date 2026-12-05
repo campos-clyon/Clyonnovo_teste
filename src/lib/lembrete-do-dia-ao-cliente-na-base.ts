@@ -17,7 +17,8 @@
 import type { Pool } from "mysql2/promise";
 import { appendOrderHistory, ensureNegociacoesTable, ensureSimulatorOrdersTable, getPool } from "./db";
 import { nomeDeTeste } from "./aviso-aos-profissionais";
-import { eDeTeste, telemovelPortugues } from "./lembrete-do-que-falta";
+import { eDeTeste } from "./lembrete-do-que-falta";
+import { telemovelDoClienteNaBase } from "./telemovel-do-cliente-na-base";
 import { correrOsLembretesAoCliente, type TrabalhoParaOCliente } from "./lembrete-do-dia-ao-cliente";
 
 export const SQL_DA_TABELA_DO_LEMBRETE_AO_CLIENTE = `CREATE TABLE IF NOT EXISTS lembreteDoDiaAoCliente (
@@ -74,13 +75,14 @@ async function contratados(pool: Pool): Promise<TrabalhoParaOCliente[]> {
       LIMIT 300`,
   )) as [Array<Record<string, unknown>>, unknown];
   const teste = emailsDeTesteDoAmbiente();
-  return rows.map((r) => ({
+  return Promise.all(rows.map(async (r) => ({
     negociacaoId: Number(r.negociacaoId),
     pedidoId: Number(r.pedidoId),
     servico: (r.serviceType as string | null) ?? null,
     parceiro: String(r.parceiro ?? ""),
     clienteNome: (r.contactName as string | null) ?? null,
-    telemovel: telemovelPortugues(r.contactPhone as string | null),
+    // d219b: o estrangeiro também, quando é o número da conversa.
+    telemovel: await telemovelDoClienteNaBase(r.contactPhone as string | null),
     deTeste:
       Number(r.contaDeTeste ?? 0) === 1 ||
       nomeDeTeste(r.parceiro as string | null) ||
@@ -88,7 +90,7 @@ async function contratados(pool: Pool): Promise<TrabalhoParaOCliente[]> {
     dataCombinada: (r.dataCombinada as Date | string | null) ?? null,
     diasDoTrabalhoJson: (r.diasDoTrabalhoJson as string | null) ?? null,
     feito: false,
-  }));
+  })));
 }
 
 async function reservar(pool: Pool, t: TrabalhoParaOCliente, dia: string): Promise<boolean> {

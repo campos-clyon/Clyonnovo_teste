@@ -33,6 +33,7 @@ import {
   lerMensagemLivre,
   linhasDoResumo,
   localidadeNoFimDaMorada,
+  lerONumeroDaPorta,
   moradaNaFrase,
   nifComControloCerto,
   nifNaFrase,
@@ -169,6 +170,15 @@ export function lerDadosPessoais(texto: string, dados: DadosDaRecolha): LidoPelo
     conhecidos.moradas.push({ texto: morada, localidade: local ?? null });
     lidos.push("morada");
   }
+  // d219b: a resposta ao «E o número da porta?» — junta-se à rua que já está no rascunho.
+  if (!morada && falta === "numeroDaPorta" && dados.address) {
+    const copia: DadosDaRecolha = { ...dados };
+    if (lerONumeroDaPorta(copia, primeiraLinha) && copia.address && copia.address !== dados.address) {
+      campos.morada = copia.address;
+      conhecidos.moradas.push({ texto: copia.address, localidade: dados.city ?? null });
+      lidos.push("morada");
+    }
+  }
   if (livre.moradaDestino) {
     campos.moradaDestino = livre.moradaDestino;
     const local = fundirCampos({}, { moradaDestino: livre.moradaDestino }).localidadeDestino ?? localidadeNoFimDaMorada(livre.moradaDestino);
@@ -291,7 +301,7 @@ export const PASSOS_QUE_O_AGENTE_GRAVA_NA_RECOLHA = [
 export type PassoQueOAgenteGrava = (typeof PASSOS_QUE_O_AGENTE_GRAVA_NA_RECOLHA)[number];
 
 /** Os que lê o código, da mensagem do cliente (e que o modelo nunca vê). */
-export const PASSOS_QUE_O_CODIGO_LE = ["nome", "morada", "moradaDestino", "nif"] as const satisfies readonly PassoDaRecolha[];
+export const PASSOS_QUE_O_CODIGO_LE = ["nome", "morada", "numeroDaPorta", "moradaDestino", "nif"] as const satisfies readonly PassoDaRecolha[];
 
 const CAMPO_CRU: Record<PassoQueOAgenteGrava, keyof CamposCrus> = {
   servico: "servico",

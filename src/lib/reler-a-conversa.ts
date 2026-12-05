@@ -391,6 +391,8 @@ export function passoDaPergunta(texto: string): PassoDaRecolha | null {
     [/no destino ha elevador|no destino o predio tem elevador/, "elevadorDestino"],
     [/no destino, a carrinha/, "estacionamentoDestino"],
     [/com quem estou a falar|com quem tenho o gosto|o seu nome|como se chama/, "nome"],
+    // d219b: «Obrigada! E o número da porta, por favor?» (antes da morada: a dela também fala do número da porta).
+    [/e o que leva o parceiro ate si|nao apanhei o numero da porta/, "numeroDaPorta"],
     [/qual e a morada|preciso da rua e do numero|rua e numero|a rua e o numero da porta/, "morada"],
     [/codigo postal|a localidade\?/, "codigoPostal"],
     // «E em que piso fica a garagem?» — desde 14-11-2026 (d25).
