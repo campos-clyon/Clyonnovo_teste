@@ -1,6 +1,6 @@
 import { COMO_SE_PAGA, NA_PROPOSTA_COM_IVA, PRAZO_DE_RESPOSTA, comoSePaga } from "./seo-data";
 import { DIAS_ATE_LIBERTAR_SOZINHO } from "./trabalho";
-import { NOVO_MODELO_DESDE, novoModeloEmVigor } from "./novo-modelo";
+import { novoModeloEmVigor } from "./novo-modelo";
 
 /**
  * OS PASSOS DE «COMO FUNCIONA» — 29-10-2026 (S12). Estavam escritos dentro de
@@ -57,23 +57,29 @@ export const PASSOS_DE_COMO_FUNCIONA: ReadonlyArray<Passo> = PASSOS_DO_MODELO_AN
  * DESDE 15-11-2026 (d10): o cliente paga ao parceiro. Mudam o 01 (sem escolher como
  * paga à CLYON), o 03 (a quem se paga) e o 04 (a confirmação já não entrega dinheiro).
  */
-const PASSOS_DO_NOVO_MODELO: ReadonlyArray<Passo> = PASSOS_DO_MODELO_ANTIGO.map((p) => {
+/*
+ * d225 (página 05/12): o passo 03 diz as faturas pela data (`comoSePaga(agora)`): antes ficava
+ * preso a 15-11 (duas faturas) mesmo depois do corte da fatura única de 16-12.
+ */
+function passosDoNovoModelo(agora: Date): ReadonlyArray<Passo> {
+  return PASSOS_DO_MODELO_ANTIGO.map((p) => {
   if (p.passo === "01")
     return {
       ...p,
       texto:
         "No formulário ou por WhatsApp: o que é para levar ou fazer, fotografias, a morada e as condições de acesso — andar, elevador, estacionamento.",
     };
-  if (p.passo === "03") return { ...p, texto: `Aceita a que quiser — ou nenhuma, sem custo. ${comoSePaga(NOVO_MODELO_DESDE)}` };
+  if (p.passo === "03") return { ...p, texto: `Aceita a que quiser — ou nenhuma, sem custo. ${comoSePaga(agora)}` };
   if (p.passo === "04")
     return {
       ...p,
       texto: `O parceiro faz o trabalho no dia combinado e marca-o como feito. Confirma na plataforma que ficou feito. Se não disser nada, o trabalho dá-se por concluído ${DIAS_ATE_LIBERTAR_SOZINHO} dias depois.`,
     };
   return p;
-});
+  });
+}
 
 /** Os passos pela data. */
 export function passosDeComoFunciona(agora: Date = new Date()): ReadonlyArray<Passo> {
-  return novoModeloEmVigor(agora) ? PASSOS_DO_NOVO_MODELO : PASSOS_DO_MODELO_ANTIGO;
+  return novoModeloEmVigor(agora) ? passosDoNovoModelo(agora) : PASSOS_DO_MODELO_ANTIGO;
 }
