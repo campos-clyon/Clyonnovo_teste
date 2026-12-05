@@ -200,6 +200,8 @@ describe("d195 — a regra: que referências são do parceiro, por trabalho", ()
 });
 
 describe("d195 — o acerto, uma vez, com a contagem antes e depois", () => {
+  // As linhas expiram a 05-12-2026: sem o relógio fixo, a contagem das vivas mudava nesse dia (d219).
+  comORelogioEm(new Date("2026-12-02T10:00:00Z"));
   beforeEach(() => {
     m.linhas.length = 0;
     m.dividas.clear();
