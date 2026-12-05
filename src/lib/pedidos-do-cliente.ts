@@ -68,6 +68,7 @@ import { TAXA_IVA } from "@/lib/taxas-plataforma";
 import { cartaoDePagarSemConta, vistoParaQuemTemALigacao } from "@/lib/pagar-so-com-o-link";
 import { METODO_TRANSFERENCIA } from "@/lib/transferencia-bancaria";
 import { TRANSFERENCIA_BANCARIA } from "@/lib/palavras-do-pagamento";
+import { fraseSobreAsPropostas } from "@/lib/porque-as-propostas";
 
 /**
  * OS PEDIDOS DO CLIENTE, PARA A APP — a lista (R4) e o pedido (R5). d8,
@@ -791,6 +792,12 @@ export async function pedidoDoClienteParaAApp(
       // S22: o rodapé do site e o título das propostas.
       rodape: trabalhoClyon ? RODAPE_DO_PEDIDO : rodapeDoPedido(agoraDoModelo()),
       responderam: responderamEmPalavras(negociacoes.filter((n) => n.estado === "aberta" || n.estado === "aguarda_contratacao").length),
+      /*
+       * d223 (05-12-2026): «Porque é que os valores das propostas são tão diferentes?» — a frase única
+       * (`porque-as-propostas.ts`, a mesma do site e da Vitória), só com 2 ou mais propostas à vista
+       * (as mesmas que o «responderam» conta); null nas outras. A app mostra-a sem a copiar.
+       */
+      porqueAsPropostasSaoDiferentes: fraseSobreAsPropostas(negociacoes.filter((n) => n.estado === "aberta" || n.estado === "aguarda_contratacao").length),
     },
   };
 }

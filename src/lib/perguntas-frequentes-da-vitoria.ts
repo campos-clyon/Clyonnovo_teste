@@ -26,7 +26,6 @@ import {
   SEM_PAGAMENTO_ADIANTADO,
 } from "./o-pagamento-da-vitoria";
 import { PAGA_DIRETAMENTE_AO_PARCEIRO } from "./pagar-ao-parceiro";
-import { NO_FIM_DO_TRABALHO, SALVO_SE_COMBINAREM } from "./quando-se-paga";
 
 /** Fotografias e vídeos: sim, por aqui. */
 export const PODE_MANDAR_IMAGENS =
@@ -271,20 +270,13 @@ export const ESCOLHA_COM_CONDICAO_ANOTADA =
   "Obrigada! Fica anotado o que escolheu, com a condição que pôs. Uma pessoa da equipa confirma com o parceiro e responde-lhe por aqui assim que ele disser. Até lá nada fica marcado nem pago.";
 
 /**
- * «PORQUE É QUE AS PROPOSTAS TÊM VALORES TÃO DIFERENTES?» — d218 (CEO e dono,
- * 05-12-2026), o #712. A cliente perguntou-o depois do «2» ao lembrete, e
- * respondeu uma pessoa da equipa; a Vitória sabe responder. Cada parceiro é uma
- * empresa independente, com os seus custos; todos receberam o mesmo pedido e
- * foram aprovados pela CLYON; mais barato não é menos cuidado; paga-se ao
- * parceiro no fim (as frases de `quando-se-paga.ts`). Sem «verificados» de
- * todos (a regra q: o selo só de quem o tem), sem «inclui» sobre uma proposta
- * (d100), sem prometer que a CLYON faz o trabalho. Tem tradução fixa, e a
- * Vitória agente lê-a no aviso ao modelo e nas perguntas frequentes.
+ * «PORQUE É QUE AS PROPOSTAS TÊM VALORES TÃO DIFERENTES?» — d218. A frase vive em
+ * `porque-as-propostas.ts` (a fonte única, também lida pelo site e pela rota da
+ * app de cliente, d223); a Vitória reexporta-a e lê-a no aviso ao modelo e
+ * nas perguntas frequentes.
  */
-export const PORQUE_AS_PROPOSTAS_SAO_DIFERENTES =
-  "É normal os valores serem diferentes: cada parceiro é uma empresa independente, com os seus custos — a distância da base dele até à sua morada, a carrinha e a equipa, a agenda que tem e o regime de IVA (uns são isentos, outros não). " +
-  "Todos receberam o mesmo pedido, com as mesmas fotografias e a mesma descrição, e todos foram aprovados pela CLYON antes de poderem responder; numa recolha, todos se comprometem a entregar tudo num local autorizado. " +
-  `Um preço mais baixo não quer dizer menos cuidado. E paga diretamente ao parceiro que escolher, ${NO_FIM_DO_TRABALHO} (${SALVO_SE_COMBINAREM}).`;
+export { PORQUE_AS_PROPOSTAS_SAO_DIFERENTES } from "./porque-as-propostas";
+import { PORQUE_AS_PROPOSTAS_SAO_DIFERENTES } from "./porque-as-propostas";
 
 /** «Porque é que os valores das propostas são tão diferentes?», «why are the quotes so different?». */
 export function perguntaPorqueAsPropostasSaoDiferentes(texto: string): boolean {

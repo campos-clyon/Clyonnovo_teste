@@ -17,6 +17,7 @@ import { IDENTIFICACAO } from "./identificacao-legal";
 import { ATENDIMENTO, NO_MESMO_DIA, PROMESSA_DO_PRAZO } from "./promessas-publicas";
 import { KM_DA_ZONA_POR_OMISSAO } from "./fora-da-zona";
 import { A_PROPOSTA_VALE, O_ARQUIVADO_E_APAGADO } from "./validade-do-orcamento";
+import { PERGUNTA_PORQUE_AS_PROPOSTAS_SAO_DIFERENTES, PORQUE_AS_PROPOSTAS_SAO_DIFERENTES } from "./porque-as-propostas";
 
 /**
  * AS PERGUNTAS FREQUENTES — 29-10-2026 (S12). Estavam escritas dentro de
@@ -198,6 +199,11 @@ export const PERGUNTAS_FREQUENTES = [
          * agora, e o código APA sai da constante (30-09-2026).
          */
         a: `A CLYON está ${IDENTIFICACAO.inscricaoNaApa}, com o n.º ${IDENTIFICACAO.codigoAPA}. Quem transporta o entulho é o parceiro escolhido, e as regras da plataforma obrigam-no a ter as autorizações que a lei exige. Quando o trabalho precisa de guia de acompanhamento de resíduos, o cartão de cada proposta mostra se a CLYON já verificou o número de transportador desse parceiro.`,
+      },
+      {
+        // d223: a mesma frase da Vitória e da linha recolhida por cima das propostas (`porque-as-propostas.ts`).
+        q: PERGUNTA_PORQUE_AS_PROPOSTAS_SAO_DIFERENTES,
+        a: PORQUE_AS_PROPOSTAS_SAO_DIFERENTES,
       },
       {
         q: "Fazem fatura ou recibo?",

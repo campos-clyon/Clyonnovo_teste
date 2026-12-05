@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { MAX_PROPOSTAS_POR_LADO, MAX_PROPOSTAS_POR_EXTENSO } from "@/lib/negociacao";
 import { ORCAMENTOS_A_DISTANCIA, ORCAMENTO_A_DISTANCIA } from "@/lib/orcamento-a-distancia";
+import PorqueAsPropostasSaoDiferentes from "@/components/PorqueAsPropostasSaoDiferentes";
 import EscolherValor from "@/components/EscolherValor";
 import Nota from "@/components/Nota";
 import PagarTrabalho from "@/components/PagarTrabalho";
@@ -735,6 +736,9 @@ export default function PropostasRecebidas({
       <p className="mb-3 text-xs leading-relaxed text-tinta-fraca">
         {ORCAMENTOS_A_DISTANCIA}
       </p>
+
+      {/* d223: por que os valores diferem — recolhida, só com 2 ou mais propostas. */}
+      <PorqueAsPropostasSaoDiferentes quantas={activas.length} />
 
       {erro && erroNoCartao == null && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
