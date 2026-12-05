@@ -33,7 +33,8 @@ function tokenDoPedido(req: NextRequest, corpo?: { token?: unknown }): string | 
   const doCabecalho = req.headers.get(CABECALHO_DO_TOKEN_DO_PAGAMENTO)?.trim();
   if (doCabecalho) return doCabecalho;
   if (typeof corpo?.token === "string" && corpo.token) return corpo.token;
-  return req.nextUrl.searchParams.get("token") ?? undefined;
+  // d221: o token já não se aceita no endereço (?token=): um endereço fica nos registos dos servidores.
+  return undefined;
 }
 
 async function emailDaSessao(req: NextRequest): Promise<string | null> {

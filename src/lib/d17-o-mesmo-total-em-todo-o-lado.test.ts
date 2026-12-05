@@ -147,7 +147,7 @@ async function cartao(extra: Record<string, unknown> = {}, agora = DIA_16) {
 }
 
 async function blocoPagarA(): Promise<number | null> {
-  const r = await pagarAoParceiro(new NextRequest("https://clyon.pt/api/pagamentos/ao-parceiro?pedidoId=800&negociacaoId=900&token=t"));
+  const r = await pagarAoParceiro(new NextRequest("https://clyon.pt/api/pagamentos/ao-parceiro?pedidoId=800&negociacaoId=900", { headers: { "x-clyon-token-do-pedido": "t" } }));
   const j = (await r.json()) as { conta?: { total: number | null } };
   return j.conta?.total ?? null;
 }
