@@ -41,6 +41,7 @@ import {
 import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 import { linhaQueAbre } from "@/lib/linha-que-abre";
 import { useAvisoDeDataFutura } from "@/components/admin/AvisoDeDataFutura";
+import { JA_RESOLVIDOS, porPagarPorNegociacao, temAccaoPorFazer } from "@/lib/a-espera-de-si";
 import {
   COR_DA_CONTA_DE_TESTE,
   coresDosProfissionais,
@@ -769,6 +770,10 @@ function GestorDoDinheiro({
    */
   const [verAReceber, setVerAReceber] = useState(false);
   const aReceber = useAReceberDosProfissionais(token);
+  /** d227: o que falta de cada dívida dos parceiros — decide se um pago em mão está «à espera de si». */
+  const porPagarDaDivida = porPagarPorNegociacao(aReceber.dados?.profissionais.flatMap((p) => p.trabalhos));
+  /** d227: «Feitos e resolvidos» começa fechado (abre sozinho com o filtro da origem). */
+  const [verResolvidos, setVerResolvidos] = useState(false);
   /** d183: o trabalho cujo valor se corrigiu a partir da dívida do parceiro — para o erro aparecer lá. */
   const [corrigidoNaDivida, setCorrigidoNaDivida] = useState<number | null>(null);
   // O número chega um instante depois de a secção abrir (o menu guarda-o antes de o apagar).
@@ -819,6 +824,8 @@ function GestorDoDinheiro({
   const [marcados, setMarcados] = useState<Set<number>>(() => new Set());
   const [motivoDoLote, setMotivoDoLote] = useState("");
   const [aExcluirLote, setAExcluirLote] = useState(false);
+  /** d227: a janela que diz o que se apaga, com o motivo lá dentro. */
+  const [perguntaDeExcluir, setPerguntaDeExcluir] = useState(false);
   const [resultadoDoLote, setResultadoDoLote] = useState("");
 
   function marcar(ids: number[], valor: boolean) {
@@ -879,6 +886,8 @@ function GestorDoDinheiro({
   async function excluirMarcados() {
     const lista = marcadosAqui;
     if (!token || lista.length === 0 || motivoDoLote.trim().length < 3) return;
+    // d227: a janela fecha antes da tela vermelha das datas, para não ficarem as duas por cima.
+    setPerguntaDeExcluir(false);
     if (
       !(await confirmarSeFuturo(
         lista.map((t) => ({ pedidoId: t.pedidoId, quando: t.dataDoTrabalho })),
@@ -886,15 +895,7 @@ function GestorDoDinheiro({
       ))
     )
       return;
-    const pedidos = [...new Set(lista.map((t) => `#${t.pedidoId}`))];
-    if (
-      !window.confirm(
-        `Excluir ${lista.length} ${lista.length === 1 ? "trabalho" : "trabalhos"} (${pedidos.join(", ")})?\n\n` +
-          "Não se desfaz: os pedidos saem da base e ficam só no arquivo dos apagados. " +
-          "Os de contas de teste saem mesmo com dinheiro registado; os de contas reais com dinheiro ficam.",
-      )
-    )
-      return;
+    // d227: a pergunta foi a janela «Excluir para sempre» (`JanelaDeExcluir`), não um confirm do navegador.
     setAExcluirLote(true);
     setResultadoDoLote("");
     try {
@@ -1870,31 +1871,40 @@ function GestorDoDinheiro({
                 </p>
               )}
 
-              {/* Excluir não se desfaz: fica à parte, por baixo, e a vermelho. */}
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3">
-                <input
-                  value={motivoDoLote}
-                  onChange={(e) => setMotivoDoLote(e.target.value)}
-                  maxLength={120}
-                  aria-label="Motivo da exclusão"
-                  placeholder="motivo (obrigatório) — ex.: conta de teste"
-                  className="min-w-[14rem] flex-1 rounded border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-white placeholder:text-slate-600"
-                />
-                <button
-                  onClick={() => void excluirMarcados()}
-                  disabled={aExcluirLote || loteACorrer !== null || motivoDoLote.trim().length < 3}
-                  className="flex items-center gap-1.5 rounded-lg bg-red-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-40"
-                >
-                  {aExcluirLote && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-                  Excluir marcados
-                </button>
+              {/*
+                EXCLUIR NÃO SE DESFAZ — d227 (05-12-2026). Sem campo de texto ao lado
+                (parecia uma procura com o seu botão): o motivo e o que se apaga vêm na
+                janela que se abre, e só lá se exclui.
+              */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
                 <button
                   onClick={() => setMarcados(new Set())}
                   className="text-[11px] text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
                 >
                   Desmarcar
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResultadoDoLote("");
+                    setPerguntaDeExcluir(true);
+                  }}
+                  disabled={aExcluirLote || loteACorrer !== null}
+                  className="flex items-center gap-1.5 rounded-lg border border-red-500/50 px-2.5 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-950/60 disabled:opacity-40"
+                >
+                  {aExcluirLote && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                  Excluir marcados…
+                </button>
               </div>
+              {perguntaDeExcluir && (
+                <JanelaDeExcluir
+                  pedidos={[...new Set(marcadosAqui.map((t) => t.pedidoId))]}
+                  motivo={motivoDoLote}
+                  onMotivo={setMotivoDoLote}
+                  onCancelar={() => setPerguntaDeExcluir(false)}
+                  onExcluir={() => void excluirMarcados()}
+                />
+              )}
             </>
           )}
           {resultadoDoLote && (
@@ -2090,9 +2100,19 @@ function GestorDoDinheiro({
           </div>
         );
         };
-        const daVez = grupos.filter((g) => g.titulo !== AINDA_POR_FAZER);
+        /*
+         * d227 (05-12-2026): «à espera de si» só com acção a sério — dinheiro por
+         * receber, por pagar ao parceiro ou por confirmar (`temAccaoPorFazer`). Os
+         * feitos já resolvidos (quitados, acertados, pagos — também os só «sem
+         * comprovativo») vão para «Feitos e resolvidos», fechado. Nenhum registo muda.
+         */
+        const accao = (t: Trabalho) => temAccaoPorFazer(t, porPagarDaDivida.get(Number(t.negociacaoId)));
+        const feitosG = grupos.filter((g) => g.titulo !== AINDA_POR_FAZER);
+        const daVez = feitosG.map((g) => ({ ...g, linhas: g.linhas.filter(accao) }));
+        const resolvidosG = { titulo: JA_RESOLVIDOS, linhas: feitosG.flatMap((g) => g.linhas.filter((t) => !accao(t))) };
         const porFazerG = grupos.find((g) => g.titulo === AINDA_POR_FAZER) ?? null;
         const linhasDaVez = daVez.flatMap((g) => contam(g.linhas));
+        const abrirResolvidos = verResolvidos || aFiltrarAOrigem;
         return (
           <>
             {linhasDaVez.length > 0 && (
@@ -2106,9 +2126,31 @@ function GestorDoDinheiro({
                   </h3>
                   <p className="whitespace-nowrap text-sm font-bold tabular-nums text-white">{euros(somaDe(linhasDaVez, separador))}</p>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-300">Feitos: cada um mostra o que lhe falta — confirmar, receber ou pagar.</p>
+                <p className="mt-1 text-[11px] text-slate-300">
+                  Só os que têm dinheiro por mexer: a taxa por receber do parceiro, o que entrou por confirmar, ou o que falta pagar ao parceiro.
+                </p>
                 {daVez.map(desenhar)}
               </section>
+            )}
+            {linhasDaVez.length === 0 && resolvidosG.linhas.length > 0 && (
+              <p className="mt-4 text-xs text-slate-400">Nada à espera de si neste separador: os feitos estão todos resolvidos.</p>
+            )}
+            {resolvidosG.linhas.length > 0 && (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setVerResolvidos(!verResolvidos)}
+                  aria-expanded={abrirResolvidos}
+                  className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-900/60 px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:border-slate-500"
+                >
+                  <span>
+                    {JA_RESOLVIDOS} · {contam(resolvidosG.linhas).length} · {euros(somaDe(contam(resolvidosG.linhas), separador))}
+                    <span className="ml-1.5 font-normal text-slate-400">— só para consulta; a falta de comprovativo vê-se no filtro «Só sem comprovativo»</span>
+                  </span>
+                  <span className="text-slate-400">{abrirResolvidos ? "fechar" : "abrir"}</span>
+                </button>
+                {abrirResolvidos && desenhar(resolvidosG)}
+              </div>
             )}
             {porFazerG && porFazerG.linhas.length > 0 && (
               <div className="mt-4">
@@ -2452,6 +2494,93 @@ function HistoricoDoTrabalho({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * «EXCLUIR PARA SEMPRE» — d227 (CEO e dono, 05-12-2026). A pergunta antes de
+ * excluir os marcados, na página e não num confirm do navegador: diz o que se
+ * apaga (`excluirTrabalho` → `deleteSimulatorOrder`) e que não há volta. Não é
+ * a purga da noite: é imediato. Esc ou «Não excluir» fecham sem fazer nada.
+ */
+function JanelaDeExcluir({
+  pedidos,
+  motivo,
+  onMotivo,
+  onCancelar,
+  onExcluir,
+}: {
+  pedidos: number[];
+  motivo: string;
+  onMotivo: (m: string) => void;
+  onCancelar: () => void;
+  onExcluir: () => void;
+}) {
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancelar();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [onCancelar]);
+  const um = pedidos.length === 1;
+  const pronto = motivo.trim().length >= 3;
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="excluir-para-sempre"
+    >
+      <div className="w-full max-w-lg rounded-2xl border-2 border-red-500 bg-red-950 p-6 shadow-2xl">
+        <h2 id="excluir-para-sempre" className="text-lg font-extrabold text-red-100">
+          Excluir {um ? "este pedido" : `estes ${pedidos.length} pedidos`} para sempre?
+        </h2>
+        <p className="mt-2 text-sm text-red-100">{pedidos.map((p) => `#${p}`).join(", ")}</p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-red-200">
+          <li>
+            Apaga da base {um ? "o pedido inteiro" : "cada pedido inteiro"}: as propostas de todos os parceiros, as
+            fotografias e o evento na agenda. Fica só uma cópia no arquivo dos apagados.
+          </li>
+          <li>
+            Nas contas de teste apaga também os pagamentos anotados à mão e os movimentos da carteira. Os do euPago
+            ficam.
+          </li>
+          <li>Os de contas reais com dinheiro registado são recusados e ficam como estão.</li>
+          <li>
+            <strong className="text-red-100">Não há volta:</strong> a base não tem cópias automáticas.
+          </li>
+        </ul>
+        <label className="mt-4 block text-xs font-semibold text-red-100">
+          Motivo (obrigatório)
+          <input
+            value={motivo}
+            onChange={(e) => onMotivo(e.target.value)}
+            maxLength={120}
+            placeholder="ex.: conta de teste"
+            className="mt-1 w-full rounded border border-red-300/40 bg-red-950 px-2 py-1.5 text-sm font-normal text-white placeholder:text-red-300/50"
+          />
+        </label>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancelar}
+            className="rounded-lg border border-red-300/40 px-4 py-2 text-sm font-semibold text-red-100 transition hover:bg-red-900"
+          >
+            Não excluir
+          </button>
+          <button
+            type="button"
+            onClick={onExcluir}
+            disabled={!pronto}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-500 disabled:opacity-40"
+          >
+            Excluir {um ? "1 pedido" : `${pedidos.length} pedidos`} para sempre
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
