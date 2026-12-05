@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import { jsonLd } from "@/lib/json-ld";
 import { desdeSemEComIva } from "@/lib/preco-de-referencia";
 import GuiasDoServico from "@/components/GuiasDoServico";
@@ -64,7 +65,7 @@ export const metadata: Metadata = {
   // Até 155 caracteres, o essencial primeiro e sem frases cortadas: o
   // Google mostra uns 155 e corta o resto a meio (29-09-2026).
   description:
-    `Recolha de monos em Lisboa, Margem Sul e Setúbal, sem esperar pela câmara: ${desdeSemEComIva(PRECO_MONOS.minimo!)}. Propostas em menos de 6 horas.`,
+    `Recolha de monos em Lisboa, Margem Sul e Setúbal, sem esperar pela câmara: ${desdeSemEComIva(PRECO_MONOS.minimo!)}. Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   keywords: [
     "recolha de monos",
     "recolha de monos Lisboa",
@@ -81,7 +82,7 @@ export const metadata: Metadata = {
   openGraph: og({
     title: "Recolha de Monos — Parceiros em Lisboa e Setúbal",
     description:
-      `Monos e volumes grandes em Lisboa e Setúbal, sem esperar pela recolha municipal: ${desdeSemEComIva(PRECO_MONOS.minimo!)}. Propostas em menos de 6 horas.`,
+      `Monos e volumes grandes em Lisboa e Setúbal, sem esperar pela recolha municipal: ${desdeSemEComIva(PRECO_MONOS.minimo!)}. Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     url: `${SITE_URL}/recolha-de-monos`,
   }),
 };
@@ -226,7 +227,7 @@ export default function RecolhaMonosPage() {
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-violet-100 bg-violet-50/80 p-4">
                   <p className="text-sm font-semibold text-slate-950">Propostas em menos de</p>
-                  <p className="mt-2 text-2xl font-bold text-violet-600">6 horas</p>
+                  <p className="mt-2 text-2xl font-bold text-violet-600">{PRAZO_DAS_PROPOSTAS.porExtenso}</p>
                 </div>
                 <div className="rounded-2xl border border-violet-100 bg-white p-4">
                   <p className="text-sm font-semibold text-slate-950">Carregamento</p>

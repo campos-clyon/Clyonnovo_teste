@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
@@ -70,7 +71,7 @@ export const metadata: Metadata = {
   openGraph: og({
     title: "CLYON — Recolha de Móveis e Esvaziamento de Casa em Lisboa",
     description:
-      "Descreva o que tem para levar e receba propostas de parceiros em Lisboa, Margem Sul e Setúbal. Propostas grátis em menos de 6 horas.",
+      `Descreva o que tem para levar e receba propostas de parceiros em Lisboa, Margem Sul e Setúbal. Propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     url: "https://clyon.pt",
   }),
 };

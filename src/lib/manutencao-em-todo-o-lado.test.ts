@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { SERVICE_CATEGORIES } from "./service-categories";
 import { LIMITE_DA_DESCRICAO, tamanho } from "./descricoes-seo";
 import { cabeNoGoogle } from "./titulos-seo";
+import { PRAZO_DAS_PROPOSTAS } from "./prazo-das-propostas";
 import { buildAnalysisPrompt } from "./prompt-do-orcamento";
 
 // Nos testes o JSX das páginas sai como `React.createElement`, e precisa do
@@ -123,7 +124,10 @@ describe("as descrições que listam os serviços", () => {
 
   it("a do layout também (lê-se o ficheiro: o layout carrega as fontes do next/font)", () => {
     const codigo = semComentarios(ler("src/app/layout.tsx"));
-    const descricao = codigo.match(/description:\s*"([^"]+)"/);
+    // d220: o prazo vem de PRAZO_DAS_PROPOSTAS (template string); conta-se com o texto que sai.
+    const descricao = codigo
+      .replace(/\$\{PRAZO_DAS_PROPOSTAS\.porExtenso\}/g, PRAZO_DAS_PROPOSTAS.porExtenso)
+      .match(/description:\s*["`]([^"`]+)["`]/);
     expect(descricao).not.toBeNull();
     expect(descricao![1]).toContain("manutenção da casa");
     expect(descricao![1]).toContain("parceiros");

@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -31,7 +32,7 @@ const simulatorCategoryMap: Record<string, string> = {
 const TITULO = "Regiões de Atuação em Lisboa, Margem Sul e Setúbal";
 // Até 155 caracteres, o essencial primeiro e sem frases cortadas: o
 // Google mostra uns 155 e corta o resto a meio (29-09-2026).
-const DESCRICAO = `${CIDADES_COM_PAGINA.length} localidades em Lisboa, Margem Sul e Setúbal: recolha de móveis, monos e entulho, mudanças e esvaziamentos. Propostas em menos de 6 horas.`;
+const DESCRICAO = `${CIDADES_COM_PAGINA.length} localidades em Lisboa, Margem Sul e Setúbal: recolha de móveis, monos e entulho, mudanças e esvaziamentos. Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`;
 
 export const metadata: Metadata = {
   title: TITULO,
@@ -210,7 +211,7 @@ export default function RegioesPage() {
           <CTABlock
             variant="centered"
             title="Precisa de serviço na sua zona?"
-            description="Descreva o pedido e receba propostas de parceiros da sua zona em menos de 6 horas."
+            description={`Descreva o pedido e receba propostas de parceiros da sua zona em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`}
           />
         </div>
       </section>

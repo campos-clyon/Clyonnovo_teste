@@ -30,7 +30,7 @@ import { DUAS_FATURAS_POR_TRABALHO_CURTA, faturasPorTrabalhoCurta } from "./paga
  */
 export const ATENDIMENTO = ATENDIMENTO_POR_EXTENSO;
 
-/** "em menos de 6 horas" — para meio de frase. */
+/** "em menos de 2 horas" — para meio de frase (o número está em prazo-das-propostas.ts, d220). */
 export const PROPOSTAS_EM_ATE = `em menos de ${PRAZO_DE_RESPOSTA.porExtenso}`;
 
 /** «o trabalho faz-se no dia que combinar com o profissional» — a data é do profissional, não da CLYON. */
@@ -42,7 +42,7 @@ export const O_DIA_DO_TRABALHO_NO_INICIO = O_DIA_DO_TRABALHO.charAt(0).toUpperCa
 /**
  * A PROMESSA DO PRAZO — UMA SÓ, EM TODO O LADO. (28-10-2026, decisão d1.)
  *
- * «Propostas em menos de 6 horas; o trabalho faz-se no dia que combinar com o
+ * «Propostas em menos de 2 horas; o trabalho faz-se no dia que combinar com o
  * profissional.» — o texto aprovado pelo CEO e pelo dono. Substitui a frase
  * curta («Recebe propostas em menos de 6 horas.», que se chamava
  * RECEBE_PROPOSTAS) e as cópias à mão da segunda metade que cada página

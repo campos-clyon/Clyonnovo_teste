@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { og } from "@/lib/open-graph";
 import SimulatorPage from "./SimulatorPage";
@@ -11,7 +12,7 @@ import SimulatorPage from "./SimulatorPage";
 export const metadata: Metadata = {
   title: "Pedir Orçamento — Propostas de Parceiros",
   description:
-    "Descreva o serviço, envie fotos e indique a morada. O pedido chega a parceiros da sua zona e recebe propostas em menos de 6 horas.",
+    `Descreva o serviço, envie fotos e indique a morada. O pedido chega a parceiros da sua zona e recebe propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   alternates: {
     canonical: "https://clyon.pt/simulador",
   },
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     // O openGraph não passa pelo template do layout: a marca vai escrita.
     title: "Pedir Orçamento — Propostas de Parceiros | CLYON",
     description:
-      "Descreva o serviço, envie fotos e indique a morada. O pedido chega a parceiros da sua zona e recebe propostas em menos de 6 horas.",
+      `Descreva o serviço, envie fotos e indique a morada. O pedido chega a parceiros da sua zona e recebe propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     url: "https://clyon.pt/simulador",
   }),
 };

@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "./prazo-das-propostas";
 import { CAMARA_LX_LINHA_VERDE_EN } from "./telefones-da-camara-de-lisboa";
 import { caminhoDoServicoNaCidade } from "./caminho-da-cidade";
 import { PRECOS, PRECO_DA_PRIMEIRA_GRANDE, PRECO_POR_ITEM, RECOLHA_MINIMA_DOS_MOVEIS, type PrecoPublico } from "./precos-publicos";
@@ -41,9 +42,9 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     slugPt: "lisboa",
     titulo: "Junk & Furniture Removal in Lisbon",
     descricao:
-      "Furniture, junk and rubble removal and house clearances in Lisbon by local partners. Quotes in under 6 hours, price fixed before work.",
+      `Furniture, junk and rubble removal and house clearances in Lisbon by local partners. Quotes in under ${PRAZO_DAS_PROPOSTAS.emIngles}, price fixed before work.`,
     intro:
-      "Old sofas, beds, wardrobes, appliances, a whole flat to clear, or rubble from a small renovation: CLYON connects you with partner companies that work in Lisbon. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
+      `Old sofas, beds, wardrobes, appliances, a whole flat to clear, or rubble from a small renovation: CLYON connects you with partner companies that work in Lisbon. You describe what needs to go, receive their quotes in under ${PRAZO_DAS_PROPOSTAS.emIngles}, and choose — the price is agreed before anyone comes round.`,
     zonas: ["Alfama", "Graça", "Chiado", "Baixa", "Bairro Alto", "Areeiro", "Parque das Nações", "Benfica", "Lumiar", "Alvalade", "Olivais"],
     acesso:
       "Lisbon is not one city. Alfama, Graça and Bairro Alto have streets where a large van does not fit, and 19th-century buildings without a lift, where everything comes down the stairs. Parque das Nações and Alvalade are the opposite: wide access and loading spaces at the door.",
@@ -58,9 +59,9 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     slugPt: "cascais",
     titulo: "Junk & Furniture Removal in Cascais",
     descricao:
-      "Furniture, junk and rubble removal and house clearances in Cascais, Estoril and Carcavelos by local partners. Quotes in under 6 hours.",
+      `Furniture, junk and rubble removal and house clearances in Cascais, Estoril and Carcavelos by local partners. Quotes in under ${PRAZO_DAS_PROPOSTAS.emIngles}.`,
     intro:
-      "Clearing a villa before a sale, emptying a holiday let between tenants, or getting rid of an old sofa and a broken washing machine: CLYON connects you with partner companies that work in Cascais. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
+      `Clearing a villa before a sale, emptying a holiday let between tenants, or getting rid of an old sofa and a broken washing machine: CLYON connects you with partner companies that work in Cascais. You describe what needs to go, receive their quotes in under ${PRAZO_DAS_PROPOSTAS.emIngles}, and choose — the price is agreed before anyone comes round.`,
     zonas: ["Cascais", "Estoril", "Parede", "Carcavelos", "Alcabideche", "Oeiras", "Sintra"],
     acesso:
       "Villas with a garden and a gate rather than apartment blocks — which changes everything: the van can usually pull up close, but there are often outdoor steps and stairs up to the door.",
@@ -75,9 +76,9 @@ export const PAGINAS_EM_INGLES: PaginaEmIngles[] = [
     slugPt: "oeiras",
     titulo: "Junk & Furniture Removal in Oeiras",
     descricao:
-      "Furniture, junk and rubble removal and house clearances in Oeiras, Paço de Arcos and Algés by local partners. Quotes in under 6 hours.",
+      `Furniture, junk and rubble removal and house clearances in Oeiras, Paço de Arcos and Algés by local partners. Quotes in under ${PRAZO_DAS_PROPOSTAS.emIngles}.`,
     intro:
-      "Moving out, renovating, or finally clearing the storage room: CLYON connects you with partner companies that work in Oeiras. You describe what needs to go, receive their quotes in under 6 hours, and choose — the price is agreed before anyone comes round.",
+      `Moving out, renovating, or finally clearing the storage room: CLYON connects you with partner companies that work in Oeiras. You describe what needs to go, receive their quotes in under ${PRAZO_DAS_PROPOSTAS.emIngles}, and choose — the price is agreed before anyone comes round.`,
     zonas: ["Oeiras", "Paço de Arcos", "Algés", "Carnaxide", "Linda-a-Velha", "Cascais", "Amadora"],
     acesso:
       "Algés and Linda-a-Velha have older buildings on steep streets, where the van ends up on a different level from the door. Oeiras and Paço de Arcos are more recent, with garages and lifts.",

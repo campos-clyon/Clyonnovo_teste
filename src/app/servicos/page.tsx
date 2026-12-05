@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
@@ -69,7 +70,7 @@ export const metadata: Metadata = {
   // Sem a limpeza pós-obra, que deixou de ser serviço activo (29-09-2026).
   description:
     // Com a montagem de móveis desde 26-11-2026 (d132): o «desde» mais baixo é o dela.
-    `Recolhas, esvaziamentos, mudanças, montagem de móveis e manutenção da casa em Lisboa e Setúbal. Desde ${MENOR_PRECO_PUBLICADO} € + IVA, propostas em menos de 6 horas.`,
+    `Recolhas, esvaziamentos, mudanças, montagem de móveis e manutenção da casa em Lisboa e Setúbal. Desde ${MENOR_PRECO_PUBLICADO} € + IVA, propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   alternates: { canonical: `${SITE_URL}/servicos` },
   openGraph: og({
     title: "Recolhas, Esvaziamentos, Mudanças e Manutenção",

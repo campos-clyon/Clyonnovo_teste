@@ -156,7 +156,8 @@ const linha = (x: Record<string, unknown>) => ({
   agrupadoId: null,
   erro: null,
   comFactura: false,
-  expiraEm: new Date("2026-12-05T00:00:00Z"),
+  // Longe no futuro: a 05-12-2026 a data antiga (esse mesmo dia) expirou e o teste passou a chumbar.
+  expiraEm: new Date("2099-12-05T00:00:00Z"),
   ...x,
 });
 

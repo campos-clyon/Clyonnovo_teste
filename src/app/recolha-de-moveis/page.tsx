@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import { jsonLd } from "@/lib/json-ld";
 import { DESCRICAO_DO_HUB_DOS_MOVEIS, faixaSemEComIva } from "@/lib/descricoes-seo";
 import { TITULO_DO_HUB_DOS_MOVEIS } from "@/lib/titulos-seo";
@@ -345,7 +346,7 @@ export default function RecolhaDeMoveisPage() {
                 </div>
               )}
               <div>
-                <div className="text-xl font-bold text-slate-900">6h</div>
+                <div className="text-xl font-bold text-slate-900">{PRAZO_DAS_PROPOSTAS.curto}</div>
                 <div className="text-xs text-slate-500">Resposta</div>
               </div>
               <div>

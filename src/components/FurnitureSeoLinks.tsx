@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
@@ -18,7 +19,7 @@ const seoLinks = [
   // explica onde doar ou quem recolhe, e o texto do link é o que o Google lê
   // como resumo do destino. A CLYON não faz recolha gratuita.
   { href: "/recolha-gratuita-de-moveis-usados", label: "Doar móveis usados", description: "Quem recolhe de graça" },
-  { href: "/recolha-de-moveis-urgente", label: "Recolha Urgente", description: "Propostas em menos de 6 horas" },
+  { href: "/recolha-de-moveis-urgente", label: "Recolha Urgente", description: `Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}` },
   // «Sofá em Lisboa» (/recolha-de-sofa-lisboa) saiu a 29-09-2026: a página
   // juntou-se a /recolha-de-sofas, que já está nesta lista, e faz 301 para ela.
   { href: "/retirar-moveis-velhos", label: "Retirar Móveis Velhos", description: "Desmontagem a pedido" },

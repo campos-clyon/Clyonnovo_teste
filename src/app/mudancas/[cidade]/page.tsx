@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import {
   ofertaDaMudanca,
   precoDaMudancaCurto,
@@ -335,7 +336,7 @@ export default async function MudancasCidadePage({ params }: Props) {
               menos de metade. Sai o valor, fica o prazo, que é verdade.
             */}
             <p className="mt-3 text-xs text-slate-500">
-              <strong className="text-emerald-600">Propostas grátis</strong> em menos de 6 horas {paraTerra(c.nome)}
+              <strong className="text-emerald-600">Propostas grátis</strong> em menos de {PRAZO_DAS_PROPOSTAS.porExtenso} {paraTerra(c.nome)}
             </p>
           </div>
 
@@ -352,7 +353,7 @@ export default async function MudancasCidadePage({ params }: Props) {
             </div>
             <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Propostas em menos de</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-600">6 horas</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-600">{PRAZO_DAS_PROPOSTAS.porExtenso}</p>
               <p className="text-xs text-tinta-fraca">{O_DIA_DO_TRABALHO_NO_INICIO}</p>
             </div>
             {/*
@@ -528,7 +529,7 @@ export default async function MudancasCidadePage({ params }: Props) {
           <CTABlock
             variant="centered"
             title={`Precisa de fazer uma mudança ${emTerra(c.nome)}?`}
-            description="Propostas grátis em menos de 6 horas, sem compromisso."
+            description={`Propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}, sem compromisso.`}
             primaryText="Pedir orçamento"
             primaryHref={PEDIR_MUDANCA}
             showWhatsApp
@@ -640,7 +641,7 @@ export default async function MudancasCidadePage({ params }: Props) {
           </div>
           <div className="rounded-2xl bg-white border border-slate-100 p-5 text-center">
             <Clock3 className="mx-auto h-6 w-6 text-emerald-500" />
-            <p className="mt-2 text-sm font-bold text-slate-800">Propostas em menos de 6h</p>
+            <p className="mt-2 text-sm font-bold text-slate-800">Propostas em menos de {PRAZO_DAS_PROPOSTAS.porExtenso}</p>
             <p className="text-xs text-slate-500">{O_PRECO_DA_MUDANCA_COMBINA_SE}</p>
           </div>
           <div className="rounded-2xl bg-white border border-slate-100 p-5 text-center">

@@ -6,6 +6,7 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import {
   HORAS_DA_PRIMEIRA_PROPOSTA,
   KM_DA_BASE_PERTO,
+  MINUTOS_DE_QUEM_E_FORTE,
   TRABALHOS_DE_QUEM_E_FORTE,
   type CoberturaPorConcelho as Cobertura,
   type CorDaCobertura,
@@ -66,7 +67,7 @@ export default function CoberturaPorConcelho() {
           </p>
           <p className="mt-1 text-xs text-slate-500">
             Cor: conta os parceiros com base a {KM_DA_BASE_PERTO} km ou menos que fizeram {TRABALHOS_DE_QUEM_E_FORTE} ou mais
-            trabalhos em 30 dias e respondem em {HORAS_DA_PRIMEIRA_PROPOSTA} h ou menos (mediana). Dois ou mais = verde,
+            trabalhos em 30 dias e respondem em {MINUTOS_DE_QUEM_E_FORTE / 60} h ou menos (mediana). Dois ou mais = verde,
             um = amarelo, nenhum = vermelho.
           </p>
         </div>
@@ -136,10 +137,10 @@ export default function CoberturaPorConcelho() {
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{l.pedidos30}</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {l.percentagemEm6h == null ? "—" : `${l.percentagemEm6h} %`}
+                      {l.percentagemNoPrazo == null ? "—" : `${l.percentagemNoPrazo} %`}
                       {l.pedidos30 > 0 && (
                         <span className="ml-1 text-[11px] text-slate-500">
-                          ({l.comPropostaEm6h} de {l.pedidos30})
+                          ({l.comPropostaNoPrazo} de {l.pedidos30})
                         </span>
                       )}
                     </td>

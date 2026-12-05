@@ -31,6 +31,7 @@
  * número (`modelo-da-mudanca.ts`); o «desde» real está no topo da página.
  */
 
+import { PRAZO_DAS_PROPOSTAS } from "./prazo-das-propostas";
 import { MODELO_DA_MUDANCA_CURTO } from "./modelo-da-mudanca";
 // Sem «@/»: o next.config e o middleware lêem este ficheiro (ver a nota abaixo).
 import { TERRAS_JUNTAS_AO_CONCELHO } from "./paginas-consolidadas";
@@ -143,7 +144,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa uma mudança dentro de Lisboa?",
         resposta:
-          "Depende do volume, da complexidade dos acessos e da distância entre as duas moradas — e a mudança paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + ": no simulador vê os parceiros, a nota e o preço de cada um. Prédios sem elevador em bairros antigos como Alfama ou Graça exigem subida manual e mais tempo, e isso pesa. Diga a tipologia e as duas moradas: recebe propostas grátis em menos de 6 horas.",
+          "Depende do volume, da complexidade dos acessos e da distância entre as duas moradas — e a mudança paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + `: no simulador vê os parceiros, a nota e o preço de cada um. Prédios sem elevador em bairros antigos como Alfama ou Graça exigem subida manual e mais tempo, e isso pesa. Diga a tipologia e as duas moradas: recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
     ],
     // 30-09-2026: estava aqui um testemunho de «Mariana R., Chiado» que não
@@ -248,7 +249,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa uma mudança do Barreiro para Lisboa?",
         resposta:
-          "Depende do volume, do andar e do bairro de destino em Lisboa. A portagem da ponte entra na proposta, sem surpresas. Receba propostas grátis em menos de 6 horas.",
+          `Depende do volume, do andar e do bairro de destino em Lisboa. A portagem da ponte entra na proposta, sem surpresas. Receba propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Fazem mudanças no Barreiro Velho, onde as ruas são estreitas?",
@@ -287,7 +288,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa mudança no Montijo?",
         resposta:
-          "Depende do volume, do andar e dos acessos. Diga a tipologia e as moradas e recebe propostas grátis em menos de 6 horas.",
+          `Depende do volume, do andar e dos acessos. Diga a tipologia e as moradas e recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Fazem mudanças de/para o Aeroporto do Montijo?",
@@ -332,7 +333,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         // d196: sem o «~25 km centro-a-centro», que não é a distância de nenhuma mudança em concreto.
         pergunta: "Quanto custa uma mudança Sintra → Lisboa?",
         resposta:
-          "A distância pesa no orçamento, tal como o volume e os acessos nas duas pontas. Paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + ", e os km pela tarifa dele: no simulador vê os parceiros, a nota e o preço de cada um. Receba propostas grátis em menos de 6 horas.",
+          "A distância pesa no orçamento, tal como o volume e os acessos nas duas pontas. Paga-se à hora, " + MODELO_DA_MUDANCA_CURTO + `, e os km pela tarifa dele: no simulador vê os parceiros, a nota e o preço de cada um. Receba propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Fazem mudanças em Colares e nas aldeias da serra?",
@@ -409,7 +410,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
         // d196: sem o «~15 km», que não é a distância de nenhuma mudança em concreto.
         pergunta: "Quanto custa mudança Oeiras → Lisboa?",
         resposta:
-          "O caminho é curto, mas o trânsito na A5 em horas de ponta pode alongar o serviço — por isso muitas mudanças se fazem cedo ou ao fim do dia. O valor depende do volume e dos acessos; recebe propostas grátis em menos de 6 horas.",
+          `O caminho é curto, mas o trânsito na A5 em horas de ponta pode alongar o serviço — por isso muitas mudanças se fazem cedo ou ao fim do dia. O valor depende do volume e dos acessos; recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Mudo de Algés para Lisboa. Preciso de autorização nas duas câmaras?",
@@ -477,7 +478,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Carnaxide para Lisboa?",
         resposta:
-          "Sim, pela A5 ou pela CRIL; fora das horas de ponta a viagem pesa menos nas horas pagas. O preço depende do volume e dos acessos nas duas moradas; recebe propostas grátis em menos de 6 horas.",
+          `Sim, pela A5 ou pela CRIL; fora das horas de ponta a viagem pesa menos nas horas pagas. O preço depende do volume e dos acessos nas duas moradas; recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Conseguem entrar na Zona Industrial de Carnaxide com camião?",
@@ -516,12 +517,12 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa uma mudança em Corroios?",
         resposta:
-          "Depende do volume, do andar e do elevador. Receba propostas grátis em menos de 6 horas.",
+          `Depende do volume, do andar e do elevador. Receba propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Fazem mudanças Corroios → Lisboa?",
         resposta:
-          "Sim, pela ponte 25 de Abril o trajeto é rápido e a portagem entra na proposta. O valor depende do volume e dos acessos nas duas moradas — diga os dados e recebe propostas em menos de 6 horas.",
+          `Sim, pela ponte 25 de Abril o trajeto é rápido e a portagem entra na proposta. O valor depende do volume e dos acessos nas duas moradas — diga os dados e recebe propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
     ],
     testemunho: null,
@@ -555,7 +556,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Palmela para Lisboa?",
         resposta:
-          "Sim, pela A2 e pela ponte 25 de Abril, ou pela A12 e pela Vasco da Gama, com a portagem na proposta. O preço depende do volume, da tipologia e dos acessos, e as propostas chegam-lhe grátis em menos de 6 horas.",
+          `Sim, pela A2 e pela ponte 25 de Abril, ou pela A12 e pela Vasco da Gama, com a portagem na proposta. O preço depende do volume, da tipologia e dos acessos, e as propostas chegam-lhe grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
     ],
     testemunho: null,
@@ -589,7 +590,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa mudança em Odivelas?",
         resposta:
-          "A distância é média, mas o trânsito na IC17 e na CRIL pode alongar o serviço — por isso compensa começar cedo. O valor depende do volume, do andar e do elevador; recebe propostas grátis em menos de 6 horas.",
+          `A distância é média, mas o trânsito na IC17 e na CRIL pode alongar o serviço — por isso compensa começar cedo. O valor depende do volume, do andar e do elevador; recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Fazem mudanças de Odivelas para Sintra ou Cascais?",
@@ -633,7 +634,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa mudança no Lumiar?",
         resposta:
-          "Depende do volume, do elevador e do percurso até ao destino — a Alta de Lisboa tem acessos amplos, Telheiras tem prédios mais antigos. Receba propostas grátis em menos de 6 horas.",
+          `Depende do volume, do elevador e do percurso até ao destino — a Alta de Lisboa tem acessos amplos, Telheiras tem prédios mais antigos. Receba propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
     ],
     testemunho: null,
@@ -672,7 +673,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa mudança em Sesimbra?",
         resposta:
-          "Depende do volume, dos acessos e da época do ano — no verão a carga na vila tem de ser feita de manhã cedo, e isso condiciona o planeamento. Para Lisboa, a portagem da ponte entra na proposta. Receba propostas grátis em menos de 6 horas.",
+          `Depende do volume, dos acessos e da época do ano — no verão a carga na vila tem de ser feita de manhã cedo, e isso condiciona o planeamento. Para Lisboa, a portagem da ponte entra na proposta. Receba propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
     ],
     testemunho: null,
@@ -711,7 +712,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Quanto custa mudança Costa da Caparica → Lisboa?",
         resposta:
-          "Pela ponte 25 de Abril, e a portagem entra na proposta. O valor depende do volume e dos acessos; recebe propostas grátis em menos de 6 horas.",
+          `Pela ponte 25 de Abril, e a portagem entra na proposta. O valor depende do volume e dos acessos; recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
     ],
     testemunho: null,
@@ -754,7 +755,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Almada para Lisboa?",
         resposta:
-          "Sim. A travessia é pela ponte 25 de Abril, e a portagem entra na proposta. Diga as duas moradas e os andares: recebe propostas grátis em menos de 6 horas.",
+          `Sim. A travessia é pela ponte 25 de Abril, e a portagem entra na proposta. Diga as duas moradas e os andares: recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       // d196: era uma segunda pergunta sobre as escadinhas de Cacilhas; passa a ser a da Costa no verão.
       {
@@ -776,7 +777,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       "Para Lisboa atravessa-se a ponte 25 de Abril, com a portagem paga no sentido de Lisboa; na Costa da Caparica, entre junho e setembro, estacionar perto da praia é o maior obstáculo. Diga as duas moradas, os andares e se há degraus entre a rua e a entrada.",
       "O que não segue para a casa nova pode ir pela junta: as juntas de Almada recolhem monos grátis à porta, por marcação na linha verde de cada uma (a de Almada, Cova da Piedade, Pragal e Cacilhas é o 800 100 304), e o Ecocentro de Almada, na Sobreda, recebe móveis, colchões e sofás.",
     ],
-    descricaoLocal: { abertura: "Mudanças em Almada, de Cacilhas à Charneca", depois: "Propostas em menos de 6 horas." },
+    descricaoLocal: { abertura: "Mudanças em Almada, de Cacilhas à Charneca", depois: `Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.` },
     linhaNoHub: "Cacilhas, Pragal e a ponte 25 de Abril",
     // d196 (03-12-2026): a abertura, o guia e as freguesias.
     intro:
@@ -834,7 +835,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças dentro do concelho do Seixal?",
         resposta:
-          "Sim — entre Fernão Ferro, Paio Pires, Arrentela, Amora ou Corroios, ou para fora do concelho. O pedido chega a parceiros com atividade na zona, e as propostas chegam em menos de 6 horas.",
+          `Sim — entre Fernão Ferro, Paio Pires, Arrentela, Amora ou Corroios, ou para fora do concelho. O pedido chega a parceiros com atividade na zona, e as propostas chegam em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Uma moradia com quintal muda alguma coisa?",
@@ -856,7 +857,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       "Numa moradia, o que mais vezes fica de fora do pedido é o que está fora de casa: garagem, arrecadação, móveis de jardim, ferramentas. Fotografe-os e diga-os, para a equipa e as horas da proposta não ficarem curtas.",
       "E o que não vai para a casa nova? A Câmara do Seixal recolhe monos sem custo até 8 m³, com marcação pela Linha Seixal Limpo, 210 976 011, num dia fixo por semana para cada freguesia. Marque com tempo, para não ficar com o sofá velho na casa que está a entregar.",
     ],
-    descricaoLocal: { abertura: "Mudanças no Seixal, da Amora a Fernão Ferro", depois: "Propostas em menos de 6 horas." },
+    descricaoLocal: { abertura: "Mudanças no Seixal, da Amora a Fernão Ferro", depois: `Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.` },
     linhaNoHub: "Moradias em Fernão Ferro, prédios na Amora",
     // d196 (03-12-2026): a abertura, o guia e as freguesias.
     intro:
@@ -906,7 +907,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Setúbal para Lisboa?",
         resposta:
-          "Sim. O trajeto e as portagens entram na proposta. Propostas em menos de 6 horas; o trabalho faz-se no dia que combinar com o parceiro.",
+          `Sim. O trajeto e as portagens entram na proposta. Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}; o trabalho faz-se no dia que combinar com o parceiro.`,
       },
       {
         pergunta: "E no centro histórico, com trânsito condicionado?",
@@ -985,7 +986,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Cascais para Lisboa?",
         resposta:
-          "Sim, pela A5 ou pela Marginal, conforme a hora — o trajeto entra na proposta. Diga as duas moradas e os acessos: recebe propostas grátis em menos de 6 horas.",
+          `Sim, pela A5 ou pela Marginal, conforme a hora — o trajeto entra na proposta. Diga as duas moradas e os acessos: recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "E no Verão, junto à baía?",
@@ -1269,7 +1270,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Loures para Lisboa?",
         resposta:
-          "Sim, e no sentido contrário também. O trajeto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de 6 horas.",
+          `Sim, e no sentido contrário também. O trajeto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Casa antiga com escada interior estreita — dá?",
@@ -1318,7 +1319,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Monte Abraão para Lisboa?",
         resposta:
-          "Sim. O trajeto entra na proposta; diga as duas moradas, os andares e se há elevador, e recebe propostas grátis em menos de 6 horas.",
+          `Sim. O trajeto entra na proposta; diga as duas moradas, os andares e se há elevador, e recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Quanto custa uma mudança em Monte Abraão?",
@@ -1362,7 +1363,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças de Queluz para Lisboa?",
         resposta:
-          "Sim. O trajeto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de 6 horas.",
+          `Sim. O trajeto entra na proposta; diga as duas moradas e os acessos, e recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "Quanto custa uma mudança em Queluz?",
@@ -1440,7 +1441,7 @@ const TODAS_AS_CIDADES_MUDANCAS: CidadeMudanca[] = [
       {
         pergunta: "Fazem mudanças da Moita para Lisboa?",
         resposta:
-          "Sim, pela ponte Vasco da Gama, com a portagem incluída na proposta. Diga as duas moradas e os acessos: recebe propostas grátis em menos de 6 horas.",
+          `Sim, pela ponte Vasco da Gama, com a portagem incluída na proposta. Diga as duas moradas e os acessos: recebe propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
       },
       {
         pergunta: "E na Baixa da Banheira, onde é difícil parar?",

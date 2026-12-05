@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import { jsonLd } from "@/lib/json-ld";
 import GuiasDoServico from "@/components/GuiasDoServico";
 import CidadesDoServico from "@/components/CidadesDoServico";
@@ -83,7 +84,7 @@ export const metadata: Metadata = {
     // Sem «em Lisboa», como o título: o hub é o das três regiões (29-09-2026).
     title: "Esvaziamento de Casas e Recheios — Heranças",
     description:
-      `Esvaziamento de casas, apartamentos e heranças em Lisboa e Setúbal: ${DESDE_CASA}. Propostas em menos de 6 horas.`,
+      `Esvaziamento de casas, apartamentos e heranças em Lisboa e Setúbal: ${DESDE_CASA}. Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     url: `${SITE_URL}/esvaziamento-de-casas`,
   }),
 };

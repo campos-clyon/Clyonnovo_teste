@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import TabelaDasMudancas from "@/components/mudancas/TabelaDasMudancas";
 import CalculadoraDaMudanca from "@/components/mudancas/CalculadoraDaMudanca";
 import Link from "next/link";
@@ -253,7 +254,7 @@ export default function PaginaDeTipoDeMudanca({
           <CTABlock
             variant="centered"
             title={c.ctaTitulo}
-            description="Propostas grátis em menos de 6 horas, sem compromisso."
+            description={`Propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}, sem compromisso.`}
             primaryText="Pedir orçamento"
             primaryHref={PEDIR_MUDANCA}
             showWhatsApp

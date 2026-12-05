@@ -319,7 +319,7 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
   it("3.5: o pedido registado começa pelo marcador, tem um só emoji e diz «a partir das 9h» de noite", () => {
     const dia = mensagemDePedidoRegistado(812, false, "Rosalinda", false, false, em("2026-11-23T15:00"));
     expect(dia).toMatch(/^Pedido #812 registado[.!]/);
-    expect(dia).toContain("em menos de 6 horas");
+    expect(dia).toContain("em menos de 2 horas");
     expect(dia).toContain("Depois é só escolher: pedir é grátis e não paga nada adiantado.");
     expect(dia).toContain("Uma ou duas fotografias do que é para levar");
     expect(dia.match(/😊/g)?.length).toBe(1);

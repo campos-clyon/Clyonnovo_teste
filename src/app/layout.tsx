@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
 import { SCRIPT_DO_FUSO_DE_LISBOA } from "@/lib/relogio-de-lisboa";
@@ -67,7 +68,7 @@ export const metadata: Metadata = {
    * «verificados» e «menos de» ficaram de fora — o profissional e o prazo não.
    */
   description:
-    "Recolha de móveis e monos, esvaziamentos, mudanças e manutenção da casa em Lisboa, Margem Sul e Setúbal: parceiros propõem em menos de 6 horas.",
+    `Recolha de móveis e monos, esvaziamentos, mudanças e manutenção da casa em Lisboa, Margem Sul e Setúbal: parceiros propõem em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   keywords: [
     "recolha de móveis lisboa",
     "recolha de monos margem sul",

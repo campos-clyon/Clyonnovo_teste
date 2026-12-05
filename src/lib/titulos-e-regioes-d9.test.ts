@@ -47,10 +47,10 @@ describe("monos e entulho, nas 26 terras", () => {
     expect(tituloDaCidade("", "Lisboa", "recolha-entulho", "lisboa")).toBe("Recolha de Entulho em Lisboa — desde 49,20 € c/ IVA");
     expect(ENTULHO_DESDE_COM_IVA).toBe("desde 49,20 € c/ IVA");
     expect(descricaoDaCidade("recolha-monos", "", "Almada", "almada")).toBe(
-      "Monos em Almada sem esperar pela Câmara: parceiros tiram-nos de dentro de casa. Desde 60 € + IVA (73,80 € com IVA). Propostas grátis em menos de 6 horas.",
+      "Monos em Almada sem esperar pela Câmara: parceiros tiram-nos de dentro de casa. Desde 60 € + IVA (73,80 € com IVA). Propostas grátis em menos de 2 horas.",
     );
     expect(descricaoDaCidade("recolha-entulho", "", "Lisboa", "lisboa")).toBe(
-      "Entulho de obras em Lisboa, em sacos ou a granel e sem contentor: 10 sacos 40 – 48 € + IVA (49,20 – 59,04 € com IVA). Propostas grátis em menos de 6 horas.",
+      "Entulho de obras em Lisboa, em sacos ou a granel e sem contentor: 10 sacos 40 – 48 € + IVA (49,20 – 59,04 € com IVA). Propostas grátis em menos de 2 horas.",
     );
   });
 });

@@ -90,7 +90,7 @@ const PRECO: Record<string, string> = {
 /** «10 sacos 40 – 50 € + IVA (49,20 – 61,50 € com IVA)» — o preço de entrada do entulho. */
 export const ENTULHO_10_SACOS_NA_FRASE = `10 sacos ${faixaSemEComIva(ENTULHO_ATE_10_SACOS.minimo, ENTULHO_ATE_10_SACOS.maximo)}`;
 
-/** «Propostas grátis em menos de 6 horas.» — o prazo sempre por extenso. */
+/** «Propostas grátis em menos de 2 horas.» — o prazo sempre por extenso. */
 export const PROPOSTAS_GRATIS_NO_PRAZO = `Propostas grátis em menos de ${PRAZO_DE_RESPOSTA.porExtenso}.`;
 
 /**
@@ -192,7 +192,7 @@ export function descricaoDaCidade(
    * MONOS E ENTULHO, PELO QUE A PESSOA PROCURA — 27-10-2026 (d9).
    * Monos: o que a Câmara não faz (de dentro de casa, sem esperar). Entulho: o
    * preço de entrada real, os 10 sacos, e não «desde 120 €/m³». O prazo vai
-   * por extenso — «em menos de 6 horas» — se couber; senão, «Propostas grátis.».
+   * por extenso — «em menos de 2 horas» — se couber; senão, «Propostas grátis.».
    */
   // 31-10-2026 (d7): as duas vias, a da Câmara e a de casa (ver titulos-seo.ts).
   // d51 (16-11-2026): uma descrição por terra (eram cinco iguais).

@@ -97,7 +97,7 @@ describe("os números", () => {
   });
 
   it("o prazo prometido é o do resto do site, e já não há 48h nenhumas", () => {
-    expect(PRAZO_DE_RESPOSTA.porExtenso).toBe("6 horas");
+    expect(PRAZO_DE_RESPOSTA.porExtenso).toBe("2 horas");
     /*
      * Este teste admitia UMA aparição das 48 horas, a propósito de outra coisa:
      * era o tempo que uma proposta demorava a expirar, não o tempo de resposta.

@@ -182,8 +182,8 @@ describe("a conta do quadro", () => {
     const r = coberturaPorConcelho({ parceiros: [parceiro(1)], negociacoes, pedidos, agora });
     const sintra = r.linhas.find((l) => l.id === "sintra")!;
     expect(sintra.pedidos30).toBe(3);
-    expect(sintra.comPropostaEm6h).toBe(1);
-    expect(sintra.percentagemEm6h).toBe(33);
+    expect(sintra.comPropostaNoPrazo).toBe(1);
+    expect(sintra.percentagemNoPrazo).toBe(33);
     expect(sintra.fechados).toBe(2);
     expect(r.pedidosSemConcelho).toBe(1);
   });

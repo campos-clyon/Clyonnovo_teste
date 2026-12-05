@@ -1209,7 +1209,7 @@ describe("a orquestra: o site inteiro fala a mesma língua", () => {
     expect(tem(PRAZO, "Orçamento em 6h")).toBe(true);
     expect(tem(PRAZO, PROMESSA_DO_PRAZO)).toBe(false);
     expect(PROMESSA_DO_PRAZO).toBe(
-      "Propostas em menos de 6 horas; o trabalho faz-se no dia que combinar com o parceiro.",
+      "Propostas em menos de 2 horas; o trabalho faz-se no dia que combinar com o parceiro.",
     );
     expect(tem(PRAZO, "Recolha em 24–48 h")).toBe(true);
     expect(tem(PRAZO, "Fazemos em 24 a 48 horas")).toBe(true);
@@ -1702,7 +1702,7 @@ describe("o) «no mesmo dia?» responde-se com uma frase só (d1, 31-10-2026)", 
     expect(RESPOSTAS.filter((r) => !r.pelaConstante).map((r) => `${r.ficheiro}:${r.linha} «${r.pergunta}»`)).toEqual([]);
   });
 
-  it("a frase: propostas em menos de 6 horas, o dia combinado com o parceiro, sem «próprio dia»", () => {
+  it("a frase: propostas em menos de 2 horas, o dia combinado com o parceiro, sem «próprio dia»", () => {
     expect(NO_MESMO_DIA).toContain(PROMESSA_DO_PRAZO);
     expect(NO_MESMO_DIA).toContain(`em menos de ${PRAZO_DE_RESPOSTA.porExtenso}`);
     expect(NO_MESMO_DIA).toMatch(/no dia que combinar com o parceiro/);

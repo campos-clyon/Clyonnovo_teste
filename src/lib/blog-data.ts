@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "./prazo-das-propostas";
 import { A_TAXA_AO_CANDIDATO, DUAS_FATURAS_POR_TRABALHO_CURTA } from "./pagar-ao-parceiro";
 import { DESMONTAGEM_A_PEDIDO, NO_MESMO_DIA, O_DIA_DO_TRABALHO, PROMESSA_DO_PRAZO, PROPOSTAS_EM_ATE } from "./promessas-publicas";
 import { PECAS_DE_REFERENCIA, PRECOS, SEM_IVA_NA_FRASE, maisIva, precoDaPeca } from "./precos-publicos";
@@ -188,7 +189,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
         title: "Quando a recolha privada compensa mais",
         paragraphs: [
           "Se o objetivo é tirar os móveis rapidamente, desmontar no local, descer escadas, carregar volumes pesados e libertar o espaço sem depender de várias entidades, a recolha privada passa a ser muito mais eficaz.",
-          "É aqui que a CLYON pode ajudar na Costa da Caparica: liga-o a parceiros da zona que recolhem sofás, camas, armários, colchões, eletrodomésticos e recheios quando a via gratuita não resolve o problema prático. É um serviço pago, com propostas em menos de 6 horas.",
+          `É aqui que a CLYON pode ajudar na Costa da Caparica: liga-o a parceiros da zona que recolhem sofás, camas, armários, colchões, eletrodomésticos e recheios quando a via gratuita não resolve o problema prático. É um serviço pago, com propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
         ],
       },
     ],
@@ -870,7 +871,7 @@ function artigos(preco: PrecoPublicoDasMudancas): BlogPost[] {
       {
         title: "Como pedir orçamento",
         paragraphs: [
-          "Envie fotos do móvel, indique as duas moradas com andar e tipo de acesso. Quanto mais detalhe, mais certo será o valor. Na CLYON, receba propostas de parceiros da zona em menos de 6 horas — veja as [pequenas mudanças](/pequenas-mudancas) e o [transporte de móveis](/transporte-de-moveis).",
+          `Envie fotos do móvel, indique as duas moradas com andar e tipo de acesso. Quanto mais detalhe, mais certo será o valor. Na CLYON, receba propostas de parceiros da zona em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso} — veja as [pequenas mudanças](/pequenas-mudancas) e o [transporte de móveis](/transporte-de-moveis).`,
         ],
       },
     ],

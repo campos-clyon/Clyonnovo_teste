@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
 import GuiasDoServico from "@/components/GuiasDoServico";
@@ -76,7 +77,7 @@ const tituloCom = () => (cabeNoGoogle(TITULO_DO_HUB_DAS_MUDANCAS) ? TITULO_DO_HU
 const descricaoCom = (preco: PrecoPublicoDasMudancas) =>
   descricaoQueCabe([
     `Mudanças em Lisboa, Margem Sul e Setúbal à hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
-    "Propostas de parceiros aprovados em menos de 6 horas.",
+    `Propostas de parceiros aprovados em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     "Orçamento grátis.",
   ]);
 
@@ -329,7 +330,7 @@ export default async function MudancasPage() {
                 mais nenhuma página usava. Sai o valor, fica o prazo.
               */}
               <p className="mt-4 text-sm text-slate-500">
-                <span className="font-semibold text-emerald-600">Propostas grátis</span> em menos de 6 horas
+                <span className="font-semibold text-emerald-600">Propostas grátis</span> em menos de {PRAZO_DAS_PROPOSTAS.porExtenso}
               </p>
             </div>
 
@@ -337,7 +338,7 @@ export default async function MudancasPage() {
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-[22px] border border-emerald-100 bg-emerald-50/80 p-4">
                   <p className="text-sm font-semibold text-slate-950">Propostas em menos de</p>
-                  <p className="mt-2 text-2xl font-bold text-emerald-600">6 horas</p>
+                  <p className="mt-2 text-2xl font-bold text-emerald-600">{PRAZO_DAS_PROPOSTAS.porExtenso}</p>
                 </div>
                 <div className="rounded-[22px] border border-emerald-100 bg-white p-4">
                   <p className="text-sm font-semibold text-slate-950">Cobertura</p>
@@ -623,7 +624,7 @@ export default async function MudancasPage() {
                       distância à CLYON, que não vai a lado nenhum, e um prazo
                       que não é o da plataforma. */}
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {cidade.linhaNoHub ?? "Propostas em menos de 6 horas"}
+                    {cidade.linhaNoHub ?? `Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}`}
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-tinta-fraca group-hover:translate-x-0.5 group-hover:text-emerald-600" />
@@ -647,7 +648,7 @@ export default async function MudancasPage() {
             variant="centered"
             title="Precisa de fazer uma mudança?"
             primaryHref={PEDIR_MUDANCA}
-            description="Descreva a mudança e recebe propostas de parceiros da sua zona em menos de 6 horas, com o valor detalhado."
+            description={`Descreva a mudança e recebe propostas de parceiros da sua zona em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}, com o valor detalhado.`}
             whatsappMessage="Olá! Preciso de fazer uma mudança. Podem dar-me um orçamento?"
           />
         </div>

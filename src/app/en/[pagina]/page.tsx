@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = paginaEmIngles(pagina);
   if (!p) return {};
   const url = `${SITE_URL}/en/${p.slug}`;
-  const titulo = `${p.titulo} — Quotes in 6h`;
+  const titulo = `${p.titulo} — Quotes in ${PRAZO_DAS_PROPOSTAS.horas}h`;
   const partilha = og({ title: titulo, description: p.descricao, url });
   return {
     title: titulo,
@@ -68,7 +69,7 @@ const O_QUE_SAI = [
 
 const PASSOS = [
   "Describe what needs to go: photos, the address, the floor and whether there is a lift.",
-  "Receive quotes from local partners in under 6 hours, with the price fixed before work starts.",
+  `Receive quotes from local partners in under ${PRAZO_DAS_PROPOSTAS.emIngles}, with the price fixed before work starts.`,
   // d185: «partners», e sem prometer que a CLYON responde pelo trabalho — é do parceiro; a CLYON guarda o acordo e acompanha.
   "Choose one — or none. The partner you choose does the job; CLYON keeps the agreement in writing and follows the request with you.",
 ];
@@ -238,7 +239,7 @@ export default async function PaginaEmInglesPage({ params }: Props) {
 
       <section className="mx-auto max-w-5xl px-6 py-14 text-center lg:px-8">
         <h2 className="text-2xl font-bold text-slate-950">Need something removed in {p.cidade}?</h2>
-        <p className="mt-3 text-base text-slate-600">Send a few photos on WhatsApp and get quotes in under 6 hours.</p>
+        <p className="mt-3 text-base text-slate-600">Send a few photos on WhatsApp and get quotes in under {PRAZO_DAS_PROPOSTAS.emIngles}.</p>
         <a
           href={whatsapp}
           target="_blank"

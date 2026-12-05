@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next";
 // Com outro nome: esta página já tem uma constante `jsonLd`, que é o objecto.
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import { jsonLd as paraScriptJsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
 import Link from "next/link";
@@ -36,7 +37,7 @@ import TrabalheConnosco from "@/components/TrabalheConnosco";
 export const metadata: Metadata = {
   title: "Recolha de Móveis Urgente em Lisboa e Setúbal",
   description:
-    "Recolha de móveis urgente em Lisboa, Margem Sul e Setúbal. Diga a urgência no pedido e receba propostas de parceiros da zona em menos de 6 horas.",
+    `Recolha de móveis urgente em Lisboa, Margem Sul e Setúbal. Diga a urgência no pedido e receba propostas de parceiros da zona em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   keywords: [
     "recolha de móveis urgente",
     "recolha de móveis urgente Lisboa",
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
   openGraph: og({
     title: "Recolha de Móveis Urgente em Lisboa e Setúbal",
     description:
-      "Recolha de móveis urgente em Lisboa, Margem Sul e Setúbal. Diga a urgência no pedido e receba propostas de parceiros da zona em menos de 6 horas.",
+      `Recolha de móveis urgente em Lisboa, Margem Sul e Setúbal. Diga a urgência no pedido e receba propostas de parceiros da zona em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     url: "https://clyon.pt/recolha-de-moveis-urgente",
   }),
 };
@@ -122,7 +123,7 @@ export default function RecolhaMoveisUrgentePage() {
         "@type": "Service",
         name: "Recolha de Móveis Urgente",
         description:
-          "Recolha de móveis urgente em Lisboa, Margem Sul e Setúbal por parceiros da zona, com carregamento porta a porta e propostas em menos de 6 horas.",
+          `Recolha de móveis urgente em Lisboa, Margem Sul e Setúbal por parceiros da zona, com carregamento porta a porta e propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
         // O prestador é o LocalBusiness do layout, por @id — e não uma cópia
         // sem morada (ou com uma morada inventada) em cada página (29-09-2026).
         provider: PRESTADOR,
@@ -163,7 +164,7 @@ export default function RecolhaMoveisUrgentePage() {
         <section className="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-16">
           <div className="flex items-center gap-2 text-sm font-medium text-amber-600">
             <Clock className="h-4 w-4" />
-            Propostas em menos de 6 horas
+            Propostas em menos de {PRAZO_DAS_PROPOSTAS.porExtenso}
           </div>
 
           <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-900 md:text-5xl">

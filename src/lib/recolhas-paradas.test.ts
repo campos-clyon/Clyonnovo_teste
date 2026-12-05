@@ -137,7 +137,7 @@ describe("os tropeções da Ofélia", () => {
 
   it("«Quanto tempo para enviar o orçamento?» tem resposta no registo", () => {
     expect(mensagemDePedidoRegistado(486, true, "Ofélia Ramalhete")).toContain(
-      "as propostas chegam-lhe por aqui em menos de 6 horas",
+      "as propostas chegam-lhe por aqui em menos de 2 horas",
     );
   });
 });

@@ -76,10 +76,10 @@ describe("(1) a data a meio da frase, numa forma única", () => {
   });
 });
 
-describe("(2) «Ainda sem propostas», com o prazo das 6 h, numa constante", () => {
+describe("(2) «Ainda sem propostas», com o prazo das propostas (2 h desde d220), numa constante", () => {
   it("diz o prazo e é lida pelo site e mandada à app pela R5", () => {
     expect(AINDA_SEM_PROPOSTAS).toContain(PROPOSTAS_EM_ATE);
-    expect(AINDA_SEM_PROPOSTAS).toContain("6 horas");
+    expect(AINDA_SEM_PROPOSTAS).toContain("2 horas");
     // d53 (16-11-2026): a frase de sempre por omissão; o estado do pedido escolhe a dele.
     expect(ler(PROPOSTAS)).toContain("semPropostas = AINDA_SEM_PROPOSTAS,");
     expect(ler(PROPOSTAS)).toContain("{semPropostas}");

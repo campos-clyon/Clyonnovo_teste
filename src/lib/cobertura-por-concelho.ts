@@ -1,3 +1,4 @@
+import { HORAS_DAS_PROPOSTAS } from "./prazo-das-propostas";
 import { CONCELHOS_DA_COBERTURA, concelhoDoPedido, type IdDoConcelho } from "./concelhos-da-cobertura";
 import { distanciaParaElegibilidade } from "./distancia-entre-pontos";
 import { primeiraPropostaDoProfissional, temposDeResposta } from "./tempo-de-resposta";
@@ -6,7 +7,8 @@ import { primeiraPropostaDoProfissional, temposDeResposta } from "./tempo-de-res
  * A COBERTURA POR CONCELHO — 04-11-2026 (d16, Fase A do plano de expansão).
  *
  * «Medir todas as semanas: parceiros activos com base a 25 km ou menos, % de
- * pedidos com proposta em menos de 6 horas, fechados.» Primeiro fez-se à mão
+ * pedidos com proposta em menos de 6 horas, fechados.» (Desde 05-12-2026, d220,
+ * o prazo é o prometido ao cliente: HORAS_DAS_PROPOSTAS, 2 horas.) Primeiro fez-se à mão
  * (a Rede de Profissionais, a 03-11); isto é o contador no backoffice, só de
  * leitura. Uma linha por concelho — os 16 de hoje, e Vila Franca de Xira e
  * Mafra (Fase B).
@@ -24,7 +26,7 @@ import { primeiraPropostaDoProfissional, temposDeResposta } from "./tempo-de-res
  *     conta como proposta);
  *   · pedidos em 30 dias com a morada no concelho;
  *   · desses, quantos tiveram a 1.ª proposta (ou o preço da CLYON) em menos
- *     de 6 horas;
+ *     do prazo prometido (HORAS_DA_PRIMEIRA_PROPOSTA);
  *   · fechados — com um parceiro contratado, ou concluídos.
  *
  * A COR conta só os FORTES: de base perto, com pelo menos 2 trabalhos em 30
@@ -39,8 +41,10 @@ import { primeiraPropostaDoProfissional, temposDeResposta } from "./tempo-de-res
  */
 
 export const KM_DA_BASE_PERTO = 25;
-export const HORAS_DA_PRIMEIRA_PROPOSTA = 6;
+/** O prazo prometido ao cliente (d220: 2 horas) — a coluna mede-se contra ele. */
+export const HORAS_DA_PRIMEIRA_PROPOSTA = HORAS_DAS_PROPOSTAS;
 export const TRABALHOS_DE_QUEM_E_FORTE = 2;
+/** A régua de quem é forte (6 h de mediana) é interna: não é o prazo prometido ao cliente (d220 não lhe mexeu). */
 export const MINUTOS_DE_QUEM_E_FORTE = 6 * 60;
 
 export type CorDaCobertura = "verde" | "amarelo" | "vermelho";
@@ -93,9 +97,9 @@ export type LinhaDaCobertura = {
   activos14: number;
   activos30: number;
   pedidos30: number;
-  comPropostaEm6h: number;
+  comPropostaNoPrazo: number;
   /** De 0 a 100, arredondado; null sem pedidos. */
-  percentagemEm6h: number | null;
+  percentagemNoPrazo: number | null;
   fechados: number;
   fortes: number;
   cor: CorDaCobertura;
@@ -214,7 +218,7 @@ export function coberturaPorConcelho(a: {
     if (!negsDoPedido.has(k)) negsDoPedido.set(k, []);
     negsDoPedido.get(k)!.push(n);
   }
-  const porConcelho = new Map<IdDoConcelho, { pedidos: number; em6h: number; fechados: number }>();
+  const porConcelho = new Map<IdDoConcelho, { pedidos: number; noPrazo: number; fechados: number }>();
   let pedidosSemConcelho = 0;
   for (const p of a.pedidos) {
     const criado = data(p.createdAt);
@@ -233,9 +237,9 @@ export function coberturaPorConcelho(a: {
       data(p.propostaEnviadaEm),
     ].filter((d): d is Date => d != null && d.getTime() >= criado.getTime());
     const primeira = respostas.length > 0 ? Math.min(...respostas.map((d) => d.getTime())) : null;
-    const l = porConcelho.get(id) ?? { pedidos: 0, em6h: 0, fechados: 0 };
+    const l = porConcelho.get(id) ?? { pedidos: 0, noPrazo: 0, fechados: 0 };
     l.pedidos += 1;
-    if (primeira != null && primeira - criado.getTime() < HORAS_DA_PRIMEIRA_PROPOSTA * 3_600_000) l.em6h += 1;
+    if (primeira != null && primeira - criado.getTime() < HORAS_DA_PRIMEIRA_PROPOSTA * 3_600_000) l.noPrazo += 1;
     if (p.status === "concluido" || reais.some((n) => n.estado === "acordada")) l.fechados += 1;
     porConcelho.set(id, l);
   }
@@ -266,7 +270,7 @@ export function coberturaPorConcelho(a: {
         fortes += 1;
       }
     }
-    const pc = porConcelho.get(c.id) ?? { pedidos: 0, em6h: 0, fechados: 0 };
+    const pc = porConcelho.get(c.id) ?? { pedidos: 0, noPrazo: 0, fechados: 0 };
     return {
       id: c.id,
       nome: c.nome,
@@ -276,8 +280,8 @@ export function coberturaPorConcelho(a: {
       activos14,
       activos30,
       pedidos30: pc.pedidos,
-      comPropostaEm6h: pc.em6h,
-      percentagemEm6h: pc.pedidos > 0 ? Math.round((pc.em6h / pc.pedidos) * 100) : null,
+      comPropostaNoPrazo: pc.noPrazo,
+      percentagemNoPrazo: pc.pedidos > 0 ? Math.round((pc.noPrazo / pc.pedidos) * 100) : null,
       fechados: pc.fechados,
       fortes,
       cor: corDaCobertura(fortes),

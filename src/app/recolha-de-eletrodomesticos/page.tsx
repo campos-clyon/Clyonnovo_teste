@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import { jsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
 import Link from "next/link";
@@ -55,7 +56,7 @@ export const metadata: Metadata = {
   // «retoma» entre as consultas — a description não tinha preço nem dizia
   // porque pagar. Passa a dizer as duas coisas.
   description:
-    `Recolha de frigoríficos, máquinas de lavar e fogões em Lisboa, Margem Sul e Setúbal, sem comprar um novo. Desde ${PRECO_MOVEIS.minimo} € + IVA, propostas em menos de 6 horas.`,
+    `Recolha de frigoríficos, máquinas de lavar e fogões em Lisboa, Margem Sul e Setúbal, sem comprar um novo. Desde ${PRECO_MOVEIS.minimo} € + IVA, propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   keywords: [
     "recolha de eletrodomésticos usados",
     "recolha de eletrodomésticos",

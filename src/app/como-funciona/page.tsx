@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { og } from "@/lib/open-graph";
 import Link from "next/link";
@@ -35,14 +36,14 @@ import { agoraDoModelo } from "@/lib/relogio-do-modelo";
 export const metadata: Metadata = {
   title: "Como Funciona — Peça, Receba Propostas, Escolha",
   description:
-    "Descreva o que precisa e receba em menos de 6 horas propostas de parceiros da sua zona, já com a taxa da plataforma. Escolha a que quiser.",
+    `Descreva o que precisa e receba em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso} propostas de parceiros da sua zona, já com a taxa da plataforma. Escolha a que quiser.`,
   alternates: {
     canonical: `${SITE_URL}/como-funciona`,
   },
   openGraph: og({
     title: "Como Funciona — Peça, Receba Propostas, Escolha",
     description:
-      "Descreva o que precisa e receba em menos de 6 horas propostas de parceiros da sua zona, já com a taxa da plataforma. Escolha a que quiser.",
+      `Descreva o que precisa e receba em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso} propostas de parceiros da sua zona, já com a taxa da plataforma. Escolha a que quiser.`,
     url: `${SITE_URL}/como-funciona`,
   }),
 };

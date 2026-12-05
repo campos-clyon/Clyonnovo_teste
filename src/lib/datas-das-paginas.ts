@@ -20,6 +20,8 @@
  * AQUI (AAAA-MM-DD, hora de Lisboa).
  */
 export const ACTUALIZADO_EM: Record<string, string> = {
+  // 05-12-2026 (d220): o prazo das propostas passou a «menos de 2 horas» no texto destas páginas.
+  // 05-12-2026 (d220): o prazo das propostas passou a «menos de 2 horas» no texto destas páginas.
   // 03-12-2026 (d196, SEO das mudanças): títulos e descrições das mudanças sem o valor no título, guia próprio
   // nas 8 cidades principais e um parágrafo nas outras, /mudancas-baratas nova, o hub com FAQ novas e a
   // página inicial com as mudanças por zona.
@@ -84,31 +86,31 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // botões do orçamento mudaram o texto destas páginas.
   // 29-11-2026 (d17): o formulário da inicial diz o «desde» da mudança da lista de parceiros.
   // 30-11-2026 (d169): o comentário de uma cliente, abaixo do desfile de avaliações.
-  "/": "2026-12-03",
+  "/": "2026-12-05",
   // 10-11-2026 (d29): os dados estruturados de /avaliacoes, /trabalhos, /precos e /blog
   // (o que a página diz ao Google sobre si: o caminho, as perguntas, a lista dos artigos).
-  "/avaliacoes": "2026-12-01",
-  "/faq": "2026-12-01",
+  "/avaliacoes": "2026-12-05",
+  "/faq": "2026-12-05",
   "/sobre-nos": "2026-12-01",
   "/trabalhos": "2026-12-01",
   // 18-11-2026 (d8): o guia novo para quem tem carrinha entra na lista dos artigos.
   // 03-12-2026 (d198): os quatro guias novos das mudanças.
   "/blog": "2026-12-03",
-  "/servicos": "2026-11-26",
+  "/servicos": "2026-12-05",
   // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
-  "/recolha-de-moveis": "2026-12-01",
+  "/recolha-de-moveis": "2026-12-05",
   "/recolha-de-sofas": "2026-11-26",
   "/recolha-de-camas": "2026-11-26",
   "/recolha-de-armarios": "2026-11-26",
   // 02-11-2026: liga às secções «recolha gratuita» de Lisboa e de Setúbal.
   "/recolha-gratuita-de-moveis-usados": "2026-11-19",
-  "/recolha-de-eletrodomesticos": "2026-11-26",
-  "/recolha-de-moveis-urgente": "2026-11-15",
-  "/retirar-moveis-velhos": "2026-11-16",
-  "/orcamento-recolha-lisboa": "2026-11-19",
-  "/como-funciona": "2026-11-27",
+  "/recolha-de-eletrodomesticos": "2026-12-05",
+  "/recolha-de-moveis-urgente": "2026-12-05",
+  "/retirar-moveis-velhos": "2026-12-05",
+  "/orcamento-recolha-lisboa": "2026-12-05",
+  "/como-funciona": "2026-12-05",
   // 31-10-2026 (d1): «Pedidos no mesmo dia custam mais?» passou a responder com NO_MESMO_DIA.
-  "/precos": "2026-11-17",
+  "/precos": "2026-12-05",
   "/empresas": "2026-12-01",
   // d43: a página nova dos armazéns, escritórios e lojas.
   "/esvaziamento-de-armazens-e-escritorios": "2026-11-15",
@@ -118,24 +120,24 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 03-12-2026 (d198): liga aos guias das horas e do km.
   // 04-12-2026 (d209): o preço novo das mudanças (58/65 €/h, deslocação até 20 km e 1,50 € por km a mais).
   "/precos/mudancas": "2026-12-04",
-  "/contactos": "2026-12-01",
+  "/contactos": "2026-12-05",
   "/servicos/esvaziamento-apartamento": "2026-11-26",
   "/servicos/manutencao-casa": "2026-11-26",
   // 26-11-2026 (d132): a montagem de móveis volta, com a tabela por peça.
   "/servicos/montagem-moveis": "2026-12-01",
   // 30-11-2026 (d169): o comentário de uma cliente, por baixo do primeiro ecrã.
-  "/recolha-de-monos": "2026-11-30",
+  "/recolha-de-monos": "2026-12-05",
   // 03-11-2026 (d1 v2): os andares sem elevador por m³ na calculadora e nos factores do preço.
   // E no mesmo dia (d4): o saco a 4,00–4,80 € (10 sacos 40–48 €) e os andares por trabalho.
-  "/recolha-de-entulho": "2026-11-26",
+  "/recolha-de-entulho": "2026-12-05",
   "/precos/recolha-de-entulho": "2026-11-15",
   // 04-11-2026 (d7): os móveis com a recolha mínima e o sofá, a cama e o armário como peças grandes.
   // 18-11-2026 (d5): a descrição com o máximo da tabela, 15 a 65 € + IVA, e o com IVA ao lado.
   "/precos/recolha-de-monos-e-moveis": "2026-11-18",
-  "/esvaziamento-de-casas": "2026-11-26",
+  "/esvaziamento-de-casas": "2026-12-05",
   "/esvaziamento-de-casas-amadora": "2026-11-17",
   // 11-11-2026: as mudanças ao preço de cada parceiro (o «desde» dos parceiros da lista, ou a referência).
-  "/mudancas": "2026-12-04",
+  "/mudancas": "2026-12-05",
   "/transporte-de-moveis": "2026-12-03",
   "/pequenas-mudancas": "2026-12-03",
   "/mudancas-de-escritorio": "2026-12-03",
@@ -191,9 +193,9 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/recolha-moveis-carnaxide": "2026-12-01",
   "/recolha-entulho-carnaxide": "2026-12-01",
   // d96: as mudanças com texto próprio (Seixal, Amadora, Almada) e os Olivais sem Moscavide nas zonas.
-  "/mudancas/seixal": "2026-12-03",
+  "/mudancas/seixal": "2026-12-05",
   "/mudancas/amadora": "2026-12-03",
-  "/mudancas/almada": "2026-12-03",
+  "/mudancas/almada": "2026-12-05",
   "/mudancas/olivais": "2026-12-03",
 };
 

@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next";
 // Com outro nome: esta página já tem uma constante `jsonLd`, que é o objecto.
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import { jsonLd as paraScriptJsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   // Google mostra uns 155 e corta o resto a meio (29-09-2026).
   description:
     // Com a recolha mínima (d7, 04-11-2026) a frase do preço cresceu: «e armários» saiu para caber.
-    `Quem retira móveis velhos em Lisboa? Sofás e camas, ${MOVEIS_POR_PECA_CURTO}. Propostas em menos de 6 horas.`,
+    `Quem retira móveis velhos em Lisboa? Sofás e camas, ${MOVEIS_POR_PECA_CURTO}. Propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   keywords: [
     "empresas que retiram móveis velhos",
     "empresas que retiram móveis velhos Lisboa",

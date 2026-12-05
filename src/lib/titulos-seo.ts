@@ -194,7 +194,7 @@ export function tituloDaCidade(
      * data combina-se com o profissional. O prazo com o preço não cabe nos
      * 60 caracteres, e o preço pesa mais no clique — ficam como as outras
      * cidades. 27-10-2026 (d12): Setúbal dizia «…, em 6h»; o prazo diz-se
-     * sempre «em menos de 6 horas», e isso vai na descrição.
+     * sempre «em menos de 2 horas», e isso vai na descrição.
      */
     /*
      * d68: com a terra junta, «no Seixal e na Amora» com o preço não cabe nos

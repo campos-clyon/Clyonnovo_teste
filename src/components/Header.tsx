@@ -1,5 +1,6 @@
 "use client";
 
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
@@ -413,7 +414,7 @@ export default function Header({ transparenteNoTopo = false }: { transparenteNoT
                   </Link>
                   <div className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm text-slate-600">
                     <Clock className="h-4 w-4 text-emerald-500" />
-                    <span>Propostas em menos de 6 horas</span>
+                    <span>Propostas em menos de {PRAZO_DAS_PROPOSTAS.porExtenso}</span>
                   </div>
                 </div>
               </div>

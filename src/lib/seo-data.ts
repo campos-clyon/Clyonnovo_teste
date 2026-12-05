@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "./prazo-das-propostas";
 import { IDENTIFICACAO, TAXA_IVA } from "@/lib/identificacao-legal";
 import { GERADAS_QUE_FAZEM_301, TERRAS_JUNTAS_AO_CONCELHO } from "@/lib/paginas-consolidadas";
 import { TELEFONE_DA_CLYON } from "@/lib/telefone-da-clyon";
@@ -68,7 +69,7 @@ export const REGIONS: RegionData[] = [
     metaTitle: "Recolha de Móveis, Monos e Mudanças em Lisboa",
     // Sem a limpeza pós-obra, que deixou de ser serviço activo (29-09-2026).
     metaDescription:
-      "Recolha de móveis e monos, esvaziamentos e mudanças em Lisboa. Parceiros da zona, orçamento gratuito e propostas em menos de 6 horas.",
+      `Recolha de móveis e monos, esvaziamentos e mudanças em Lisboa. Parceiros da zona, orçamento gratuito e propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     keywords: [
       "recolha de móveis lisboa",
       "esvaziamento de casas lisboa",
@@ -101,7 +102,7 @@ export const REGIONS: RegionData[] = [
     metaTitle: "Recolha de Móveis, Monos e Mudanças em Setúbal",
     // Sem a limpeza pós-obra, que deixou de ser serviço activo (29-09-2026).
     metaDescription:
-      "Recolha de móveis e monos, esvaziamentos e mudanças em Setúbal. Parceiros da zona, orçamento gratuito e propostas em menos de 6 horas.",
+      `Recolha de móveis e monos, esvaziamentos e mudanças em Setúbal. Parceiros da zona, orçamento gratuito e propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
     keywords: [
       "recolha de móveis setúbal",
       "esvaziamento de casas setúbal",
@@ -673,16 +674,8 @@ export function comoSePaga(agora: Date = new Date()): string {
  * para a próxima mudança ser uma linha e não uma caça. (O comentário estava
  * por cima da `NOTA_DE_PRECO`, a descrever a constante errada; desceu para
  * aqui a 30-09-2026.)
+ *
+ * Desde 05-12-2026 (d220) o número está em `prazo-das-propostas.ts` — menos de
+ * 2 horas — e esta constante é um nome antigo para a mesma coisa.
  */
-export const PRAZO_DE_RESPOSTA = {
-  /** Para texto corrido: "Orçamento gratuito em 6 horas." */
-  porExtenso: "6 horas",
-  /** Para selos e números em destaque. */
-  curto: "<6h",
-  /**
-   * "Propostas em menos de 6 horas" — a primeira metade da promessa do prazo
-   * (PROMESSA_DO_PRAZO, promessas-publicas.ts). Dizia «Resposta em…»: o que
-   * chega são propostas, e a promessa aprovada a 28-10-2026 (d1) diz assim.
-   */
-  frase: "Propostas em menos de 6 horas",
-} as const;
+export const PRAZO_DE_RESPOSTA = PRAZO_DAS_PROPOSTAS;

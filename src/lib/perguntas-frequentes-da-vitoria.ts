@@ -173,7 +173,7 @@ export function perguntaPelaFatura(texto: string): boolean {
  * *«so how does it work now?»* — a meio do registo, depois do resumo. A
  * Vitória repetiu-lhe o resumo inteiro, em português. A resposta é o caminho
  * da plataforma: o pedido vai aos profissionais da zona, as
- * propostas chegam em menos de 6 horas, e ele escolhe — grátis e sem
+ * propostas chegam em menos de 2 horas, e ele escolhe — grátis e sem
  * compromisso. Depois lembra-se o que falta (`lembreteDoQueFalta`), sem
  * repetir o resumo.
  */

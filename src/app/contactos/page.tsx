@@ -1,3 +1,4 @@
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import type { Metadata } from "next";
 import { jsonLd } from "@/lib/json-ld";
 import { og } from "@/lib/open-graph";
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: `${SITE_URL}/contactos` },
   openGraph: og({
-    title: "Contactos CLYON — Propostas grátis em menos de 6 horas",
+    title: `Contactos CLYON — Propostas grátis em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}`,
     description:
       "Telefone, WhatsApp, email ou formulário. Pedir orçamento não custa nada e não obriga a nada.",
     url: `${SITE_URL}/contactos`,

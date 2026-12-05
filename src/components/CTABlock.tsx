@@ -1,5 +1,6 @@
 "use client";
 
+import { PRAZO_DAS_PROPOSTAS } from "@/lib/prazo-das-propostas";
 import Link from "next/link";
 import { MessageCircle, Phone } from "lucide-react";
 
@@ -20,7 +21,7 @@ interface CTABlockProps {
 
 export default function CTABlock({
   title = "Pronto para começar?",
-  description = "Faça o pedido sem custo e receba propostas em menos de 6 horas.",
+  description = `Faça o pedido sem custo e receba propostas em menos de ${PRAZO_DAS_PROPOSTAS.porExtenso}.`,
   primaryText = "Pedir Orçamento Grátis",
   // O orçamento pede-se no simulador (27-10-2026); a página passa o ?servico= quando o sabe.
   primaryHref = "/simulador",
