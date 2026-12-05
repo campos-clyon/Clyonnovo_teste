@@ -30,7 +30,7 @@ const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(
 
 /** Uma loja em memória, com a mesma regra da tabela: a mesma espera não avisa duas vezes. */
 function loja(
-  dados: { doNossoLado?: LinhaDoNossoLado[]; porDecidir?: { id: number; criadoEm: Date | null }[] } = {},
+  dados: { doNossoLado?: LinhaDoNossoLado[]; porDecidir?: { id: number; criadoEm: Date | null; porque?: string | null }[] } = {},
   /** A quantos aparelhos chega cada envio (0 = ninguém com avisos ligados, ou falhou tudo). */
   chega: () => number = () => 1,
 ) {
@@ -137,19 +137,22 @@ describe("o «Do nosso lado» há mais de 2 h", () => {
   });
 });
 
-describe("o «Orçamentos novos» há mais de 1 h", () => {
-  it("avisa uma vez o que não foi a ninguém há mais de uma hora", async () => {
+describe("o «Orçamentos novos» há mais de 30 min (d226; era 1 h)", () => {
+  it("avisa uma vez o que não foi a ninguém há mais de 30 minutos, e diz porque ficou", async () => {
     const agora = new Date("2026-11-10T15:00:00Z");
     const l = loja({
       porDecidir: [
-        { id: 601, criadoEm: new Date(agora.getTime() - 61 * 60_000) },
-        { id: 602, criadoEm: new Date(agora.getTime() - 30 * 60_000) },
+        { id: 601, criadoEm: new Date(agora.getTime() - 31 * 60_000), porque: "Não seguiu para os parceiros: falta o número da porta." },
+        { id: 602, criadoEm: new Date(agora.getTime() - 29 * 60_000) },
       ],
     });
     const r = await correrOsAvisosDaEquipa(l.deps, agora);
     expect(r.acimaDosPrazos).toBe(1);
     expect(l.enviados.map((a) => a.pedidoId)).toEqual([601]);
-    expect((await correrOsAvisosDaEquipa(l.deps, new Date(agora.getTime() + 600_000))).enviados).toBe(0);
+    expect(l.enviados[0].corpo).toBe("Pedido #601: ainda não foi a ninguém. Não seguiu para os parceiros: falta o número da porta.");
+    // Dez minutos depois: o 601 não volta a avisar; o 602 passou dos 30 e avisa ele.
+    expect((await correrOsAvisosDaEquipa(l.deps, new Date(agora.getTime() + 600_000))).enviados).toBe(1);
+    expect(l.enviados.map((a) => a.pedidoId)).toEqual([601, 602]);
   });
 });
 

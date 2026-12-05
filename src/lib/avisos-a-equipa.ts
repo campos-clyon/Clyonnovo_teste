@@ -15,7 +15,8 @@ import { avisosDasPropostasComUmaPessoa, type PropostaComUmaPessoa } from "./pro
  *
  *   1. uma linha do «Do nosso lado» há mais de 2 h — a MESMA conta do cartão
  *      da Mesa (`doNossoLado`), e não uma conta nova;
- *   2. um pedido no «Orçamentos novos» há mais de 1 h (ainda não foi a ninguém);
+ *   2. um pedido no «Orçamentos novos» há mais de 30 min (ainda não foi a ninguém;
+ *      d226: era 1 h, e o aviso diz porque ficou);
  *   3. a Vitória entregou a conversa a uma pessoa.
  *
  * SÓ PARA DENTRO. Nenhuma mensagem nova a clientes nem a profissionais.
@@ -61,8 +62,12 @@ export const PRAZO_DA_PASSAGEM_S = 30 * 60;
 /** Uma passagem com mais disto já não é «há 30 min»: é o «Do nosso lado» que fala. */
 export const PASSAGEM_VALE_S = 16 * 3600;
 
-/** Mais de 1 h no «Orçamentos novos». */
-export const PRAZO_DO_POR_DECIDIR_S = 3600;
+/**
+ * Mais de 30 minutos no «Orçamentos novos» — d226 (CEO e dono, 05-12-2026).
+ * Era 1 h; um pedido completo segue sozinho em 10–25 minutos, e o que passa
+ * dos 30 ficou retido por alguma razão, que o aviso diz.
+ */
+export const PRAZO_DO_POR_DECIDIR_S = 30 * 60;
 
 /**
  * A folga para dizer «é a mesma espera». O instante de onde se conta vem de
@@ -99,7 +104,12 @@ export type AvisoAEquipa = {
 };
 
 /** O pedido no «Orçamentos novos» — ainda sem negociações, não fechado. */
-export type PedidoPorDecidir = { id: number; criadoEm: Date | null };
+export type PedidoPorDecidir = {
+  id: number;
+  criadoEm: Date | null;
+  /** d226: porque não seguiu — a linha da Mesa («Não seguiu…: falta …» ou o motivo do envio automático). */
+  porque?: string | null;
+};
 
 /** Está na hora de avisar a equipa? 08h–21h em Lisboa, seja qual for o fuso do servidor. */
 export function emHorarioDaEquipa(agora: Date): boolean {
@@ -153,7 +163,7 @@ export function avisosDoNossoLado(linhas: readonly LinhaDoNossoLado[], agora: Da
   return out;
 }
 
-/** Os avisos do «Orçamentos novos»: os pedidos que ainda não foram a ninguém há mais de 1 h. */
+/** Os avisos do «Orçamentos novos»: os pedidos que ainda não foram a ninguém há mais de 30 min (d226). */
 export function avisosDoPorDecidir(pedidos: readonly PedidoPorDecidir[], agora: Date): AvisoAEquipa[] {
   const out: AvisoAEquipa[] = [];
   for (const p of pedidos) {
@@ -168,7 +178,9 @@ export function avisosDoPorDecidir(pedidos: readonly PedidoPorDecidir[], agora: 
       desde: p.criadoEm,
       seccao: "mesa",
       titulo: `Orçamento novo ${haQuanto(esperaS)}`,
-      corpo: `Pedido #${p.id}: ainda não foi a ninguém — decida se é valor fixo ou negociação.`,
+      corpo: p.porque
+        ? `Pedido #${p.id}: ainda não foi a ninguém. ${p.porque}`
+        : `Pedido #${p.id}: ainda não foi a ninguém — decida se é valor fixo ou negociação.`,
       url: ligacaoDoPedido("mesa", p.id),
     });
   }

@@ -41,9 +41,15 @@ import { haQuantoFalouAEquipa, HORAS_SEM_PISAR_A_EQUIPA } from "./pedido-em-curs
  *     sozinho, sem o SIM do cliente ao resumo (o histórico pede à equipa que
  *     confirme os dados com ele).
  *
- * HORÁRIO: os avisos aos parceiros só saem das 9h00 às 20h00 de Lisboa. Fora
- * disso o pedido fica na fila e sai às 9h00, pela rotina de 15 em 15 minutos
- * (`/api/cron/envio-aos-parceiros`), que volta a ver todas as condições.
+ * HORÁRIO — d226 (CEO e dono, 05-12-2026: «Sim, acelera»): o pedido completo
+ * segue a QUALQUER hora. Até aqui, fora das 9h–20h ficava na fila e só saía às
+ * 9h00 — de noite, um pedido completo esperava até 13 horas sem nenhum
+ * parceiro o ver. Agora segue logo: o parceiro tem-no no painel e na app (a
+ * notificação), e quem acorda cedo encontra-o à espera. O WhatsApp ao
+ * parceiro continua na janela de contacto (d7, 9h–20h): a fila dos avisos
+ * (`avisosAoProfissional`, `horaDeFalar`) solta-o às 9h00. O aviso ao CLIENTE
+ * pelo WhatsApp de que seguiu respeita a janela do cliente (d186): de noite e
+ * ao domingo não sai (o email com a ligação do pedido, sim).
  *
  * INTERRUPTOR DE EMERGÊNCIA nas Configs, «Envio automático aos parceiros»:
  * LIGADO por omissão (o dono pediu), só o administrador. Desligado, fica tudo
@@ -260,6 +266,42 @@ export function historicoDaFila(enviariaA: number, daVitoria = true): string {
   );
 }
 
+/**
+ * d226: ENVIADO DE NOITE — o histórico diz por onde chegou e quando sai o
+ * WhatsApp aos parceiros (a janela de contacto, d7).
+ */
+export function historicoDoEnvioDeNoite(): string {
+  const { abre, fecha } = JANELA_DO_ENVIO_AUTOMATICO;
+  return (
+    `Seguiu fora das ${abre}h–${fecha}h: os parceiros já o têm no painel e na app (notificação); ` +
+    `o aviso pelo WhatsApp sai às ${abre}h00.`
+  );
+}
+
+/**
+ * d226: A PRÓXIMA PASSAGEM DA ROTINA (de 15 em 15 minutos) a partir de
+ * `desde`, a qualquer hora — o pedido completo já não espera pelas 9h00.
+ */
+export function proximaPassagem(desde: Date): Date {
+  const quarto = 15 * 60_000;
+  return new Date(Math.ceil(desde.getTime() / quarto) * quarto);
+}
+
+/**
+ * d226: HÁ QUANTO TEMPO ESTÁ RETIDO — a linha «Não seguiu…» da Mesa leva o
+ * tempo desde que o pedido entrou. As outras (a correr, segue às…) ficam como
+ * estão. Pura.
+ */
+export function comHaQuantoTempo(linha: string | null, criadoEm: Date | null, agora: Date): string | null {
+  if (!linha || !criadoEm || !Number.isFinite(criadoEm.getTime())) return linha;
+  if (!linha.startsWith("Não seguiu")) return linha;
+  const s = Math.max(0, Math.floor((agora.getTime() - criadoEm.getTime()) / 1000));
+  if (s < 60) return linha;
+  const dias = Math.floor(s / 86400);
+  const ha = s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h` : `${dias} ${dias === 1 ? "dia" : "dias"}`;
+  return `${linha} Retido há ${ha}.`;
+}
+
 /** O histórico do pedido que espera os 10 minutos (d88): sai à hora dita. */
 export function historicoDaEspera(enviariaA: number, saida: Date, agora: Date): string {
   return (
@@ -299,9 +341,9 @@ export function linhaDoEnvioAutomaticoNaMesa(
     if (l.doVarrimento && opcoes.soDaVitoria) {
       return `Envio automático só para os da Vitória nas Configs${n ? ` — enviaria a ${parceiros(n)}` : ""}.`;
     }
-    // d88: «Segue sozinho às HH:MM» — a passagem da rotina em que sai (9h–20h, de 15 em 15 minutos).
+    // d88: «Segue sozinho às HH:MM» — a passagem da rotina em que sai (de 15 em 15 minutos; d226: a qualquer hora).
     const agora = opcoes.agora ?? new Date();
-    return `Segue sozinho ${quandoSai(horaDeSaida(l.seguirApos ?? agora), agora)}${n ? `, para ${parceiros(n)}` : ""}.`;
+    return `Segue sozinho ${quandoSai(proximaPassagem(l.seguirApos ?? agora), agora)}${n ? `, para ${parceiros(n)}` : ""}.`;
   }
   if (l.motivo === "desligado") return `Envio automático desligado nas Configs${n ? ` — enviaria a ${parceiros(n)}` : ""}${quando}.`;
   const motivo = l.motivo ? MOTIVOS_DO_ENVIO_AUTOMATICO[l.motivo] : MOTIVOS_DO_ENVIO_AUTOMATICO.falhou;
@@ -456,8 +498,10 @@ export function seguirSoDepoisDe(
 }
 
 /**
- * A HORA A QUE SAI: a primeira passagem da rotina (de 15 em 15 minutos) a
- * partir de `desde`, dentro das 9h–20h de Lisboa — fora delas, às 9h00.
+ * A HORA A QUE SAI O QUE FALA COM O PARCEIRO (o WhatsApp): a primeira passagem
+ * da rotina (de 15 em 15 minutos) a partir de `desde`, dentro das 9h–20h de
+ * Lisboa — fora delas, às 9h00. d226: o envio em si já não espera por isto
+ * (`proximaPassagem`); só o WhatsApp aos parceiros.
  */
 export function horaDeSaida(desde: Date): Date {
   const quarto = 15 * 60_000;

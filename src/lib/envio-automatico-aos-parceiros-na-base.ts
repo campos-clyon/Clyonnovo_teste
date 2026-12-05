@@ -40,6 +40,7 @@ import {
   registarNaTransaccao,
 } from "@/lib/db";
 import { instanteDaBase } from "@/lib/hora-de-lisboa";
+import { HORA_DE_ABRIR_POR_EXTENSO, JANELA_DE_CONTACTO_CURTA, naJanelaDoClienteAutomatica } from "@/lib/janela-de-contacto";
 import { ESTADOS_DE_PEDIDO_FECHADO_SQL } from "@/lib/pedido-arrumado";
 import { oQueFaltaNoPedido, type PedidoParaOQueFalta } from "@/lib/o-que-falta-no-pedido";
 import { codigoPostalGuardado } from "@/lib/morada-partida";
@@ -55,9 +56,8 @@ import {
   coordenadasValidas,
   estimativaComIva,
   historicoDaEspera,
-  historicoDaFila,
+  historicoDoEnvioDeNoite,
   historicoDoQueFicou,
-  horaDeSaida,
   lerMotivo,
   linhaDoEnvioAutomaticoNaMesa,
   naJanelaDoEnvioAutomatico,
@@ -66,6 +66,7 @@ import {
   origemNoEnvioAutomatico,
   porqueFicaComUmaPessoa,
   porqueNaoSegueSozinho,
+  proximaPassagem,
   registadoSozinhoNoHistorico,
   seguirSoDepoisDe,
   slugDaOrigem,
@@ -249,22 +250,6 @@ export async function reservarOEnvio(pool: Pool, pedidoId: number, origem: Orige
   return linhasMudadas(deVolta) === 1;
 }
 
-/** Na fila para as 9h00. Devolve `true` só quando entrou agora (para o histórico dizer uma vez). */
-async function porNaFila(pool: Pool, pedidoId: number, origem: OrigemDoEnvioAutomatico, enviariaA: number): Promise<boolean> {
-  const [nova] = await pool.execute(
-    `INSERT IGNORE INTO envioAutomaticoAosParceiros (pedidoId, estado, origem, enviariaA, criadoEm, mudadoEm)
-     VALUES (?, 'na_fila', ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-    [pedidoId, origem, enviariaA],
-  );
-  if (linhasMudadas(nova) === 1) return true;
-  const [deVolta] = await pool.execute(
-    `UPDATE envioAutomaticoAosParceiros SET estado = 'na_fila', motivo = NULL, enviariaA = ?, mudadoEm = UTC_TIMESTAMP()
-      WHERE pedidoId = ? AND estado = 'ficou'`,
-    [enviariaA, pedidoId],
-  );
-  return linhasMudadas(deVolta) === 1;
-}
-
 /**
  * NA FILA DA d88 — à espera dos 10 minutos (`seguirApos`) ou das 9h00 (null).
  * A linha fica com a origem dos «Orçamentos novos», para a fila voltar a ver as
@@ -383,6 +368,10 @@ async function marcarEnviado(pool: Pool, pedidoId: number, receberam: number): P
 
 type MensagemDoFio = { direccao: string; texto: string; haSegundos: number | null };
 
+/** d226: o histórico quando o pedido seguiu fora da janela do cliente — o WhatsApp a dizê-lo não sai. */
+export const AVISO_AO_CLIENTE_FORA_DA_JANELA =
+  `O cliente não foi avisado pelo WhatsApp de que seguiu: fora da janela do cliente (${JANELA_DE_CONTACTO_CURTA}, sem domingo). O email com a ligação do pedido saiu.`;
+
 /**
  * O CLIENTE DOS «ORÇAMENTOS NOVOS» FICA A SABER QUE SEGUIU — pelo canal que
  * usou (`canalDoAvisoAoCliente`). Pelo WhatsApp, a mesma frase da d87 («O seu
@@ -401,6 +390,11 @@ async function avisarOClienteQueSeguiu(
   try {
     if (canalDoAvisoAoCliente(origem, fio.some((m) => m.direccao === "in")) !== "whatsapp") return;
     if (contacto.telefone.replace(/\D/g, "").length < 9) return;
+    // d226: o envio já sai de noite; o aviso ao cliente pelo WhatsApp fica na janela dele (d186: 9h–20h, sem domingo).
+    if (!naJanelaDoClienteAutomatica(agora)) {
+      await appendOrderHistory(pedidoId, { type: "created", by: null, message: AVISO_AO_CLIENTE_FORA_DA_JANELA }).catch(() => {});
+      return;
+    }
     const { jaSaiuHojeUmaMensagemAutomatica } = await import("@/lib/uma-mensagem-automatica-por-dia");
     if (await jaSaiuHojeUmaMensagemAutomatica({ telefone: contacto.telefone, email: contacto.email }, agora).catch(() => true)) {
       await appendOrderHistory(pedidoId, {
@@ -610,22 +604,23 @@ export async function seguirSozinhoParaOsParceiros(
       // A espera dos 10 minutos: depois de entrar, e depois da última mensagem da conversa.
       const ultima = fio.reduce<number | null>((m, x) => (x.haSegundos == null ? m : m == null ? x.haSegundos : Math.min(m, x.haSegundos)), null);
       const ate = seguirSoDepoisDe(instanteDaBase(p.createdAt ?? null), ultima, agora);
-      if (ate || !naJanelaDoEnvioAutomatico(agora)) {
+      // d226: só a espera dos 10 minutos; a noite já não segura o pedido.
+      if (ate) {
         const entrou = await porNaFilaDosOrcamentosNovos(pool, pedidoId, enviariaA, ate);
         if (entrou) {
-          const message = ate ? historicoDaEspera(enviariaA, horaDeSaida(ate), agora) : historicoDaFila(enviariaA, false);
-          await appendOrderHistory(pedidoId, { type: "created", by: null, message }).catch(() => {});
+          await appendOrderHistory(pedidoId, { type: "created", by: null, message: historicoDaEspera(enviariaA, proximaPassagem(ate), agora) }).catch(() => {});
         }
-        return { estado: "na_fila", enviariaA, ...(ate ? { ate: ate.toISOString() } : {}) };
+        return { estado: "na_fila", enviariaA, ate: ate.toISOString() };
       }
     }
 
-    // Fora das 9h–20h de Lisboa: na fila, sai às 9h00.
-    if (!naJanelaDoEnvioAutomatico(agora)) {
-      const entrou = await porNaFila(pool, pedidoId, opcoes.origem, enviariaA);
-      if (entrou) await appendOrderHistory(pedidoId, { type: "created", by: null, message: historicoDaFila(enviariaA) }).catch(() => {});
-      return { estado: "na_fila", enviariaA };
-    }
+    /*
+     * d226 (CEO e dono, 05-12-2026): A QUALQUER HORA. Já não há fila das 9h00
+     * para o envio: de noite o pedido segue para o painel e a app dos
+     * parceiros (notificação); o WhatsApp a eles sai às 9h00, pela fila dos
+     * avisos, e o aviso ao cliente pelo WhatsApp fica para a janela dele.
+     */
+    const deNoite = !naJanelaDoEnvioAutomatico(agora);
 
     // A reserva: só quem a ganha envia.
     if (!(await reservarOEnvio(pool, pedidoId, opcoes.origem))) return { estado: "reservado" };
@@ -647,6 +642,7 @@ export async function seguirSozinhoParaOsParceiros(
     }
     if (r.receberam > 0) {
       await marcarEnviado(pool, pedidoId, r.receberam);
+      if (deNoite) await appendOrderHistory(pedidoId, { type: "created", by: null, message: historicoDoEnvioDeNoite() }).catch(() => {});
       console.info(`[envio-automatico] pedido #${pedidoId} enviado a ${r.receberam} parceiro(s) ${todas ? "pela rotina (d88)" : "pela Vitória (d87)"}`);
       if (todas) await avisarOClienteQueSeguiu(pedidoId, { telefone, email: p.contactEmail ?? null }, origemDoPedido, fio, agora);
       return { estado: "enviado", receberam: r.receberam };
@@ -844,13 +840,12 @@ export async function rotinaDoEnvioAutomatico(agora: Date = new Date()): Promise
       r.erroDaVarredura = e instanceof Error ? e.message.slice(0, 160) : "erro";
     }
   };
-  if (!naJanelaDoEnvioAutomatico(agora)) {
-    r.foraDaJanela = true;
-    // De noite não sai nada; os completos entram na fila das 9h00 (o cartão diz «Segue sozinho a … às 08:00»).
-    await varrer();
-    return r;
-  }
-  // A fila: os da Vitória de fora de horas, e os dos «Orçamentos novos» cuja espera já acabou.
+  /*
+   * d226: DE NOITE TAMBÉM SAI. A passagem é a mesma a qualquer hora; o resumo
+   * diz que é fora das 9h–20h (o WhatsApp aos parceiros sai às 9h00, pela fila dos avisos).
+   */
+  r.foraDaJanela = !naJanelaDoEnvioAutomatico(agora);
+  // A fila: as linhas que ainda lá estejam (de antes da d226), e os dos «Orçamentos novos» cuja espera já acabou.
   const [rows] = (await pool.execute(
     `SELECT pedidoId, origem FROM envioAutomaticoAosParceiros
       WHERE estado = 'na_fila' AND (seguirApos IS NULL OR seguirApos <= ?)
@@ -897,8 +892,9 @@ export function resumoDaRotinaDoEnvioAutomatico(r: ResultadoDaRotinaDoEnvioAutom
   if (r.desligado) partes.push(`desligado nas Configs (${r.naFila} na fila)`);
   else {
     if (r.limpas > 0) partes.push(`${r.limpas} linha(s) presa(s) limpa(s) da fila`);
-    if (r.foraDaJanela) partes.push(`fora das 9h–20h (${r.naFila} na fila)`);
-    else if (r.naFila > 0) {
+    // d226: de noite também sai — o resumo diz só que o WhatsApp aos parceiros fica para as 9h00.
+    if (r.foraDaJanela) partes.push(`fora das ${JANELA_DE_CONTACTO_CURTA}: segue para o painel e a app, WhatsApp aos parceiros às ${HORA_DE_ABRIR_POR_EXTENSO}`);
+    if (r.naFila > 0) {
       partes.push(
         `${r.naFila} na fila: ${r.enviados} enviado(s), ${r.ficaram} ficaram nos «por enviar», ${r.tiradosDaFila} tirado(s) da fila`,
       );

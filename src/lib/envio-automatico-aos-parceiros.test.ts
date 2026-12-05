@@ -350,9 +350,9 @@ describe("a regra d73: a equipa escreveu à mão depois do último envio de mode
 describe("o cartão dos «por enviar» diz o que aconteceu", () => {
   const quando = new Date("2026-11-22T22:30:00Z");
   it("na fila, desligado, e o motivo", () => {
-    // d88: «Segue sozinho às HH:MM» — às 22h30 é a passagem das 9h00 do dia seguinte.
+    // d226: «Segue sozinho às HH:MM» — às 22h30 é a passagem das 22h30, já não a das 9h00.
     expect(linhaDoEnvioAutomaticoNaMesa({ estado: "na_fila", motivo: null, enviariaA: 3, mudadoEm: quando }, true, { agora: quando })).toBe(
-      "Segue sozinho a 23/11 às 09:00, para 3 parceiros.",
+      "Segue sozinho às 22:30, para 3 parceiros.",
     );
     expect(linhaDoEnvioAutomaticoNaMesa({ estado: "ficou", motivo: "desligado", enviariaA: 1, mudadoEm: null }, false)).toBe(
       "Envio automático desligado nas Configs — enviaria a 1 parceiro.",
@@ -478,39 +478,58 @@ describe("o que fica nos «por enviar», com o motivo", () => {
   });
 });
 
-describe("fora de horas: fica na fila e sai às 9h00", () => {
-  it("às 22h30 não sai nada; às 9h00 a rotina envia, uma vez", async () => {
+/** Uma linha que ficou na fila das 9h00 de antes da d226 — a rotina ainda as solta. */
+function poeNaFila(pedidoId: number, criadoEm: Date = DE_NOITE): void {
+  base.tabela.set(pedidoId, {
+    pedidoId,
+    estado: "na_fila",
+    motivo: null,
+    origem: "pedir_o_que_falta",
+    enviariaA: 3,
+    receberam: null,
+    criadoEm,
+    mudadoEm: criadoEm,
+  } as Linha);
+}
+
+describe("d226 — de noite também segue: painel e app já, WhatsApp aos parceiros às 9h00", () => {
+  it("às 22h30 segue logo, uma vez, e o histórico diz que o WhatsApp sai às 9h00", async () => {
     const r = await seguirSozinhoParaOsParceiros(9101, { origem: "pedir_o_que_falta", agora: DE_NOITE });
-    expect(r).toEqual({ estado: "na_fila", enviariaA: 3 });
-    expect(base.enviados).toEqual([]);
-    expect(base.historico.some((h) => h.includes("sai às 9h00"))).toBe(true);
-    expect((await linhasDoEnvioAutomaticoNaMesa([9101], DE_NOITE)).get(9101)).toBe("Segue sozinho a 23/11 às 09:00, para 3 parceiros.");
-
-    // A rotina das 7h45 ainda não solta.
-    const cedo = await rotinaDoEnvioAutomatico(new Date("2026-11-23T08:45:00Z"));
-    expect(cedo.foraDaJanela).toBe(true);
-    expect(base.enviados).toEqual([]);
-
-    const r8 = await rotinaDoEnvioAutomatico(AS_8H);
-    expect(r8).toMatchObject({ naFila: 1, enviados: 1, ficaram: 0 });
+    expect(r).toEqual({ estado: "enviado", receberam: 3 });
     expect(base.enviados).toEqual([9101]);
-    expect(base.tabela.get(9101)?.estado).toBe("enviado");
-
-    // A passagem seguinte não reenvia.
-    await rotinaDoEnvioAutomatico(new Date("2026-11-23T09:15:00Z"));
+    expect(base.historico.some((h) => h.includes("já o têm no painel e na app") && h.includes("sai às 9h00"))).toBe(true);
+    expect(base.historico.some((h) => h.includes("fica na fila"))).toBe(false);
+    // A rotina da manhã não o reenvia.
+    await rotinaDoEnvioAutomatico(AS_8H);
     expect(base.enviados).toEqual([9101]);
   });
 
-  it("às 9h00 volta a ver as condições: cancelado de noite, não sai", async () => {
-    await seguirSozinhoParaOsParceiros(9101, { origem: "registado", agora: DE_NOITE });
+  it("de dia não leva a linha da noite", async () => {
+    await seguirSozinhoParaOsParceiros(9101, { origem: "pedir_o_que_falta", agora: DE_TARDE });
+    expect(base.enviados).toEqual([9101]);
+    expect(base.historico.some((h) => h.includes("já o têm no painel e na app"))).toBe(false);
+  });
+
+  it("uma linha que ficou na fila de antes: a rotina solta-a já de noite", async () => {
+    poeNaFila(9101);
+    const cedo = await rotinaDoEnvioAutomatico(new Date("2026-11-23T05:45:00Z"));
+    expect(cedo.foraDaJanela).toBe(true);
+    expect(cedo).toMatchObject({ naFila: 1, enviados: 1 });
+    expect(base.enviados).toEqual([9101]);
+    await rotinaDoEnvioAutomatico(AS_8H);
+    expect(base.enviados).toEqual([9101]);
+  });
+
+  it("a fila volta a ver as condições: cancelado entretanto, não sai", async () => {
+    poeNaFila(9101);
     base.pedido = { ...PEDIDO_COMPLETO, status: "cancelado" };
     const r8 = await rotinaDoEnvioAutomatico(AS_8H);
     expect(r8).toMatchObject({ naFila: 1, enviados: 0, ficaram: 1 });
     expect(base.enviados).toEqual([]);
   });
 
-  it("enviado à mão pela equipa de noite: às 9h00 não sai outra vez", async () => {
-    await seguirSozinhoParaOsParceiros(9101, { origem: "registado", agora: DE_NOITE });
+  it("enviado à mão pela equipa entretanto: a fila não o manda outra vez", async () => {
+    poeNaFila(9101);
     base.negs = [{ estado: "aberta" }];
     await rotinaDoEnvioAutomatico(AS_8H);
     expect(base.enviados).toEqual([]);
@@ -526,7 +545,7 @@ describe("o interruptor de emergência desligado: nada sai", () => {
     expect((await linhasDoEnvioAutomaticoNaMesa([9101])).get(9101)).toContain("enviaria a 3 parceiros");
   });
   it("a fila também espera", async () => {
-    await seguirSozinhoParaOsParceiros(9101, { origem: "pedir_o_que_falta", agora: DE_NOITE });
+    poeNaFila(9101);
     base.interruptor = 0;
     const r8 = await rotinaDoEnvioAutomatico(AS_8H);
     expect(r8.desligado).toBe(true);
@@ -705,14 +724,12 @@ describe("d2 — outro pedido aberto do mesmo contacto nos últimos 7 dias", () 
 });
 
 describe("d2 — a fila não prende: o que já não pode seguir sai dela, com o motivo", () => {
-  /** Uma fila de `n` pedidos, todos completos e distintos, postos na fila de noite. */
+  /** Uma fila de `n` pedidos, todos completos e distintos, que ficaram na fila de antes da d226. */
   async function filaDe(n: number): Promise<number[]> {
     const ids = Array.from({ length: n }, (_, i) => 9300 + i);
     for (const id of ids) {
       base.pedidos.set(id, { ...PEDIDO_COMPLETO, id, contactPhone: `91000${String(id).slice(-4).padStart(4, "0")}`, contactEmail: null });
-      await seguirSozinhoParaOsParceiros(id, { origem: "pedir_o_que_falta", agora: DE_NOITE });
-      const l = base.tabela.get(id);
-      if (l) l.criadoEm = new Date(DE_NOITE.getTime() + (id - 9300) * 1000);
+      poeNaFila(id, new Date(DE_NOITE.getTime() + (id - 9300) * 1000));
     }
     return ids;
   }
@@ -797,14 +814,21 @@ describe("d2 — o resumo da rotina diz sempre quantos havia na fila", () => {
     expect(resumoDaRotinaDoEnvioAutomatico(r)).toBe("0 na fila");
   });
   it("com fila: quantos havia, enviados, ficaram e tirados", async () => {
-    await seguirSozinhoParaOsParceiros(9101, { origem: "pedir_o_que_falta", agora: DE_NOITE });
+    poeNaFila(9101);
     const r = await rotinaDoEnvioAutomatico(AS_8H);
     expect(resumoDaRotinaDoEnvioAutomatico(r)).toBe("1 na fila: 1 enviado(s), 0 ficaram nos «por enviar», 0 tirado(s) da fila");
   });
-  it("fora das 9h–20h também conta (e desligado)", async () => {
-    await seguirSozinhoParaOsParceiros(9101, { origem: "pedir_o_que_falta", agora: DE_NOITE });
+  it("fora das 9h–20h também conta e também solta (d226); desligado, nada", async () => {
+    poeNaFila(9101);
+    base.interruptor = 0;
+    const offCedo = await rotinaDoEnvioAutomatico(new Date("2026-11-23T08:45:00Z"));
+    expect(resumoDaRotinaDoEnvioAutomatico(offCedo)).toBe("desligado nas Configs (1 na fila)");
+    base.interruptor = 1;
     const cedo = await rotinaDoEnvioAutomatico(new Date("2026-11-23T08:45:00Z"));
-    expect(resumoDaRotinaDoEnvioAutomatico(cedo)).toBe("fora das 9h–20h (1 na fila)");
+    expect(resumoDaRotinaDoEnvioAutomatico(cedo)).toBe(
+      "fora das 9h–20h: segue para o painel e a app, WhatsApp aos parceiros às 9h00; 1 na fila: 1 enviado(s), 0 ficaram nos «por enviar», 0 tirado(s) da fila",
+    );
+    poeNaFila(9102);
     base.interruptor = 0;
     const off = await rotinaDoEnvioAutomatico(AS_8H);
     expect(resumoDaRotinaDoEnvioAutomatico(off)).toBe("desligado nas Configs (1 na fila)");

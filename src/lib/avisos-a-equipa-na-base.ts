@@ -311,7 +311,38 @@ async function lerDoNossoLado(agora: Date): Promise<LinhaDoNossoLado[]> {
 async function lerPorDecidir(): Promise<PedidoPorDecidir[]> {
   const db = await import("./db");
   const pedidos = await db.pedidosPorPromover(100);
-  return pedidos.map((p) => ({ id: Number(p.id), criadoEm: instanteDaBase(p.createdAt as unknown as string | Date) }));
+  /*
+   * d226: O AVISO DIZ PORQUE FICOU — a mesma linha da Mesa: o que falta
+   * (`linhaDoIncompletoNaMesa`) ou o motivo do envio automático. Sem ela, o
+   * aviso sai como antes.
+   */
+  const porque = await porqueFicouCadaUm(pedidos).catch(() => new Map<number, string>());
+  return pedidos.map((p) => ({
+    id: Number(p.id),
+    criadoEm: instanteDaBase(p.createdAt as unknown as string | Date),
+    porque: porque.get(Number(p.id)) ?? null,
+  }));
+}
+
+async function porqueFicouCadaUm(
+  pedidos: Awaited<ReturnType<typeof import("./db").pedidosPorPromover>>,
+): Promise<Map<number, string>> {
+  const { oQueFaltaNoPedido } = await import("./o-que-falta-no-pedido");
+  const { linhaDoIncompletoNaMesa } = await import("./envio-automatico-aos-parceiros");
+  const { linhasDoEnvioAutomaticoNaMesa } = await import("./envio-automatico-aos-parceiros-na-base");
+  const envios = await linhasDoEnvioAutomaticoNaMesa(pedidos.map((p) => Number(p.id)));
+  const m = new Map<number, string>();
+  for (const { description, filesJson, dataAgendada, rawDoQueFalta, ...p } of pedidos) {
+    const id = Number(p.id);
+    const linha =
+      envios.get(id) ??
+      linhaDoIncompletoNaMesa(
+        oQueFaltaNoPedido({ ...p, description, filesJson, dataAgendada, rawOrderJson: rawDoQueFalta } as Parameters<typeof oQueFaltaNoPedido>[0]),
+        p.serviceType,
+      );
+    if (linha) m.set(id, linha);
+  }
+  return m;
 }
 
 function dependencias(agora: Date): DependenciasDosAvisos {

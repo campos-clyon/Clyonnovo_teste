@@ -522,14 +522,33 @@ describe("a espera: nunca antes dos 10 minutos", () => {
     expect(base.enviados.map((e) => e.id)).toEqual([id]);
   });
 
-  it("de noite: na fila para as 9h00, e o cartão diz quando", async () => {
+  it("d226 — de noite segue logo (painel e app), sem esperar pelas 9h00", async () => {
     const id = pedido({ createdAt: new Date("2026-11-23T21:40:00Z") });
     const r = await rotinaDoEnvioAutomatico(DE_NOITE);
     expect(r.foraDaJanela).toBe(true);
-    expect(base.enviados).toEqual([]);
-    expect((await linhasDoEnvioAutomaticoNaMesa([id], DE_NOITE)).get(id)).toBe("Segue sozinho a 24/11 às 09:00, para 3 parceiros.");
+    expect(base.enviados.map((e) => e.id)).toEqual([id]);
+    expect(base.historico.some((h) => h.id === id && h.message.includes("o aviso pelo WhatsApp sai às 9h00"))).toBe(true);
+    // A passagem das 9h00 não o manda outra vez.
     await rotinaDoEnvioAutomatico(new Date("2026-11-24T09:00:00Z"));
     expect(base.enviados.map((e) => e.id)).toEqual([id]);
+  });
+
+  it("d226 — de noite a espera dos 10 minutos continua, e o cartão diz a passagem seguinte (não as 9h00)", async () => {
+    const id = pedido({ createdAt: new Date("2026-11-23T22:25:00Z") });
+    await rotinaDoEnvioAutomatico(DE_NOITE);
+    expect(base.enviados).toEqual([]);
+    expect((await linhasDoEnvioAutomaticoNaMesa([id], DE_NOITE)).get(id)).toBe("Segue sozinho às 22:45, para 3 parceiros.");
+    await rotinaDoEnvioAutomatico(new Date("2026-11-23T22:45:00Z"));
+    expect(base.enviados.map((e) => e.id)).toEqual([id]);
+  });
+
+  it("d226 — de noite o cliente do WhatsApp não recebe o «já seguiu» (janela do cliente, d186)", async () => {
+    base.fio = [{ direccao: "in", texto: "Boa noite, queria uma recolha.", haSegundos: 3 * 3600 }];
+    const id = pedido({ createdAt: new Date("2026-11-23T21:40:00Z") }, "whatsapp");
+    await rotinaDoEnvioAutomatico(DE_NOITE);
+    expect(base.enviados.map((e) => e.id)).toEqual([id]);
+    expect(base.avisos).toEqual([]);
+    expect(base.historico.some((h) => h.id === id && h.message.includes("fora da janela do cliente"))).toBe(true);
   });
 
   it("os da Vitória continuam como na d87: seguem logo, sem a espera", async () => {
