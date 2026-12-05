@@ -20,11 +20,9 @@ export function safeParseRaw(json?: string | null): Record<string, any> {
   try { return json ? JSON.parse(json) : {}; } catch { return {}; }
 }
 
-export function isMudancaType(serviceType?: string | null): boolean {
-  if (!serviceType) return false;
-  const v = serviceType.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  return v === "mudanca" || v === "moving";
-}
+// Puro, em `e-mudanca.ts`: os ecrãs importam-no de lá, sem arrastar o modelo de IA (d228).
+import { isMudancaType } from "./e-mudanca";
+export { isMudancaType };
 
 export function getMovingAddresses(order: Record<string, any>) {
   const raw = safeParseRaw(order.rawOrderJson);

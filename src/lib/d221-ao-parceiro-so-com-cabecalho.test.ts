@@ -4,6 +4,9 @@ import { NextRequest } from "next/server";
 /**
  * d221 (05-12-2026) — a rota de pagar ao parceiro já não aceita o token no
  * endereço (`?token=`): só no cabeçalho (e no corpo, no POST). Dados de teste.
+ *
+ * relógio: datas explícitas — nenhum caso chega a ler o dia: o acesso ao
+ * pagamento é fingido e recusa (403) antes de a rota fazer contas com datas.
  */
 
 vi.mock("@/lib/db", async (original) => ({

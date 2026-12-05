@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useAdminAuth, useEAdministrador } from "@/hooks/useAdminAuth";
 import EnviarValorFinalAoCliente from "@/components/admin/EnviarValorFinalAoCliente";
 import { ROTULO_DO_BOTAO, emEuros } from "@/lib/cliente-paga-a-clyon";
-import { isMudancaType } from "@/lib/calendar-helpers";
+import { isMudancaType } from "@/lib/e-mudanca";
 import { FATURA_UNICA_DESDE_CURTA } from "@/lib/taxas-plataforma";
 
 /**

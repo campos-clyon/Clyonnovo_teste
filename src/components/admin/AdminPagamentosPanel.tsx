@@ -101,7 +101,7 @@ import FolhaFinalDaMudanca from "@/components/admin/FolhaFinalDaMudanca";
 import ClientePagaAClyon from "@/components/admin/ClientePagaAClyon";
 import { avisoDaReserva } from "@/lib/acordos-fora-da-regra";
 import AnularAReferencia from "@/components/admin/AnularAReferencia";
-import { isMudancaType } from "@/lib/calendar-helpers";
+import { isMudancaType } from "@/lib/e-mudanca";
 import {
   FILTRO_DA_ORIGEM_VAZIO,
   contarPorConferir,

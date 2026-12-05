@@ -6,7 +6,7 @@ import { AVISO_SEM_GUIA_NO_BACKOFFICE, fetchComAConfirmacaoDaGuia } from "@/lib/
 import RegistoReal from "@/components/admin/RegistoReal";
 import FolhaFinalDaMudanca from "@/components/admin/FolhaFinalDaMudanca";
 import ClientePagaAClyon from "@/components/admin/ClientePagaAClyon";
-import { isMudancaType } from "@/lib/calendar-helpers";
+import { isMudancaType } from "@/lib/e-mudanca";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Ban,

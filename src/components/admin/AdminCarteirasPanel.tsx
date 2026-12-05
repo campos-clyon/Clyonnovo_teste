@@ -29,7 +29,7 @@ import DinheiroDoProfissional from "@/components/admin/DinheiroDoProfissional";
 import { estadoDaParteEmPalavras, type EstadoDaParte } from "@/lib/cobrancas-ao-profissional";
 
 import { NOMES_DOS_SERVICOS } from "@/lib/service-categories";
-import { isMudancaType } from "@/lib/calendar-helpers";
+import { isMudancaType } from "@/lib/e-mudanca";
 import FolhaFinalDaMudanca from "@/components/admin/FolhaFinalDaMudanca";
 /**
  * Quem tem dinheiro a receber, e por onde lho mandar.

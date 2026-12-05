@@ -5,7 +5,7 @@ import { AVISO_SEM_GUIA_NO_BACKOFFICE, fetchComAConfirmacaoDaGuia, SELO_SEM_GUIA
 import type { SemDia } from "@/lib/trabalho-sem-dia";
 import RegistoReal from "@/components/admin/RegistoReal";
 import FolhaFinalDaMudanca from "@/components/admin/FolhaFinalDaMudanca";
-import { isMudancaType } from "@/lib/calendar-helpers";
+import { isMudancaType } from "@/lib/e-mudanca";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AlteracoesDoCliente from "./AlteracoesDoCliente";
 import DoNossoLado from "./DoNossoLado";
