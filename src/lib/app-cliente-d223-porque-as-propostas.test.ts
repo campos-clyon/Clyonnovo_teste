@@ -9,7 +9,7 @@ import { PERGUNTA_PORQUE_AS_PROPOSTAS_SAO_DIFERENTES, PORQUE_AS_PROPOSTAS_SAO_DI
  * frase que o servidor devolve — nunca escrita à mão na app.
  */
 const ler = (f: string) => readFileSync(join(process.cwd(), f), "utf8").replace(/\r\n/g, "\n");
-const semComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
+const semComentarios = (s: string) => s.replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "").replace(/^[ \t]*\/\/.*$/gm, "");
 
 describe("d223 app de cliente: porque é que as propostas são diferentes", () => {
   const vista = semComentarios(ler("app-cliente/src/componentes/VistaDoPedido.tsx"));
