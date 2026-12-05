@@ -149,6 +149,9 @@ const ESTA_SEMANA = new Set(["this_week", "esta_semana", "semana"]);
 /** «Na próxima semana» — 10-10-2026: a semana de segunda a domingo a seguir à do pedido. */
 const PROXIMA_SEMANA = new Set(["next_week", "proxima_semana"]);
 
+/** d226b: o que o parceiro lê quando o cliente ainda não disse o dia. */
+export const DATA_A_COMBINAR = "Data a combinar com o cliente";
+
 /**
  * Quando é o trabalho, do ponto de vista de quem o vai fazer.
  *
@@ -295,6 +298,22 @@ export function quandoEOTrabalho(t: Entrada, agora: Date = new Date()): QuandoDo
         : "Sem dia nem hora marcados — combine-os com o cliente.",
       passou,
       origem: "janela",
+    };
+  }
+
+  /*
+   * d226b (05-12-2026): SEM DATA E SEM URGÊNCIA, o cliente ainda não disse o
+   * dia — o pedido segue na mesma para os parceiros e o dia pede-se-lhe. Não
+   * se diz «sem pressa», que seria inventar: diz-se que é a combinar.
+   */
+  if (!palavra) {
+    return {
+      curto: "A combinar",
+      dia: DATA_A_COMBINAR,
+      hora: null,
+      aviso: "O cliente ainda não disse o dia. Proponha na mesma e combine-o com ele.",
+      passou: false,
+      origem: "sem_data",
     };
   }
 

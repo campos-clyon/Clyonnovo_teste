@@ -23,7 +23,8 @@ import { haQuantoFalouAEquipa, HORAS_SEM_PISAR_A_EQUIPA } from "./pedido-em-curs
  * condições daqui se cumprem. Basta uma falhar para ficar nos «por enviar»
  * como hoje, com o motivo no cartão.
  *
- *   · já não falta nada (`oQueFaltaNoPedido`, a lista do «Pedir o que falta»);
+ *   · já não falta nada (`oQueFaltaNoPedido`, a lista do «Pedir o que falta»)
+ *     — menos a data e o número da porta, que desde a d226b não travam;
  *   · código postal válido e a morada com coordenadas válidas (sem elas a
  *     distribuição não mede o raio de ninguém);
  *   · serviço da lista que a CLYON faz (recolhas, esvaziamentos, mudanças,
@@ -140,13 +141,34 @@ export const MOTIVOS_DO_ENVIO_AUTOMATICO: Readonly<Record<MotivoDoEnvioAutomatic
 /**
  * O DIA PEDIDO JÁ PASSOU? — conta-se em Lisboa (hora-de-lisboa.ts), nunca no
  * fuso do servidor. Hoje ainda vale; um dia antes de hoje já não. Sem data (ou
- * uma data que não se lê), não passou: a falta de data é a «incompleto» que a
- * vê.
+ * uma data que não se lê), não passou: desde a d226b a falta de data já não
+ * trava o envio (o parceiro lê «Data a combinar com o cliente»).
  */
 export function dataPedidaJaPassou(dataAgendada: Date | string | null | undefined, agora: Date): boolean {
   const d = instanteDaBase(dataAgendada ?? null);
   if (!d) return false;
   return diaEmLisboa(d) < diaEmLisboa(agora);
+}
+
+/**
+ * d226b (CEO e dono, 05-12-2026: «Sim, aplica») — A DATA E O NÚMERO DA PORTA
+ * NÃO TRAVAM O ENVIO AOS PARCEIROS. Um terço da espera vinha de pedidos retidos
+ * só por isto. O pedido segue; o parceiro lê «Data a combinar com o cliente» e
+ * a morada como está (sem inventar o número). Continuam a ser pedidos ao
+ * cliente, e continuam a travar mais à frente o que já travavam (a confirmação
+ * do dia, a referência de pagamento). O dia que já passou («data_passada»)
+ * continua a travar.
+ */
+export const FALTAS_QUE_NAO_TRAVAM_O_ENVIO: readonly ChaveDaFalta[] = Object.freeze(["numeroDaPorta", "data"] as ChaveDaFalta[]);
+
+/** As faltas que travam o envio aos parceiros — todas menos a data e o número da porta (d226b). */
+export function faltasQueTravamOEnvio(faltas: readonly unknown[] | null | undefined): ChaveDaFalta[] {
+  return arrumarAsFaltas(faltas).filter((c) => !FALTAS_QUE_NAO_TRAVAM_O_ENVIO.includes(c));
+}
+
+/** As faltas que seguem com o pedido e continuam a pedir-se ao cliente (a data, o número da porta). */
+export function faltasQueSeguemComOPedido(faltas: readonly unknown[] | null | undefined): ChaveDaFalta[] {
+  return arrumarAsFaltas(faltas).filter((c) => FALTAS_QUE_NAO_TRAVAM_O_ENVIO.includes(c));
 }
 
 /** O que as regras puras precisam de saber do pedido. */
@@ -155,7 +177,7 @@ export type CandidatoAoEnvioAutomatico = {
   serviceType: string | null | undefined;
   contactName: string | null | undefined;
   contactEmail: string | null | undefined;
-  /** O que falta, pela lista do «Pedir o que falta» (`oQueFaltaNoPedido`). */
+  /** O que falta, pela lista do «Pedir o que falta» (`oQueFaltaNoPedido`). A data e o número da porta não contam (d226b). */
   faltas: readonly ChaveDaFalta[];
   codigoPostal: string | null | undefined;
   valorFixoClyon?: unknown;
@@ -204,7 +226,8 @@ export function porqueNaoSegueSozinho(
   if (c.valorFixoClyon != null) return "trabalho_clyon";
   if (!servicoDaListaDaClyon(c.serviceType)) return "servico_fora";
   if (eDeTeste(c.contactName, c.contactEmail, emailsDeTeste)) return "de_teste";
-  if (arrumarAsFaltas(c.faltas).length > 0) return "incompleto";
+  // d226b: a data e o número da porta já não travam — só as outras faltas.
+  if (faltasQueTravamOEnvio(c.faltas).length > 0) return "incompleto";
   if (dataPedidaJaPassou(c.dataAgendada, c.agora ?? new Date())) return "data_passada";
   if (!codigoPostalValido(c.codigoPostal)) return "sem_codigo_postal";
   if (c.porTraduzir) return "por_traduzir";
@@ -360,6 +383,14 @@ export function linhaDoEnvioAutomaticoNaMesa(
 export function linhaDoIncompletoNaMesa(faltas: readonly unknown[] | null | undefined, servico?: string | null): string | null {
   const chaves = arrumarAsFaltas(faltas);
   if (chaves.length === 0) return null;
+  /*
+   * d226b: só a data e/ou o número da porta já não seguram o pedido — a linha
+   * deixa de dizer «Não seguiu…» e diz que segue sem eles, e que se pedem ao cliente.
+   */
+  if (faltasQueTravamOEnvio(chaves).length === 0) {
+    const semEles = listaPorExtenso(chaves.map((c) => rotuloDaFalta(c, servico)));
+    return `Segue para os parceiros sem ${semEles} — a pedir ao cliente.`;
+  }
   const lista = listaPorExtenso(chaves.map((c) => rotuloDaFalta(c, servico)));
   return `Não seguiu para os parceiros: falta ${lista}.`;
 }

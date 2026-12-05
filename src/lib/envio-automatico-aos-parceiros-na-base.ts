@@ -49,12 +49,12 @@ import { avaliarAlcance } from "@/lib/distribuir-pedido";
 import { enviarAosProfissionais } from "@/lib/enviar-aos-profissionais";
 import { foraDaZonaDoPedido } from "@/lib/fora-da-zona-na-base";
 import { urlDeAccao } from "@/lib/url-do-site";
-import { arrumarAsFaltas } from "@/lib/mensagem-do-que-falta";
 import {
   aEquipaEscreveuDepoisDoModelo,
   canalDoAvisoAoCliente,
   coordenadasValidas,
   estimativaComIva,
+  faltasQueTravamOEnvio,
   historicoDaEspera,
   historicoDoEnvioDeNoite,
   historicoDoQueFicou,
@@ -759,7 +759,8 @@ async function varrerOsOrcamentosNovos(
     const id = Number(p.id);
     const { description, filesJson, dataAgendada, rawDoQueFalta, ...resto } = p;
     const faltas = oQueFaltaNoPedido({ ...resto, description, filesJson, dataAgendada, rawOrderJson: rawDoQueFalta } as unknown as PedidoParaOQueFalta);
-    if (arrumarAsFaltas(faltas).length > 0) continue;
+    // d226b: a data e o número da porta já não deixam o pedido de fora — só as outras faltas.
+    if (faltasQueTravamOEnvio(faltas).length > 0) continue;
     const l = porId.get(id);
     if (!l) {
       nuncaVistos.push(id);

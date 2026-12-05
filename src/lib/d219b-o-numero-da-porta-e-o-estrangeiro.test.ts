@@ -123,7 +123,9 @@ describe("2. a Vitória pede o número da porta antes do resumo", () => {
 
 describe("3. a Mesa diz porque é que o incompleto não seguiu", () => {
   it("a linha diz o que falta; sem faltas, nada", () => {
-    expect(linhaDoIncompletoNaMesa(["numeroDaPorta"])).toBe("Não seguiu para os parceiros: falta número da porta.");
+    // d226b: só o número da porta já não segura o pedido — segue, e pede-se ao cliente.
+    expect(linhaDoIncompletoNaMesa(["numeroDaPorta"])).toBe("Segue para os parceiros sem número da porta — a pedir ao cliente.");
+    expect(linhaDoIncompletoNaMesa(["descricao"])).toMatch(/^Não seguiu para os parceiros: falta /);
     expect(linhaDoIncompletoNaMesa(["fotografias", "numeroDaPorta"])).toMatch(/^Não seguiu para os parceiros: falta .+ e .+\.$/);
     expect(linhaDoIncompletoNaMesa([])).toBeNull();
     expect(linhaDoIncompletoNaMesa(null)).toBeNull();

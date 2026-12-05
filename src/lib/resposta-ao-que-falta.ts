@@ -288,6 +288,13 @@ export const PEDIDO_JA_SEGUIU =
 // d91 (3.8): «posso enviar a foto amanhã?» passa a ter resposta tranquila.
 export const PODE_ENVIAR_O_QUE_FALTA =
   "Pode enviar quando lhe der jeito, mesmo amanhã: fica tudo guardado no pedido. Com isso, o pedido fica completo e segue para os parceiros da sua zona.";
+/**
+ * d226b: o pedido JÁ SEGUIU para os parceiros, mas ainda falta a data ou o
+ * número da porta (que já não travam o envio). Pede-se na mesma, sem dizer que
+ * «com isso segue» — já seguiu.
+ */
+export const JA_SEGUIU_E_PODE_ENVIAR_O_QUE_FALTA =
+  "O seu pedido já seguiu para os parceiros da sua zona. Pode enviar o que falta quando lhe der jeito: fica tudo guardado no pedido. As propostas chegam-lhe por aqui.";
 /** O que não se percebeu ficou nas notas. */
 export const PORMENORES_NAS_NOTAS = "Outros pormenores, nas notas do pedido";
 
@@ -338,7 +345,11 @@ export function respostaAoQueFalta(p: ParaAResposta): string {
   }
   const faltam = arrumarAsFaltas(p.faltam);
   if (faltam.length > 0) {
-    linhas.push("Ainda falta:", ...faltam.map((c) => `- ${comMaiuscula(rotuloDaFalta(c, p.servico))}`), PODE_ENVIAR_O_QUE_FALTA);
+    linhas.push(
+      "Ainda falta:",
+      ...faltam.map((c) => `- ${comMaiuscula(rotuloDaFalta(c, p.servico))}`),
+      p.jaSeguiu ? JA_SEGUIU_E_PODE_ENVIAR_O_QUE_FALTA : PODE_ENVIAR_O_QUE_FALTA,
+    );
   } else {
     linhas.push(p.jaSeguiu ? PEDIDO_JA_SEGUIU : PEDIDO_FICA_COMPLETO);
   }

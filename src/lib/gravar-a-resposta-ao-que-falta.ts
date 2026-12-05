@@ -146,8 +146,9 @@ export async function gravarARespostaAoQueFalta(x: {
    * Pela MESMA função da Mesa.
    */
   let jaSeguiu = false;
-  const { arrumarAsFaltas } = await import("./mensagem-do-que-falta");
-  if (arrumarAsFaltas(fim.faltas).length === 0) {
+  // d226b: a data e o número da porta já não travam o envio — seguem a pedir-se ao cliente.
+  const { faltasQueTravamOEnvio } = await import("./envio-automatico-aos-parceiros");
+  if (faltasQueTravamOEnvio(fim.faltas).length === 0) {
     const { seguirSozinhoParaOsParceiros } = await import("./envio-automatico-aos-parceiros-na-base");
     const envio = await seguirSozinhoParaOsParceiros(id, { origem: "pedir_o_que_falta", porTraduzir }).catch(() => null);
     jaSeguiu = envio?.estado === "enviado";
