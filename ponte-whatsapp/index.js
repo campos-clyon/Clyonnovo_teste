@@ -46,6 +46,7 @@ import pkg from "whatsapp-web.js";
 import qrcode from "qrcode-terminal";
 import { deveSairAgora, CODIGO_DA_SAIDA_DIARIA } from "./saida-diaria.js";
 import { editarMensagem, EdicaoQueNaoSaiu, corpoDaConfirmacao } from "./editar-mensagem.js";
+import { enviarComOLid, NumeroSemWhatsApp } from "./numero-sem-lid.js";
 
 const { Client, LocalAuth, MessageMedia } = pkg;
 
@@ -689,7 +690,8 @@ async function enviar(telefone, texto) {
   marcarAEnviar(chave);
   let m;
   try {
-    m = await client.sendMessage(chatIdDe(telefone), texto);
+    // d225: «No LID for user» — pergunta-se o LID ao WhatsApp e tenta-se uma vez mais.
+    m = await enviarComOLid(client, chatIdDe(telefone), () => client.sendMessage(chatIdDe(telefone), texto));
   } catch (e) {
     desmarcarAEnviar(chave);
     throw e;
@@ -804,7 +806,9 @@ async function enviarImagem(telefone, url, legenda) {
   else imagensSemLegendaAEnviar++;
   let m;
   try {
-    m = await client.sendMessage(chatIdDe(telefone), media, texto ? { caption: texto } : {});
+    m = await enviarComOLid(client, chatIdDe(telefone), () =>
+      client.sendMessage(chatIdDe(telefone), media, texto ? { caption: texto } : {}),
+    );
   } catch (e) {
     if (chave) desmarcarAEnviar(chave);
     else imagensSemLegendaAEnviar = Math.max(0, imagensSemLegendaAEnviar - 1);
@@ -870,6 +874,15 @@ async function despacharPorOrdem(paraEnviar) {
         await site("PATCH", { edicaoFalhou: { id: m.id, porque: e.message } }).catch((x) =>
           log("não consegui registar a edição que falhou:", x.message),
         );
+        continue;
+      }
+      if (e instanceof NumeroSemWhatsApp) {
+        // d225: o WhatsApp diz que o número não existe — o site risca esta e as outras a esse número, e a Mesa di-lo.
+        log("o número não está no WhatsApp:", m.telefone);
+        await site("PATCH", { semWhatsApp: { id: m.id, porque: e.message } }).catch((x) =>
+          log("não consegui registar o número sem WhatsApp:", x.message),
+        );
+        falhouPara.add(m.telefone);
         continue;
       }
       if (e instanceof ImagemQueNaoAbriu) {
