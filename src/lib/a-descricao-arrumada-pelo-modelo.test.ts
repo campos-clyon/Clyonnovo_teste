@@ -44,7 +44,8 @@ import {
 import { primeiroPassoEmFalta, type DadosDaRecolha } from "./whatsapp-recolha";
 import { PERGUNTA_ANOTADA } from "./voz-da-vitoria";
 import { descricaoParaOAviso, eDescricaoArrumada } from "./aviso-de-pedido-ao-profissional";
-import { MODELO_ACTUAL } from "./modelo-do-gemini";
+import { MODELO_DA_IA } from "./modelo-da-ia";
+import { iaFingida, type IaFingida, type PassoDoGuiao } from "./ia-fingida-para-testes";
 import { NOME_DO_USO, USOS_DA_IA } from "./saude-da-ia";
 
 /**
@@ -72,24 +73,9 @@ vi.mock("./saude-da-ia-na-base", () => ({
   falhasDaIa: async () => [],
 }));
 
-/** Como responde cada chamada ao modelo, pela ordem; o que sobra repete a última. */
-let respostas: Array<{ erro?: string; texto?: string; nunca?: boolean }> = [];
-const chamados: string[] = [];
-vi.mock("@google/generative-ai", () => ({
-  GoogleGenerativeAI: class {
-    getGenerativeModel({ model }: { model: string }) {
-      return {
-        generateContent: async () => {
-          chamados.push(model);
-          const r = respostas[Math.min(chamados.length - 1, respostas.length - 1)] ?? { erro: "sem resposta" };
-          if (r.nunca) return new Promise(() => {});
-          if (r.erro) throw new Error(r.erro);
-          return { response: { text: () => r.texto ?? "" } };
-        },
-      };
-    }
-  },
-}));
+/** Como responde cada chamada ao modelo, pela ordem; o que sobra repete a última (o Claude fingido, d228). */
+let ia: IaFingida;
+const responder = (r: PassoDoGuiao[]) => ia.repor(r);
 
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 const semComentarios = (s: string) => s.replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "").replace(/^\s*\/\/.*$/gm, "");
@@ -469,7 +455,7 @@ describe("4. o texto gerado: sem preços, sem contactos, sem moradas — e nada 
   it("o modelo recebe o esquema da resposta, com as seis chaves obrigatórias", () => {
     expect(ESQUEMA_DA_RESPOSTA.required).toEqual(["paraLevar", "confirmarSeTambemVai", "quando", "estacionamento", "notas", "porConfirmar"]);
     const FONTE = ler("src/lib/descricao-pelo-modelo.ts");
-    expect(FONTE).toContain("responseSchema: ESQUEMA_DA_RESPOSTA as never");
+    expect(FONTE).toContain("esquema: ESQUEMA_DA_RESPOSTA,");
     // A forma da resposta vai ao registo, nunca o conteúdo.
     expect(formaDaResposta(' {"a":1} ', "MAX_TOKENS")).toBe('texto 7 car., começa por "{", acabou por MAX_TOKENS');
   });
@@ -489,13 +475,10 @@ describe("5. o modelo a falhar: fica a descrição das regras, e a falha fica à
   beforeEach(() => {
     anotadas.length = 0;
     travadas.length = 0;
-    chamados.length = 0;
-    respostas = [];
-    process.env.GEMINI_API_KEY = "chave-de-teste";
-    delete process.env.WHATSAPP_GEMINI_MODEL;
-    delete process.env.GEMINI_MODEL;
+    ia = iaFingida();
   });
   afterEach(() => {
+    ia.largar();
     process.env = { ...antes };
     vi.useRealTimers();
   });
@@ -506,36 +489,36 @@ describe("5. o modelo a falhar: fica a descrição das regras, e a falha fica à
   });
 
   it("a escrever bem: o texto sai no formato, e o termómetro limpa", async () => {
-    respostas = [{ texto: JSON.stringify(BOA) }];
+    responder([{ texto: JSON.stringify(BOA) }]);
     const r = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.texto.startsWith("Para levar: 2 roupeiros")).toBe(true);
     // E as sugestões para o formulário (d84): aqui, nada que a conversa diga e o campo não tenha.
     if (r.ok) expect(r.sugestoes).toEqual([]);
-    expect(chamados).toEqual([MODELO_ACTUAL]);
+    expect(ia.pedidos.map((p) => p.model)).toEqual([MODELO_DA_IA]);
     expect(anotadas).toEqual([{ uso: "descricao", motivo: null }]);
   }, COM_TEMPO);
 
-  it("sem quota (429): diz porquê, e fica anotado no termómetro", async () => {
-    respostas = [{ erro: "[429 Too Many Requests] You exceeded your current quota" }];
+  it("sem créditos na Anthropic: diz porquê, e fica anotado no termómetro", async () => {
+    responder([{ erro: "Your credit balance is too low to access the Anthropic API.", estado: 400 }]);
     const r = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.motivo).toContain("429");
+    if (!r.ok) expect(r.motivo).toContain("sem créditos");
     expect(anotadas.at(-1)?.uso).toBe("descricao");
     expect(anotadas.at(-1)?.motivo).toContain("ficou a descrição das regras");
   }, COM_TEMPO);
 
   it("uma resposta fora das regras não se usa — nem se pergunta a outro modelo", async () => {
-    respostas = [{ texto: JSON.stringify({ ...BOA, notas: ["Fica por cerca de 90 euros."] }) }];
+    responder([{ texto: JSON.stringify({ ...BOA, notas: ["Fica por cerca de 90 euros."] }) }]);
     const r = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/fora das regras \(falou de preços/);
-    expect(chamados).toHaveLength(1);
+    expect(ia.chamadas()).toBe(1);
     // A guarda a funcionar não é uma avaria (d166): vai para as travadas, não para as falhas.
     expect(anotadas).toEqual([]);
     expect(travadas.at(-1)?.uso).toBe("descricao");
     expect(travadas.at(-1)?.motivo).toMatch(/fora das regras \(falou de preços.*ficou a descrição das regras/);
-    respostas = [{ texto: "Aqui está a descrição: sofá e mesa." }];
+    responder([{ texto: "Aqui está a descrição: sofá e mesa." }]);
     const fora = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(!fora.ok && fora.motivo).toMatch(/fora do formato \(texto \d+ car\./);
     expect(!fora.ok && fora.motivo).not.toContain("sofá");
@@ -544,17 +527,17 @@ describe("5. o modelo a falhar: fica a descrição das regras, e a falha fica à
     expect(anotadas.at(-1)?.motivo).toMatch(/fora do formato/);
   }, COM_TEMPO);
 
-  it("fora do formato: pergunta-se outra vez (ao mesmo, se a escada só tem um) — 01-11-2026", async () => {
-    respostas = [{ texto: "isto não é JSON" }, { texto: JSON.stringify(BOA) }];
+  it("fora do formato: pergunta-se outra vez (ao mesmo modelo) — 01-11-2026", async () => {
+    responder([{ texto: "isto não é JSON" }, { texto: JSON.stringify(BOA) }]);
     const r = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(r.ok).toBe(true);
-    expect(chamados).toHaveLength(2);
+    expect(ia.chamadas()).toBe(2);
     expect(anotadas.at(-1)).toEqual({ uso: "descricao", motivo: null });
   }, COM_TEMPO);
 
   it("o tempo esgotado também é uma falha: não fica à espera para sempre", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
-    respostas = [{ nunca: true }];
+    responder([{ demoraMs: 100_000_000 }]);
     let fim: Awaited<ReturnType<typeof escreverADescricao>> | null = null;
     const p = escreverADescricao(fontesDoCaso(), PEDIDO).then((r) => {
       fim = r;
@@ -571,10 +554,11 @@ describe("5. o modelo a falhar: fica a descrição das regras, e a falha fica à
   }, COM_TEMPO);
 
   it("sem chave: diz que ficou a das regras", async () => {
-    delete process.env.GEMINI_API_KEY;
+    ia.largar();
+    delete process.env.ANTHROPIC_API_KEY;
     const r = await escreverADescricao(fontesDoCaso(), PEDIDO);
     expect(r.ok).toBe(false);
-    expect(anotadas).toEqual([{ uso: "descricao", motivo: "sem GEMINI_API_KEY — ficou a descrição das regras" }]);
+    expect(anotadas).toEqual([{ uso: "descricao", motivo: "sem ANTHROPIC_API_KEY — ficou a descrição das regras" }]);
   });
 
   it("na base: falhou, grava a das regras (que não repete blocos) e diz no histórico do pedido", () => {

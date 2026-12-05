@@ -49,11 +49,8 @@ describe("a escada não tem degraus podres nem repetidos", () => {
 });
 
 describe("ninguém volta a escrever o nome do modelo à mão", () => {
-  const FICHEIROS = [
-    "src/lib/whatsapp-compreensao.ts",
-    "src/lib/calendar-helpers.ts",
-    "src/app/api/simulator/analyze/route.ts",
-  ];
+  // Desde a d228 só o áudio fala pelo @google/generative-ai; o resto é o Claude.
+  const FICHEIROS = ["src/lib/whatsapp-audio.ts"];
 
   it("quem fala pelo @google/generative-ai passa por modelo-do-gemini", () => {
     for (const f of FICHEIROS) {
@@ -61,7 +58,7 @@ describe("ninguém volta a escrever o nome do modelo à mão", () => {
       // Fora dos comentários, que contam a história e citam os nomes velhos.
       const codigo = fonte.replace(/^[ \t]*\{?\/\*[\s\S]*?\*\/\}?/gm, "").replace(/^\s*\/\/.*$/gm, "");
       expect({ f, tem: /"gemini-[012]\./.test(codigo) }).toEqual({ f, tem: false });
-      expect(codigo).toMatch(/modeloDoGemini|MODELO_ACTUAL/);
+      expect(codigo).toMatch(/modeloDoGemini|MODELO_ACTUAL|escadaLimpa/);
     }
   });
 

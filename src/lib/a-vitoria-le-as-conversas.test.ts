@@ -108,16 +108,16 @@ describe("quais se lêem em cada passagem", () => {
   });
 
   describe("sem chave do Gemini", () => {
-    const chave = process.env.GEMINI_API_KEY;
+    const chave = process.env.ANTHROPIC_API_KEY;
     afterEach(() => {
-      if (chave === undefined) delete process.env.GEMINI_API_KEY;
-      else process.env.GEMINI_API_KEY = chave;
+      if (chave === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = chave;
     });
     it("não lê nada, e diz porquê", async () => {
-      delete process.env.GEMINI_API_KEY;
+      delete process.env.ANTHROPIC_API_KEY;
       const r = await lerAsConversasParadas();
       expect(r).toMatchObject({ lidas: 0, fechadas: 0 });
-      expect(r.linhas[0]).toContain("GEMINI_API_KEY");
+      expect(r.linhas[0]).toContain("ANTHROPIC_API_KEY");
     });
   });
 });

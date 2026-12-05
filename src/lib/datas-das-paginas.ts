@@ -78,7 +78,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // em vez de «40 – 120 €», nas páginas que a mostram (os cartões, as frases, as tabelas).
   // As três páginas legais dizem a data no próprio texto («Última atualização»).
   "/termos": "2026-12-01",
-  "/privacidade": "2026-12-01",
+  "/privacidade": "2026-12-05", // d228: a Anthropic lê as fotografias e traduz; o Gemini só nos áudios
   "/cookies": "2026-12-01",
 
   // 29-10-2026: «parceiro» em vez de «profissional» em tudo o que o cliente lê

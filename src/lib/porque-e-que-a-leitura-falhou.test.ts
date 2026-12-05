@@ -23,27 +23,27 @@ const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 describe("a leitura diz porque é que não deu", () => {
   it("sem chave, di-lo pelo nome", async () => {
-    const antes = process.env.GEMINI_API_KEY;
-    delete process.env.GEMINI_API_KEY;
+    const antes = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
     try {
       const r = await compreenderFioComMotivo("olá", {});
       expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.motivo).toContain("GEMINI_API_KEY");
+      if (!r.ok) expect(r.motivo).toContain("ANTHROPIC_API_KEY");
     } finally {
-      if (antes != null) process.env.GEMINI_API_KEY = antes;
+      if (antes != null) process.env.ANTHROPIC_API_KEY = antes;
     }
   });
 
   it("sem conversa nenhuma, não culpa o modelo", async () => {
-    const antes = process.env.GEMINI_API_KEY;
-    process.env.GEMINI_API_KEY = "so-para-o-teste";
+    const antes = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = "so-para-o-teste";
     try {
       const r = await compreenderFioComMotivo("   ", {});
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.motivo).toBe("Não há conversa para ler.");
     } finally {
-      if (antes == null) delete process.env.GEMINI_API_KEY;
-      else process.env.GEMINI_API_KEY = antes;
+      if (antes == null) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = antes;
     }
   });
 });
@@ -63,20 +63,20 @@ describe("as três avarias estão escritas à parte", () => {
     expect(COMPREENSAO).toContain("tentar outra vez costuma dar o mesmo");
   });
 
-  it("uma recusa da Google traz o motivo dela", () => {
-    expect(COMPREENSAO).toContain("A Google recusou a leitura");
+  it("uma recusa da Anthropic traz o motivo dela, em palavras (d228)", () => {
+    expect(COMPREENSAO).toContain("return `A leitura falhou: ${msg.slice(0, 300)}`;");
   });
 
   /*
-   * A segunda tentativa corre com um modelo mais fraco e um prazo mais curto.
-   * Se falhar também, dizer «o gemini-2.0-flash demorou mais de 10 s» manda a
-   * pessoa atrás do modelo errado.
+   * Até à d228 havia uma segunda tentativa noutro modelo, e o motivo mostrado
+   * era o da primeira. Desde a d228 é um só modelo (o Claude), com o prazo do
+   * botão inteiro: o motivo é o dessa leitura, e vai ao painel.
    */
-  it("o motivo mostrado é o da PRIMEIRA tentativa, e não o da última", () => {
+  it("o motivo mostrado é o da leitura, e fica anotado", () => {
     const i = COMPREENSAO.indexOf("export async function compreenderFioComMotivo");
     const corpo = COMPREENSAO.slice(i, COMPREENSAO.indexOf("export async function compreenderFio(", i));
-    // `??=` só escreve à primeira: as tentativas seguintes não lhe tocam.
-    expect(corpo).toContain("primeiroMotivo ??= r.motivo;");
+    expect(corpo).toContain("prazos.bom + prazos.reserva");
+    expect(corpo).toContain("await anotar(motivo);");
   });
 });
 

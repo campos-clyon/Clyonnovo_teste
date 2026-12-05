@@ -167,7 +167,7 @@ FORMATO DE RESPOSTA (JSON puro — sem markdown, sem texto extra)
   "customerMessage": "mensagem pronta para o cliente COM o valor estimado incluído (ex: à volta de X € + IVA)",
   "internalNotes": ["nota interna para a equipa"],
   "assistantBriefing": {
-    "itemSummary": { "sofá": 2, "armário": 1 },
+    "itemSummary": [{ "item": "sofá", "quantidade": 2 }, { "item": "armário", "quantidade": 1 }],
     "accessConditions": ["3º andar sem elevador", "corredor estreito"],
     "risks": ["peso elevado", "desmontagem necessária"],
     "estimatedHoursMin": 2,
@@ -265,4 +265,113 @@ PEDIDO A ANALISAR
 ═══════════════════════════════════════════════════════════
 
 ${formattedData}`;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * O FORMATO DA RESPOSTA (structured outputs) — d228, 05-12-2026.
+ *
+ * O orçamento passou do Gemini para o Claude Sonnet, que recebe também as
+ * fotografias. O esquema obriga ao objecto que `parseGeminiResponse` lê (o
+ * mesmo do «FORMATO DE RESPOSTA» acima). A única diferença: o
+ * `itemSummary` vai em lista (`[{ item, quantidade }]`), porque um esquema
+ * estrito não tem chaves livres; a rota volta a pô-lo em `{ "sofá": 2 }`.
+ * ────────────────────────────────────────────────────────────────────────── */
+const NUMERO = { type: "number" } as const;
+const NUMERO_OU_NADA = { anyOf: [{ type: "number" }, { type: "null" }] } as const;
+const TEXTO = { type: "string" } as const;
+const TEXTO_OU_NADA = { anyOf: [{ type: "string" }, { type: "null" }] } as const;
+const FRASES = { type: "array", items: { type: "string" } } as const;
+const CONFIANCA = { type: "string", enum: ["high", "medium", "low"] } as const;
+
+export const ESQUEMA_DO_ORCAMENTO = {
+  type: "object",
+  properties: {
+    status: { type: "string", enum: ["estimated", "onsite_required", "needs_more_info"] },
+    estimatedPriceWithoutVat: NUMERO,
+    vatAmount: NUMERO,
+    estimatedPriceWithVat: NUMERO,
+    estimateMinWithoutVat: NUMERO,
+    estimateMaxWithoutVat: NUMERO,
+    estimateMinWithVat: NUMERO,
+    estimateMaxWithVat: NUMERO,
+    difficultyLevel: { type: "integer" },
+    confidence: CONFIANCA,
+    teamSize: TEXTO,
+    estimatedHoursText: TEXTO,
+    recommendation: { type: "string", enum: ["pode_aprovar", "pedir_fotos", "pedir_info", "visita_presencial"] },
+    summary: TEXTO,
+    assumptions: FRASES,
+    missingFields: FRASES,
+    customerMessage: TEXTO,
+    internalNotes: FRASES,
+    assistantBriefing: {
+      type: "object",
+      properties: {
+        itemSummary: {
+          type: "array",
+          items: { type: "object", properties: { item: TEXTO, quantidade: NUMERO }, required: ["item", "quantidade"] },
+        },
+        accessConditions: FRASES,
+        risks: FRASES,
+        estimatedHoursMin: NUMERO,
+        estimatedHoursMax: NUMERO,
+        confidenceLevel: CONFIANCA,
+        pricingNotes: FRASES,
+      },
+      required: ["itemSummary", "accessConditions", "risks", "estimatedHoursMin", "estimatedHoursMax", "confidenceLevel", "pricingNotes"],
+    },
+    labor: {
+      type: "object",
+      properties: { estimatedHours: NUMERO, peopleCount: NUMERO, hourlyRatePerPerson: NUMERO, laborCost: NUMERO },
+      required: ["estimatedHours", "peopleCount", "hourlyRatePerPerson", "laborCost"],
+    },
+    travel: {
+      type: "object",
+      properties: { distanceKm: NUMERO_OU_NADA, durationText: TEXTO_OU_NADA, distanceCost: NUMERO_OU_NADA },
+      required: ["distanceKm", "durationText", "distanceCost"],
+    },
+  },
+  required: [
+    "status",
+    "estimatedPriceWithoutVat",
+    "vatAmount",
+    "estimatedPriceWithVat",
+    "estimateMinWithoutVat",
+    "estimateMaxWithoutVat",
+    "estimateMinWithVat",
+    "estimateMaxWithVat",
+    "difficultyLevel",
+    "confidence",
+    "teamSize",
+    "estimatedHoursText",
+    "recommendation",
+    "summary",
+    "assumptions",
+    "missingFields",
+    "customerMessage",
+    "internalNotes",
+    "assistantBriefing",
+    "labor",
+    "travel",
+  ],
+} as const;
+
+/** O `itemSummary` da resposta, de volta a `{ "sofá": 2 }` (aceita também o formato antigo). Pura. */
+export function resumoDosItens(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (Array.isArray(v)) {
+    for (const x of v) {
+      const o = x as { item?: unknown; quantidade?: unknown } | null;
+      const nome = typeof o?.item === "string" ? o.item.trim() : "";
+      const n = typeof o?.quantidade === "number" && Number.isFinite(o.quantidade) ? o.quantidade : null;
+      if (nome && n != null) out[nome] = (out[nome] ?? 0) + n;
+    }
+    return out;
+  }
+  if (v && typeof v === "object") {
+    for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+      if (typeof n === "number" && Number.isFinite(n)) out[k] = n;
+    }
+  }
+  return out;
 }

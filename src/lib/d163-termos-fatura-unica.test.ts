@@ -104,7 +104,7 @@ describe("d163 — a versão de 30-11, em vigor a partir de 16-12", () => {
     const html = await privacidade();
     const t = texto(html);
     expect(t).toContain(`Versão de ${VERSAO_DOS_TERMOS_POR_EXTENSO}. Em vigor a partir de ${FATURA_UNICA_DESDE_POR_EXTENSO}`);
-    expect(t).toContain("Última atualização: 1 de dezembro de 2026."); // d185
+    expect(t).toContain("Última atualização: 5 de dezembro de 2026."); // d228 (era d185)
 
     const novo = soOTextoNovo(html);
     expect(novo).not.toMatch(/empresa parceira/i);

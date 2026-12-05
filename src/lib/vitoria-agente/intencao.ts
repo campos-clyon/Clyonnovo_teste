@@ -79,7 +79,7 @@ export type LeituraDaIntencao = {
 /** Onde a ligação da candidatura entra na resposta: o modelo escreve a marca, o código põe a ligação. */
 export const MARCA_DA_LIGACAO = "[ligação da candidatura]";
 
-/** O tempo máximo da leitura: passado, as regras (a ponte tem 60 s, e a recolha ainda chama o Gemini). */
+/** O tempo máximo da leitura: passado, as regras (a ponte tem 60 s, e a recolha ainda chama o modelo da compreensão). */
 export const PRAZO_DA_INTENCAO_MS = 12_000;
 export const ESFORCO_DA_INTENCAO = "low" as const;
 export const MAX_TOKENS_DA_INTENCAO = 4000;

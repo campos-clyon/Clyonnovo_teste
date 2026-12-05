@@ -86,7 +86,7 @@ type Order = {
   updatedAt: string;
 };
 
-type GeminiEstimate = {
+type EstimativaDaIa = {
   status?: string;
   estimatedPriceWithoutVat?: number | null;
   vatAmount?: number | null;
@@ -132,14 +132,14 @@ const SERVICE_TYPES: { value: string; label: string }[] = SERVICOS_PUBLICOS.map(
 
 // Aliases de compatibilidade — delegar para traduções centralizadas
 const ANALYSIS_SOURCE_LABELS: Record<string, { label: string; color: string }> = {
-  clyon_pricing:                    { label: "Preçário CLYON (Gemini)", color: "text-cyan-400 border-cyan-400/30 bg-cyan-400/10" },
+  clyon_pricing:                    { label: "Preçário CLYON (IA)", color: "text-cyan-400 border-cyan-400/30 bg-cyan-400/10" },
   clyon_pricing_plus_web_reference: { label: "Preçário + Web",          color: "text-teal-400 border-teal-400/30 bg-teal-400/10" },
   web_reference_only:               { label: "Apenas web",              color: "text-blue-400 border-blue-400/30 bg-blue-400/10" },
   needs_human_review:               { label: "Revisão humana necessária", color: "text-amber-400 border-amber-400/30 bg-amber-400/10" },
-  gemini_reference:                 { label: "Referência Gemini (preço 0)", color: "text-orange-400 border-orange-400/30 bg-orange-400/10" },
+  gemini_reference:                 { label: "Referência da IA (preço 0)", color: "text-orange-400 border-orange-400/30 bg-orange-400/10" },
   fallback_reference:               { label: "Referência interna (fallback)", color: "text-orange-400 border-orange-400/30 bg-orange-400/10" },
-  timeout_fallback:                 { label: "Timeout Gemini — Estimativa local", color: "text-red-400 border-red-400/30 bg-red-400/10" },
-  local_fast_estimate:              { label: "Estimativa local (sem Gemini)", color: "text-slate-400 border-slate-400/30 bg-slate-400/10" },
+  timeout_fallback:                 { label: "A IA demorou — Estimativa local", color: "text-red-400 border-red-400/30 bg-red-400/10" },
+  local_fast_estimate:              { label: "Estimativa local (sem IA)", color: "text-slate-400 border-slate-400/30 bg-slate-400/10" },
 };
 
 const TABS = [
@@ -177,7 +177,7 @@ function fmtEur(v?: string | null) {
   const n = parseFloat(v);
   return isNaN(n) ? null : eurosPt(n);
 }
-function parseEstimate(json?: string | null): GeminiEstimate | null {
+function parseEstimate(json?: string | null): EstimativaDaIa | null {
   try { return json ? JSON.parse(json) : null; } catch { return null; }
 }
 function parseHistory(json?: string | null): HistoryEntry[] {
@@ -290,7 +290,7 @@ export default function AdminPedidoDetalheClient({ id }: { id: number }) {
     try { raw = o.rawOrderJson ? JSON.parse(o.rawOrderJson) : {}; } catch { raw = {}; }
 
     // Extrair estimativa para auto-preencher preço final quando ainda não definido
-    let estData: GeminiEstimate | null = null;
+    let estData: EstimativaDaIa | null = null;
     try { estData = o.estimateJson ? JSON.parse(o.estimateJson) : null; } catch { estData = null; }
 
     setEditContactName(o.contactName || "");
@@ -1074,7 +1074,7 @@ export default function AdminPedidoDetalheClient({ id }: { id: number }) {
                 </div>
               </div>
 
-              {/* Análise Gemini */}
+              {/* Análise da IA */}
               {est && (
                 <div className="rounded-[24px] border border-violet-400/20 bg-violet-400/[0.03] p-5">
                   <div className="flex items-center gap-2 mb-4">

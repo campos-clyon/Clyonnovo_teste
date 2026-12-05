@@ -27,7 +27,7 @@ describe("o mínimo do entulho no simulador", () => {
     const rota = ler("src/app/api/simulator/analyze/route.ts");
     // As instruções saíram da rota para `prompt-do-orcamento.ts` (25-10-2026).
     const prompt = ler("src/lib/prompt-do-orcamento.ts");
-    expect(rota).toContain('import { buildAnalysisPrompt } from "@/lib/prompt-do-orcamento";');
+    expect(rota).toContain('import { buildAnalysisPrompt, ESQUEMA_DO_ORCAMENTO, resumoDosItens } from "@/lib/prompt-do-orcamento";');
     expect(prompt).toContain("Mínimo fixo de entulho: ${MINIMO_DO_ENTULHO} € s/IVA");
     for (const [nome, f] of [
       ["pricing-helper", motor],

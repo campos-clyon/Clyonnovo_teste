@@ -70,7 +70,7 @@ describe("falhar é a tradução fixa — ou a equipa, nunca a língua errada", 
     expect(corpo).toContain("traducaoFixa(texto, alvo)");
     expect(corpo).toContain("return fixa ?? texto;");
     // Sem chave não se tenta nada; quem chama anota o termómetro (27-10-2026, d7).
-    expect(TRADUTOR).toMatch(/if \(!apiKey\) return \{ saiu: null, motivo: "sem GEMINI_API_KEY" \};/);
+    expect(TRADUTOR).toContain('if (!iaDisponivel()) return { saiu: null, motivo: "sem ANTHROPIC_API_KEY" };');
   });
 
   it("a Vitória: tradução fixa, ou null — e o canal passa a conversa à equipa", () => {
@@ -111,8 +111,10 @@ describe("falhar é a tradução fixa — ou a equipa, nunca a língua errada", 
   });
 
   it("e o tradutor tem tecto de tempo — ninguém espera por ele para sempre", () => {
-    expect(TRADUTOR).toContain("const SEGUNDOS");
-    expect(TRADUTOR).toContain("Promise.race");
+    // d228: o tecto do tradutor, e a corrida contra o relógio em `modelo-da-ia.ts`.
+    expect(TRADUTOR).toContain("const TECTO_EM_SEGUNDOS = 26;");
+    expect(TRADUTOR).toContain("segundos: TECTO_EM_SEGUNDOS");
+    expect(readFileSync(join(process.cwd(), "src/lib/modelo-da-ia.ts"), "utf8")).toContain("Promise.race");
   });
 });
 
@@ -204,8 +206,8 @@ describe("a parte que decide fica longe da rede", () => {
     expect(semNotas(PURO)).not.toContain("import ");
   });
 
-  it("quem fala com o Gemini é outro ficheiro, e só à saída", () => {
-    expect(TRADUTOR).toContain("@google/generative-ai");
+  it("quem fala com o modelo (o Claude, d228) é outro ficheiro, e só à saída", () => {
+    expect(TRADUTOR).toContain("perguntarAoModelo(");
     expect(semNotas(PURO)).not.toContain("generative");
   });
 });

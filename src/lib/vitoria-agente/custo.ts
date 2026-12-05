@@ -2,8 +2,9 @@
  * O CUSTO DA VITÓRIA AGENTE — d85, fase 0 (22-11-2026). PURO.
  *
  * O modelo que conversa e age é o Claude Sonnet 5.5 (decisão do CEO e do dono
- * a 22-11-2026); o Gemini fica nas fotografias, no áudio, no tradutor e na
- * leitura. Aqui: os preços por milhão de tokens (em dólares, como a Anthropic
+ * a 22-11-2026). Desde a d228 (05-12-2026) as fotografias, o tradutor e as
+ * leituras também vão ao Sonnet (`modelo-da-ia.ts`); só o áudio fica no
+ * Gemini, até o dono decidir. Aqui: os preços por milhão de tokens (em dólares, como a Anthropic
  * os cobra), a conta de uma chamada e o tecto diário. Passado o tecto, o
  * agente desliga-se até ao dia seguinte (de Lisboa) e tudo volta às regras.
  */
@@ -88,6 +89,26 @@ export function somarUsos(a: UsoSomado, b: UsoSomado): UsoSomado {
 /** Quanto custou, em dólares (arredondado ao milionésimo). */
 export function custoEmUsd(u: UsoSomado): number {
   const p = PRECO_POR_MILHAO_USD;
+  const usd =
+    (u.entrada * p.entrada + u.saida * p.saida + u.cacheLidos * p.cacheLido + u.cacheEscritos * p.cacheEscrito) / 1_000_000;
+  return Math.round(usd * 1_000_000) / 1_000_000;
+}
+
+/**
+ * d228 (05-12-2026): as leituras (`modelo-da-ia.ts`) podem um dia ir ao Haiku
+ * 5.5; a conta é a do modelo que respondeu. Dólares por milhão de tokens.
+ */
+export const PRECO_DO_HAIKU_POR_MILHAO_USD = Object.freeze({
+  entrada: 0.1,
+  saida: 0.5,
+  cacheLido: 0.01,
+  cacheEscrito: 0.125,
+});
+
+/** O custo de uma chamada pelo modelo que respondeu (o Sonnet por omissão). */
+export function custoDoModeloEmUsd(modelo: string | null | undefined, u: UsoSomado): number {
+  if (!/haiku/i.test(String(modelo ?? ""))) return custoEmUsd(u);
+  const p = PRECO_DO_HAIKU_POR_MILHAO_USD;
   const usd =
     (u.entrada * p.entrada + u.saida * p.saida + u.cacheLidos * p.cacheLido + u.cacheEscritos * p.cacheEscrito) / 1_000_000;
   return Math.round(usd * 1_000_000) / 1_000_000;

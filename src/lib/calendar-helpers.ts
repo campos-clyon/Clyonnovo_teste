@@ -1,15 +1,18 @@
 /**
  * calendar-helpers.ts
  * Shared utilities for building Google Calendar event descriptions.
- * Must NOT be imported into client components (uses Node-only APIs via GoogleGenerativeAI).
+ * Must NOT be imported into client components (calls the AI model server-side, `modelo-da-ia.ts`).
  */
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { modeloDoGemini } from "./modelo-do-gemini";
+import { perguntarAoModelo } from "./modelo-da-ia";
 import { oQueAClyonFaz } from "./frase-unica";
 import { agoraDoModelo } from "./relogio-do-modelo";
 
-export const GEMINI_TIMEOUT_MS = 4000;
+/**
+ * O prazo do resumo da agenda. Eram 4 s com o Gemini; o Claude Sonnet (d228,
+ * 05-12-2026) leva mais, e quem espera é a equipa no backoffice, não o cliente.
+ */
+export const PRAZO_DO_RESUMO_MS = 15000;
 
 // ── rawOrderJson helpers ──────────────────────────────────────────────────────
 
@@ -55,7 +58,7 @@ export function formatAccess(access: Record<string, any>, floor?: string | null)
 
 // ── Description builders ──────────────────────────────────────────────────────
 
-/** Full structured description — used as Gemini fallback */
+/** Full structured description — used as the AI summary fallback */
 export function buildStructuredDescription(
   order: Record<string, any>,
   calendarNotes?: string | null,
@@ -127,11 +130,8 @@ export function buildStructuredDescription(
   return lines.join("\n");
 }
 
-/** Generate Gemini operational summary with GEMINI_TIMEOUT_MS timeout */
+/** Generate the AI operational summary (Claude Sonnet, d228) within PRAZO_DO_RESUMO_MS */
 export async function generateOperationalSummary(order: Record<string, any>): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY não configurada");
-
   const isMov = isMudancaType(order.serviceType);
   const { originAddress, destinationAddress, originAccess, destinationAccess, movingDistance } =
     isMov
@@ -141,7 +141,7 @@ export async function generateOperationalSummary(order: Record<string, any>): Pr
   /*
    * O NOME DO CLIENTE NÃO VAI PARA AQUI — 15-09-2026.
    *
-   * Isto manda os dados do pedido para a API do Gemini, que é um terceiro, e
+   * Isto manda os dados do pedido para a API do modelo, que é um terceiro, e
    * não há caminho nenhum para apagar de lá o que já foi enviado. A morada e a
    * descrição são precisas: o resumo é para a equipa saber onde vai e o que
    * leva. O nome não é — o próprio pedido acima diz o que incluir («o que
@@ -190,20 +190,18 @@ Não inventes informação. Não uses markdown. Usa texto simples.
 Dados do pedido:
 ${parts.join("\n")}`;
 
-  const client = new GoogleGenerativeAI(apiKey);
-  const model  = client.getGenerativeModel({ model: modeloDoGemini(process.env.GEMINI_MODEL) });
-
-  const result = await Promise.race([
-    model.generateContent(prompt),
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Gemini timeout")), GEMINI_TIMEOUT_MS)
-    ),
-  ]);
-
-  return (result as Awaited<ReturnType<typeof model.generateContent>>).response.text().trim();
+  // Sem chave, ou com o modelo em baixo, atira — e quem chama fica com a descrição estruturada.
+  const r = await perguntarAoModelo({
+    uso: "agenda",
+    sistema: "Respondes só com o resumo pedido, em texto simples, sem markdown.",
+    partes: prompt,
+    segundos: PRAZO_DO_RESUMO_MS / 1000,
+    maxTokens: 2000,
+  });
+  return r.texto.trim();
 }
 
-/** Build full calendar description: Gemini summary (if available) + structured data */
+/** Build full calendar description: AI summary (if available) + structured data */
 export function buildFullCalendarDescription(
   operationalSummary: string,
   structuredPart: string

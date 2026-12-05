@@ -736,15 +736,11 @@ export const PRAZO_DA_DESCRICAO = { botao: 30, sozinha: 20, segunda: 12 } as con
 /** Uma tentativa com menos do que isto já não começa. */
 const PRAZO_MINIMO = 6;
 
-/**
- * MENOS PENSAMENTO — d191. A descrição é arrumar o que já está dito, não um
- * problema para pensar: na família 3 o pensamento vai ao nível «low» (por
- * omissão é o mais alto, e era aí que o tempo se gastava). Nos outros não se
- * manda nada — um campo que o modelo não conhece seria um erro 400.
+/*
+ * MENOS PENSAMENTO — d191. Era o `thinkingLevel: "low"` da família 3 do
+ * Gemini; desde a d228 (05-12-2026) é o esforço «low» do Claude, que é o de
+ * omissão de todas as leituras (`modelo-da-ia.ts`).
  */
-export function pensamentoDaDescricao(modelo: string): Record<string, unknown> | null {
-  return /^gemini-3/.test(modelo) ? { thinkingLevel: "low" } : null;
-}
 
 const eTempoEsgotado = (msg: string) => /demorou mais de/.test(msg);
 
@@ -774,40 +770,33 @@ async function anotarTravada(motivo: string): Promise<void> {
 
 /**
  * O MODELO ESCREVE A DESCRIÇÃO — ou diz porque não. Nunca atira. Usa o mesmo
- * modelo da Vitória (`modeloDoAssistente`, que passa por `modeloDoGemini`), a
- * mesma escada e o mesmo castigo de quem fica sem quota
- * (`gemini-em-descanso.ts`). A falha fica no termómetro do painel.
+ * modelo da Vitória (o Claude Sonnet, `modelo-da-ia.ts`, desde a d228). A
+ * falha fica no termómetro do painel.
  */
 export async function escreverADescricao(
   fontes: FontesDaDescricao,
   pedido: PedidoParaADescricao,
   opcoes: OpcoesDaComposicao = {},
 ): Promise<DescricaoEscrita> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    await anotar("sem GEMINI_API_KEY — ficou a descrição das regras");
-    return { ok: false, motivo: "sem GEMINI_API_KEY" };
+  const { iaDisponivel, MODELO_DA_IA, perguntarAoModelo } = await import("./modelo-da-ia");
+  if (!iaDisponivel()) {
+    await anotar("sem ANTHROPIC_API_KEY — ficou a descrição das regras");
+    return { ok: false, motivo: "sem ANTHROPIC_API_KEY" };
   }
   const entrada = entradaDoModelo(fontes, pedido);
-  let motivo = "nenhum modelo respondeu";
+  let motivo = "o modelo não respondeu";
   // O modelo respondeu, mas fora das regras: a guarda travou-o (d166).
   let travada = false;
+  const nome = MODELO_DA_IA;
   try {
-    const { escadaDeModelos, modeloDoAssistente, porDeCastigo } = await import("./whatsapp-compreensao");
-    const modelos = (await escadaDeModelos(modeloDoAssistente())).slice(0, 2);
-    const { GoogleGenerativeAI } = await import("@google/generative-ai");
-    const client = new GoogleGenerativeAI(apiKey);
     /*
-     * Com um só modelo na escada (o caso de produção: só o `MODELO_ACTUAL`),
-     * uma resposta fora do formato pede-se outra vez ao mesmo, uma vez.
-     * Um erro (tempo, quota) não se repete no mesmo modelo — ver o `catch`.
+     * Duas tentativas no máximo, ao mesmo modelo: uma resposta fora do
+     * formato pede-se outra vez, uma vez; e no botão, depois de um tempo
+     * esgotado, há UMA segunda curta (d191). Outro erro não se repete aqui (o
+     * 429 e o 529 já têm a nova tentativa deles em `modelo-da-ia.ts`).
      */
-    const tentativas = modelos.length === 1 ? [modelos[0], modelos[0]] : modelos;
     const noBotao = opcoes.modo === "sugestao";
-    // Depois de um tempo esgotado, no botão, há UMA segunda curta (d191).
-    let jaRepetiuOTempo = false;
-    for (let i = 0; i < tentativas.length; i++) {
-      const nome = tentativas[i];
+    for (let i = 0; i < 2; i++) {
       const planeados = i === 0 ? (noBotao ? PRAZO_DA_DESCRICAO.botao : PRAZO_DA_DESCRICAO.sozinha) : PRAZO_DA_DESCRICAO.segunda;
       const restam = opcoes.ate != null ? Math.floor((opcoes.ate - Date.now()) / 1000) : Infinity;
       const segundos = Math.min(planeados, restam);
@@ -817,65 +806,50 @@ export async function escreverADescricao(
       }
       const comecou = Date.now();
       try {
-        const pensamento = pensamentoDaDescricao(nome);
-        const model = client.getGenerativeModel({
-          model: nome,
-          systemInstruction: INSTRUCAO_DA_DESCRICAO,
-          // O esquema obriga às chaves e aos tipos (01-11-2026) — ver `ESQUEMA_DA_RESPOSTA`.
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: ESQUEMA_DA_RESPOSTA as never,
-            temperature: 0,
-            ...(pensamento ? { thinkingConfig: pensamento } : {}),
-          } as never,
+        // O esquema obriga às chaves e aos tipos (01-11-2026) — ver `ESQUEMA_DA_RESPOSTA`.
+        const r = await perguntarAoModelo({
+          uso: "descricao",
+          sistema: INSTRUCAO_DA_DESCRICAO,
+          guardarInstrucoes: true,
+          partes: entrada,
+          segundos,
+          esquema: ESQUEMA_DA_RESPOSTA,
+          maxTokens: 4000,
         });
-        const resposta = await Promise.race([
-          model.generateContent(entrada),
-          new Promise<never>((_, rejeitar) => setTimeout(() => rejeitar(new Error(`demorou mais de ${segundos} s`)), segundos * 1000)),
-        ]);
-        const texto = resposta.response.text();
-        const lida = lerResposta(texto);
+        const lida = lerResposta(r.texto);
         if (!lida) {
           /*
-           * FORA DO FORMATO É DO MODELO, NÃO DO PEDIDO — 01-11-2026. Ao
-           * contrário de uma resposta fora das regras, outro modelo lê a mesma
-           * entrada e devolve o formato: pergunta-se ao seguinte da escada.
-           * O registo leva a forma da resposta (tamanho, primeiro carácter e
-           * porque acabou), nunca o conteúdo.
+           * FORA DO FORMATO É DO MODELO, NÃO DO PEDIDO — 01-11-2026: pede-se
+           * outra vez. O registo leva a forma da resposta (tamanho, primeiro
+           * carácter e porque acabou), nunca o conteúdo.
            */
-          const fim = (resposta.response as { candidates?: Array<{ finishReason?: string }> }).candidates?.[0]?.finishReason;
-          motivo = `${nome} respondeu fora do formato (${formaDaResposta(texto, fim)})`;
+          motivo = `${nome} respondeu fora do formato (${formaDaResposta(r.texto, r.stopReason)})`;
           console.error(`[descricao] ${motivo}`);
           continue;
         }
         const v = validarAResposta(lida, fontes, pedido);
         if (!v.ok) {
-          // A mesma pergunta a outro modelo dá quase sempre o mesmo: fica a das regras.
+          // A mesma pergunta outra vez dá quase sempre o mesmo: fica a das regras.
           motivo = `${nome} respondeu fora das regras (${v.motivo})`;
           travada = true;
           console.error(`[descricao] ${motivo}`);
           break;
         }
-        console.log(`[descricao] ${nome}: escrita em ${Date.now() - comecou} ms`);
+        console.log(`[descricao] ${r.modelo}: escrita em ${Date.now() - comecou} ms`);
         await anotar(null);
         return {
           ok: true,
           texto: comporADescricao(lida, fontes, pedido, opcoes),
-          modelo: nome,
+          modelo: r.modelo,
           sugestoes: sugestoesDaDescricao(lida, fontes, pedido, opcoes.agora),
         };
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         motivo = `${nome}: ${msg}`;
         console.error(`[descricao] ${nome} falhou aos ${Date.now() - comecou} ms:`, msg);
-        await porDeCastigo(nome, msg);
-        if (noBotao && eTempoEsgotado(msg) && !jaRepetiuOTempo) {
-          // O botão: o tempo esgotou-se — mais uma, curta, ao mesmo (d191).
-          jaRepetiuOTempo = true;
-          if (tentativas[i + 1] !== nome) tentativas.splice(i + 1, 0, nome);
-          continue;
-        }
-        if (tentativas[i + 1] === nome) break;
+        // O botão: o tempo esgotou-se — mais uma, curta (d191). Fora disso, não se repete.
+        if (noBotao && i === 0 && eTempoEsgotado(msg)) continue;
+        break;
       }
     }
   } catch (e) {

@@ -114,8 +114,8 @@ describe("os erros das apps e as zonas na Privacidade", () => {
     expect(datas).toContain('"/termos": "2026-12-01"'); // d185 // d163: a versão da fatura única (era 15-11, d39)
     // d85 (22-11-2026): a Anthropic na Privacidade — a data do modelo novo passa a 22-11; a de 12-11 fica no texto de antes de 15-11.
     // d163 (30-11-2026): a versão da fatura única.
-    expect(PRIVACIDADE).toContain("Última atualização: 1 de dezembro de 2026."); // d185
-    expect(datas).toContain('"/privacidade": "2026-12-01"');
+    expect(PRIVACIDADE).toContain("Última atualização: 5 de dezembro de 2026."); // d228 (era d185)
+    expect(datas).toContain('"/privacidade": "2026-12-05"');
   });
 });
 

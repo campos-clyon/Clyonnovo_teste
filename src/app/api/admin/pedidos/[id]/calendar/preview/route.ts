@@ -12,7 +12,7 @@ import {
 export const runtime = "nodejs";
 
 // GET /api/admin/pedidos/[id]/calendar/preview
-// Returns the full calendar description (Gemini summary + structured data)
+// Returns the full calendar description (AI summary + structured data)
 // that will be sent to Google Calendar. Used by the modal to pre-fill
 // the editable description textarea before the user confirms scheduling.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -38,12 +38,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!order) return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
 
   let operationalSummary = "";
-  let geminiUsed = false;
+  let iaUsada = false;
   try {
     operationalSummary = await generateOperationalSummary(order as Record<string, any>);
-    geminiUsed = true;
+    iaUsada = true;
   } catch (e: any) {
-    console.error("[calendar/preview] Gemini failed, using fallback:", e?.message);
+    console.error("[calendar/preview] o resumo da IA falhou, fica a descrição estruturada:", e?.message);
   }
 
   const structuredPart = buildStructuredDescription(order as Record<string, any>, null, orderId);
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   return NextResponse.json({
     ok: true,
     calendarDescription,
-    geminiUsed,
+    iaUsada,
     isMov,
     originAddress,
     destinationAddress,

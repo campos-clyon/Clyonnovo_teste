@@ -6,6 +6,7 @@ import {
   type Lingua,
 } from "./lingua-do-cliente";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
+import { iaDisponivel, MODELO_DA_IA, perguntarAoModelo } from "./modelo-da-ia";
 
 /**
  * ESCREVER NA LÍNGUA DE QUEM LÊ.
@@ -65,27 +66,14 @@ import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
  * — e, sem elas, a mensagem NÃO sai em português a um cliente estrangeiro:
  * a conversa passa à equipa (ver `whatsapp-cloud.ts`).
  */
-/** Quanto se espera pela primeira tentativa. */
-const SEGUNDOS = 12;
-/** A nova tentativa, no mesmo modelo, quando a primeira falhou por tempo ou pelo servidor. */
-const SEGUNDOS_DA_NOVA_TENTATIVA = 8;
-/** O modelo leve, por último. */
-const SEGUNDOS_DO_MODELO_LEVE = 6;
+/*
+ * O CLAUDE — d228, 05-12-2026. A tradução passou do Gemini para o Claude
+ * Sonnet (`modelo-da-ia.ts`): um só modelo, sem escada nem modelo leve
+ * (`GEMINI_MODELO_LEVE` saiu). Cabe tudo no mesmo tecto de 26 s; um 429, um
+ * 529 ou um 5xx têm UMA nova tentativa lá dentro.
+ */
 /** O tecto de tudo junto. */
 const TECTO_EM_SEGUNDOS = 26;
-/** Abaixo disto não vale a pena começar outra tentativa. */
-const MINIMO_POR_TENTATIVA = 3;
-
-/** O modelo leve configurado na Vercel — ou nada. Nunca um nome escrito aqui. */
-export function modeloLeve(): string | null {
-  const nome = process.env.GEMINI_MODELO_LEVE?.trim();
-  return nome ? nome : null;
-}
-
-/** Falhou por tempo ou pelo servidor (vale a pena tentar outra vez), e não por quota ou acesso. */
-export function valeTentarOutraVez(motivo: string): boolean {
-  return /demorou|timeout|timed out|\b50[0-4]\b|unavailable|overloaded|internal|fetch failed|ECONNRESET|ETIMEDOUT|socket/i.test(motivo);
-}
 
 /**
  * O que já se traduziu, nesta instância.
@@ -148,87 +136,30 @@ async function anotar(uso: "tradutor" | "leitura" | "imagem", motivo: string | n
   }
 }
 
-type PedidoAoGemini = { saiu: string; motivo: null } | { saiu: null; motivo: string };
+type PedidoAoModelo = { saiu: string; motivo: null } | { saiu: null; motivo: string };
 
-/**
- * AS TENTATIVAS, POR ORDEM — 28-10-2026 (decisão d35). A escada do assistente
- * (o primeiro degrau com UMA nova tentativa, se falhou por tempo ou pelo
- * servidor), e o modelo leve no fim. Cada uma com o seu prazo, todas dentro
- * do tecto.
- */
-async function pedirAoGemini(
+/** A tradução pelo modelo, ou o motivo de não ter saído. Nunca atira. */
+async function pedirAoModelo(
   texto: string,
   lingua: Lingua,
   sistema: string = instrucoes(lingua),
-): Promise<PedidoAoGemini> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return { saiu: null, motivo: "sem GEMINI_API_KEY" };
-  let ultimoMotivo = "nenhum modelo respondeu";
-
-  // O modelo do assistente, com a escada e o castigo dele — ver o aviso acima.
-  const { modeloDoAssistente, escadaDeModelos, porDeCastigo } = await import("./whatsapp-compreensao");
-  const escada = await escadaDeModelos(modeloDoAssistente());
-  const leve = modeloLeve();
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const client = new GoogleGenerativeAI(apiKey);
-  const comecou = Date.now();
-  const restam = () => TECTO_EM_SEGUNDOS - (Date.now() - comecou) / 1000;
-
-  const tentar = async (modelName: string, segundos: number): Promise<string | null> => {
-    const prazo = Math.min(segundos, restam());
-    if (prazo < MINIMO_POR_TENTATIVA) {
-      ultimoMotivo = `${ultimoMotivo} (sem tempo para mais tentativas)`;
-      return null;
-    }
-    try {
-      const model = client.getGenerativeModel({
-        model: modelName,
-        systemInstruction: sistema,
-        generationConfig: { temperature: 0 },
-      });
-      let relogio: ReturnType<typeof setTimeout> | undefined;
-      const resposta = await Promise.race([
-        model.generateContent(texto),
-        new Promise<never>((_, rejeitar) => {
-          relogio = setTimeout(() => rejeitar(new Error(`demorou mais de ${Math.round(prazo)} s`)), prazo * 1000);
-        }),
-      ]).finally(() => clearTimeout(relogio));
-      const saiu = resposta.response.text().trim();
-      if (saiu) return saiu;
-      ultimoMotivo = `${modelName} devolveu uma resposta vazia`;
-    } catch (e) {
-      // Um tradutor em baixo não pode calar o assistente: tenta-se outra vez,
-      // ou o degrau seguinte; no fim decide quem chama.
-      const msg = e instanceof Error ? e.message : String(e);
-      ultimoMotivo = `${modelName}: ${msg}`;
-      console.error(`[traduzir] ${modelName} falhou (${lingua}):`, msg);
-      await porDeCastigo(modelName, msg);
-    }
-    return null;
-  };
-
-  const vistos = new Set<string>();
-  for (const [i, modelName] of escada.entries()) {
-    vistos.add(modelName);
-    const primeira = await tentar(modelName, i === 0 ? SEGUNDOS : SEGUNDOS_DA_NOVA_TENTATIVA);
-    if (primeira) return { saiu: primeira, motivo: null };
-    // UMA nova tentativa, só no primeiro degrau e só se a falha foi de tempo ou do servidor.
-    if (i === 0 && valeTentarOutraVez(ultimoMotivo)) {
-      const outra = await tentar(modelName, SEGUNDOS_DA_NOVA_TENTATIVA);
-      if (outra) return { saiu: outra, motivo: null };
-    }
+): Promise<PedidoAoModelo> {
+  if (!iaDisponivel()) return { saiu: null, motivo: "sem ANTHROPIC_API_KEY" };
+  try {
+    const r = await perguntarAoModelo({ uso: "tradutor", sistema, partes: texto, segundos: TECTO_EM_SEGUNDOS, maxTokens: 3000 });
+    return { saiu: r.texto, motivo: null };
+  } catch (e) {
+    // Um tradutor em baixo não pode calar o assistente: decide quem chama.
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(`[traduzir] ${MODELO_DA_IA} falhou (${lingua}):`, msg);
+    return { saiu: null, motivo: `${MODELO_DA_IA}: ${msg}` };
   }
-  if (leve && !vistos.has(leve)) {
-    const doLeve = await tentar(leve, SEGUNDOS_DO_MODELO_LEVE);
-    if (doLeve) return { saiu: doLeve, motivo: null };
-  }
-  return { saiu: null, motivo: ultimoMotivo };
 }
 
 /**
  * A MENSAGEM NA LÍNGUA DO CLIENTE, OU NADA — 28-10-2026 (decisão d35).
  *
- * O Gemini (com a nova tentativa e o modelo leve); se falhar, as traduções
+ * O modelo (o Claude, desde a d228); se falhar, as traduções
  * fixas e revistas; se nem essas tiverem a mensagem, `null` — e quem chama
  * não a manda em português a um cliente estrangeiro: passa a conversa à
  * equipa. Cada falha fica no termómetro do painel («A IA está a falhar»).
@@ -244,7 +175,7 @@ export async function traduzirSemLinguaErrada(
   const jaVista = GUARDADAS.get(chave);
   if (jaVista !== undefined) return jaVista;
 
-  const pedido = await pedirAoGemini(texto, alvo);
+  const pedido = await pedirAoModelo(texto, alvo);
   if (pedido.saiu) {
     await anotar("tradutor", null);
     lembrar(chave, pedido.saiu);
@@ -275,7 +206,7 @@ export async function traduzirParaOCliente(
   const jaVista = GUARDADAS.get(chave);
   if (jaVista !== undefined) return jaVista;
 
-  const pedido = await pedirAoGemini(texto, alvo);
+  const pedido = await pedirAoModelo(texto, alvo);
   const traduzida = pedido.saiu;
   if (!traduzida) {
     const fixa = traducaoFixa(texto, alvo);
@@ -310,7 +241,7 @@ export async function traduzirTituloDeBotao(
 /**
  * AO CONTRÁRIO: DE OUTRA LÍNGUA PARA PORTUGUÊS — 15-11-2026 (decisão d46).
  *
- * A mesma escada, a mesma nova tentativa, o mesmo tecto e o mesmo termómetro;
+ * O mesmo modelo, a mesma nova tentativa, o mesmo tecto e o mesmo termómetro;
  * muda só a instrução, que é de quem chama (`descricao-em-portugues.ts`).
  * Sem tradução devolve `null` e o motivo — NUNCA o texto original como se
  * fosse a tradução: quem chama decide o que fazer com ele.
@@ -320,7 +251,7 @@ export async function pedirTraducaoParaPortugues(
   de: Lingua,
   sistema: string,
 ): Promise<{ saiu: string; motivo: null } | { saiu: null; motivo: string }> {
-  const pedido = await pedirAoGemini(texto, de, sistema);
+  const pedido = await pedirAoModelo(texto, de, sistema);
   await anotar("tradutor", pedido.saiu ? null : `${pedido.motivo} — a descrição ficou por traduzir (${de} → pt)`);
   return pedido;
 }

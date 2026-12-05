@@ -142,7 +142,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     [`Pedido #${orderId}`, customerName, serviceType].filter(Boolean).join(" - ");
 
   // Use calendarDescription from modal if provided (user edited it), otherwise
-  // generate fresh: try Gemini + structured data, fallback to structured data only.
+  // generate fresh: try the AI summary + structured data, fallback to structured data only.
   let description: string;
   if (calendarDescriptionFromModal) {
     description = calendarDescriptionFromModal;
@@ -151,12 +151,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       description += `\n\nOBSERVACOES\n${calendarNotes}`;
     }
   } else {
-    // Try Gemini summary, fallback gracefully
+    // Try the AI summary, fallback gracefully
     let operationalSummary = "";
     try {
       operationalSummary = await generateOperationalSummary(order as Record<string, any>);
     } catch (e: any) {
-      console.error("[calendar/route] Gemini failed, using fallback:", e?.message);
+      console.error("[calendar/route] o resumo da IA falhou, fica a descrição estruturada:", e?.message);
     }
 
     const structuredPart = buildStructuredDescription(

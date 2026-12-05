@@ -178,7 +178,7 @@ describe("a ficha do pedido (PedidoDetailModal)", () => {
     expect(nif).toBeLessThan(contacto);
     expect(contacto).toBeLessThan(morada);
     expect(morada).toBeLessThan(ia);
-    expect(geral.slice(ia)).toContain("Análise Gemini");
+    expect(geral.slice(ia)).toContain("Análise da IA");
     // Nada se perde: o que a ficha tinha continua lá.
     for (const t of ["Conta gastar", "Preço final sem IVA (€)", "Preço final com IVA (€)", "Razão interna / notas", "Recalcular estimativa", "Aprovar orçamento", "Guardar alterações", "Ver no mapa", "Distância / Zona", "Responsável", "Fotos e ficheiros", "Ver histórico completo", "<ContaDoPedido", "<AcessoPeloLink", "<DescricaoDoPedido"]) {
       expect(geral, t).toContain(t);

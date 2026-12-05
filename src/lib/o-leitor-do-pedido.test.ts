@@ -24,7 +24,8 @@ import {
   type SugestaoBruta,
 } from "./ler-pedido-pelo-modelo";
 import { SERVICOS_PUBLICOS } from "./service-categories";
-import { MODELO_ACTUAL } from "./modelo-do-gemini";
+import { MODELO_DA_IA } from "./modelo-da-ia";
+import { iaFingida, type IaFingida } from "./ia-fingida-para-testes";
 import { NOME_DO_USO, USOS_DA_IA } from "./saude-da-ia";
 
 /**
@@ -59,26 +60,8 @@ vi.mock("./url-externo-seguro", async (importOriginal) => {
 
 vi.mock("@/lib/limite-rota-publica", () => ({ limitarRotaPublica: vi.fn(async () => ({ erro: null })) }));
 
-/** Como responde cada chamada ao modelo, pela ordem; o que sobra repete a última. */
-type RespostaSimulada = { erro?: string; texto?: string; uso?: Record<string, number> };
-let respostas: RespostaSimulada[] = [];
-const chamados: string[] = [];
-const partesEnviadas: unknown[][] = [];
-vi.mock("@google/generative-ai", () => ({
-  GoogleGenerativeAI: class {
-    getGenerativeModel({ model }: { model: string }) {
-      return {
-        generateContent: async (partes: unknown[]) => {
-          chamados.push(model);
-          partesEnviadas.push(partes);
-          const r = respostas[Math.min(chamados.length - 1, respostas.length - 1)] ?? { erro: "sem resposta" };
-          if (r.erro) throw new Error(r.erro);
-          return { response: { text: () => r.texto ?? "", usageMetadata: r.uso } };
-        },
-      };
-    }
-  },
-}));
+/** O Claude fingido (d228): responde pela ordem do guião; o que sobra repete a última. */
+let ia: IaFingida;
 
 const NOSSO = "loja123abc.public.blob.vercel-storage.com";
 const ENV = { CLYON_BLOB_HOST: NOSSO };
@@ -420,19 +403,15 @@ describe("8. a chamada: o modelo responde, falha ou não está — e nunca calad
   let erros: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     anotadas.length = 0;
-    chamados.length = 0;
-    partesEnviadas.length = 0;
     abertas.length = 0;
-    respostas = [];
     esquecerAsLeituras();
-    process.env.GEMINI_API_KEY = "chave-de-teste";
+    ia = iaFingida();
     process.env.CLYON_BLOB_HOST = NOSSO;
-    delete process.env.WHATSAPP_GEMINI_MODEL;
-    delete process.env.GEMINI_MODEL;
     erros = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => {
+    ia.largar();
     process.env = { ...antes };
     vi.restoreAllMocks();
   });
@@ -445,18 +424,19 @@ describe("8. a chamada: o modelo responde, falha ou não está — e nunca calad
   });
 
   it("a ler bem: as sugestões saem verificadas, o termómetro limpa, e diz o que gastou", async () => {
-    respostas = [{ texto: BOA_DO_ENTULHO, uso: { promptTokenCount: 900, candidatesTokenCount: 120, totalTokenCount: 1400 } }];
+    ia.repor([{ texto: BOA_DO_ENTULHO, uso: { input_tokens: 900, output_tokens: 120 } }]);
     const { leitura, uso } = await lerOPedido(ENTULHO);
     expect(leitura.ok).toBe(true);
     expect(leitura.sugestoes.map((s) => s.campo)).toEqual(["entulho", "quantidade", "floor", "hasElevator"]);
     expect(leitura.fotografias).toEqual({ recebidas: 0, vistas: 0 });
-    expect(chamados).toEqual([MODELO_ACTUAL]);
-    expect(uso).toMatchObject({ modelo: MODELO_ACTUAL, entrada: 900, saida: 120, pensamento: 380 });
+    expect(ia.pedidos.map((p) => p.model)).toEqual([MODELO_DA_IA]);
+    // O pensamento do Claude conta na saída (d228).
+    expect(uso).toMatchObject({ modelo: MODELO_DA_IA, entrada: 900, saida: 120, pensamento: 0 });
     expect(anotadas).toEqual([{ uso: "leitor", motivo: null }]);
   }, COM_TEMPO);
 
   it("com fotografias: só as nossas se abrem, e vão ao modelo antes do texto", async () => {
-    respostas = [
+    ia.repor([
       {
         texto: JSON.stringify({
           sugestoes: [
@@ -466,7 +446,7 @@ describe("8. a chamada: o modelo responde, falha ou não está — e nunca calad
           nasFotografias: "3 sofás numa sala",
         }),
       },
-    ];
+    ]);
     const p = lerPedidoParaOLeitor(
       { servico: "recolha_moveis", descricao: "", fotografias: [foto(1), "https://example.com/x.jpg", `http://${NOSSO}/y.jpg`, foto(2)] },
       process.env,
@@ -474,16 +454,16 @@ describe("8. a chamada: o modelo responde, falha ou não está — e nunca calad
     expect(p).not.toBeNull();
     const { leitura } = await lerOPedido(p!);
     expect(abertas).toEqual([foto(1), foto(2)]);
-    const partes = partesEnviadas[0] as Array<Record<string, unknown>>;
-    expect(partes.filter((x) => "inlineData" in x)).toHaveLength(2);
-    expect(partes.at(-1)).toHaveProperty("text");
+    const partes = ia.pedidos[0].messages[0].content as Array<{ type: string }>;
+    expect(partes.filter((x) => x.type === "image")).toHaveLength(2);
+    expect(partes.at(-1)?.type).toBe("text");
     expect(leitura.fotografias).toEqual({ recebidas: 4, vistas: 2 });
     expect(leitura.nasFotografias).toBe("3 sofás numa sala.");
     expect(leitura.sugestoes.find((s) => s.campo === "itens")).toMatchObject({ valor: { pequeno: 0, medio: 0, grande: 3 }, confianca: 0.6, origem: "fotografias" });
   }, COM_TEMPO);
 
-  it("sem quota (429): { ok: true, sugestoes: [] }, e a falha fica no termómetro e na consola", async () => {
-    respostas = [{ erro: "[429 Too Many Requests] You exceeded your current quota" }];
+  it("a Anthropic a pedir para esperar (429), duas vezes: { ok: true, sugestoes: [] }, e a falha fica no termómetro e na consola", async () => {
+    ia.repor([{ erro: "rate_limit_error", estado: 429 }]);
     const { leitura } = await lerOPedido(ENTULHO);
     expect(leitura).toEqual({ ok: true, sugestoes: [], nasFotografias: null, fotografias: { recebidas: 0, vistas: 0 } });
     expect(anotadas.at(-1)?.uso).toBe("leitor");
@@ -492,34 +472,33 @@ describe("8. a chamada: o modelo responde, falha ou não está — e nunca calad
   }, COM_TEMPO);
 
   it("fora do formato: pergunta-se outra vez; duas vezes fora, vazio — e o registo não leva o que o cliente escreveu", async () => {
-    respostas = [{ texto: "50 sacos no 3.º andar" }, { texto: BOA_DO_ENTULHO }];
+    ia.repor([{ texto: "50 sacos no 3.º andar" }, { texto: BOA_DO_ENTULHO }]);
     const certo = await lerOPedido(ENTULHO);
-    expect(chamados).toHaveLength(2);
+    expect(ia.chamadas()).toBe(2);
     expect(certo.leitura.sugestoes.length).toBeGreaterThan(0);
 
     esquecerAsLeituras();
-    chamados.length = 0;
-    respostas = [{ texto: "50 sacos no 3.º andar" }];
+    ia.repor([{ texto: "50 sacos no 3.º andar" }]);
     const fora = await lerOPedido(ENTULHO);
     expect(fora.leitura.sugestoes).toEqual([]);
-    expect(chamados).toHaveLength(2);
+    expect(ia.chamadas()).toBe(2);
     expect(anotadas.at(-1)?.motivo).toMatch(/fora do formato \(texto \d+ car\./);
     expect(anotadas.at(-1)?.motivo).not.toContain("sacos");
   }, COM_TEMPO);
 
   it("sem chave: vazio, e diz-se", async () => {
-    delete process.env.GEMINI_API_KEY;
+    ia.largar();
+    delete process.env.ANTHROPIC_API_KEY;
     const { leitura } = await lerOPedido(ENTULHO);
     expect(leitura.sugestoes).toEqual([]);
-    expect(chamados).toEqual([]);
-    expect(anotadas).toEqual([{ uso: "leitor", motivo: "sem GEMINI_API_KEY — a app seguiu sem sugestões" }]);
+    expect(anotadas).toEqual([{ uso: "leitor", motivo: "sem ANTHROPIC_API_KEY — a app seguiu sem sugestões" }]);
   }, COM_TEMPO);
 
   it("o mesmo pedido duas vezes em dez minutos paga uma chamada", async () => {
-    respostas = [{ texto: BOA_DO_ENTULHO }];
+    ia.repor([{ texto: BOA_DO_ENTULHO }]);
     await lerOPedido(ENTULHO);
     const segunda = await lerOPedido(ENTULHO);
-    expect(chamados).toHaveLength(1);
+    expect(ia.chamadas()).toBe(1);
     expect(segunda.leitura.sugestoes).toHaveLength(4);
   }, COM_TEMPO);
 
@@ -527,22 +506,21 @@ describe("8. a chamada: o modelo responde, falha ou não está — e nunca calad
     await lerOPedido(pedido("recolha_entulho", "  "));
     // A montagem voltou ao plano (d132): o fora do plano é a jardinagem.
     await lerOPedido(pedido("jardinagem", "cortar a relva"));
-    expect(chamados).toEqual([]);
+    expect(ia.chamadas()).toBe(0);
   }, COM_TEMPO);
 });
 
 describe("9. a rota POST /api/cliente/ler-pedido", () => {
   const antes = { ...process.env };
   beforeEach(() => {
-    chamados.length = 0;
-    respostas = [];
     esquecerAsLeituras();
-    process.env.GEMINI_API_KEY = "chave-de-teste";
+    ia = iaFingida();
     process.env.CLYON_BLOB_HOST = NOSSO;
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => {
+    ia.largar();
     process.env = { ...antes };
     vi.restoreAllMocks();
   });
@@ -558,7 +536,7 @@ describe("9. a rota POST /api/cliente/ler-pedido", () => {
   }, COM_TEMPO);
 
   it("um pedido bom: 200, as sugestões e o que gastou num cabeçalho", async () => {
-    respostas = [{ texto: BOA_DO_ENTULHO, uso: { promptTokenCount: 900, candidatesTokenCount: 120, totalTokenCount: 1020 } }];
+    ia.repor([{ texto: BOA_DO_ENTULHO, uso: { input_tokens: 900, output_tokens: 120 } }]);
     const r = await post(JSON.stringify({ servico: "recolha_entulho", descricao: "tenho 50 sacos de entulho da obra da casa de banho, 3.º andar sem elevador" }));
     expect(r.status).toBe(200);
     const j = await r.json();
@@ -569,7 +547,7 @@ describe("9. a rota POST /api/cliente/ler-pedido", () => {
   }, COM_TEMPO);
 
   it("o modelo em baixo: 200 com a lista vazia — a app segue com as perguntas", async () => {
-    respostas = [{ erro: "503 Service Unavailable" }];
+    ia.repor([{ erro: "Service Unavailable", estado: 503 }]);
     const r = await post(JSON.stringify({ servico: "recolha_entulho", descricao: "2 big bags no quintal" }));
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ ok: true, sugestoes: [], nasFotografias: null, fotografias: { recebidas: 0, vistas: 0 } });

@@ -294,7 +294,7 @@ describe("sem chave e falhou não são a mesma avaria", () => {
     const i = ROTA_ADMIN.indexOf("const semChave = !compreensaoDisponivel();");
     expect(i).toBeGreaterThan(-1);
     const bloco = ROTA_ADMIN.slice(i, i + 1400);
-    expect(bloco).toContain("falta a GEMINI_API_KEY");
+    expect(bloco).toContain("falta a ANTHROPIC_API_KEY");
     expect(bloco).toContain("leitura.motivo");
     expect(bloco).not.toContain("[whatsapp/compreensao]");
   });
@@ -303,8 +303,10 @@ describe("sem chave e falhou não são a mesma avaria", () => {
     // Há um GOOGLE_API_KEY neste projecto que é outra coisa — Maps. Trocá-los
     // deixa o assistente a responder pela lista numerada sem ninguém perceber.
     const EXEMPLO = ler(".env.example");
-    expect(ler("src/lib/whatsapp-compreensao.ts")).toContain("process.env.GEMINI_API_KEY");
-    expect(EXEMPLO).toMatch(/^GEMINI_API_KEY=/m);
+    // Desde a d228 a chave é a da Anthropic, lida num sítio só.
+    expect(ler("src/lib/whatsapp-compreensao.ts")).toContain("iaDisponivel()");
+    expect(ler("src/lib/modelo-da-ia.ts")).toContain("env.ANTHROPIC_API_KEY");
+    expect(EXEMPLO).toMatch(/^ANTHROPIC_API_KEY=/m);
   });
 });
 

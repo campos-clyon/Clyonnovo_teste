@@ -1,5 +1,5 @@
 /**
- * A COMPREENSÃO — o Gemini a ler o que o cliente escreveu.
+ * A COMPREENSÃO — o modelo (Claude Sonnet, desde a d228) a ler o que o cliente escreveu.
  *
  * "quero ele mais inteligente sem números, ele deve entender textos complexos"
  * — 10-09-2026.
@@ -16,17 +16,17 @@
  * Quem valida é `whatsapp-recolha`, com os mesmos validadores de sempre: o
  * código postal continua a ter de ter quatro dígitos e três, a data continua a
  * passar por `interpretarQuando`, o serviço continua a ter de ser um dos da
- * lista. O Gemini alarga o que se percebe; não alarga o que se aceita.
+ * lista. O modelo alarga o que se percebe; não alarga o que se aceita.
  *
- * E quando não há chave, ou a chamada falha, ou o Gemini responde uma coisa
+ * E quando não há chave, ou a chamada falha, ou o modelo responde uma coisa
  * que não se lê — devolve-se null, e a conversa segue pelo caminho de sempre,
- * com os números. Uma avaria na Google não pode calar o assistente.
+ * com os números. Uma avaria na Anthropic não pode calar o assistente.
  */
 
 import { foraDoPlanoPorExtenso, servicosPorExtenso, SERVICOS_DA_VITORIA } from "./servicos-da-vitoria";
 import { motivoParaBloquear } from "./frases-que-nao-saem";
 import { oQueOSiteSabe } from "./o-que-o-site-sabe";
-import { escadaLimpa, modeloDoGemini } from "./modelo-do-gemini";
+import { FalhaDaIa, iaDisponivel, MODELO_DA_IA, perguntarJsonAoModelo, type PerguntaAoModelo } from "./modelo-da-ia";
 import { novoModeloEmVigor } from "./novo-modelo";
 import { agoraDoModelo } from "./relogio-do-modelo";
 import { O_QUE_A_CLYON_FAZ_NO_MODELO_ANTIGO, O_QUE_A_CLYON_FAZ_NO_NOVO_MODELO } from "./frase-unica";
@@ -146,24 +146,16 @@ const INTENCOES: Intencao[] = [
 
 /** Há chave? Sem ela nem se tenta — e o assistente volta aos números. */
 export function compreensaoDisponivel(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY);
+  return iaDisponivel();
 }
 
 /**
- * O MODELO DO ASSISTENTE, E SÓ DELE.
- *
- * `GEMINI_MODEL` é lida por quatro sítios com feitios diferentes: o chat do
- * simulador espera o nome com prefixo (`google/gemini-2.0-flash`, que é como a
- * porta da Vercel os chama), a análise de fotografias espera o nome nu, e a
- * agenda outro. Mudá-la para desencravar o WhatsApp — que foi o que esteve
- * quase a acontecer a 14-09-2026, com a quota esgotada — partia o simulador
- * pelo caminho, e ninguém ligaria as duas coisas.
- *
- * Com uma variável própria, trocar o modelo do assistente é uma decisão sobre
- * o assistente e mais nada. Sem ela, continua tudo como estava.
+ * O MODELO DO ASSISTENTE — d228 (05-12-2026): o Claude Sonnet, o mesmo da
+ * Vitória agente (`modelo-da-ia.ts`). Já não há escada de modelos nem
+ * variável de ambiente para o trocar: um só modelo, num só sítio.
  */
 export function modeloDoAssistente(): string {
-  return modeloDoGemini(process.env.WHATSAPP_GEMINI_MODEL, process.env.GEMINI_MODEL);
+  return MODELO_DA_IA;
 }
 
 /** Uma linha da conversa, como ela vai para o modelo. */
@@ -444,46 +436,57 @@ export function respostaLivre(bruto: unknown): string | null {
 }
 
 /**
- * A chamada ao Gemini, em cru — o JSON que ele devolveu, ou null.
+ * OS FORMATOS DAS RESPOSTAS (structured outputs) — d228, 05-12-2026. O modelo
+ * é obrigado a devolver o objecto que `limpar` e `limparResposta` lêem;
+ * os campos são todos opcionais (só vem o que a pessoa disse).
+ */
+const CAMPOS_NO_ESQUEMA = {
+  type: "object",
+  properties: Object.fromEntries(CAMPOS.map((c) => [c, { type: "string" }])),
+} as const;
+
+export const ESQUEMA_DA_COMPREENSAO = {
+  type: "object",
+  properties: {
+    intencao: { type: "string", enum: [...INTENCOES] },
+    campos: CAMPOS_NO_ESQUEMA,
+    resposta: { type: "string" },
+  },
+  required: ["intencao", "campos", "resposta"],
+} as const;
+
+export const ESQUEMA_DO_FIO = {
+  type: "object",
+  properties: { campos: CAMPOS_NO_ESQUEMA },
+  required: ["campos"],
+} as const;
+
+/**
+ * A chamada ao modelo, em cru — o JSON que ele devolveu, ou null.
  *
  * Está separada porque há mais do que uma coisa a perguntar-lhe: os campos de
  * uma recolha, o estado de um fio inteiro, e a resposta a uma proposta. Cada
  * uma lê o JSON à sua maneira; a canalização — o modelo, o tempo de espera, o
  * que se escreve nos registos quando falha — é a mesma, e só pode estar num
- * sítio. Uma segunda cópia divergia no dia em que alguém corrigisse uma.
+ * sítio (`modelo-da-ia.ts`).
  */
 async function pedirJson(
-  modelName: string,
-  apiKey: string,
   texto: string,
   sistema: string,
   segundos: number,
+  esquema: PerguntaAoModelo["esquema"],
 ): Promise<unknown> {
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const client = new GoogleGenerativeAI(apiKey);
-  const model = client.getGenerativeModel({
-    model: modelName,
-    systemInstruction: sistema,
-    generationConfig: { responseMimeType: "application/json", temperature: 0 },
-  });
-
-  const resposta = await Promise.race([
-    model.generateContent(texto),
-    new Promise<never>((_, rejeitar) =>
-      setTimeout(() => rejeitar(new Error(`demorou mais de ${segundos} s`)), segundos * 1000),
-    ),
-  ]);
-
-  return jsonDe(resposta.response.text());
+  const { json } = await perguntarJsonAoModelo({ uso: "compreensao", sistema, partes: texto, segundos, esquema, maxTokens: 4000 });
+  return json;
 }
 
 /**
- * QUAL DAS TRÊS AVARIAS FOI.
+ * QUAL DAS AVARIAS FOI.
  *
  * Um `null` não distingue «demorou de mais» de «respondeu fora de formato» de
- * «a Google recusou», e são três coisas com donos diferentes: a primeira
+ * «a Anthropic recusou», e são três coisas com donos diferentes: a primeira
  * resolve-se dando mais tempo, a segunda mexendo no aviso ao modelo, e a
- * terceira numa variável de ambiente ou na conta da Google.
+ * terceira na conta da Anthropic (créditos, chave) ou esperando (429, 529).
  */
 type TentativaFalhada = { ok: false; motivo: string };
 type TentativaFeita = { ok: true; lido: Compreensao };
@@ -491,7 +494,7 @@ type TentativaFeita = { ok: true; lido: Compreensao };
 /**
  * O TERMÓMETRO — a avaria que não se via.
  *
- * A 14-09-2026 a quota do Gemini esgotou-se, e o assistente passou o dia a
+ * A 14-09-2026 a quota do modelo esgotou-se, e o assistente passou o dia a
  * responder por palavras-chave a clientes que escreviam frases normais. Não
  * houve um sinal em lado nenhum: a falha é apanhada e o caminho antigo segue,
  * que é o comportamento certo — mas ninguém ficou a saber. Ficou registado no
@@ -508,88 +511,47 @@ async function anotar(motivo: string | null): Promise<void> {
   }
 }
 
-/**
- * A ESCADA DE MODELOS, com quem está sem quota no fim dela.
- *
- * Era percorrida do princípio a cada mensagem. Com o modelo bom esgotado, cada
- * frase de cada cliente gastava uma chamada condenada antes de chegar ao que
- * ainda podia responder. Ver `gemini-em-descanso.ts`.
- */
-export async function escadaDeModelos(preferido: string): Promise<string[]> {
-  const escada = escadaLimpa(preferido);
-  try {
-    const { lerModelosEmDescanso } = await import("@/lib/db");
-    const { modelosAUsar, lerDescansos } = await import("@/lib/gemini-em-descanso");
-    return modelosAUsar(escada, lerDescansos(await lerModelosEmDescanso()), new Date());
-  } catch {
-    return [...new Set(escada)];
-  }
-}
-
-/** Sem quota, de castigo — para a mensagem seguinte não voltar a lá bater. */
-export async function porDeCastigo(modelo: string, mensagem: string): Promise<void> {
-  try {
-    const { eFaltaDeQuota, pôrADescansar, lerDescansos } = await import(
-      "@/lib/gemini-em-descanso"
-    );
-    if (!eFaltaDeQuota(mensagem)) return;
-    const { lerModelosEmDescanso, guardarModelosEmDescanso } = await import("@/lib/db");
-    const agora = new Date();
-    const novos = pôrADescansar(lerDescansos(await lerModelosEmDescanso()), modelo, agora);
-    await guardarModelosEmDescanso(JSON.stringify(novos));
-    console.warn(`[whatsapp/compreensao] ${modelo} sem quota — de castigo até ${novos[modelo]}`);
-  } catch {
-    /* sem memória do castigo, tenta-se na mesma */
-  }
+/** O motivo de uma falha, para o painel (o «demorou mais de» do relógio ganha contexto). Puro. */
+export function motivoDaFalhaDaLeitura(e: unknown, oQue: string): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (msg.startsWith("demorou mais de")) return `O ${MODELO_DA_IA} ${msg} a ler ${oQue}. Com um fio longo acontece; tente outra vez.`;
+  // As falhas da Anthropic já vêm em palavras (`falhaDe`, em modelo-da-ia.ts): sem créditos, 429, 529…
+  return `A leitura falhou: ${msg.slice(0, 300)}`;
 }
 
 async function tentarComMotivo(
-  modelName: string,
-  apiKey: string,
   texto: string,
   sistema: string,
   segundos: number,
+  esquema: PerguntaAoModelo["esquema"],
 ): Promise<TentativaFeita | TentativaFalhada> {
   const comecou = Date.now();
   try {
-    const cru = await pedirJson(modelName, apiKey, texto, sistema, segundos);
+    const cru = await pedirJson(texto, sistema, segundos, esquema);
     const lido = limpar(cru);
     if (!lido) {
-      console.error(`[whatsapp/compreensao] ${modelName}: resposta fora de formato`);
+      console.error(`[whatsapp/compreensao] ${MODELO_DA_IA}: resposta fora de formato`);
       return {
         ok: false,
         motivo:
-          `O ${modelName} respondeu, mas não em JSON que se leia. ` +
+          `O ${MODELO_DA_IA} respondeu, mas não em JSON que se leia. ` +
           `É um problema do aviso ao modelo, não da ligação — tentar outra vez costuma dar o mesmo.`,
       };
     }
     console.log(
-      `[whatsapp/compreensao] ${modelName}: ${Object.keys(lido.campos).length} campos,` +
+      `[whatsapp/compreensao] ${MODELO_DA_IA}: ${Object.keys(lido.campos).length} campos,` +
         ` intenção ${lido.intencao}, ${Date.now() - comecou} ms`,
     );
     return { ok: true, lido };
   } catch (e) {
-    const ms = Date.now() - comecou;
     const msg = e instanceof Error ? e.message : String(e);
-    console.error(`[whatsapp/compreensao] ${modelName} falhou aos ${ms} ms:`, msg);
-
-    // O nosso próprio relógio — a corrida em `pedirJson` — contra tudo o
-    // resto, que vem da Google e traz o motivo dela.
-    if (msg.startsWith("demorou mais de")) {
-      return {
-        ok: false,
-        motivo: `O ${modelName} ${msg} a ler a conversa. Com um fio longo acontece; tente outra vez.`,
-      };
-    }
-    return {
-      ok: false,
-      motivo: `A Google recusou a leitura ao fim de ${(ms / 1000).toFixed(1)} s: ${msg.slice(0, 300)}`,
-    };
+    console.error(`[whatsapp/compreensao] ${MODELO_DA_IA} falhou aos ${Date.now() - comecou} ms:`, msg);
+    return { ok: false, motivo: motivoDaFalhaDaLeitura(e, "a conversa") };
   }
 }
 
 /**
- * O que a pessoa disse, lido pelo Gemini.
+ * O que a pessoa disse, lido pelo modelo.
  *
  * Devolve null quando não há chave, quando as duas tentativas falham e quando
  * a resposta não se lê — e nesses casos quem chama segue pelo caminho antigo,
@@ -622,13 +584,11 @@ export async function compreender(
    */
   fio: LinhaDoFio[] = [],
 ): Promise<Compreensao | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!compreensaoDisponivel()) return null;
   const t = texto.trim();
   if (!t) return null;
 
   const sistema = instrucoes(resumoDoSabido(jaSabido), agora, perguntaPendente, fio);
-  const modelName = modeloDoAssistente();
 
   /*
    * DUAS TENTATIVAS, E PORQUÊ.
@@ -661,16 +621,16 @@ export async function compreender(
    * outras duas: o modelo sem quota fica de lado, o motivo da falha aparece no
    * painel, e a primeira leitura que corra bem apaga-o.
    */
-  let primeiroMotivo: string | null = null;
-  for (const [i, modelo] of (await escadaDeModelos(modelName)).entries()) {
-    const r = await tentarComMotivo(modelo, apiKey, t, sistema, i === 0 ? 18 : 10);
-    if (r.ok) {
-      await anotar(null);
-      return r.lido;
-    }
-    await porDeCastigo(modelo, r.motivo);
-    primeiroMotivo ??= r.motivo;
+  /*
+   * d228 (05-12-2026): UM modelo, 24 s ao todo (era 18 + 10 na escada do
+   * Gemini). Um 429 ou um 529 têm uma nova tentativa dentro deste prazo.
+   */
+  const r = await tentarComMotivo(t, sistema, 24, ESQUEMA_DA_COMPREENSAO);
+  if (r.ok) {
+    await anotar(null);
+    return r.lido;
   }
+  const primeiroMotivo: string | null = r.motivo;
   await anotar(
     `Recolha de pedidos (clientes novos): ${primeiroMotivo ?? "a leitura falhou sem motivo registado."}`,
   );
@@ -776,9 +736,8 @@ export async function compreenderFioComMotivo(
   /** Quanto tempo dar a cada tentativa. Ver a nota no chamador do painel. */
   prazos: { bom: number; reserva: number } = { bom: 18, reserva: 10 },
 ): Promise<LeituraDoFio> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return { ok: false, motivo: "Falta a GEMINI_API_KEY neste ambiente." };
+  if (!compreensaoDisponivel()) {
+    return { ok: false, motivo: "Falta a ANTHROPIC_API_KEY neste ambiente." };
   }
   const t = guiao.trim();
   if (!t) {
@@ -786,35 +745,14 @@ export async function compreenderFioComMotivo(
   }
 
   const sistema = instrucoesDoFio(resumoDoSabido(jaSabido), agora);
-  const modelName = modeloDoAssistente();
 
-  const escada = await escadaDeModelos(modelName);
-  let primeiroMotivo: string | null = null;
-
-  for (const [i, modelo] of escada.entries()) {
-    const r = await tentarComMotivo(
-      modelo,
-      apiKey,
-      t,
-      sistema,
-      i === 0 ? prazos.bom : prazos.reserva,
-    );
-    if (r.ok) {
-      await anotar(null);
-      return { ok: true, campos: r.lido.campos };
-    }
-    await porDeCastigo(modelo, r.motivo);
-    /*
-     * O MOTIVO QUE SE MOSTRA É O DA PRIMEIRA TENTATIVA.
-     *
-     * As seguintes correm com modelos mais fracos e prazos mais curtos: se
-     * falharem também, dizer «o gemini-2.0-flash demorou mais de 10 s» manda a
-     * pessoa atrás do modelo errado.
-     */
-    primeiroMotivo ??= r.motivo;
+  // d228: um só modelo; o prazo é o do botão (o bom e o de reserva juntos).
+  const r = await tentarComMotivo(t, sistema, prazos.bom + prazos.reserva, ESQUEMA_DO_FIO);
+  if (r.ok) {
+    await anotar(null);
+    return { ok: true, campos: r.lido.campos };
   }
-
-  const motivo = primeiroMotivo ?? "A leitura falhou sem motivo registado.";
+  const motivo = r.motivo || "A leitura falhou sem motivo registado.";
   await anotar(motivo);
   return { ok: false, motivo };
 }
@@ -930,6 +868,20 @@ O "profissional" é o nome, e só quando ele o disse.
 REGRA QUE MANDA SOBRE TODAS: na dúvida, "nada". Uma frase que possa ser uma pergunta não é um fecho. Fechar um negócio por engano custa dinheiro a duas pessoas; não perceber custa uma mensagem a mais.`;
 }
 
+/** O formato da resposta a uma proposta (structured outputs) — d228. */
+export const ESQUEMA_DA_RESPOSTA = {
+  type: "object",
+  properties: {
+    accao: {
+      type: "string",
+      enum: ["fechar", "recusar", "contrapropor", "marcar", "falar_com_pessoa", "agradecer", "ponto_de_situacao", "nada"],
+    },
+    valor: { anyOf: [{ type: "number" }, { type: "null" }] },
+    profissional: { anyOf: [{ type: "string" }, { type: "null" }] },
+  },
+  required: ["accao", "valor", "profissional"],
+} as const;
+
 function limparResposta(bruto: unknown): RespostaDoCliente | null {
   if (bruto == null || typeof bruto !== "object") return null;
   const o = bruto as Record<string, unknown>;
@@ -960,24 +912,22 @@ function limparResposta(bruto: unknown): RespostaDoCliente | null {
 }
 
 /**
- * O que o cliente quis dizer sobre as propostas — lido pelo Gemini.
+ * O que o cliente quis dizer sobre as propostas — lido pelo modelo.
  *
  * Devolve null quando não há chave, quando a chamada falha, e quando a
  * resposta não se lê. Nesses casos quem chama fica com as expressões
- * regulares de sempre, que é o comportamento de hoje: uma avaria na Google
+ * regulares de sempre, que é o comportamento de hoje: uma avaria na Anthropic
  * não pode fechar nem recusar nada.
  */
 export async function compreenderResposta(
   texto: string,
   mesa: PropostaNaMesa[],
 ): Promise<RespostaDoCliente | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!compreensaoDisponivel()) return null;
   const t = texto.trim();
   if (!t) return null;
 
   const sistema = instrucoesDaResposta(mesa);
-  const modelName = modeloDoAssistente();
   const comecou = Date.now();
 
   /*
@@ -986,28 +936,22 @@ export async function compreenderResposta(
    * manda quem lê atrás do modelo errado.
    */
   let primeiroMotivo: string | null = null;
-
-  for (const [i, modelo] of (await escadaDeModelos(modelName)).entries()) {
-    const segundos = i === 0 ? 18 : 10;
-    try {
-      const lido = limparResposta(await pedirJson(modelo, apiKey, t, sistema, segundos));
-      console.log(
-        `[whatsapp/resposta] ${modelo}: ${lido?.accao ?? "—"}` +
-          `${lido?.valor != null ? ` ${lido.valor} €` : ""}, ${Date.now() - comecou} ms`,
-      );
-      if (lido) {
-        await anotar(null);
-        return lido;
-      }
-      primeiroMotivo ??= `O ${modelo} respondeu, mas não em JSON que se leia.`;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error(`[whatsapp/resposta] ${modelo} falhou aos ${Date.now() - comecou} ms:`, msg);
-      await porDeCastigo(modelo, msg);
-      primeiroMotivo ??= msg.startsWith("demorou mais de")
-        ? `O ${modelo} ${msg} a ler a resposta do cliente.`
-        : `A Google recusou a leitura: ${msg.slice(0, 300)}`;
+  try {
+    // d228: um só modelo, 24 s ao todo (era 18 + 10 na escada do Gemini).
+    const lido = limparResposta(await pedirJson(t, sistema, 24, ESQUEMA_DA_RESPOSTA));
+    console.log(
+      `[whatsapp/resposta] ${MODELO_DA_IA}: ${lido?.accao ?? "—"}` +
+        `${lido?.valor != null ? ` ${lido.valor} €` : ""}, ${Date.now() - comecou} ms`,
+    );
+    if (lido) {
+      await anotar(null);
+      return lido;
     }
+    primeiroMotivo = `O ${MODELO_DA_IA} respondeu, mas não em JSON que se leia.`;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(`[whatsapp/resposta] ${MODELO_DA_IA} falhou aos ${Date.now() - comecou} ms:`, msg);
+    primeiroMotivo = motivoDaFalhaDaLeitura(e, "a resposta do cliente");
   }
 
   /*

@@ -1,5 +1,6 @@
 import { fazManutencaoDaCasa, servicosPorExtenso } from "./servicos-da-vitoria";
 import { semFalarDaImagem } from "./sem-falar-da-imagem";
+import { iaDisponivel, MODELO_DA_IA, perguntarAoModelo } from "./modelo-da-ia";
 
 /**
  * O QUE SE VÊ NUMA FOTOGRAFIA DO CLIENTE — 21-10-2026.
@@ -7,8 +8,8 @@ import { semFalarDaImagem } from "./sem-falar-da-imagem";
  * *«Quer que a Vitória passe também a ver o que está nas imagens?» — «Sim,
  * quero.»* — o dono, no dia a seguir a ela ter aprendido a agradecê-las.
  *
- * A ponte traz a fotografia já descarregada; o Gemini, o mesmo que ouve os
- * áudios (`whatsapp-audio.ts`), diz numa frase o que nela é para levar ou
+ * A ponte traz a fotografia já descarregada; o modelo (o Claude Sonnet desde a
+ * d228, 05-12-2026 — era o Gemini) diz numa frase o que nela é para levar ou
  * fazer. A frase fica no fio a seguir à marca — «[fotografia] cerca de 30
  * sacos de entulho numa sala» —, vai para a descrição do pedido, e quando o
  * cliente ainda não disse o serviço é por ela que a Vitória o adivinha (e
@@ -64,14 +65,8 @@ export function limparOQueSeVe(bruto: string | null | undefined): string | null 
   return `${t.charAt(0).toLowerCase()}${t.slice(1)}`.slice(0, 300);
 }
 
-/** Só imagens: o resto (um PDF, um autocolante) não se manda ao modelo. */
-function mimeDaImagem(mime: string | null | undefined): string {
-  const base = String(mime ?? "").split(";")[0].trim().toLowerCase();
-  return base.startsWith("image/") ? base : "image/jpeg";
-}
-
 /**
- * Pergunta ao Gemini o que se vê. Nunca atira: sem chave, sem resposta ou
+ * Pergunta ao modelo o que se vê. Nunca atira: sem chave, sem resposta ou
  * com o modelo em baixo, devolve `null` — e a fotografia conta na mesma,
  * como antes, só sem a frase.
  */
@@ -88,42 +83,31 @@ async function anotar(uso: "tradutor" | "leitura" | "imagem", motivo: string | n
 }
 
 export async function verAImagem(base64: string, mime: string | null): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
   // Sem chave não se anota aqui: a passagem da leitura das conversas já o diz (d7).
-  if (!apiKey || !base64) return null;
-  let ultimoMotivo = "nenhum modelo respondeu";
-
-  const { escadaDeModelos, modeloDoAssistente, porDeCastigo } = await import("./whatsapp-compreensao");
-  const modelos = await escadaDeModelos(modeloDoAssistente());
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const client = new GoogleGenerativeAI(apiKey);
-
-  // Pouco tempo de propósito: a resposta ao cliente ainda espera pela rajada
-  // depois disto, e a rota da ponte tem 60 s ao todo.
-  for (const [i, nome] of modelos.slice(0, 2).entries()) {
-    // 10-11-2026: 10 s não chegavam ao gemini-3.6-flash numa fotografia grande
-    // (falhou às 16h17); 14 + 6 = 20 s ainda cabem nos 60 s da rota.
-    const segundos = i === 0 ? 14 : 6;
-    const comecou = Date.now();
-    try {
-      const model = client.getGenerativeModel({ model: nome, generationConfig: { temperature: 0 } });
-      const resposta = await Promise.race([
-        model.generateContent([{ inlineData: { data: base64, mimeType: mimeDaImagem(mime) } }, { text: INSTRUCAO_DA_IMAGEM }]),
-        new Promise<never>((_, rejeitar) =>
-          setTimeout(() => rejeitar(new Error(`demorou mais de ${segundos} s`)), segundos * 1000),
-        ),
-      ]);
-      const visto = limparOQueSeVe(resposta.response.text());
-      console.log(`[whatsapp/imagem] ${nome}: ${visto ? `«${visto.slice(0, 60)}»` : "nada para levar"}, ${Date.now() - comecou} ms`);
-      await anotar("imagem", null);
-      return visto;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      ultimoMotivo = `${nome}: ${msg}`;
-      console.error(`[whatsapp/imagem] ${nome} falhou aos ${Date.now() - comecou} ms:`, msg);
-      await porDeCastigo(nome, msg);
-    }
+  if (!iaDisponivel() || !base64) return null;
+  const comecou = Date.now();
+  try {
+    /*
+     * Pouco tempo de propósito: a resposta ao cliente ainda espera pela rajada
+     * depois disto, e a rota da ponte tem 60 s ao todo. 20 s, como a escada
+     * do Gemini (14 + 6); a nova tentativa de um 429/529 cabe lá dentro.
+     */
+    const r = await perguntarAoModelo({
+      uso: "imagem",
+      sistema: INSTRUCAO_DA_IMAGEM,
+      guardarInstrucoes: false,
+      partes: [{ imagem: base64, mime }, "O que se vê nesta fotografia que seja para levar ou fazer?"],
+      segundos: 20,
+      maxTokens: 1500,
+    });
+    const visto = limparOQueSeVe(r.texto);
+    console.log(`[whatsapp/imagem] ${r.modelo}: ${visto ? `«${visto.slice(0, 60)}»` : "nada para levar"}, ${Date.now() - comecou} ms`);
+    await anotar("imagem", null);
+    return visto;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(`[whatsapp/imagem] ${MODELO_DA_IA} falhou aos ${Date.now() - comecou} ms:`, msg);
+    await anotar("imagem", `${MODELO_DA_IA}: ${msg}`);
+    return null;
   }
-  await anotar("imagem", ultimoMotivo);
-  return null;
 }

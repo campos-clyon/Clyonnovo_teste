@@ -13,7 +13,7 @@ import { contarMarcas, linguaEvidente, NOME_DA_LINGUA, PORTUGUES, type Lingua } 
  *
  * Aqui decide-se, linha a linha, o que está noutra língua (a mesma detecção
  * simples da Vitória, `lingua-do-cliente.ts`), e só isso vai ao tradutor (a
- * escada do Gemini de `traduzir-para-o-cliente.ts`, ao contrário). O rótulo
+ * o modelo de `traduzir-para-o-cliente.ts` — o Claude desde a d228 —, ao contrário). O rótulo
  * português da linha («Pormenores (ditos pelo cliente):») fica como está.
  * O português não vai a lado nenhum: fica igual, letra a letra.
  *
@@ -36,7 +36,7 @@ export type DescricaoEmPortugues = {
   motivo: string | null;
 };
 
-/** Quem traduz um pedaço — o Gemini por omissão; os testes passam o seu. */
+/** Quem traduz um pedaço — o modelo por omissão; os testes passam o seu. */
 export type TradutorParaPortugues = (
   texto: string,
   de: Lingua,
@@ -96,8 +96,8 @@ export function instrucaoParaPortugues(de: Lingua): string {
   ].join("\n");
 }
 
-/** O Gemini, pela escada do tradutor — importado só quando é preciso. */
-const tradutorDoGemini: TradutorParaPortugues = async (texto, de) => {
+/** O modelo do tradutor (o Claude, d228) — importado só quando é preciso. */
+const tradutorDoModelo: TradutorParaPortugues = async (texto, de) => {
   const { pedirTraducaoParaPortugues } = await import("./traduzir-para-o-cliente");
   return pedirTraducaoParaPortugues(texto, de, instrucaoParaPortugues(de));
 };
@@ -218,7 +218,7 @@ export async function descricaoEmPortugues(
   const texto = descricao ?? "";
   const fora = linhasNoutraLingua(texto);
   if (fora.length === 0) return { descricao: texto, original: null, lingua: null, porTraduzir: false, motivo: null };
-  const traduzir = opcoes.traduzir ?? tradutorDoGemini;
+  const traduzir = opcoes.traduzir ?? tradutorDoModelo;
   const lingua = aMaisFrequente(fora);
 
   const linhas = texto.split("\n");

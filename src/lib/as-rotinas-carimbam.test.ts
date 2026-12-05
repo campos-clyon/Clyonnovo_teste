@@ -66,7 +66,7 @@ describe("todas as rotas de src/app/api/cron carimbam a passagem", () => {
   it("a leitura das conversas regista também as falhas, e não só quando fecha", () => {
     const rota = ler("src/app/api/cron/ler-conversas/route.ts");
     expect(rota).toContain("if (r.fechadas > 0 || r.falhas > 0)");
-    expect(rota).toContain("ok: Boolean(process.env.GEMINI_API_KEY) && p.falhas === 0");
+    expect(rota).toContain("ok: Boolean(process.env.ANTHROPIC_API_KEY) && p.falhas === 0");
   });
 });
 

@@ -194,12 +194,11 @@ describe("o modelo aprende com as conversas, e a falha dele vê-se", () => {
     expect(COMPREENSAO).toContain("«Sim» NUNCA é \"quando\"");
   });
 
-  it("a leitura dos clientes novos usa a escada, e escreve a falha no painel", () => {
+  it("a leitura dos clientes novos vai ao Claude (d228), e escreve a falha no painel", () => {
     const i = COMPREENSAO.indexOf("export async function compreender(");
     const corpo = COMPREENSAO.slice(i, COMPREENSAO.indexOf("function instrucoesDoFio", i));
-    expect(corpo).toContain("await escadaDeModelos(modelName)");
+    expect(corpo).toContain("await tentarComMotivo(t, sistema, 24, ESQUEMA_DA_COMPREENSAO)");
     expect(corpo).toContain("await anotar(null);");
-    expect(corpo).toContain("await porDeCastigo(modelo, r.motivo);");
     expect(corpo).toContain("Recolha de pedidos (clientes novos)");
   });
 

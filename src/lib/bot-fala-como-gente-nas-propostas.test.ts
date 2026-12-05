@@ -189,11 +189,11 @@ describe("o que o modelo pode dizer, e o que nunca inventa", () => {
     expect(COMPREENSAO).toContain("if (!(accoes as string[]).includes(a)) return null;");
   });
 
-  it("a canalização do Gemini está num sítio só", () => {
+  it("a canalização do modelo (o Claude, d228) está num sítio só", () => {
     // Três perguntas diferentes ao modelo, uma só chamada escrita: o modelo,
     // o tempo de espera, e o que se regista quando falha.
     expect(COMPREENSAO).toContain("async function pedirJson(");
-    const chamadas = COMPREENSAO.split("model.generateContent(").length - 1;
+    const chamadas = COMPREENSAO.split("perguntarJsonAoModelo(").length - 1;
     expect(chamadas).toBe(1);
   });
 });

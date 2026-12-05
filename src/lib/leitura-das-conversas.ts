@@ -22,6 +22,16 @@ export type EstadoDaLeitura = (typeof ESTADOS_DA_LEITURA)[number];
 
 export type Leitura = { estado: EstadoDaLeitura; motivo: string };
 
+/** O formato da resposta (structured outputs) — d228, 05-12-2026. */
+export const ESQUEMA_DA_LEITURA = {
+  type: "object",
+  properties: {
+    estado: { type: "string", enum: [...ESTADOS_DA_LEITURA] },
+    motivo: { type: "string" },
+  },
+  required: ["estado", "motivo"],
+} as const;
+
 /** As mensagens que se mostram ao modelo — as últimas, que é onde está o fim. */
 export const MENSAGENS_LIDAS = 40;
 
@@ -112,7 +122,7 @@ export function lerALeitura(bruto: string | null | undefined): Leitura | null {
 }
 
 /**
- * Pede a leitura ao Gemini. Nunca atira: sem chave, com o modelo em baixo ou
+ * Pede a leitura ao modelo (o Claude Sonnet desde a d228). Nunca atira: sem chave, com o modelo em baixo ou
  * com uma resposta que não se percebe, devolve `null` — e a conversa fica
  * como estava, para a próxima passagem.
  */
@@ -129,38 +139,28 @@ async function anotar(uso: "tradutor" | "leitura" | "imagem", motivo: string | n
 }
 
 export async function lerAConversa(fio: string): Promise<Leitura | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const { iaDisponivel, MODELO_DA_IA, perguntarAoModelo } = await import("./modelo-da-ia");
   // Sem chave não se anota aqui: o carimbo da rotina `ler-conversas` já o diz (d7).
-  if (!apiKey || !fio.trim()) return null;
-  let ultimoMotivo = "nenhum modelo respondeu";
-  const { escadaDeModelos, modeloDoAssistente, porDeCastigo } = await import("./whatsapp-compreensao");
-  const modelos = await escadaDeModelos(modeloDoAssistente());
-  const { GoogleGenerativeAI } = await import("@google/generative-ai");
-  const client = new GoogleGenerativeAI(apiKey);
-  for (const [i, nome] of modelos.slice(0, 2).entries()) {
-    const segundos = i === 0 ? 20 : 12;
-    const comecou = Date.now();
-    try {
-      const model = client.getGenerativeModel({
-        model: nome,
-        generationConfig: { responseMimeType: "application/json", temperature: 0 },
-      });
-      const resposta = await Promise.race([
-        model.generateContent([{ text: instrucaoDaLeitura() }, { text: `A CONVERSA:\n\n${fio}` }]),
-        new Promise<never>((_, rejeitar) =>
-          setTimeout(() => rejeitar(new Error(`demorou mais de ${segundos} s`)), segundos * 1000),
-        ),
-      ]);
-      const lida = lerALeitura(resposta.response.text());
-      await anotar("leitura", lida ? null : `${nome} respondeu fora do formato`);
-      return lida;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      ultimoMotivo = `${nome}: ${msg}`;
-      console.error(`[whatsapp/leitura] ${nome} falhou aos ${Date.now() - comecou} ms:`, msg);
-      await porDeCastigo(nome, msg);
-    }
+  if (!iaDisponivel() || !fio.trim()) return null;
+  const comecou = Date.now();
+  try {
+    // d228: um só modelo, 30 s ao todo (era 20 + 12 na escada do Gemini). As instruções são fixas: vão na cache.
+    const r = await perguntarAoModelo({
+      uso: "leitura",
+      sistema: instrucaoDaLeitura(),
+      guardarInstrucoes: true,
+      partes: `A CONVERSA:\n\n${fio}`,
+      segundos: 30,
+      esquema: ESQUEMA_DA_LEITURA,
+      maxTokens: 2000,
+    });
+    const lida = lerALeitura(r.texto);
+    await anotar("leitura", lida ? null : `${r.modelo} respondeu fora do formato`);
+    return lida;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(`[whatsapp/leitura] ${MODELO_DA_IA} falhou aos ${Date.now() - comecou} ms:`, msg);
+    await anotar("leitura", `${MODELO_DA_IA}: ${msg}`);
+    return null;
   }
-  await anotar("leitura", ultimoMotivo);
-  return null;
 }

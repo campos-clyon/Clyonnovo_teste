@@ -58,9 +58,9 @@ export async function GET(req: NextRequest) {
      * fechava alguma, e uma Vitória que falhava todas parecia sem trabalho.
      */
     const r = await carimbarPassagem("ler-conversas", () => lerAsConversasParadas(), (p) => ({
-      ok: Boolean(process.env.GEMINI_API_KEY) && p.falhas === 0,
-      motivo: !process.env.GEMINI_API_KEY
-        ? "sem GEMINI_API_KEY — a Vitória não consegue ler"
+      ok: Boolean(process.env.ANTHROPIC_API_KEY) && p.falhas === 0,
+      motivo: !process.env.ANTHROPIC_API_KEY
+        ? "sem ANTHROPIC_API_KEY — a Vitória não consegue ler"
         : [
             p.falhas > 0 ? `${p.falhas} leitura(s) falharam` : null,
             p.deixadasPeloRelogio > 0 ? `${p.deixadasPeloRelogio} deixada(s) para a passagem seguinte (tempo)` : null,

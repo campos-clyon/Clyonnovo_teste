@@ -130,7 +130,7 @@ export type PedidoOrder = {
   updatedAt: string;
 };
 
-type GeminiEstimate = {
+type EstimativaDaIa = {
   status?: string;
   estimatedPriceWithoutVat?: number | null;
   vatAmount?: number | null;
@@ -233,7 +233,7 @@ function fmtEur(v?: string | number | null) {
   const n = typeof v === "number" ? v : parseFloat(v);
   return isNaN(n) || n <= 0 ? null : eurosPt(n);
 }
-function parseEstimate(json?: string | null): GeminiEstimate | null {
+function parseEstimate(json?: string | null): EstimativaDaIa | null {
   try { return json ? JSON.parse(json) : null; } catch { return null; }
 }
 function parseHistory(json?: string | null): HistoryEntry[] {
@@ -775,13 +775,13 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
     setSaveMsg("");
     setError("");
     try {
-      // Reconstituir rawOrderJson para enviar contexto completo ao Gemini
+      // Reconstituir rawOrderJson para enviar contexto completo à IA
       const rawJson = order.rawOrderJson ? (() => { try { return JSON.parse(order.rawOrderJson!); } catch { return {}; } })() : {};
 
       // ── Resolver distância ANTES de estimar ──────────────────────────────
       // Prioridade: km manual (campo do admin) → distanceKm já guardado →
       // distanceFromBase do rawOrderJson → cálculo automático via Google Maps.
-      // Sem distância o Gemini não consegue precificar a deslocação corretamente.
+      // Sem distância a IA não consegue precificar a deslocação corretamente.
       const manualKm = editDistanceKm ? parseFloat(editDistanceKm.replace(",", ".")) : NaN;
       let resolvedKm: number | null =
         !isNaN(manualKm) && manualKm > 0
@@ -894,7 +894,7 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
       } else if (recommended) {
         setSaveMsg(`Estimativa calculada: ${eurosPt(recommended)} + IVA = ${eurosPt(withVat)}. Pode editar antes de guardar.`);
       } else {
-        setSaveMsg("Estimativa calculada com sucesso pelo Gemini.");
+        setSaveMsg("Estimativa calculada com sucesso pela IA.");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro ao recalcular estimativa.");
@@ -1184,7 +1184,7 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
     if (!order) return;
     populateCalendarModal(order);
     setCalendarModalOpen(true);
-    // Fetch Gemini-powered preview description in background
+    // Fetch AI-powered preview description in background
     setCmDescriptionLoading(true);
     fetch(`/api/admin/pedidos/${order.id}/calendar/preview`, { headers: authHeader })
       .then((r) => r.json())
@@ -1883,14 +1883,14 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
                       </ol>
                     </div>
 
-                    {/* 3. A análise da IA (Gemini), recolhida: abre ao tocar. */}
+                    {/* 3. A análise da IA, recolhida: abre ao tocar. */}
                     {estVal && (
                       <details className="group rounded-xl border border-violeta/25 bg-violeta/[0.06] p-3">
                         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-xs font-semibold text-violeta-texto [&::-webkit-details-marker]:hidden">
                           <svg className="h-3.5 w-3.5 transition group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                           </svg>
-                          Análise Gemini
+                          Análise da IA
                           {estVal.confidence && (
                             <span className="font-medium text-slate-400">
                               · confiança {estVal.confidence === "high" ? "alta" : estVal.confidence === "medium" ? "média" : "baixa"}
@@ -2356,11 +2356,11 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
                         );
                       })()}
 
-                      {/* Análise Gemini detalhada */}
+                      {/* Análise da IA detalhada */}
                       {est && (
                         <div className="rounded-[20px] border border-violet-400/20 bg-violet-400/[0.03] p-4 space-y-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-violeta-texto uppercase tracking-wider">Análise Gemini</span>
+                            <span className="text-xs font-bold text-violeta-texto uppercase tracking-wider">Análise da IA</span>
                             {est.confidence && (
                               <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                                 est.confidence === "high" ? "border-emerald-400/30 text-esmeralda-texto" :
@@ -3181,7 +3181,7 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                         </svg>
-                        A gerar com Gemini...
+                        A gerar com a IA...
                       </span>
                     )}
                     {!cmDescriptionLoading && cmCalendarDescription && (

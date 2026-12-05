@@ -143,16 +143,16 @@ describe("traduzir para português de Portugal", () => {
   });
 
   it("sem chave do Gemini, o caminho de verdade dá «por traduzir» (e não atira)", async () => {
-    const antes = process.env.GEMINI_API_KEY;
-    delete process.env.GEMINI_API_KEY;
+    const antes = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
     vi.resetModules();
     try {
       const m = await import("./descricao-em-portugues");
       const r = await m.descricaoEmPortugues(DO_623);
       expect(r.porTraduzir).toBe(true);
-      expect(r.motivo).toContain("GEMINI_API_KEY");
+      expect(r.motivo).toContain("ANTHROPIC_API_KEY");
     } finally {
-      if (antes !== undefined) process.env.GEMINI_API_KEY = antes;
+      if (antes !== undefined) process.env.ANTHROPIC_API_KEY = antes;
     }
   }, 30_000);
 });

@@ -196,7 +196,7 @@ export async function GET(req: NextRequest) {
     /*
      * A SAÚDE DA COMPREENSÃO — null quando está de pé.
      *
-     * Sem isto, uma quota esgotada do Gemini é indistinguível de tudo estar
+     * Sem isto, uma conta da IA sem créditos é indistinguível de tudo estar
      * bem: o assistente volta às palavras-chave e ninguém dá por nada.
      */
     compreensao,
@@ -654,13 +654,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: semChave
-            ? "O Gemini não está configurado neste ambiente — falta a GEMINI_API_KEY. Sem ela o assistente também não percebe texto livre: responde pela lista numerada."
+            ? "A IA (Claude, da Anthropic) não está configurada neste ambiente — falta a ANTHROPIC_API_KEY. Sem ela o assistente também não percebe texto livre: responde pela lista numerada."
             : /*
                * O MOTIVO, E NÃO UM CONVITE A IR LER REGISTOS.
                *
                * Dizia «não respondeu a tempo ou devolveu algo que não se lê» —
                * duas avarias com donos diferentes numa frase só, e uma
-               * terceira (a Google a recusar) que nem era mencionada. Quem
+               * terceira (a Anthropic a recusar) que nem era mencionada. Quem
                * carrega no botão tem de saber se tenta outra vez ou se o
                * problema é de configuração.
                */
@@ -755,7 +755,7 @@ export async function POST(req: NextRequest) {
   /*
    * TESTAR A LEITURA AGORA — 12-10-2026.
    *
-   * O dono desbloqueou o projeto na Google e a faixa amarela continuou lá:
+   * O dono desbloqueou o projeto na Google (então o Gemini) e a faixa amarela continuou lá:
    * ela só muda quando o assistente lê uma mensagem, e nenhum cliente tinha
    * escrito desde a falha. Isto lê uma frase de ensaio pelo mesmo caminho dos
    * clientes novos (`compreender`, com a escada e o termómetro), sem conversa
@@ -765,7 +765,7 @@ export async function POST(req: NextRequest) {
   if (accao === "testarCompreensao") {
     const { compreender, compreensaoDisponivel } = await import("@/lib/whatsapp-compreensao");
     if (!compreensaoDisponivel()) {
-      return NextResponse.json({ ok: false, motivo: "Falta a GEMINI_API_KEY neste ambiente." });
+      return NextResponse.json({ ok: false, motivo: "Falta a ANTHROPIC_API_KEY neste ambiente." });
     }
     const lido = await compreender(
       "Bom dia, sou a Ana e tenho um sofá para levar no 2º andar",

@@ -88,7 +88,7 @@ export default function PrivacidadePage() {
               dia; até lá, e para os contratados até {CONTRATADOS_ATE_POR_EXTENSO}, vale a
               versão de {VERSAO_DOS_TERMOS_DE_15_11_POR_EXTENSO}, que se mantém nas caixas
               «Trabalhos contratados até {CONTRATADOS_ATE_POR_EXTENSO}». O pagamento ao
-              parceiro está em vigor desde {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}. Última atualização: 1 de dezembro de 2026.
+              parceiro está em vigor desde {PAGAMENTO_AO_PARCEIRO_DESDE_POR_EXTENSO}. Última atualização: 5 de dezembro de 2026.
             </p>
           ) : (
           <p className="mt-3 text-sm text-slate-500">
@@ -310,9 +310,9 @@ export default function PrivacidadePage() {
                     assistente automática: perceber o que pede, responder às dúvidas, recolher, desde
                     a primeira mensagem, os dados necessários para criar o seu pedido e anotar nele o
                     que nos diz, e passar a conversa a uma pessoa da equipa quando é preciso.
-                    Para isso usamos um modelo de inteligência artificial da Anthropic (Claude). As
-                    fotografias, os áudios e as traduções continuam a ser tratados pelo Google
-                    (Gemini).
+                    Para isso usamos um modelo de inteligência artificial da Anthropic (Claude), que
+                    também lê as fotografias e faz as traduções. Só as mensagens de voz (áudios) são
+                    passadas a texto pelo Google (Gemini).
                     <br />
                     Antes de a pôr a responder, testamo-la à parte: a conversa segue para o modelo
                     sem nome, telefone, email, morada nem código postal, e o que ela responderia não
@@ -501,10 +501,13 @@ export default function PrivacidadePage() {
                       corpoDoMultibanco); nenhum leva nome nem email.
                     · a parceira que factura: recebe o que vai na factura —
                       os dados de facturação da conta (Faturacao.tsx).
-                    · Google (Gemini): a análise do pedido manda as
-                      fotografias, a descrição, a morada e os acessos
-                      (api/simulator/analyze), e a compreensão do WhatsApp
-                      manda o texto das mensagens (whatsapp-compreensao.ts).
+                    · Anthropic (Claude), desde a d228 (05-12-2026): a análise
+                      do pedido manda as fotografias, a descrição, a morada e os
+                      acessos (api/simulator/analyze), e a compreensão do
+                      WhatsApp manda o texto das mensagens
+                      (whatsapp-compreensao.ts, modelo-da-ia.ts).
+                    · Google (Gemini): só os áudios do WhatsApp
+                      (whatsapp-audio.ts).
                   */}
                   <li>
                     {novo ? (
@@ -538,10 +541,15 @@ export default function PrivacidadePage() {
                     </li>
                   )}
                   <li>
-                    <strong>Análise dos pedidos</strong> — Google (Gemini), para ler as fotografias
-                    e a descrição de um pedido e para perceber as mensagens escritas no WhatsApp.
-                    Recebe as fotografias e os dados do pedido — descrição, morada, andar e
-                    acessos — e o texto dessas mensagens. O Google pode tratar estes dados nos
+                    <strong>Análise dos pedidos</strong> — Anthropic (Claude), para ler as
+                    fotografias e a descrição de um pedido, para perceber as mensagens escritas no
+                    WhatsApp e para as traduzir. Recebe as fotografias e os dados do pedido —
+                    descrição, morada, andar e acessos — e o texto dessas mensagens, nas mesmas
+                    condições do assistente do WhatsApp (abaixo).
+                  </li>
+                  <li>
+                    <strong>Mensagens de voz</strong> — Google (Gemini), para passar a texto os áudios
+                    que nos manda no WhatsApp. Recebe o áudio. O Google pode tratar estes dados nos
                     Estados Unidos, ao abrigo das cláusulas contratuais-tipo aprovadas pela Comissão
                     Europeia, que fazem parte dos termos de tratamento de dados do Google.
                   </li>

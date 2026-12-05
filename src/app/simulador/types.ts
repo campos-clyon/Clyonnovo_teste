@@ -180,7 +180,8 @@ export interface ExternalSource {
 }
 
 /**
- * Estimativa de referência obtida por pesquisa externa (web grounding via Gemini).
+ * Estimativa de referência obtida por pesquisa externa (antiga, d59). Os valores «gemini» e
+ * «gemini_reference» ficam por compatibilidade com os pedidos gravados (d228: o modelo é o Claude).
  * Apenas para uso interno no backoffice — nunca exposta ao cliente.
  */
 export interface ExternalMarketEstimate {

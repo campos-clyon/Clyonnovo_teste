@@ -1,6 +1,10 @@
 /**
  * O MODELO DO GEMINI — um só nome, num só sítio.
  *
+ * DESDE A d228 (05-12-2026) SÓ O ÁUDIO USA ISTO (`whatsapp-audio.ts`): tudo o
+ * resto passou para o Claude Sonnet (`modelo-da-ia.ts`). O Claude não ouve
+ * áudio; o áudio fica aqui até o dono decidir.
+ *
  * A 15-09-2026 o assistente do WhatsApp passou o dia a responder por
  * palavras-chave. O termómetro do painel dizia porquê, com todas as letras:
  *
@@ -17,7 +21,7 @@
  * `google/gemini-2.0-flash`. Corrigir um deixava os outros a 404 até alguém
  * dar por isso — e dar por isso levou dois dias e uma cliente perdida.
  *
- * QUEM USA ISTO é quem fala pelo `@google/generative-ai`, com nomes secos.
+ * QUEM USA ISTO é o áudio, que fala pelo `@google/generative-ai`, com nomes secos.
  * Havia também duas rotas de chat do simulador, pelo SDK `ai`, com um
  * `CHAT_MODEL` só delas; saíram a 29-09-2026 — nenhum ecrã as chamava, e uma
  * rota pública de IA que ninguém usa só serve a quem a quiser abusar.

@@ -12,7 +12,7 @@ import { anfitriaoDoNossoBlob, buscarImagemExterna, urlDeAnexoPermitido } from "
  *
  * A app de cliente manda o serviço, a descrição que a pessoa escreveu, as
  * respostas que já deu e até 6 fotografias que já subiram para o NOSSO
- * armazenamento. O Gemini lê tudo e devolve SUGESTÕES para os campos do
+ * armazenamento. O modelo (o Claude Sonnet desde a d228) lê tudo e devolve SUGESTÕES para os campos do
  * simulador dessa categoria — «quantidade: 50», «floor: 3º», «itens: 3
  * grandes» —, cada uma com a confiança e a frase que a justifica, para a
  * pessoa só confirmar. É o `POST /api/cliente/ler-pedido`.
@@ -682,7 +682,8 @@ async function anotar(motivo: string | null): Promise<void> {
 /** 15 MB de fotografias ao todo: o pedido ao modelo tem um tecto, e seis fotografias reduzidas ficam muito abaixo. */
 const BYTES_DAS_FOTOGRAFIAS = 15 * 1024 * 1024;
 
-type Imagem = { inlineData: { mimeType: string; data: string } };
+/** Uma fotografia como vai ao modelo (`modelo-da-ia.ts`): o base64 e o tipo. */
+type Imagem = { imagem: string; mime: string };
 
 /** Vai buscar as fotografias (só as nossas, já filtradas), em paralelo. Nunca atira. */
 async function abrirAsFotografias(urls: string[]): Promise<Imagem[]> {
@@ -693,19 +694,14 @@ async function abrirAsFotografias(urls: string[]): Promise<Imagem[]> {
     if (l.status !== "fulfilled" || !l.value) continue;
     bytes += l.value.buffer.byteLength;
     if (bytes > BYTES_DAS_FOTOGRAFIAS) break;
-    out.push({ inlineData: { mimeType: l.value.mimeType, data: l.value.buffer.toString("base64") } });
+    out.push({ imagem: l.value.buffer.toString("base64"), mime: l.value.mimeType });
   }
   return out;
 }
 
-/** O que a resposta do modelo gastou. */
-function usoDaResposta(resposta: unknown, modelo: string, ms: number): UsoDoModelo {
-  const u = (resposta as { response?: { usageMetadata?: Record<string, number> } })?.response?.usageMetadata ?? {};
-  const entrada = Number(u.promptTokenCount) || 0;
-  const saida = Number(u.candidatesTokenCount) || 0;
-  const total = Number(u.totalTokenCount) || 0;
-  const pensamento = Number(u.thoughtsTokenCount) || Math.max(0, total - entrada - saida);
-  return { modelo, entrada, saida, pensamento, ms };
+/** O que a resposta do modelo gastou (o pensamento do Claude conta na saída). */
+function usoDaResposta(r: { modelo: string; uso: { entrada: number; saida: number; cacheLidos: number; cacheEscritos: number } }, ms: number): UsoDoModelo {
+  return { modelo: r.modelo, entrada: r.uso.entrada + r.uso.cacheLidos + r.uso.cacheEscritos, saida: r.uso.saida, pensamento: 0, ms };
 }
 
 /*
@@ -733,10 +729,9 @@ function semSugestoes(p: PedidoParaOLeitor, vistas = 0): LeituraDoPedido {
 
 /**
  * O MODELO LÊ O PEDIDO — ou a resposta vem vazia e a falha fica anotada.
- * Nunca atira. O mesmo modelo, a mesma chave, a mesma escada e o mesmo
- * castigo de quem fica sem quota da descrição dos pedidos e da Vitória
- * (`modeloDoAssistente`, `escadaDeModelos`, `porDeCastigo`); fora do formato
- * pergunta-se outra vez (ao mesmo, se a escada só tem um).
+ * Nunca atira. O mesmo modelo e a mesma chave da descrição dos pedidos e da
+ * Vitória (o Claude Sonnet, `modelo-da-ia.ts`, desde a d228); fora do formato
+ * pergunta-se outra vez, uma vez.
  */
 export async function lerOPedido(p: PedidoParaOLeitor): Promise<{ leitura: LeituraDoPedido; uso: UsoDoModelo | null }> {
   if (camposDoServico(p.servico).length === 0) return { leitura: semSugestoes(p), uso: null };
@@ -746,10 +741,10 @@ export async function lerOPedido(p: PedidoParaOLeitor): Promise<{ leitura: Leitu
   const lembrada = MEMORIA.get(chave);
   if (lembrada && Date.now() - lembrada.em < MS_DA_MEMORIA) return { leitura: lembrada.leitura, uso: null };
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    console.error("[ler-pedido] sem GEMINI_API_KEY — a app segue sem sugestões");
-    await anotar("sem GEMINI_API_KEY — a app seguiu sem sugestões");
+  const { iaDisponivel, MODELO_DA_IA, perguntarAoModelo } = await import("./modelo-da-ia");
+  if (!iaDisponivel()) {
+    console.error("[ler-pedido] sem ANTHROPIC_API_KEY — a app segue sem sugestões");
+    await anotar("sem ANTHROPIC_API_KEY — a app seguiu sem sugestões");
     return { leitura: semSugestoes(p), uso: null };
   }
 
@@ -760,33 +755,27 @@ export async function lerOPedido(p: PedidoParaOLeitor): Promise<{ leitura: Leitu
   if (p.descricao.replace(/\s+/g, "").length < 3 && imagens.length === 0) return { leitura: semSugestoes(p), uso: null };
   const entrada = entradaDoLeitor(p, imagens.length);
 
-  let motivo = "nenhum modelo respondeu";
+  let motivo = "o modelo não respondeu";
+  const nome = MODELO_DA_IA;
   try {
-    const { escadaDeModelos, modeloDoAssistente, porDeCastigo } = await import("./whatsapp-compreensao");
-    const modelos = (await escadaDeModelos(modeloDoAssistente())).slice(0, 2);
-    const { GoogleGenerativeAI } = await import("@google/generative-ai");
-    const client = new GoogleGenerativeAI(apiKey);
-    const tentativas = modelos.length === 1 ? [modelos[0], modelos[0]] : modelos;
-    for (const [i, nome] of tentativas.entries()) {
-      const segundos = i === 0 ? 15 : 10;
+    // Duas tentativas ao mesmo modelo, só se a primeira respondeu fora do formato.
+    for (const [i, segundos] of [22, 10].entries()) {
       const comecou = Date.now();
       try {
-        const model = client.getGenerativeModel({
-          model: nome,
-          systemInstruction: INSTRUCAO_DO_LEITOR,
-          generationConfig: { responseMimeType: "application/json", responseSchema: ESQUEMA_DO_LEITOR as never, temperature: 0 },
+        const r = await perguntarAoModelo({
+          uso: "leitor",
+          sistema: INSTRUCAO_DO_LEITOR,
+          guardarInstrucoes: true,
+          partes: [...imagens, entrada],
+          segundos,
+          esquema: ESQUEMA_DO_LEITOR,
+          maxTokens: 4000,
         });
-        const resposta = await Promise.race([
-          model.generateContent([...imagens, { text: entrada }]),
-          new Promise<never>((_, rejeitar) => setTimeout(() => rejeitar(new Error(`demorou mais de ${segundos} s`)), segundos * 1000)),
-        ]);
-        const uso = usoDaResposta(resposta, nome, Date.now() - comecou);
-        const texto = resposta.response.text();
-        const lida = lerRespostaDoLeitor(texto);
+        const uso = usoDaResposta(r, Date.now() - comecou);
+        const lida = lerRespostaDoLeitor(r.texto);
         if (!lida) {
-          const fim = (resposta.response as { candidates?: Array<{ finishReason?: string }> }).candidates?.[0]?.finishReason;
           // A forma da resposta, nunca o conteúdo (pode trazer o que o cliente escreveu).
-          motivo = `${nome} respondeu fora do formato (${formaDaResposta(texto, fim)})`;
+          motivo = `${nome} respondeu fora do formato (${formaDaResposta(r.texto, r.stopReason)})`;
           console.error(`[ler-pedido] ${motivo}`);
           continue;
         }
@@ -797,8 +786,8 @@ export async function lerOPedido(p: PedidoParaOLeitor): Promise<{ leitura: Leitu
           fotografias: { recebidas: p.fotografiasRecebidas, vistas: imagens.length },
         };
         console.log(
-          `[ler-pedido] ${nome}: ${leitura.sugestoes.length} sugestão(ões) de ${lida.sugestoes.length}, ${imagens.length} fotografia(s), ` +
-            `${uso.entrada} + ${uso.saida} + ${uso.pensamento} tokens, ${uso.ms} ms`,
+          `[ler-pedido] ${r.modelo}: ${leitura.sugestoes.length} sugestão(ões) de ${lida.sugestoes.length}, ${imagens.length} fotografia(s), ` +
+            `${uso.entrada} + ${uso.saida} tokens, ${uso.ms} ms`,
         );
         MEMORIA.set(chave, { em: Date.now(), leitura });
         // As mais antigas saem primeiro (o Map guarda a ordem de entrada).
@@ -811,9 +800,8 @@ export async function lerOPedido(p: PedidoParaOLeitor): Promise<{ leitura: Leitu
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         motivo = `${nome}: ${msg}`;
-        console.error(`[ler-pedido] ${nome} falhou aos ${Date.now() - comecou} ms:`, msg);
-        await porDeCastigo(nome, msg);
-        if (tentativas[i + 1] === nome) break;
+        console.error(`[ler-pedido] ${nome} falhou aos ${Date.now() - comecou} ms (tentativa ${i + 1}):`, msg);
+        break;
       }
     }
   } catch (e) {

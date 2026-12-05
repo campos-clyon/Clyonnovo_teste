@@ -13989,7 +13989,7 @@ async function ensureWhatsappEstadoTables() {
   /*
    * A SAÚDE DA COMPREENSÃO — a avaria que não se via.
    *
-   * A 14-09-2026 a quota do Gemini esgotou-se. O assistente passou o dia a
+   * A 14-09-2026 a quota do modelo (então o Gemini) esgotou-se. O assistente passou o dia a
    * responder por palavras-chave a clientes que escreviam frases normais
    * («Sim serve», «Aceito a proposta da Revolution»), e não houve UM sinal em
    * lado nenhum: a falha é apanhada e o caminho antigo segue, que é o
@@ -14008,7 +14008,8 @@ async function ensureWhatsappEstadoTables() {
      *
      * Com o `gemini-2.5-flash` esgotado, cada frase de cada cliente gastava
      * uma chamada condenada antes de chegar ao modelo que ainda podia
-     * responder. Ver `gemini-em-descanso.ts`.
+     * responder. O «descanso» saiu na d228 (05-12-2026), com o Gemini; a
+     * coluna fica (aditiva), sem uso.
      */
     `ALTER TABLE whatsappEstado ADD COLUMN modelosEmDescanso TEXT NULL DEFAULT NULL`,
     /*
@@ -14146,36 +14147,6 @@ export async function quandoAPonteVeio(): Promise<Date | null> {
     return new Date(Date.now() - Math.max(0, haSegundos) * 1000);
   } catch {
     return null;
-  }
-}
-
-/** Os modelos de castigo por falta de quota — ver `gemini-em-descanso.ts`. */
-export async function lerModelosEmDescanso(): Promise<string | null> {
-  try {
-    await ensureWhatsappEstadoTables();
-    const pool = await getPool();
-    if (!pool) return null;
-    const [rows] = (await pool.execute(
-      "SELECT modelosEmDescanso FROM whatsappEstado WHERE id = 1",
-    )) as [Array<{ modelosEmDescanso: string | null }>, unknown];
-    return rows[0]?.modelosEmDescanso ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function guardarModelosEmDescanso(json: string): Promise<void> {
-  try {
-    await ensureWhatsappEstadoTables();
-    const pool = await getPool();
-    if (!pool) return;
-    await pool.execute(
-      `INSERT INTO whatsappEstado (id, modelosEmDescanso) VALUES (1, ?)
-       ON DUPLICATE KEY UPDATE modelosEmDescanso = VALUES(modelosEmDescanso)`,
-      [json.slice(0, 2000)],
-    );
-  } catch {
-    /* sem memória do castigo, tenta-se na mesma — é o comportamento de antes */
   }
 }
 

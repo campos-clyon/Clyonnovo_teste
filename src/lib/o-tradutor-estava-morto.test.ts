@@ -1,7 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MODELO_ACTUAL, RETIRADOS } from "./modelo-do-gemini";
+import { RETIRADOS } from "./modelo-do-gemini";
+import { MODELO_DA_IA } from "./modelo-da-ia";
+import { iaFingida, type IaFingida } from "./ia-fingida-para-testes";
 import { esquecerTraducoes, traduzirParaOCliente } from "./traduzir-para-o-cliente";
 import { nomeDoTexto } from "./leitor-da-recolha";
 import { responderNaRecolha } from "./whatsapp-recolha";
@@ -23,22 +25,6 @@ const COM_TEMPO = 30_000;
  * `grep` lê-lo como binário.
  */
 
-const chamados: string[] = [];
-
-vi.mock("@google/generative-ai", () => ({
-  GoogleGenerativeAI: class {
-    getGenerativeModel({ model }: { model: string }) {
-      return {
-        generateContent: async () => {
-          chamados.push(model);
-          if (model === "gemini-degrau-que-falha") throw new Error("[404 Not Found] model not available");
-          return { response: { text: () => "Good afternoon! This is Vitória, CLYON's online assistant 😊" } };
-        },
-      };
-    }
-  },
-}));
-
 const ler = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
 function ficheirosDeCodigo(pasta: string, fora: string[] = []): string[] {
@@ -50,40 +36,36 @@ function ficheirosDeCodigo(pasta: string, fora: string[] = []): string[] {
   return fora;
 }
 
-describe("o tradutor usa o modelo do assistente", () => {
-  const T = ler("src/lib/traduzir-para-o-cliente.ts");
+describe("o tradutor usa o modelo do assistente (o Claude, desde a d228)", () => {
+  // Sem os comentários: a história do Gemini fica contada lá.
+  const T = ler("src/lib/traduzir-para-o-cliente.ts").replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, "").replace(/^\s*\/\/.*$/gm, "");
 
-  it("nenhum modelo retirado, e nada de `GEMINI_MODEL || …` escrito à mão", () => {
+  it("nenhum modelo do Gemini, nem retirado nem em uso, e o modelo vem de um só sítio", () => {
     for (const morto of RETIRADOS) expect(T).not.toContain(`"${morto}"`);
-    expect(T).not.toMatch(/process\.env\.GEMINI_MODEL\s*\|\|/);
-    expect(T).toContain("escadaDeModelos(modeloDoAssistente())");
+    expect(T).not.toMatch(/GEMINI_/);
+    expect(T).toMatch(/perguntarAoModelo\(/);
   });
 
-  describe("e desce a escada quando um degrau falha", () => {
-    const antes = { ...process.env };
-    beforeEach(async () => {
-      chamados.length = 0;
-      process.env.GEMINI_API_KEY = "chave-de-teste";
-      process.env.WHATSAPP_GEMINI_MODEL = "gemini-degrau-que-falha";
+  describe("e traduz pelo Claude", () => {
+    let ia: IaFingida;
+    beforeEach(() => {
       esquecerTraducoes();
+      ia = iaFingida([{ texto: "Good afternoon! This is Vitória, CLYON's automated assistant 😊" }]);
     });
-    afterEach(() => {
-      process.env = { ...antes };
-    });
+    afterEach(() => ia.largar());
 
-    it("o primeiro dá 404, o seguinte traduz — e o inglês chega à Hannah", async () => {
-      const saiu = await traduzirParaOCliente("Boa tarde! Aqui é a Vitória, assistente online da CLYON 😊", "en");
+    it("o inglês chega à Hannah", async () => {
+      const saiu = await traduzirParaOCliente("Boa tarde! Aqui é a Vitória, assistente automática da CLYON 😊", "en");
       expect(saiu).toMatch(/^Good afternoon!/);
-      expect(chamados).toEqual(["gemini-degrau-que-falha", MODELO_ACTUAL]);
+      expect(ia.pedidos.map((p) => p.model)).toEqual([MODELO_DA_IA]);
     }, COM_TEMPO);
 
     it("em português não se chama ninguém", async () => {
       expect(await traduzirParaOCliente("Olá", "pt")).toBe("Olá");
-      expect(chamados).toEqual([]);
+      expect(ia.chamadas()).toBe(0);
     });
   });
 });
-
 describe("e o nome dela lê-se em inglês, mesmo sem o Gemini", () => {
   it("«Thank you, my name is Hannah» é a Hannah", async () => {
     expect(nomeDoTexto("Thank you, my name is Hannah")).toBe("Hannah");

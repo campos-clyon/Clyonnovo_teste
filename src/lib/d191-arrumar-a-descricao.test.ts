@@ -5,13 +5,13 @@ import { fontesDeUmaDescricao, lerFontes } from "./fontes-da-descricao";
 import {
   PRAZO_DA_DESCRICAO,
   escreverADescricao,
-  pensamentoDaDescricao,
   type PedidoParaADescricao,
   type RespostaDoModelo,
 } from "./descricao-pelo-modelo";
 import { guardarAsFotografiasVistas, type PedidoComDescricao } from "./descricao-do-pedido-na-base";
 import { oQueORecomecoFaz } from "./recomecar-do-zero";
-import { MODELO_ACTUAL } from "./modelo-do-gemini";
+import { MODELO_DA_IA } from "./modelo-da-ia";
+import { iaFingida, type IaFingida, type PassoDoGuiao } from "./ia-fingida-para-testes";
 
 /**
  * d191 — O BOTÃO «ARRUMAR A DESCRIÇÃO», 02-12-2026 (ordem do CEO, aprovada
@@ -29,24 +29,10 @@ vi.mock("./saude-da-ia-na-base", () => ({
   falhasDaIa: async () => [],
 }));
 
-/** Como responde cada chamada ao modelo, pela ordem; o que sobra repete a última. */
-let respostas: Array<{ erro?: string; texto?: string; nunca?: boolean }> = [];
-const chamados: Array<{ model: string; generationConfig: Record<string, unknown> }> = [];
-vi.mock("@google/generative-ai", () => ({
-  GoogleGenerativeAI: class {
-    getGenerativeModel({ model, generationConfig }: { model: string; generationConfig: Record<string, unknown> }) {
-      return {
-        generateContent: async () => {
-          chamados.push({ model, generationConfig });
-          const r = respostas[Math.min(chamados.length - 1, respostas.length - 1)] ?? { erro: "sem resposta" };
-          if (r.nunca) return new Promise(() => {});
-          if (r.erro) throw new Error(r.erro);
-          return { response: { text: () => r.texto ?? "" } };
-        },
-      };
-    }
-  },
-}));
+/** Como responde cada chamada ao modelo, pela ordem; o que sobra repete a última (o Claude fingido, d228). */
+let ia: IaFingida;
+const responder = (r: PassoDoGuiao[]) => ia.repor(r);
+const NUNCA: PassoDoGuiao = { demoraMs: 100_000_000 };
 
 /** A base: só o que se grava das fontes. */
 const gravadas: Array<{ id: number; descricao: string | undefined; fontes: string; antes: unknown }> = [];
@@ -173,28 +159,21 @@ describe("d191 — 1. as fotografias vêem-se uma vez, e ficam no pedido", () =>
 describe("d191 — 2. menos pensamento, mais prazo no botão, e uma segunda curta depois do tempo esgotado", () => {
   const antes = { ...process.env };
   beforeEach(() => {
-    chamados.length = 0;
-    respostas = [];
-    process.env.GEMINI_API_KEY = "chave-de-teste";
-    delete process.env.WHATSAPP_GEMINI_MODEL;
-    delete process.env.GEMINI_MODEL;
+    ia = iaFingida();
   });
   afterEach(() => {
+    ia.largar();
     process.env = { ...antes };
     vi.useRealTimers();
   });
 
-  it("na família 3, o pensamento vai ao «low»; nos outros não se manda nada", () => {
-    expect(pensamentoDaDescricao("gemini-3.6-flash")).toEqual({ thinkingLevel: "low" });
-    expect(pensamentoDaDescricao("gemini-2.0-flash-lite")).toBeNull();
-  });
-
-  it("a chamada leva o pensamento baixo", async () => {
-    respostas = [{ texto: JSON.stringify(BOA) }];
+  it("a chamada leva o pensamento adaptativo com esforço baixo (o Claude, d228)", async () => {
+    responder([{ texto: JSON.stringify(BOA) }]);
     const r = await escreverADescricao(FONTES, PEDIDO, { modo: "sugestao", agora: AGORA });
     expect(r.ok).toBe(true);
-    expect(chamados[0].model).toBe(MODELO_ACTUAL);
-    expect(chamados[0].generationConfig.thinkingConfig).toEqual({ thinkingLevel: "low" });
+    expect(ia.pedidos[0].model).toBe(MODELO_DA_IA);
+    expect(ia.pedidos[0].thinking).toEqual({ type: "adaptive" });
+    expect(ia.pedidos[0].output_config?.effort).toBe("low");
   }, COM_TEMPO);
 
   it("os prazos: 30 s no botão, 20 s sozinha, 12 s a segunda", () => {
@@ -202,50 +181,50 @@ describe("d191 — 2. menos pensamento, mais prazo no botão, e uma segunda curt
   });
 
   it("no botão: o tempo esgotou-se, há uma segunda curta — e se ela responde, vale", async () => {
-    respostas = [{ nunca: true }, { texto: JSON.stringify(BOA) }];
+    responder([NUNCA, { texto: JSON.stringify(BOA) }]);
     const r = await escreverComRelogio({ modo: "sugestao", agora: AGORA });
     expect(r.ok).toBe(true);
-    expect(chamados).toHaveLength(2);
+    expect(ia.chamadas()).toBe(2);
   }, COM_TEMPO);
 
   it("no botão: duas vezes sem resposta — fica-se por aí, e diz-se que demorou", async () => {
-    respostas = [{ nunca: true }];
+    responder([NUNCA]);
     const r = await escreverComRelogio({ modo: "sugestao", agora: AGORA });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.motivo).toMatch(/demorou mais de 12 s/);
       expect(r.travada).toBeUndefined();
     }
-    expect(chamados).toHaveLength(2);
+    expect(ia.chamadas()).toBe(2);
   }, COM_TEMPO);
 
   it("sozinha (a Vitória, depois da resposta): um tempo esgotado não se repete, como antes", async () => {
-    respostas = [{ nunca: true }];
+    responder([NUNCA]);
     const r = await escreverComRelogio({ agora: AGORA });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/demorou mais de 20 s/);
-    expect(chamados).toHaveLength(1);
+    expect(ia.chamadas()).toBe(1);
   }, COM_TEMPO);
 
   it("nenhuma tentativa passa do «ate» que a rota dá (a função tem 60 s)", async () => {
-    respostas = [{ nunca: true }];
+    responder([NUNCA]);
     vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
     vi.setSystemTime(AGORA);
     const r = await escreverADescricao(FONTES, PEDIDO, { modo: "sugestao", agora: AGORA, ate: Date.now() + 3_000 });
     expect(r.ok).toBe(false);
-    expect(chamados).toHaveLength(0);
+    expect(ia.chamadas()).toBe(0);
     if (!r.ok) expect(r.motivo).toBe("não havia tempo para o modelo");
   }, COM_TEMPO);
 
   it("travada pela guarda: diz-se travada, e não se repete", async () => {
-    respostas = [{ texto: JSON.stringify({ ...BOA, paraLevar: ["2 roupeiros", "1 piano de cauda"] }) }];
+    responder([{ texto: JSON.stringify({ ...BOA, paraLevar: ["2 roupeiros", "1 piano de cauda"] }) }]);
     const r = await escreverADescricao(FONTES, PEDIDO, { modo: "sugestao", agora: AGORA });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.travada).toBe(true);
       expect(r.motivo).toMatch(/inventou/);
     }
-    expect(chamados).toHaveLength(1);
+    expect(ia.chamadas()).toBe(1);
   }, COM_TEMPO);
 });
 

@@ -113,8 +113,8 @@ export async function lerAsConversasParadas(
   opcoes: { maximo?: number; telefone?: string; prazoMs?: number; relogio?: () => number } = {},
 ): Promise<PassagemDaLeitura> {
   const r: PassagemDaLeitura = { lidas: 0, fechadas: 0, falhas: 0, porLer: 0, deixadasPeloRelogio: 0, linhas: [] };
-  if (!process.env.GEMINI_API_KEY) {
-    r.linhas.push("Sem GEMINI_API_KEY — a Vitória não consegue ler.");
+  if (!process.env.ANTHROPIC_API_KEY) {
+    r.linhas.push("Sem ANTHROPIC_API_KEY — a Vitória não consegue ler.");
     return r;
   }
   const db = await import("./db");

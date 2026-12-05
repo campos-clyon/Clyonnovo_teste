@@ -60,14 +60,14 @@ describe("a frase do modelo, limpa", () => {
     expect(limparOQueSeVe("")).toBeNull();
   });
 
-  describe("sem chave do Gemini", () => {
-    const chave = process.env.GEMINI_API_KEY;
+  describe("sem chave da Anthropic (d228)", () => {
+    const chave = process.env.ANTHROPIC_API_KEY;
     afterEach(() => {
-      if (chave === undefined) delete process.env.GEMINI_API_KEY;
-      else process.env.GEMINI_API_KEY = chave;
+      if (chave === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = chave;
     });
     it("não se vê nada, e não atira", async () => {
-      delete process.env.GEMINI_API_KEY;
+      delete process.env.ANTHROPIC_API_KEY;
       await expect(verAImagem("aGVsbG8=", "image/jpeg")).resolves.toBeNull();
     });
   });

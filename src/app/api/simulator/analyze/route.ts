@@ -1,5 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { modeloDoGemini } from "@/lib/modelo-do-gemini";
+import { FalhaDaIa, iaDisponivel, MODELO_DA_IA, perguntarAoModelo, type ParteDaPergunta } from "@/lib/modelo-da-ia";
 import type { NextRequest } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { buscarImagemExterna } from "@/lib/url-externo-seguro";
@@ -14,7 +13,7 @@ import {
   kmDaBaseQueContam,
   custoPorKmActivo,
 } from "@/lib/pricing-helper";
-import { buildAnalysisPrompt } from "@/lib/prompt-do-orcamento";
+import { buildAnalysisPrompt, ESQUEMA_DO_ORCAMENTO, resumoDosItens } from "@/lib/prompt-do-orcamento";
 import { servicoParaOModelo } from "@/lib/nome-do-servico-no-orcamento";
 import { createLeadEvent } from "@/lib/db";
 import { EVENTO_DA_FALHA_DA_IA, motivoDaFalha } from "@/lib/falhas-da-ia";
@@ -45,8 +44,13 @@ async function eDaEquipa(req: NextRequest): Promise<boolean> {
   }
 }
 
-// Gemini abortado após este tempo — cliente nunca fica preso
-const GEMINI_TIMEOUT_MS = 4000;
+/*
+ * O modelo é abortado após este tempo — o cliente nunca fica preso. Eram 4 s com
+ * o Gemini; o Claude Sonnet (d228, 05-12-2026) lê as fotografias e devolve o
+ * JSON inteiro em mais tempo. O formulário espera 20 s de qualquer maneira
+ * (a contagem), e a estimativa corre em paralelo com ela.
+ */
+const PRAZO_DO_MODELO_S = 14;
 /*
  * A PESQUISA NA INTERNET POR PEDIDO SAIU — d59, 16-11-2026. Cada análise com
  * pouca confiança ia ao Google pelo modelo (até 8 s) buscar preços de outras
@@ -64,7 +68,7 @@ function resolveAnalysisSource(
 
   {
     if (baseSource === "gemini" || baseSource === "clyon_pricing") {
-      // Gemini não conseguiu calcular preço → marca como referência Gemini
+      // O modelo não conseguiu calcular preço → marca como referência (o valor «gemini_reference» fica, por compatibilidade com os pedidos gravados)
       if (!analysis.estimatedPriceWithoutVat || analysis.estimatedPriceWithoutVat <= 0) {
         return "gemini_reference";
       }
@@ -111,10 +115,10 @@ export async function POST(req: NextRequest) {
   // ── 1. Estimativa rápida local (sempre calculada, < 50ms) ────────────────
   const fastEstimate = await calculateFastEstimate(order as never);
 
-  // ── 2. Preparar ficheiros para Gemini ────────────────────────────────────
+  // ── 2. Preparar ficheiros para o modelo ──────────────────────────────────
   // Preservar previewUrl e base64 das IMAGENS para análise multimodal.
-  // Vídeos e ficheiros não-imagem são excluídos (Gemini só suporta imagens no SDK de API).
-  const orderForGemini: OrderData = {
+  // Vídeos e ficheiros não-imagem são excluídos (o modelo só lê imagens).
+  const orderParaOModelo: OrderData = {
     ...order,
     files: order.files?.map((f) => ({
       id:         f.id,
@@ -128,9 +132,7 @@ export async function POST(req: NextRequest) {
     })) ?? [],
   };
 
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
+  if (!iaDisponivel()) {
     contarAFalha("sem_chave", order.serviceType);
     return responder({
       ...fastEstimate,
@@ -138,7 +140,7 @@ export async function POST(req: NextRequest) {
       confidence: "medium" as const,
       internalNotes: [
         ...fastEstimate.internalNotes,
-        "GEMINI_API_KEY não configurada — usada estimativa local.",
+        "ANTHROPIC_API_KEY não configurada — usada estimativa local.",
         ...(fastEstimate.recommendedPriceWithoutVat && fastEstimate.recommendedPriceWithoutVat > (fastEstimate.estimatedPriceWithoutVat ?? 0)
           ? [`VALOR RECOMENDADO EMPRESA: ${fastEstimate.recommendedPriceWithoutVat}€ s/IVA (${fastEstimate.recommendedPriceWithVat}€ c/IVA)`]
           : []),
@@ -146,38 +148,33 @@ export async function POST(req: NextRequest) {
     } satisfies EstimateResult);
   }
 
-  const modelName = modeloDoGemini(process.env.GEMINI_MODEL);
-
-  // ── 3. Chamar Gemini com timeout rígido ──────────────────────────────────
+  // ── 3. Chamar o modelo com prazo rígido ──────────────────────────────────
   let analysis: EstimateResult;
   let baseSource: AnalysisSource = "clyon_pricing";
 
   try {
     const pricingRules = await getActivePricingRulesForGemini();
     const pricingSnapshot = await createPricingSnapshot();
-    // Número de itens já calculado deterministicamente pelo motor local — o Gemini
+    // Número de itens já calculado deterministicamente pelo motor local — o modelo
     // NUNCA deve recontar a partir do texto livre (era a causa do bug de subcontagem).
     const resolvedItemCount = fastEstimate.itemCount ?? 1;
     const resolvedIsFullLoad = fastEstimate.isFullLoad ?? false;
-    const formattedData = formatOrderDataForPrompt(orderForGemini, resolvedItemCount, resolvedIsFullLoad, await custoPorKmActivo());
-    // hasPhotos: indica ao Gemini que deve analisar as imagens multimodais em conjunto
-    const hasPhotos = (orderForGemini.files ?? []).some(
+    const formattedData = formatOrderDataForPrompt(orderParaOModelo, resolvedItemCount, resolvedIsFullLoad, await custoPorKmActivo());
+    // hasPhotos: indica ao modelo que deve analisar as imagens em conjunto
+    const hasPhotos = (orderParaOModelo.files ?? []).some(
       (f) => f.type === "image" && (f.base64 || f.previewUrl)
     );
     const prompt = buildAnalysisPrompt(formattedData, pricingRules, hasPhotos);
 
-    const client = new GoogleGenerativeAI(apiKey);
-    const model = client.getGenerativeModel({ model: modelName });
-
     // ── Construir partes de imagem para análise multimodal ────────────────
-    // Converte URLs do Vercel Blob em inlineData (base64) para o Gemini.
+    // Converte URLs do Vercel Blob em base64 para o modelo (só do nosso armazenamento).
     // Máximo de 5 imagens, cada uma com timeout de 2s para não atrasar em excesso.
     // Se uma imagem falhar, é ignorada silenciosamente.
-    const imageFiles = (orderForGemini.files ?? []).filter(
+    const imageFiles = (orderParaOModelo.files ?? []).filter(
       (f) => f.type === "image" && (f.base64 || f.previewUrl)
     ).slice(0, 5);
 
-    type ImagePart = { inlineData: { mimeType: string; data: string } };
+    type ImagePart = { imagem: string; mime: string };
 
     // Fetch de todas as imagens em paralelo (antes era sequencial — até 10s de latência)
     const imageResults = await Promise.allSettled(
@@ -185,7 +182,7 @@ export async function POST(req: NextRequest) {
         if (f.base64) {
           const mimeType = f.mimeType ?? "image/jpeg";
           const data = f.base64.replace(/^data:[^;]+;base64,/, "");
-          return data.length > 0 ? { inlineData: { mimeType, data } } : null;
+          return data.length > 0 ? { imagem: data, mime: mimeType } : null;
         }
         if (f.previewUrl) {
           // Este `fetch` era direto ao que viesse no corpo do pedido: o
@@ -195,7 +192,7 @@ export async function POST(req: NextRequest) {
           // src/lib/url-externo-seguro.ts.
           const imagem = await buscarImagemExterna(f.previewUrl);
           if (imagem) {
-            return { inlineData: { mimeType: imagem.mimeType, data: imagem.buffer.toString("base64") } };
+            return { imagem: imagem.buffer.toString("base64"), mime: imagem.mimeType };
           }
         }
         return null;
@@ -206,20 +203,17 @@ export async function POST(req: NextRequest) {
       .map((r) => r.value)
       .filter((v): v is ImagePart => v !== null);
 
-    // Construir conteúdo: imagens primeiro (contexto visual), depois o prompt de texto
-    // Se não houver imagens, envia apenas o prompt (comportamento original)
-    const geminiContent = imageParts.length > 0
-      ? [...imageParts, { text: prompt }]
-      : prompt;
-
-    const geminiResult = await Promise.race([
-      model.generateContent(geminiContent),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("GEMINI_TIMEOUT")), GEMINI_TIMEOUT_MS)
-      ),
-    ]);
-
-    const responseText = (geminiResult as Awaited<ReturnType<typeof model.generateContent>>).response.text();
+    // Construir conteúdo: imagens primeiro (contexto visual), depois o prompt de texto.
+    const partes: ParteDaPergunta[] = [...imageParts, prompt];
+    const resposta = await perguntarAoModelo({
+      uso: "simulador",
+      sistema: "És o orçamentista sénior da CLYON. Responde só com o objecto JSON pedido.",
+      partes,
+      segundos: PRAZO_DO_MODELO_S,
+      esquema: ESQUEMA_DO_ORCAMENTO,
+      maxTokens: 6000,
+    });
+    const responseText = resposta.texto;
     analysis = parseGeminiResponse(responseText);
     baseSource = "clyon_pricing";
     if (analysis.customerMessage === RESPOSTA_ILEGIVEL) contarAFalha("resposta_invalida", order.serviceType);
@@ -230,25 +224,25 @@ export async function POST(req: NextRequest) {
         ...analysis,
         internalNotes: [
           ...(analysis.internalNotes ?? []),
-          `Análise multimodal: ${imageParts.length} foto(s) enviadas ao Gemini para ajuste visual de volume/itens.`,
+          `Análise multimodal: ${imageParts.length} foto(s) enviadas ao ${MODELO_DA_IA} para ajuste visual de volume/itens.`,
         ],
       };
     }
 
-    // Zero-price guard: se o Gemini devolveu preço 0 ou null, aplicar fallback de referência
+    // Zero-price guard: se o modelo devolveu preço 0 ou null, aplicar fallback de referência
     const geminiPrice = analysis.estimatedPriceWithoutVat;
     if (!geminiPrice || geminiPrice <= 0) {
       const ref = buildReferenceEstimate(order as never);
       analysis = {
         ...ref,
-        // Manter campos qualitativos do Gemini (summary, missingFields, assumptions)
+        // Manter campos qualitativos do modelo (summary, missingFields, assumptions)
         status: analysis.status === "needs_more_info" ? "needs_more_info" : ref.status,
         summary: analysis.summary || ref.summary,
         missingFields: [...(analysis.missingFields ?? []), ...(ref.missingFields ?? [])],
         assumptions: [...(analysis.assumptions ?? []), ...ref.assumptions],
         internalNotes: [
           ...(analysis.internalNotes ?? []),
-          "Gemini devolveu preço 0 ou null — aplicada estimativa de referência.",
+          "O modelo devolveu preço 0 ou null — aplicada estimativa de referência.",
           ...ref.internalNotes,
         ],
       } as EstimateResult;
@@ -278,7 +272,7 @@ export async function POST(req: NextRequest) {
         estimateMaxWithoutVat: Math.max(analysis.estimateMaxWithoutVat ?? localFloor, fastEstimate.estimateMaxWithoutVat ?? localFloor),
         internalNotes: [
           ...(analysis.internalNotes ?? []),
-          `Preço do Gemini (${geminiPriceBeforeClamp}€ s/IVA) estava abaixo do mínimo comercial calculado (${localFloor}€ s/IVA, ${resolvedItemCount} item(ns)) — ajustado para evitar prejuízo.`,
+          `Preço do modelo (${geminiPriceBeforeClamp}€ s/IVA) estava abaixo do mínimo comercial calculado (${localFloor}€ s/IVA, ${resolvedItemCount} item(ns)) — ajustado para evitar prejuízo.`,
         ],
       } as EstimateResult;
     }
@@ -296,10 +290,10 @@ export async function POST(req: NextRequest) {
       _pricingSnapshot: pricingSnapshot ?? undefined,
     };
   } catch (error) {
-    const isTimeout = error instanceof Error && error.message === "GEMINI_TIMEOUT";
+    const isTimeout = error instanceof FalhaDaIa && error.tipo === "tempo";
     console.error(
       "[v0] /api/simulator/analyze:",
-      isTimeout ? "Gemini timeout — usando estimativa local" : "Erro Gemini",
+      isTimeout ? "o modelo demorou de mais — usando estimativa local" : "Erro do modelo",
       isTimeout ? "" : error
     );
     analysis = {
@@ -307,8 +301,8 @@ export async function POST(req: NextRequest) {
       internalNotes: [
         ...fastEstimate.internalNotes,
         isTimeout
-          ? `Gemini não respondeu em ${GEMINI_TIMEOUT_MS}ms. Estimativa rápida local usada.`
-          : `Erro Gemini: ${error instanceof Error ? error.message : String(error)}. Estimativa rápida local usada.`,
+          ? `O modelo (${MODELO_DA_IA}) não respondeu em ${PRAZO_DO_MODELO_S} s. Estimativa rápida local usada.`
+          : `Erro do modelo (${MODELO_DA_IA}): ${error instanceof Error ? error.message : String(error)}. Estimativa rápida local usada.`,
       ],
     };
     baseSource = isTimeout ? "timeout_fallback" : "local_fast_estimate";
@@ -626,9 +620,8 @@ function parseGeminiResponse(response: string): EstimateResult {
       travel,
       assistantBriefing: parsed.assistantBriefing && typeof parsed.assistantBriefing === "object"
         ? {
-            itemSummary: parsed.assistantBriefing.itemSummary && typeof parsed.assistantBriefing.itemSummary === "object"
-              ? parsed.assistantBriefing.itemSummary
-              : {},
+            // d228: vem em lista (o esquema estrito); volta a `{ "sofá": 2 }`.
+            itemSummary: resumoDosItens(parsed.assistantBriefing.itemSummary),
             accessConditions: Array.isArray(parsed.assistantBriefing.accessConditions)
               ? parsed.assistantBriefing.accessConditions
               : [],

@@ -14,10 +14,16 @@
  * ou com um áudio que só tem barulho, o cliente ouve que não se conseguiu
  * ouvir e que pode escrever — `PEDIR_PARA_ESCREVER`.
  *
- * A canalização do modelo é a da compreensão (a escada, e o castigo de quem
- * está sem quota): uma segunda cópia divergia no dia em que alguém corrigisse
- * uma.
+ * O ÁUDIO FICA NO GEMINI — d228, 05-12-2026. Tudo o resto passou para o Claude
+ * Sonnet (`modelo-da-ia.ts`), mas o Claude não ouve áudio: até o dono decidir
+ * (manter o Gemini só aqui, um serviço de transcrição, ou pedir ao cliente
+ * para escrever), isto continua no Gemini, com a mesma chave
+ * (`GEMINI_API_KEY`) e o mesmo modelo (`modeloDoGemini`). Já não usa a
+ * escada da compreensão, que saiu com ela para o Claude: um modelo, e o de
+ * reserva só se a variável o pedir.
  */
+
+import { escadaLimpa } from "./modelo-do-gemini";
 
 /** A frase de quando não se conseguiu ouvir. Sai à pessoa, e só a ela. */
 export const PEDIR_PARA_ESCREVER =
@@ -66,8 +72,8 @@ export async function transcreverAudio(base64: string, mime: string | null): Pro
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || !base64) return null;
 
-  const { escadaDeModelos, modeloDoAssistente, porDeCastigo } = await import("./whatsapp-compreensao");
-  const modelos = await escadaDeModelos(modeloDoAssistente());
+  // O modelo do assistente no Gemini, como antes (a variável dele primeiro, depois a geral).
+  const modelos = escadaLimpa(process.env.WHATSAPP_GEMINI_MODEL, process.env.GEMINI_MODEL);
   const { GoogleGenerativeAI } = await import("@google/generative-ai");
   const client = new GoogleGenerativeAI(apiKey);
 
@@ -94,7 +100,6 @@ export async function transcreverAudio(base64: string, mime: string | null): Pro
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error(`[whatsapp/audio] ${nome} falhou aos ${Date.now() - comecou} ms:`, msg);
-      await porDeCastigo(nome, msg);
     }
   }
   return null;

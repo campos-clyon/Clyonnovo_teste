@@ -122,7 +122,7 @@ type Estado = {
   /**
    * A leitura das mensagens está em baixo? `null` quando está de pé.
    *
-   * Sem isto, uma quota esgotada do Gemini é indistinguível de tudo estar bem:
+   * Sem isto, uma conta da IA sem créditos é indistinguível de tudo estar bem:
    * o assistente volta às palavras-chave e ninguém dá por nada.
    */
   compreensao?: { quando: string; motivo: string } | null;
@@ -1016,7 +1016,7 @@ export default function AdminWhatsAppPanel() {
   };
   const rotuloDeAbrir = porOnde === "web" ? "Abrir no WhatsApp Web" : "Abrir no WhatsApp";
 
-  /** Lê uma frase de ensaio pelo Gemini — ver a acção «testarCompreensao» da rota. */
+  /** Lê uma frase de ensaio pelo modelo (o Claude) — ver a acção «testarCompreensao» da rota. */
   const testarLeitura = async () => {
     if (!token) return;
     setATestar(true);
@@ -1134,6 +1134,16 @@ export default function AdminWhatsAppPanel() {
               </li>
             ))}
           </ul>
+          {/*
+            d228 (05-12-2026): a IA é o Claude Sonnet, da Anthropic. Sem créditos,
+            o motivo di-lo; o 429 (limite) e o 529 (sobrecarga) já tiveram uma
+            nova tentativa. Até voltar, tudo segue pelas regras.
+          */}
+          <p className="mt-2 text-[11px] leading-relaxed text-amber-100/60">
+            A IA é o Claude (Anthropic). «Sem créditos»: carregar a conta em console.anthropic.com › Billing. «429» ou
+            «529»: a Anthropic pediu para esperar — já se tentou outra vez e passa sozinho. Até lá, segue tudo pelas
+            regras.
+          </p>
         </section>
       )}
       {iaDiscreta.length > 0 && (
@@ -1155,8 +1165,8 @@ export default function AdminWhatsAppPanel() {
 
       {/*
         A COMPREENSÃO EM BAIXO — a avaria que não se via (14-09-2026). Fica em
-        cima de tudo, e com o motivo de quem recusou: «429 quota excedida» e
-        «falta a chave» têm remédios diferentes.
+        cima de tudo, e com o motivo de quem recusou: «sem créditos», «429» e
+        «falta a chave» têm remédios diferentes (desde a d228, da Anthropic).
       */}
       {estado.compreensao && (
         <section className="rounded-2xl border border-amber-500/40 bg-amber-500/[0.08] px-4 py-3">
