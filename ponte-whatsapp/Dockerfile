@@ -30,6 +30,8 @@ RUN npm ci --omit=dev --no-audit --no-fund && node remendar-wwebjs.mjs
 COPY index.js saida-diaria.js ./
 # d208: a edição da mensagem das propostas (separada para se testar sem o Chromium).
 COPY editar-mensagem.js ./
+# d225: o LID que falta («No LID for user») — pergunta-se ao WhatsApp antes de desistir.
+COPY numero-sem-lid.js ./
 
 # O emparelhamento fica em /app/auth. O volume monta-se no painel do Railway,
 # que recusa a instrução VOLUME aqui dentro ("use Railway Volumes"). Sem esse
