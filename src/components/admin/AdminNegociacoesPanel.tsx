@@ -1,5 +1,6 @@
 "use client";
 
+import { EscreverAoClientePorEmail } from "./EscreverAoClientePorEmail";
 import { AVISO_SEM_GUIA_NO_BACKOFFICE, fetchComAConfirmacaoDaGuia, SELO_SEM_GUIA } from "@/lib/guia-no-backoffice";
 import type { SemDia } from "@/lib/trabalho-sem-dia";
 import RegistoReal from "@/components/admin/RegistoReal";
@@ -691,6 +692,8 @@ type Pedido = {
   envioAutomatico?: string | null;
   /** d225: «O cliente ainda não recebeu as propostas — …» (a fila da ponte prova-o), posto pela rota. */
   propostasPorChegar?: string | null;
+  /** d229: o cliente sem WhatsApp (ou sem telemóvel) — e se as mensagens seguem por email. */
+  semWhatsApp?: string | null;
   /** d25: propostas que a rotina não envia — o motivo e desde quando; a Mesa põe o selo às 3 h. */
   propostaComUmaPessoa?: { motivo: string; desde: string } | null;
   /** d62: a validade dos orçamentos ligada e o cliente respondeu — posto pela Mesa ao ler (`validadeNaMesa`). */
@@ -3859,6 +3862,18 @@ export default function AdminNegociacoesPanel({
             <p role="status" className="basis-full rounded-md bg-red-500/10 px-2 py-1 text-[12px] font-semibold leading-4 text-red-300">
               {p.propostasPorChegar}
             </p>
+          )}
+          {/* d229: sem WhatsApp — as mensagens seguem por email (ou «ligar», sem email). */}
+          {p.semWhatsApp && (
+            <p role="status" className="basis-full rounded-md bg-amber-500/10 px-2 py-1 text-[12px] font-semibold leading-4 text-amber-200">
+              {p.semWhatsApp}
+            </p>
+          )}
+          {/* d229: o texto livre da equipa, pelo email do pedido. */}
+          {(p.contactEmail ?? "").includes("@") && (
+            <div className="basis-full">
+              <EscreverAoClientePorEmail pedidoId={p.id} email={p.contactEmail ?? ""} token={token} onEnviado={(msg) => setAviso(msg)} />
+            </div>
           )}
           {/* d88: o envio automático — quando a Vitória envia o orçamento sozinha, ou porque fica com uma pessoa. */}
           {p.envioAutomatico && propostasParaOCliente(p.negociacoes).length > 0 && (

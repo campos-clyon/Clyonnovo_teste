@@ -4,7 +4,7 @@
  * últimos dias. Nunca lança: sem a fila, «não se sabe» (o lado de sempre).
  */
 
-import { getPool } from "./db";
+import { garantirAFilaDoWhatsApp, getPool } from "./db";
 import {
   entregaDasPropostas,
   oQueJuntar,
@@ -24,15 +24,17 @@ type Linha = {
   descartadaPorque: string | null;
   atrasada: number | string;
   haMinutos: number | string;
+  porEmail?: number | string | null;
 };
 
 async function lerAFila(filtro: { pedidoId?: number } = {}): Promise<LinhaDaFilaDasPropostas[]> {
+  await garantirAFilaDoWhatsApp().catch(() => {});
   const pool = await getPool();
   if (!pool) return [];
   const so = filtro.pedidoId != null ? " AND texto LIKE ?" : " AND texto LIKE '%#%'";
   const [rows] = (await pool.execute(
     `SELECT id, texto, (enviadoEm IS NOT NULL) AS saiu, (descartadaEm IS NOT NULL) AS descartada, descartadaPorque,
-            (atrasadaEm IS NOT NULL) AS atrasada, TIMESTAMPDIFF(MINUTE, criadoEm, NOW()) AS haMinutos
+            (atrasadaEm IS NOT NULL) AS atrasada, (porEmailEm IS NOT NULL) AS porEmail, TIMESTAMPDIFF(MINUTE, criadoEm, NOW()) AS haMinutos
        FROM whatsappFila
       WHERE criadoEm >= NOW() - INTERVAL ${DIAS_DA_FILA} DAY
         AND editarWaId IS NULL AND imagemUrl IS NULL${so}
@@ -48,6 +50,7 @@ async function lerAFila(filtro: { pedidoId?: number } = {}): Promise<LinhaDaFila
     porqueDescartada: r.descartadaPorque ?? null,
     atrasada: Number(r.atrasada) === 1,
     haMinutos: Math.max(0, Number(r.haMinutos ?? 0)),
+    porEmail: Number(r.porEmail ?? 0) === 1,
   }));
 }
 

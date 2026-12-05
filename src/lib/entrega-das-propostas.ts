@@ -31,6 +31,8 @@ export type LinhaDaFilaDasPropostas = {
   atrasada: boolean;
   /** Há quantos minutos entrou na fila. */
   haMinutos: number;
+  /** d229: seguiu por email (sem WhatsApp) — chegou ao cliente por lá. */
+  porEmail?: boolean;
 };
 
 /** O que a ponte escreve quando o WhatsApp diz que o número não existe (d225). */
@@ -73,6 +75,8 @@ export function entregaDasPropostas(
   const dele = linhas.filter((l) => eMensagemDasPropostas(l.texto, pedidoId));
   if (dele.length === 0) return null;
   if (dele.some((l) => l.saiu && !l.descartada)) return null;
+  // d229: seguiram por email — chegaram ao cliente pelo segundo caminho.
+  if (dele.some((l) => l.porEmail)) return null;
   const pendentes = dele.filter((l) => !l.saiu);
   if (pendentes.some((l) => l.haMinutos < MINUTOS_A_SAIR)) return null;
   const desde = Math.max(...dele.map((l) => l.haMinutos));
@@ -114,6 +118,6 @@ export function oQueJuntar(
   const dele = linhas.filter((l) => eMensagemDasPropostas(l.texto, pedidoId));
   return {
     pendentes: dele.filter((l) => !l.saiu).map((l) => l.id),
-    algumaChegou: dele.some((l) => l.saiu && !l.descartada),
+    algumaChegou: dele.some((l) => (l.saiu && !l.descartada) || l.porEmail === true),
   };
 }

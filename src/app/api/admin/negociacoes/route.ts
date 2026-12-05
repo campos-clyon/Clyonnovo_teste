@@ -161,8 +161,14 @@ async function aMesaCompleta(limite: number, soOPedido?: number) {
     const porChegar = await entregaDasPropostasDosPedidos(pedidos.map((p) => Number(p.id))).catch(
       () => new Map<number, never>(),
     );
+    // d229: o cliente sem WhatsApp (ou sem telemóvel) — e se as mensagens seguem por email.
+    const { semWhatsAppDosPedidos } = await import("@/lib/email-sem-whatsapp-na-base");
+    const semWhatsApp = await semWhatsAppDosPedidos(
+      pedidos.map((p) => ({ id: Number(p.id), contactPhone: p.contactPhone ?? null, contactEmail: p.contactEmail ?? null })),
+    ).catch(() => new Map<number, string>());
     return pedidos.map((p) => ({
         ...p,
+        semWhatsApp: semWhatsApp.get(Number(p.id)) ?? null,
         propostasPorChegar: linhaDasPropostasPorChegar(porChegar.get(Number(p.id)) ?? null),
         envioAutomatico: envioAutomatico.get(Number(p.id)) ?? null,
         propostaComUmaPessoa: selosDasPropostas.get(Number(p.id)) ?? null,

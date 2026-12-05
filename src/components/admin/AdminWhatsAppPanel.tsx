@@ -22,6 +22,7 @@ import {
   GraduationCap,
   Hand,
   Loader2,
+  Mail,
   MoreHorizontal,
   Plus,
   Power,
@@ -130,7 +131,16 @@ type Estado = {
    * As mensagens com mais de 2 h na fila, que não saíram sozinhas — a equipa
    * decide se ainda as envia (27-10-2026, d7). Ver `fila-do-cliente.ts`.
    */
-  atrasadas?: Array<{ id: number; telefone: string; texto: string; haMinutos: number }>;
+  atrasadas?: Array<{
+    id: number;
+    telefone: string;
+    texto: string;
+    haMinutos: number;
+    /** d229: o pedido da mensagem e o email dele em parte escondido (null = sem email: não há «Enviar por email»). */
+    pedidoId?: number | null;
+    emailMascarado?: string | null;
+    tipo?: "propostas" | "lembrete" | null;
+  }>;
   /** O termómetro do tradutor, da leitura das conversas e das fotografias (d7). */
   ia?: FalhaDaIa[];
   /**
@@ -477,6 +487,8 @@ export default function AdminWhatsAppPanel() {
    */
   const [marcadas, setMarcadas] = useState<Set<string>>(() => new Set());
   const [avisoDoLote, setAvisoDoLote] = useState("");
+  // d229: o que aconteceu ao «Enviar por email» de uma atrasada.
+  const [avisoDasAtrasadas, setAvisoDasAtrasadas] = useState("");
   const [estado, setEstado] = useState<Estado | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -1076,6 +1088,47 @@ export default function AdminWhatsAppPanel() {
     if (motivo !== null) await agirNaFila("descartar", id, motivo || undefined);
   };
 
+  /*
+   * d229: «ENVIAR POR EMAIL» NUMA ATRASADA — com o diálogo da página. As
+   * propostas do mesmo pedido seguem num só email, com a lista toda.
+   */
+  const enviarPorEmail = async (m: NonNullable<Estado["atrasadas"]>[number]) => {
+    if (!token || !m.emailMascarado || m.pedidoId == null) return;
+    const juntas = m.tipo === "propostas" ? (estado.atrasadas ?? []).filter((x) => x.tipo === "propostas" && x.pedidoId === m.pedidoId).length : 1;
+    const sim = await perguntar({
+      titulo: `Enviar por email ao cliente do pedido #${m.pedidoId}?`,
+      texto: [
+        `Segue para ${m.emailMascarado}, pelo email da CLYON, com a ligação do pedido.`,
+        juntas > 1 ? `As ${juntas} mensagens das propostas deste pedido vão num só email, com a lista toda.` : null,
+        "Sai da fila do WhatsApp: não volta a sair por lá.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      confirmar: "Enviar por email",
+    });
+    if (sim === null) return;
+    setOcupado(true);
+    try {
+      const res = await fetch("/api/admin/whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ accao: "porEmail", id: m.id }),
+      });
+      const dados = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErro(dados.error ?? "O email não saiu.");
+        return;
+      }
+      setErro("");
+      setAvisoDasAtrasadas(`Enviado por email ao cliente do pedido #${dados.pedidoId ?? m.pedidoId}.`);
+      await carregar();
+    } catch {
+      setErro("Erro de rede.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   /** Abrir e fechar o fio de uma linha. Abrir deixa o número pronto no «chegou uma resposta». */
   const alternarConversa = (telefone: string) => {
     if (conversaAberta === telefone) {
@@ -1465,6 +1518,7 @@ export default function AdminWhatsAppPanel() {
             </span>
             <span className="text-xs font-normal text-amber-100/70">mais de 2 h à espera — já não saem sozinhas</span>
           </h3>
+          {avisoDasAtrasadas && <p className="mt-1 text-xs text-cyan-200">{avisoDasAtrasadas}</p>}
           <ul className="mt-1 divide-y divide-amber-500/20">
             {estado.atrasadas?.map((m) => {
               const aberta = textosAbertos.has(m.id);
@@ -1494,6 +1548,17 @@ export default function AdminWhatsAppPanel() {
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Enviar
                     </button>
+                    {m.emailMascarado && m.pedidoId != null && (
+                      <button
+                        onClick={() => void enviarPorEmail(m)}
+                        disabled={ocupado}
+                        title={`Enviar por email para ${m.emailMascarado}`}
+                        className="flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-cyan-500/50 px-2.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/10 disabled:opacity-40"
+                      >
+                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        Enviar por email
+                      </button>
+                    )}
                     <button
                       onClick={() => void descartarComMotivo(m.id)}
                       disabled={ocupado}

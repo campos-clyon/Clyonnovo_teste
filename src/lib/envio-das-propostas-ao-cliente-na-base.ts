@@ -36,6 +36,7 @@
 import { appendOrderHistory, ensureRegistoTable, getPool, registarNaTransaccao } from "./db";
 import { propostasPorEnviarDoPedido, type PedidoParaOLado } from "./do-nosso-lado";
 import { diaEmLisboa, instanteDaBase } from "./hora-de-lisboa";
+import { temEmail as emailValido } from "./email-sem-whatsapp";
 import { naJanelaDasMensagensAutomaticas } from "./janela-das-mensagens-automaticas";
 import { propostaComUmaPessoa, type PropostaComUmaPessoa } from "./proposta-com-uma-pessoa";
 import { propostasParaOCliente, trabalhoFechado } from "./mensagem-das-propostas";
@@ -809,6 +810,8 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       linguaSemTraducao: cliente.linguaSemTraducao,
       melhorComIva: melhor ? melhor.total : null,
       temTelemovel,
+      // d229: sem telemóvel, o email do pedido é o segundo caminho.
+      temEmail: emailValido(p.contactEmail),
       bloqueado: cliente.bloqueado,
       naoContactar: cliente.naoContactar,
       ditasPorLer: porLer,
@@ -1041,6 +1044,8 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
 
   const db = await import("./db");
   const telefoneDoCliente = String(c.pedido.contactPhone ?? "");
+  // d229: SEM TELEMÓVEL, PELO EMAIL — a lista inteira de agora, com a ligação do pedido.
+  if (!c.envio.temTelemovel) return enviarAsPropostasPorEmail(pool, c, pedidoId, agora, esperar);
   /*
    * d208: A PROPOSTA QUE CHEGA DEPOIS. Até 14 min depois da mensagem das
    * propostas (pela ponte, e sendo ela a última que lhe saiu), edita-se essa
@@ -1128,6 +1133,49 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
     : plano
       ? `${HISTORICO_DA_LINHA_CURTA(c.porDizer)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`
       : `${historicoDoEnvioAutomatico(c.porDizer, actualizacao)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
+  await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
+  return { ok: true, feito };
+}
+
+/* ── d229: o pedido sem telemóvel — as propostas pelo email ─────────────── */
+
+const HISTORICO_DO_EMAIL = (n: number, nova: boolean) =>
+  `Enviado por email (sem WhatsApp): ${nova ? "a lista atualizada das propostas" : n === 1 ? "a proposta" : `as ${n} propostas`} — o pedido não tem telemóvel (Vitória, d229).`;
+
+async function enviarAsPropostasPorEmail(
+  pool: Pool,
+  c: CandidatoAoEnvio,
+  pedidoId: number,
+  agora: Date,
+  esperar: (porque: string) => Promise<ResultadoDoEnvio>,
+): Promise<ResultadoDoEnvio> {
+  const db = await import("./db");
+  // UMA VEZ SÓ (d47), como pelo WhatsApp.
+  const ha = await db.minutosDesdeAPropostaEnviada(pedidoId).catch(() => 0);
+  if (ha != null && ha < db.MINUTOS_PARA_REENVIAR_A_PROPOSTA) return esperar("o orçamento foi há pouco ao cliente");
+  const [reserva] = (await pool.execute(
+    "UPDATE envioDasPropostasAoCliente SET estado = 'a_enviar', reservadoEm = UTC_TIMESTAMP(), motivo = NULL WHERE pedidoId = ? AND estado = 'fila'",
+    [pedidoId],
+  )) as [{ affectedRows: number }, unknown];
+  if (Number(reserva.affectedRows) !== 1) return { ok: false, porque: "outra passagem já o reservou" };
+  const { emailDasPropostasSemTelemovel } = await import("./email-sem-whatsapp-na-base");
+  const saiu = await emailDasPropostasSemTelemovel(pedidoId, String(c.pedido.contactEmail ?? ""), c.texto).catch(() => false);
+  if (!saiu) {
+    await pool.execute("UPDATE envioDasPropostasAoCliente SET estado = 'falhou', motivo = ? WHERE pedidoId = ?", ["o email não saiu", pedidoId]);
+    return { ok: false, porque: "o email não saiu" };
+  }
+  await db.marcarOrcamentoEnviado(pedidoId);
+  const hoje = diaEmLisboa(agora);
+  await pool.execute(
+    `UPDATE envioDasPropostasAoCliente
+        SET estado = 'enviado', enviadoEm = COALESCE(enviadoEm, UTC_TIMESTAMP()), ultimoEnvioEm = UTC_TIMESTAMP(),
+            envios = LEAST(255, envios + 1), propostas = ?, ultimaVariante = ?,
+            enviosNoDia = IF(diaDosEnvios = ?, LEAST(255, enviosNoDia + 1), 1), diaDosEnvios = ?
+      WHERE pedidoId = ?`,
+    [Math.min(255, c.propostas), c.variante, hoje, hoje, pedidoId],
+  );
+  await marcarPropostasDitas("", pedidoId, c.chaves);
+  const feito = HISTORICO_DO_EMAIL(c.porDizer, c.nova);
   await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
   return { ok: true, feito };
 }

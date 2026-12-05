@@ -184,6 +184,8 @@ export type PedidoParaOEnvio = {
   /** O valor com IVA da melhor proposta (`melhorProposta`, d62), ou null. */
   melhorComIva: number | null;
   temTelemovel: boolean;
+  /** d229: sem telemóvel, mas com email no pedido — as propostas seguem por email. */
+  temEmail?: boolean;
   bloqueado?: boolean;
   /** d93: o cliente pediu para não ser contactado. */
   naoContactar?: boolean;
@@ -198,7 +200,8 @@ export function porqueFicaComUmaPessoa(p: PedidoParaOEnvio): MotivoComUmaPessoa 
   if (p.valorUnico) return "valor_unico";
   if (String(p.base ?? "").trim() === "hora") return "a_hora";
   if (p.queixa) return "queixa";
-  if (!p.temTelemovel) return "sem_telemovel";
+  // d229: sem telemóvel e com email, segue pelo email (o segundo caminho); sem os dois, fica com uma pessoa.
+  if (!p.temTelemovel && !p.temEmail) return "sem_telemovel";
   if (p.bloqueado) return "bloqueado";
   if (p.naoContactar) return "nao_contactar";
   if (p.comUmaPessoa) return "com_uma_pessoa";

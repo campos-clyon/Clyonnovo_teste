@@ -165,6 +165,16 @@ export async function GET(req: NextRequest) {
    */
   const { numerosParaNaoContactar } = await import("@/lib/nao-contactar");
   const naoContactar = await numerosParaNaoContactar(aMesa.linhas.map((l) => l.telefone)).catch(() => new Set<string>());
+  /*
+   * d229: o pedido de cada atrasada e o email em parte escondido — o «Enviar por
+   * email» só aparece com email no pedido. O endereço inteiro nunca sai daqui.
+   */
+  const { contextoDasAtrasadas } = await import("@/lib/email-sem-whatsapp-na-base");
+  const contexto = await contextoDasAtrasadas(atrasadas).catch(() => new Map());
+  const atrasadasComEmail = atrasadas.map((m) => {
+    const c = contexto.get(m.id);
+    return { ...m, pedidoId: c?.pedidoId ?? null, emailMascarado: c?.emailMascarado ?? null, tipo: c?.tipo ?? null };
+  });
   const mesa = aMesa.linhas.map((l) => (naoContactar.has(l.telefone) ? { ...l, naoContactar: true } : l));
   return NextResponse.json({
     ligado,
@@ -200,7 +210,7 @@ export async function GET(req: NextRequest) {
      * bem: o assistente volta às palavras-chave e ninguém dá por nada.
      */
     compreensao,
-    atrasadas,
+    atrasadas: atrasadasComEmail,
     ia,
     descartadas,
   });
@@ -788,6 +798,19 @@ export async function POST(req: NextRequest) {
    * fila e não saiu sozinha; quem carrega em «Enviar» decide que ainda faz
    * sentido, e a ponte leva-a na ronda seguinte. «Descartar» é o de baixo.
    */
+  /*
+   * d229: «ENVIAR POR EMAIL» NUMA ATRASADA. O cliente não tem WhatsApp (ou a
+   * mensagem não saiu): segue pelo email do pedido, pelo remetente de sempre.
+   * As propostas do mesmo pedido vão num só email, com a lista toda. A linha
+   * sai da fila do WhatsApp — não sai duas vezes.
+   */
+  if (accao === "porEmail") {
+    const { enviarAtrasadaPorEmail } = await import("@/lib/email-sem-whatsapp-na-base");
+    const r = await enviarAtrasadaPorEmail(Number(corpo.id), colab ? { id: colab.id, nome: colab.nome, role: colab.papel } : null);
+    if (!r.ok) return NextResponse.json({ error: r.porque }, { status: 409 });
+    return NextResponse.json({ ok: true, pedidoId: r.pedidoId, mensagens: r.mensagens });
+  }
+
   if (accao === "soltar") {
     const feito = await soltarAtrasadaWhatsApp(Number(corpo.id));
     if (!feito) {

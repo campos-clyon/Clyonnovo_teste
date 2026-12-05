@@ -12342,6 +12342,14 @@ async function ensureFilaWhatsAppTable() {
     "ALTER TABLE whatsappFila ADD COLUMN editarWaId VARCHAR(160) NULL DEFAULT NULL",
     "ALTER TABLE whatsappFila ADD COLUMN seFalhar TEXT NULL",
     "ALTER TABLE whatsappFila ADD COLUMN registoJson TEXT NULL",
+    /*
+     * O SEGUNDO CAMINHO: O EMAIL — d229 (05-12-2026). `emailAutoEm`: a linha
+     * pode seguir sozinha por email (ficou atrasada, ou o número não está no
+     * WhatsApp). `porEmailEm`: seguiu por email — saiu da fila e a ponte
+     * nunca a leva. Ver `email-sem-whatsapp.ts`.
+     */
+    "ALTER TABLE whatsappFila ADD COLUMN emailAutoEm DATETIME NULL DEFAULT NULL",
+    "ALTER TABLE whatsappFila ADD COLUMN porEmailEm DATETIME NULL DEFAULT NULL",
   ]) {
     await pool.execute(sql).catch(() => {});
   }
@@ -12709,7 +12717,7 @@ export async function filaWhatsAppParaAPonte(
   if (atrasadas.length > 0) {
     await pool
       .execute(
-        `UPDATE whatsappFila SET atrasadaEm = NOW()
+        `UPDATE whatsappFila SET atrasadaEm = NOW(), emailAutoEm = NOW()
           WHERE atrasadaEm IS NULL AND enviadoEm IS NULL AND id IN (${atrasadas.map(() => "?").join(",")})`,
         atrasadas,
       )
@@ -12847,7 +12855,8 @@ export async function numeroSemWhatsAppNaFila(id: number, porque: string): Promi
   if (!telefone) return 0;
   const { PORQUE_SEM_WHATSAPP } = await import("./entrega-das-propostas");
   const [r] = (await pool.execute(
-    `UPDATE whatsappFila SET enviadoEm = NOW(), descartadaEm = NOW(), descartadaPor = 'ponte', descartadaPorque = ?
+    `UPDATE whatsappFila SET emailAutoEm = IF(atrasadaEm IS NULL, NOW(), emailAutoEm),
+            enviadoEm = NOW(), descartadaEm = NOW(), descartadaPor = 'ponte', descartadaPorque = ?
       WHERE enviadoEm IS NULL AND editarWaId IS NULL AND RIGHT(telefone, 9) = RIGHT(?, 9)`,
     [(porque && !/não está no whatsapp/i.test(porque) ? `${PORQUE_SEM_WHATSAPP} — ${porque}` : PORQUE_SEM_WHATSAPP).slice(0, 160), telefone],
   )) as [{ affectedRows?: number }, unknown];
@@ -12910,6 +12919,21 @@ export async function filaWhatsAppAtrasadas(limite = 50): Promise<MensagemAtrasa
 }
 
 /**
+ * d229: a fila do WhatsApp com as colunas de hoje, e as atrasadas arrumadas
+ * (as velhas e as de pedidos fechados saem) — para o email sem WhatsApp.
+ */
+/** d229: só as colunas de hoje (quem lê a fila sem passar por aqui). */
+export async function garantirAFilaDoWhatsApp(): Promise<void> {
+  await ensureFilaWhatsAppTable();
+}
+
+export async function arrumarAFilaParaOEmail(): Promise<boolean> {
+  // As atrasadas lidas como a Mesa as lê: arruma as velhas e as de pedidos fechados.
+  await filaWhatsAppAtrasadas(1);
+  return (await getPool()) != null;
+}
+
+/**
  * «Enviar» numa atrasada: a equipa decidiu — sai na ronda seguinte da ponte,
  * e a idade passa a contar daqui (não volta a ficar atrasada logo a seguir).
  */
@@ -12919,8 +12943,8 @@ export async function soltarAtrasadaWhatsApp(id: number): Promise<boolean> {
   const pool = await getPool();
   if (!pool) return false;
   const [r] = (await pool.execute(
-    `UPDATE whatsappFila SET atrasadaEm = NULL, soltaEm = NOW()
-      WHERE id = ? AND enviadoEm IS NULL AND atrasadaEm IS NOT NULL`,
+    `UPDATE whatsappFila SET atrasadaEm = NULL, soltaEm = NOW(), emailAutoEm = NULL
+      WHERE id = ? AND enviadoEm IS NULL AND atrasadaEm IS NOT NULL AND porEmailEm IS NULL`,
     [id],
   )) as [{ affectedRows?: number }, unknown];
   return Number(r?.affectedRows ?? 0) > 0;

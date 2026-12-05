@@ -224,6 +224,23 @@ export async function GET(req: NextRequest) {
       });
     }
     /*
+     * O SEGUNDO CAMINHO: O EMAIL — d229 (05-12-2026). As mensagens ao cliente
+     * que não saíram pelo WhatsApp (o número não está lá, ou ficaram atrasadas)
+     * seguem pelo email do pedido, das 9h às 20h, nunca ao domingo; um lembrete
+     * por dia. Ver `email-sem-whatsapp.ts`.
+     */
+    const { correrOsEmailsSemWhatsApp } = await import("@/lib/email-sem-whatsapp-na-base");
+    const porEmail = await passo("assistente-d229", () => correrOsEmailsSemWhatsApp(), { enviados: 0, linhas: [] as string[] });
+    if (porEmail.linhas.length > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "email sem WhatsApp",
+        resumo: `${porEmail.enviados} mensagem(ns) ao cliente por email (sem WhatsApp): ${porEmail.linhas.slice(0, 10).join("; ")}.`,
+        detalhe: { linhas: porEmail.linhas.slice(0, 40) },
+      });
+    }
+    /*
      * O VIGIA DO REGISTO — 04-12-2026 (d210, o #732). Um pedido que a Vitória
      * registou há mais de 3 min sem a mensagem do registo ao cliente passa à
      * equipa na Mesa, uma vez. Ver `vigia-do-registo.ts`.

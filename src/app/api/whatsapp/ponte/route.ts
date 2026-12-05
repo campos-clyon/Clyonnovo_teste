@@ -868,6 +868,13 @@ export async function PATCH(req: NextRequest) {
     const { numeroSemWhatsAppNaFila } = await import("@/lib/db");
     const riscadas = await numeroSemWhatsAppNaFila(id, porque).catch(() => 0);
     console.error("[whatsapp/ponte] o número não está no WhatsApp — riscadas:", riscadas);
+    // d229: o segundo caminho — o que ficou riscado segue pelo email do pedido (na hora de falar ao cliente; senão, na passagem seguinte).
+    after(() =>
+      import("@/lib/email-sem-whatsapp-na-base")
+        .then((m) => m.correrOsEmailsSemWhatsApp())
+        .then(() => undefined)
+        .catch((e) => console.error("[whatsapp/ponte] email sem WhatsApp:", e instanceof Error ? e.message : e)),
+    );
     return NextResponse.json({ ok: true, riscadas });
   }
   const ids = Array.isArray(corpo.ids) ? corpo.ids.map(Number) : [];
