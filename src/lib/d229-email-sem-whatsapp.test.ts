@@ -42,19 +42,19 @@ const SEGUNDA_21H = new Date("2026-12-07T21:00:00Z");
 const DOMINGO_11H = new Date("2026-12-06T11:00:00Z");
 const SABADO_8H = new Date("2026-12-05T08:00:00Z");
 
-const LISTA_ANTIGA = "Olá Ana 👋\nAs propostas do seu pedido #731:\n\n1️⃣ *Parceiro Alfa* — 61,50 € com IVA\n\nResponda com o número.";
+const LISTA_ANTIGA = "Olá Ana 👋\nAs propostas do seu pedido #731:\n\n1️⃣ *Empresa A* — 61,50 € com IVA\n\nResponda com o número.";
 const LISTA_NOVA =
-  "Chegou uma nova proposta. Esta é a lista atualizada do pedido #731:\n\n1️⃣ *Parceiro Alfa* — 61,50 € com IVA\n2️⃣ *Parceiro Beta* — 73,80 € com IVA\n\n⏳ Válido até segunda-feira.";
-const LINHA_CURTA = "Chegou mais uma proposta para o pedido #731:\n3️⃣ *Parceiro Gama* — 86,10 € com IVA";
+  "Chegou uma nova proposta. Esta é a lista atualizada do pedido #731:\n\n1️⃣ *Empresa A* — 61,50 € com IVA\n2️⃣ *Empresa B* — 73,80 € com IVA\n\n⏳ Válido até segunda-feira.";
+const LINHA_CURTA = "Chegou mais uma proposta para o pedido #731:\n3️⃣ *Empresa C* — 86,10 € com IVA";
 
 describe("1. a conversão do texto do WhatsApp para email", () => {
   it("o negrito sai sem asteriscos, os números em tecla viram «1.» e os enfeites saem", () => {
     const { texto, html } = whatsappParaEmail(LISTA_NOVA);
-    expect(texto).toContain("1. Parceiro Alfa — 61,50 € com IVA");
-    expect(texto).toContain("2. Parceiro Beta — 73,80 € com IVA");
+    expect(texto).toContain("1. Empresa A — 61,50 € com IVA");
+    expect(texto).toContain("2. Empresa B — 73,80 € com IVA");
     expect(texto).not.toMatch(/\*|⃣|⏳/u);
-    expect(html).toContain("<strong>Parceiro Alfa</strong>");
-    expect(html).toContain("1. <strong>Parceiro Alfa</strong>");
+    expect(html).toContain("<strong>Empresa A</strong>");
+    expect(html).toContain("1. <strong>Empresa A</strong>");
     expect(html).not.toContain("⏳");
   });
 
@@ -87,7 +87,7 @@ describe("2. as propostas numa só mensagem, com a lista toda (como a d225)", ()
       { id: 11, texto: LISTA_NOVA },
     ]);
     expect(junto.startsWith("Chegou uma nova proposta. Esta é a lista atualizada")).toBe(true);
-    expect(junto).toContain("3️⃣ *Parceiro Gama*");
+    expect(junto).toContain("3️⃣ *Empresa C*");
     expect(junto).not.toContain("Responda com o número");
   });
 
