@@ -106,6 +106,7 @@ import {
   naJanelaDosLembretes,
   noDiaSeguinte,
   porqueFicaDeFora,
+  SERVICOS_DE_FORA,
   porqueParaOCiclo,
   proximoPassoDoQueFalta,
   querCancelarPeloLembrete,
@@ -123,6 +124,7 @@ import {
   type CicloDoQueFalta,
 } from "./lembrete-do-que-falta";
 import { mensagemAutomaticaDoQueFalta, mensagemDoQueFalta, registoDoQueFalta, VITORIA_NO_AUTOMATICO } from "./mensagem-do-que-falta";
+import { oQueFaltaNoPedido } from "./o-que-falta-no-pedido";
 import { pedidoDoEnvioDeModelo } from "./envio-de-modelo";
 import { MENSAGEM_DE_CANCELAMENTO } from "./mensagens-das-fases";
 import { textoDaConfirmacaoDoCancelamento } from "./validade-do-orcamento";
@@ -175,10 +177,16 @@ describe("quem entra e quem fica de fora (d88: de qualquer origem, 30 min depois
     expect(porqueFicaDeFora(candidato({ atribuido: true }), AGORA)).toBe("atribuido");
     // Em «precisa info» por um «Pedir info» escrito à mão: a equipa já perguntou outra coisa.
     expect(porqueFicaDeFora(candidato({ pedirInfoDaEquipa: true }), AGORA)).toBe("pedir_info");
-    for (const servico of ["outro", "montagem_moveis", "jardinagem"]) {
+    for (const servico of ["outro", "jardinagem"]) {
       expect(porqueFicaDeFora(candidato({ servico }), AGORA), servico).toBe("outro_servico");
     }
     expect(porqueFicaDeFora(candidato({ servico: "recolha_monos" }), AGORA)).toBeNull();
+  });
+
+  it("d224: um pedido de montagem de móveis sem o que falta recebe o lembrete (a montagem voltou ao plano, d132)", () => {
+    expect(porqueFicaDeFora(candidato({ servico: "montagem_moveis", faltas: ["fotografias", "descricao"] }), AGORA)).toBeNull();
+    expect(SERVICOS_DE_FORA).not.toContain("montagem_moveis");
+    expect(oQueFaltaNoPedido({ id: 9, serviceType: "montagem_moveis", contactName: "Ana Inventada", address: "Rua A 1", postalCode: "1000-001", city: "Lisboa", floor: "2", hasElevator: "sim", parkingDistance: "0", description: "", urgency: "flexivel" } as never)).toEqual(expect.arrayContaining(["descricao", "fotografias"]));
   });
 
   it("fica de fora: conta de teste (nome, email, ou a lista do ambiente)", () => {

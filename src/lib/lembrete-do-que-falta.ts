@@ -125,8 +125,8 @@ export const MOTIVOS_DE_FORA: Record<MotivoDeFora, string> = {
   ja_teve_ciclo: "já teve o seu ciclo de lembretes (um por pedido)",
 };
 
-/** Os serviços que não recebem o «Pedir o que falta» sozinho: o «Outro serviço» e os que saíram da lista (25-10-2026). */
-export const SERVICOS_DE_FORA: readonly string[] = ["outro", "montagem_moveis", "jardinagem"];
+/** Os serviços que não recebem o «Pedir o que falta» sozinho: o «Outro serviço» e a jardinagem, que saiu da lista (25-10-2026). A montagem de móveis voltou ao plano a 26-11-2026 (d132) e recebe-o como os outros (d224). */
+export const SERVICOS_DE_FORA: readonly string[] = ["outro", "jardinagem"];
 
 /** O pedido, como a rotina o vê. */
 export type CandidatoAoLembrete = {
