@@ -27,6 +27,30 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
+  /*
+   * d225 (05-12-2026): ANTES DE LER, FECHAM-SE SOZINHAS as que não pedem nada —
+   * o cliente calado há 3 dias sem nada nosso pendente, os cartões sem
+   * mensagens, os pedidos acabados ou marcados sem nada pendente, os avisos
+   * aos parceiros que não pedem resposta (`fecho-sozinho-das-conversas.ts`).
+   * Uma mensagem nova reabre. Se falhar, a leitura corre na mesma.
+   */
+  let fechoSozinho: { fechadas: number; porMotivo: Record<string, number> } | null = null;
+  try {
+    const { fecharSozinhasAsConversasParadas } = await import("@/lib/fecho-sozinho-das-conversas-na-base");
+    fechoSozinho = await fecharSozinhasAsConversasParadas();
+    if (fechoSozinho.fechadas > 0) {
+      await registarSemFalhar({
+        acontecimento: "assistente_alerta",
+        autorTipo: "assistente",
+        autorNome: "fecho das conversas paradas",
+        resumo: `Fecharam sozinhas ${fechoSozinho.fechadas} conversa(s) sem nada pendente (d225).`,
+        detalhe: { porMotivo: fechoSozinho.porMotivo },
+      });
+    }
+  } catch (e) {
+    console.error("[cron/ler-conversas] o fecho das paradas falhou:", e instanceof Error ? e.message : e);
+  }
+
   try {
     /*
      * Cada passagem carimbada (27-10-2026, d7): sem chave, com leituras
@@ -56,7 +80,7 @@ export async function GET(req: NextRequest) {
         detalhe: { linhas: r.linhas.slice(0, 40) },
       });
     }
-    return NextResponse.json({ ok: true, ...r });
+    return NextResponse.json({ ok: true, ...r, fechoSozinho });
   } catch (error) {
     console.error("[cron/ler-conversas]", error);
     return NextResponse.json({ error: "Erro na leitura das conversas" }, { status: 500 });

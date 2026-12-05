@@ -46,7 +46,8 @@ const DE_NOITE = new Date("2026-11-10T23:00:00Z");
 describe("a regra, pura", () => {
   it("uma mensagem com 3 h na fila não sai sozinha: fica atrasada", () => {
     expect(oQueFazerNaFila({ idadeS: 3 * 3600, clienteEscreveuHaS: 60 }, DE_TARDE)).toBe("atrasada");
-    expect(oQueFazerNaFila({ idadeS: 3 * 3600, clienteEscreveuHaS: 60 }, DE_NOITE)).toBe("atrasada");
+    // d225: de noite já não se marca atrasada — espera pela manhã (a noite não conta para o prazo).
+    expect(oQueFazerNaFila({ idadeS: 3 * 3600, clienteEscreveuHaS: 60 }, DE_NOITE)).toBe("espera");
   });
 
   it("o prazo é de 2 h", () => {

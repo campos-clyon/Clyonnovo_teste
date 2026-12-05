@@ -232,6 +232,11 @@ export type CandidatoAoEnvio = {
   novasCurtas: PropostaCurta[];
   /** d208: a base do preço em unidade («carga», «hora»), para a linha curta. */
   unidade: "carga" | "hora" | null;
+  /**
+   * d225: a mensagem como 1.ª (todas, sem «chegou mais uma») — a que sai quando
+   * nenhuma das mensagens das propostas de antes chegou ao cliente.
+   */
+  textoDaPrimeira?: string;
 };
 
 const digitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
@@ -753,6 +758,19 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
     const variante = escolherAVariante(tipo, Number(p.id), (linha?.envios ?? 0) + 1, anterior ?? linha?.ultimaVariante ?? null);
     const guias = await guiasDosParceiros(pool, p);
     const texto = textoDasPropostasDoPedido(p, agora, notas, { nova, variante, novas: porDizer.length }, guias);
+    // d225: a mesma lista como 1.ª mensagem — para quando as de antes nunca chegaram ao cliente.
+    const textoDaPrimeira = nova
+      ? textoDasPropostasDoPedido(
+          p,
+          agora,
+          notas,
+          {
+            nova: false,
+            variante: escolherAVariante(tipoDaMensagem(false, vivas.length), Number(p.id), 1, anterior ?? linha?.ultimaVariante ?? null),
+          },
+          guias,
+        )
+      : texto;
     // d208: as novas, como a edição e a linha curta as dizem.
     const idsPorDizer = new Set(porDizer.map((v) => Number(v.negociacaoId)));
     const novasCurtas = nova
@@ -809,6 +827,7 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       comAEquipa: cliente.comAEquipa,
       novasCurtas,
       unidade: baseDoPreco === "carga" || baseDoPreco === "hora" ? baseDoPreco : null,
+      textoDaPrimeira,
     });
   }
   return out;
@@ -1028,14 +1047,25 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
    * mensagem; senão sai a linha curta — nunca a lista toda outra vez —, e essa
    * espera as 2 h da d123 desde a última mensagem de propostas.
    */
-  const plano = c.nova && c.novasCurtas.length > 0 ? await planoDaPropostaNova(c, telefoneDoCliente) : null;
-  if (plano?.tipo === "linha_curta" && c.envio.ultimoEnvioEm) {
+  /*
+   * d225: AS QUE FICARAM PRESAS JUNTAM-SE NUMA SÓ. Se a mensagem das propostas
+   * deste pedido (ou uma linha curta) ainda está na fila sem ter saído — o #731
+   * acumulou quatro —, não se põe outra atrás dela: as presas saem da fila e
+   * vai UMA mensagem com a lista inteira e válida de agora (a 1.ª, se nenhuma
+   * das de antes chegou). Não é outra mensagem para o cliente — nenhuma lhe
+   * chegou —, por isso não espera as 2 h nem a «uma vez só».
+   */
+  const { propostasPresasNaFila, riscarAsJuntadas } = await import("./entrega-das-propostas-na-base");
+  const presas = await propostasPresasNaFila(pedidoId);
+  const juntar = presas.pendentes.length > 0;
+  const plano = !juntar && c.nova && c.novasCurtas.length > 0 ? await planoDaPropostaNova(c, telefoneDoCliente) : null;
+  if (!juntar && plano?.tipo === "linha_curta" && c.envio.ultimoEnvioEm) {
     const desde = (agora.getTime() - c.envio.ultimoEnvioEm.getTime()) / 60_000;
     if (desde < MINUTOS_ENTRE_MENSAGENS_DAS_PROPOSTAS) return esperar("2 h depois da última mensagem de propostas");
   }
   // UMA VEZ SÓ (d47): se o orçamento foi há pouco ao cliente, por qualquer caminho, não sai outra vez (d114: a do dia seguinte sai).
   // d208: a edição não é outro envio — é a mesma mensagem.
-  if (plano?.tipo !== "editar") {
+  if (!juntar && plano?.tipo !== "editar") {
     const ha = await db.minutosDesdeAPropostaEnviada(pedidoId).catch(() => 0);
     if (ha != null && ha < db.MINUTOS_PARA_REENVIAR_A_PROPOSTA) return esperar("o orçamento foi há pouco ao cliente");
   }
@@ -1053,12 +1083,14 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
     if (editada) return editada;
     // A edição não entrou na fila (sem tradução, ou sem ponte): sai a linha curta.
   }
-  const texto = plano ? plano.linhaCurtaPt : c.texto;
+  const texto = juntar ? (presas.algumaChegou ? c.texto : (c.textoDaPrimeira ?? c.texto)) : plano ? plano.linhaCurtaPt : c.texto;
   // d123: a proposta nova diz-se como atualização; a 1.ª, como o orçamento.
   const actualizacao = c.nova;
   // Na língua da conversa, ou não sai (d88, o #659): a língua lida fica guardada para o envio a traduzir.
   const { linguaDaConversa } = await import("./lingua-da-conversa");
   await linguaDaConversa(telefone, { guardar: true }).catch(() => null);
+  // d225: as presas saem da fila ANTES de a nova entrar (a ponte nunca leva as duas) — a mensagem nova leva-as todas.
+  const juntadas = juntar ? await riscarAsJuntadas(presas.pendentes).catch(() => 0) : 0;
   const { enviarTextoManualWhatsApp } = await import("./whatsapp-cloud");
   // d34 (01-12-2026): uma nova tentativa antes de «falhou».
   let saiu = await enviarTextoManualWhatsApp(telefone, texto, { semLinguaErrada: true }).catch(() => false);
@@ -1091,9 +1123,11 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
   // d208: a linha curta junta-se à lista de antes (os números que o cliente já viu).
   const { gravarAListaEnviada } = await import("./listas-das-propostas-enviadas-na-base");
   await gravarAListaEnviada(telefone, texto, "rotina");
-  const feito = plano
-    ? `${HISTORICO_DA_LINHA_CURTA(c.porDizer)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`
-    : `${historicoDoEnvioAutomatico(c.porDizer, actualizacao)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
+  const feito = juntar
+    ? `${HISTORICO_DA_JUNTA(juntadas)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`
+    : plano
+      ? `${HISTORICO_DA_LINHA_CURTA(c.porDizer)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`
+      : `${historicoDoEnvioAutomatico(c.porDizer, actualizacao)}${c.comAEquipa ? " A conversa continua com a equipa." : ""}`;
   await appendOrderHistory(pedidoId, { type: "note", by: null, message: feito }).catch(() => {});
   return { ok: true, feito };
 }
@@ -1102,6 +1136,8 @@ export async function enviarAsPropostasAoCliente(pedidoId: number, agora: Date):
 
 const HISTORICO_DA_LINHA_CURTA = (n: number) =>
   `${n === 1 ? "Proposta nova dita" : `${n} propostas novas ditas`} ao cliente pela Vitória (WhatsApp) numa linha curta, com o número seguinte (d208).`;
+const HISTORICO_DA_JUNTA = (n: number) =>
+  `${n === 1 ? "A mensagem das propostas que não tinha saído foi trocada" : `${n} mensagens das propostas que não tinham saído foram trocadas`} por uma só, com a lista inteira de agora (Vitória, WhatsApp, d225).`;
 const HISTORICO_DA_EDICAO = (n: number) =>
   `${n === 1 ? "Proposta nova acrescentada" : `${n} propostas novas acrescentadas`} à mensagem das propostas que já tinha saído (edição pela ponte, d208).`;
 

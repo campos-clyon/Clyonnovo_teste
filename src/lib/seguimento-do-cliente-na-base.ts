@@ -923,6 +923,13 @@ export async function darOPasso(pedidoId: number, passo: PassoDoSeguimento, agor
     return { ok: false, porque: "conta de teste ou sem contacto" };
   }
   if (proximoPassoDoSeguimento(c, agora) !== passo) return { ok: false, porque: "não é a vez deste passo" };
+  // d225: pelo WhatsApp, nada de «continua à espera» sobre propostas que a fila prova que não chegaram.
+  if (c.canal === "whatsapp") {
+    const { asPropostasNaoChegaram } = await import("./entrega-das-propostas-na-base");
+    const { PROPOSTAS_POR_CHEGAR } = await import("./entrega-das-propostas");
+    const naoChegaram = await asPropostasNaoChegaram(pedidoId);
+    if (naoChegaram) return { ok: false, porque: `${PROPOSTAS_POR_CHEGAR} (${naoChegaram.porque}) — sem lembretes sobre elas` };
+  }
   if (await jaSaiuHojeUmaMensagemAutomatica({ telefone: p.contactPhone, email: c.canal === "email" ? p.contactEmail : null }, agora, { pool })) {
     return { ok: false, porque: "já saiu hoje uma mensagem automática a este cliente (deste ou de outro pedido)" };
   }

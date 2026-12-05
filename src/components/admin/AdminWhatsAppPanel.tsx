@@ -36,6 +36,7 @@ import { useAdminAuth, useEAdministrador } from "@/hooks/useAdminAuth";
 import { lerCodigoDeOrigem, origemDaConversa } from "@/lib/codigo-de-origem";
 import AdminAssistenteAutoPanel from "./AdminAssistenteAutoPanel";
 import EnsaioDaVitoria from "./EnsaioDaVitoria";
+import { useDialogoDaPagina } from "./DialogoDaPagina";
 import RegistarPedido from "./RegistarPedido";
 import { camposDaRecolha } from "@/lib/pedido-da-recolha";
 import { telefoneLegivel } from "@/lib/telefone-legivel";
@@ -479,6 +480,8 @@ export default function AdminWhatsAppPanel() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  // d225: os pedidos de confirmação e de motivo desenhados na página (o prompt/confirm do navegador parava tudo).
+  const { dialogo, perguntar } = useDialogoDaPagina();
   // A Vitória a ler as conversas, e o que disse no fim (21-10-2026).
   const [aLer, setALer] = useState(false);
   const [avisoDaLeitura, setAvisoDaLeitura] = useState("");
@@ -665,13 +668,16 @@ export default function AdminWhatsAppPanel() {
 
   /** Fechar com o porquê — na linha e dentro da conversa (23-10-2026: também na linha). */
   const fecharComMotivo = useCallback(
-    (telefone: string) => {
-      const motivo = window.prompt(
-        "Porque fica resolvida? (ex.: «serviço feito», «cliente desistiu», «só queria informação»)",
-      );
-      if (motivo !== null) void agir("fechar", telefone, motivo.trim() || undefined);
+    async (telefone: string) => {
+      const motivo = await perguntar({
+        titulo: "Fechar a conversa",
+        texto: "Fica em «Resolvidas». Se o cliente voltar a escrever, abre-se sozinha.",
+        campo: { rotulo: "Porque fica resolvida? (opcional)", exemplo: "serviço feito, cliente desistiu, só queria informação" },
+        confirmar: "Fechar",
+      });
+      if (motivo !== null) void agir("fechar", telefone, motivo || undefined);
     },
-    [agir],
+    [agir, perguntar],
   );
 
   /**
@@ -719,22 +725,25 @@ export default function AdminWhatsAppPanel() {
    * `esquecerNumeroWhatsApp`. Pergunta-se sempre antes, com os pedidos à vista.
    */
   const excluir = useCallback(
-    (telefones: string[], pedidos: number[]) => {
+    async (telefones: string[], pedidos: number[]) => {
       if (telefones.length === 0) return;
       const quem = telefones.length === 1 ? quemPeloTelefone(estado?.mesa, telefones[0]) : `${telefones.length} conversas`;
       // Os da linha — no fim diz-se quais se apagaram mesmo: um com trabalho pago fica.
       const naLinha = pedidos.length === 0 ? "" : ` (na lista: ${pedidos.map((n) => `#${n}`).join(", ")})`;
-      const sim = window.confirm(
-        `Excluir ${quem}?\n\n` +
+      const sim = await perguntar({
+        titulo: `Excluir ${quem}?`,
+        texto:
           `Apaga a conversa, os pedidos sem trabalho combinado ou pago${naLinha}, e tudo o que ` +
           "a Vitória sabia: se o cliente voltar a escrever, começa do zero.\n\n" +
           "Os pedidos apagados ficam no arquivo dos apagados (Configs). Não se desfaz.",
-      );
-      if (!sim) return;
+        confirmar: "Excluir",
+        perigo: true,
+      });
+      if (sim === null) return;
       setConversaAberta(null);
       void emLote("excluir", telefones);
     },
-    [emLote, estado],
+    [emLote, estado, perguntar],
   );
 
   /*
@@ -1032,14 +1041,14 @@ export default function AdminWhatsAppPanel() {
     }
   };
 
-  const agirNaFila = async (accao: "enviada" | "descartar" | "limparFila" | "soltar", id?: number) => {
+  const agirNaFila = async (accao: "enviada" | "descartar" | "limparFila" | "soltar", id?: number, motivo?: string) => {
     if (!token) return;
     setOcupado(true);
     try {
       const res = await fetch("/api/admin/whatsapp", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ accao, id }),
+        body: JSON.stringify({ accao, id, ...(motivo ? { motivo } : {}) }),
       });
       const dados = await res.json();
       if (!res.ok) {
@@ -1053,6 +1062,18 @@ export default function AdminWhatsAppPanel() {
     } finally {
       setOcupado(false);
     }
+  };
+
+  /** d225: «Descartar» da fila, com o diálogo da página e o motivo opcional. */
+  const descartarComMotivo = async (id: number) => {
+    const motivo = await perguntar({
+      titulo: "Descartar esta mensagem?",
+      texto: "Não chega a sair ao cliente. Fica no registo das descartadas, com quem e porquê.",
+      campo: { rotulo: "Porquê? (opcional)", exemplo: "já não faz sentido, resolvido por telefone" },
+      confirmar: "Descartar",
+      perigo: true,
+    });
+    if (motivo !== null) await agirNaFila("descartar", id, motivo || undefined);
   };
 
   /** Abrir e fechar o fio de uma linha. Abrir deixa o número pronto no «chegou uma resposta». */
@@ -1085,6 +1106,7 @@ export default function AdminWhatsAppPanel() {
 
   return (
     <div className="space-y-3">
+      {dialogo}
       {/*
         OS OUTROS USOS DA IA EM BAIXO — 27-10-2026 (d7). O tradutor, a leitura
         das conversas e a das fotografias falhavam só para a consola; o
@@ -1463,11 +1485,7 @@ export default function AdminWhatsAppPanel() {
                       Enviar
                     </button>
                     <button
-                      onClick={() => {
-                        if (window.confirm("Descartar esta mensagem sem a enviar?")) {
-                          void agirNaFila("descartar", m.id);
-                        }
-                      }}
+                      onClick={() => void descartarComMotivo(m.id)}
                       disabled={ocupado}
                       aria-label="Descartar"
                       title="Descartar sem enviar"
@@ -1617,11 +1635,14 @@ export default function AdminWhatsAppPanel() {
                     )}
                     {separador !== "resolvida" && separador !== "bloqueada" && (
                       <button
-                        onClick={() => {
-                          const motivo = window.prompt(
-                            `Porque ficam resolvidas as ${telefones.length}? (ex.: «cliente desistiu», «serviço feito»)`,
-                          );
-                          if (motivo !== null) void emLote("fechar", telefones, motivo.trim() || undefined);
+                        onClick={async () => {
+                          const motivo = await perguntar({
+                            titulo: `Fechar ${telefones.length} conversas`,
+                            texto: "Ficam em «Resolvidas». A que voltar a ter mensagem do cliente abre-se sozinha.",
+                            campo: { rotulo: "Porque ficam resolvidas? (opcional)", exemplo: "cliente desistiu, serviço feito" },
+                            confirmar: "Fechar",
+                          });
+                          if (motivo !== null) void emLote("fechar", telefones, motivo || undefined);
                         }}
                         disabled={ocupado}
                         className={`${ACCAO} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}
@@ -1652,9 +1673,13 @@ export default function AdminWhatsAppPanel() {
                     ) : (
                       separador !== "bloqueada" && (
                         <button
-                          onClick={() => {
-                            const nota = window.prompt("O que falta fazer nestas conversas? (opcional)");
-                            if (nota !== null) void emLote("guardar", telefones, nota.trim() || undefined);
+                          onClick={async () => {
+                            const nota = await perguntar({
+                              titulo: `Guardar ${telefones.length} conversas`,
+                              campo: { rotulo: "O que falta fazer nestas conversas? (opcional)" },
+                              confirmar: "Guardar",
+                            });
+                            if (nota !== null) void emLote("guardar", telefones, nota || undefined);
                           }}
                           disabled={ocupado}
                           className={`${ACCAO} border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10`}
@@ -2227,9 +2252,13 @@ export default function AdminWhatsAppPanel() {
                             </button>
                           ) : (
                             <button
-                              onClick={() => {
-                                const nota = window.prompt("O que falta fazer nesta conversa? (opcional)");
-                                if (nota !== null) void agir("guardar", l.telefone, nota.trim() || undefined);
+                              onClick={async () => {
+                                const nota = await perguntar({
+                                  titulo: "Guardar para continuar",
+                                  campo: { rotulo: "O que falta fazer nesta conversa? (opcional)" },
+                                  confirmar: "Guardar",
+                                });
+                                if (nota !== null) void agir("guardar", l.telefone, nota || undefined);
                               }}
                               disabled={ocupado}
                               className={`${ACCAO} border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10`}
@@ -2253,14 +2282,13 @@ export default function AdminWhatsAppPanel() {
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {l.passo && (
                             <button
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    "O assistente volta a perguntar tudo desde o serviço. Continuar?",
-                                  )
-                                ) {
-                                  void agir("recomecarRecolha", l.telefone);
-                                }
+                              onClick={async () => {
+                                const sim = await perguntar({
+                                  titulo: "Recomeçar do zero?",
+                                  texto: "O assistente volta a perguntar tudo desde o serviço.",
+                                  confirmar: "Recomeçar",
+                                });
+                                if (sim !== null) void agir("recomecarRecolha", l.telefone);
                               }}
                               disabled={ocupado}
                               className={`${ACCAO} border-violet-500/40 text-violet-300 hover:bg-violet-500/10`}
@@ -2311,18 +2339,19 @@ export default function AdminWhatsAppPanel() {
                             </button>
                           ) : (
                             <button
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `Apagar a conversa com ${quem}?\n\n` +
-                                      "Apaga o histórico de mensagens, a recolha a meio e o que estiver " +
-                                      "por sair na fila para este número. Não se desfaz.\n\n" +
-                                      "O bloqueio e a entrega a si, se existirem, ficam como estão.",
-                                  )
-                                ) {
-                                  setConversaAberta(null);
-                                  void agir("apagarConversa", l.telefone);
-                                }
+                              onClick={async () => {
+                                const sim = await perguntar({
+                                  titulo: `Apagar a conversa com ${quem}?`,
+                                  texto:
+                                    "Apaga o histórico de mensagens, a recolha a meio e o que estiver " +
+                                    "por sair na fila para este número. Não se desfaz.\n\n" +
+                                    "O bloqueio e a entrega a si, se existirem, ficam como estão.",
+                                  confirmar: "Apagar",
+                                  perigo: true,
+                                });
+                                if (sim === null) return;
+                                setConversaAberta(null);
+                                void agir("apagarConversa", l.telefone);
                               }}
                               disabled={ocupado}
                               className={`${ACCAO} border-transparent text-slate-500 hover:bg-slate-800 hover:text-red-300`}
@@ -2454,15 +2483,14 @@ export default function AdminWhatsAppPanel() {
             */}
             {estado.fila.length > 0 && (
               <button
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `Limpar a fila inteira?\n\n${estado.fila.length} mensagem(ns) deixam de sair. ` +
-                        "Não se apaga nada do histórico das conversas.",
-                    )
-                  ) {
-                    void agirNaFila("limparFila");
-                  }
+                onClick={async () => {
+                  const sim = await perguntar({
+                    titulo: "Limpar a fila inteira?",
+                    texto: `${estado.fila.length} mensagem(ns) deixam de sair. Não se apaga nada do histórico das conversas.`,
+                    confirmar: "Limpar a fila",
+                    perigo: true,
+                  });
+                  if (sim !== null) void agirNaFila("limparFila");
                 }}
                 disabled={ocupado}
                 className={`${ACCAO} border-slate-600 text-slate-300 hover:bg-slate-800`}
@@ -2515,11 +2543,7 @@ export default function AdminWhatsAppPanel() {
                           Marcar como enviada
                         </button>
                         <button
-                          onClick={() => {
-                            if (window.confirm("Descartar esta mensagem sem a enviar?")) {
-                              void agirNaFila("descartar", m.id);
-                            }
-                          }}
+                          onClick={() => void descartarComMotivo(m.id)}
                           disabled={ocupado}
                           className="flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs text-slate-500 transition hover:bg-slate-800 hover:text-slate-300 disabled:opacity-40"
                         >

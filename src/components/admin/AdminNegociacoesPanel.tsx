@@ -689,6 +689,8 @@ type Pedido = {
   propostaEnviadaEm?: string | null;
   /** d88: o envio automático das propostas ao cliente, numa linha (posta pela rota). */
   envioAutomatico?: string | null;
+  /** d225: «O cliente ainda não recebeu as propostas — …» (a fila da ponte prova-o), posto pela rota. */
+  propostasPorChegar?: string | null;
   /** d25: propostas que a rotina não envia — o motivo e desde quando; a Mesa põe o selo às 3 h. */
   propostaComUmaPessoa?: { motivo: string; desde: string } | null;
   /** d62: a validade dos orçamentos ligada e o cliente respondeu — posto pela Mesa ao ler (`validadeNaMesa`). */
@@ -3852,6 +3854,12 @@ export default function AdminNegociacoesPanel({
               />
             );
           })()}
+          {/* d225: as propostas que não chegaram ao cliente (presas na fila da ponte, ou o número sem WhatsApp). */}
+          {p.propostasPorChegar && (
+            <p role="status" className="basis-full rounded-md bg-red-500/10 px-2 py-1 text-[12px] font-semibold leading-4 text-red-300">
+              {p.propostasPorChegar}
+            </p>
+          )}
           {/* d88: o envio automático — quando a Vitória envia o orçamento sozinha, ou porque fica com uma pessoa. */}
           {p.envioAutomatico && propostasParaOCliente(p.negociacoes).length > 0 && (
             <p className="basis-full text-[11px] leading-4 text-slate-400">Envio automático: {p.envioAutomatico}</p>

@@ -809,6 +809,8 @@ export async function PATCH(req: NextRequest) {
     waIds?: Record<string, unknown> | null;
     /** d208: a edição da mensagem das propostas não saiu — sai a linha curta no lugar dela. */
     edicaoFalhou?: { id?: unknown; porque?: unknown } | null;
+    /** d225: o WhatsApp diz que o número não existe («No LID for user» sem LID). */
+    semWhatsApp?: { id?: unknown; porque?: unknown } | null;
   };
   try {
     corpo = await req.json();
@@ -841,6 +843,20 @@ export async function PATCH(req: NextRequest) {
     const curta = await aEdicaoFalhouNaFila(id, porque).catch(() => null);
     if (curta) await registarMensagemWhatsApp(curta.telefone, "out", curta.seFalharPt).catch(() => null);
     return NextResponse.json({ ok: true });
+  }
+  /*
+   * O NÚMERO QUE NÃO ESTÁ NO WHATSAPP — d225 (05-12-2026). A ponte perguntou o
+   * LID ao WhatsApp («No LID for user») e o número não existe: risca-se esta e
+   * as outras a esse número, e a Mesa do pedido diz que o cliente não as
+   * recebeu. Antes ficavam 2 h a falhar de 5 em 5 s e caíam nas atrasadas.
+   */
+  if (corpo.semWhatsApp && typeof corpo.semWhatsApp === "object") {
+    const id = Number(corpo.semWhatsApp.id);
+    const porque = String(corpo.semWhatsApp.porque ?? "").slice(0, 120);
+    const { numeroSemWhatsAppNaFila } = await import("@/lib/db");
+    const riscadas = await numeroSemWhatsAppNaFila(id, porque).catch(() => 0);
+    console.error("[whatsapp/ponte] o número não está no WhatsApp — riscadas:", riscadas);
+    return NextResponse.json({ ok: true, riscadas });
   }
   const ids = Array.isArray(corpo.ids) ? corpo.ids.map(Number) : [];
   await marcarFilaWhatsAppEnviadas(ids);

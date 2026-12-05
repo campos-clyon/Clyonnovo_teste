@@ -150,7 +150,8 @@ describe("as atrasadas descartam-se sozinhas — só nestes casos", () => {
     expect(DB).toContain("ALTER TABLE whatsappFila ADD COLUMN descartadaPorque VARCHAR(160)");
     // O «Descartar» da equipa também fica escrito, com o nome de quem carregou.
     expect(ler("src/app/api/admin/whatsapp/route.ts")).toContain(
-      'await descartarDaFilaWhatsApp(mensagem.id, colab?.nome ?? null, "descartada pela equipa");',
+      // d225: com o motivo opcional do diálogo da página.
+      'await descartarDaFilaWhatsApp(mensagem.id, colab?.nome ?? null, motivo ? `descartada pela equipa: ${motivo}` : "descartada pela equipa");',
     );
   });
 });
@@ -234,7 +235,9 @@ describe("o ecrã arrumado", () => {
       "void pedirLeitura()",
       "void pedirLeitura(l.telefone)",
       'agirNaFila("limparFila")',
-      'agirNaFila("descartar", m.id)',
+      // d225: o «Descartar» passa pelo diálogo da página, com o motivo opcional.
+      "void descartarComMotivo(m.id)",
+      'agirNaFila("descartar", id, motivo || undefined)',
       'agirNaFila("enviada", m.id)',
       "<AvisosDaEquipa token={token} />",
       "<AdminAssistenteAutoPanel />",

@@ -21,7 +21,8 @@
  * `db.ts` (`filaWhatsAppParaAPonte`) lê a idade e a última mensagem do
  * cliente no relógio da base, e pergunta aqui o que fazer a cada linha.
  */
-import { horaDeFalar } from "./assistente-interruptores";
+import { HORA_A_QUE_ACORDA, HORA_A_QUE_ADORMECE, horaDeFalar } from "./assistente-interruptores";
+import { diaEmLisboa, instanteEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 
 /** Duas horas na fila e já não sai sozinha. */
 export const PRAZO_DA_FILA_S = 2 * 3600;
@@ -49,10 +50,46 @@ export type LinhaDaFila = {
   clienteEscreveuHaS: number | null;
 };
 
+/**
+ * QUANTO TEMPO DA ESPERA FOI NA HORA DE FALAR — d225. Os segundos entre
+ * `desde` e `ate` que caem dentro das 9h–20h de Lisboa, dia a dia (no máximo
+ * 10 dias para trás). A noite não conta.
+ */
+export function segundosNaHoraDeFalar(desde: Date, ate: Date): number {
+  if (!(ate.getTime() > desde.getTime())) return 0;
+  const inicio = Math.max(desde.getTime(), ate.getTime() - 10 * 86400_000);
+  let dia = diaEmLisboa(new Date(inicio));
+  const ultimo = diaEmLisboa(ate);
+  const hh = (h: number) => String(h).padStart(2, "0");
+  let total = 0;
+  for (let i = 0; i < 12; i++) {
+    const abre = instanteEmLisboa(`${dia}T${hh(HORA_A_QUE_ACORDA)}:00`)?.getTime();
+    const fecha = instanteEmLisboa(`${dia}T${hh(HORA_A_QUE_ADORMECE)}:00`)?.getTime();
+    if (abre != null && fecha != null) {
+      total += Math.max(0, Math.min(fecha, ate.getTime()) - Math.max(abre, inicio));
+    }
+    if (dia >= ultimo) break;
+    dia = somarDiasAoDia(dia, 1);
+  }
+  return Math.round(total / 1000);
+}
+
+/**
+ * O QUE FAZER A UMA LINHA DA FILA.
+ *
+ * d225 (05-12-2026): A NOITE NÃO CONTA PARA O PRAZO. Uma mensagem posta na
+ * fila às 22h esperava pela manhã («espera») e às 9h já tinha 11 h — caía nas
+ * atrasadas sem nunca ter tido a vez de sair. Agora o prazo das 2 h conta só
+ * o tempo que ela passou na hora de falar (`segundosNaHoraDeFalar`): a das
+ * 22h sai às 9h; a das 19h30 que não saiu até às 20h tem até às 10h30. Fora
+ * da hora, o que não é para quem está a escrever agora espera.
+ */
 export function oQueFazerNaFila(linha: LinhaDaFila, agora: Date): DestinoNaFila {
-  if (linha.idadeS > PRAZO_DA_FILA_S) return "atrasada";
-  if (linha.soltaPelaEquipa) return "sai";
-  if (horaDeFalar(agora)) return "sai";
-  const viva = linha.clienteEscreveuHaS != null && linha.clienteEscreveuHaS <= CONVERSA_VIVA_S;
-  return viva ? "sai" : "espera";
+  if (linha.soltaPelaEquipa) return linha.idadeS > PRAZO_DA_FILA_S ? "atrasada" : "sai";
+  if (!horaDeFalar(agora)) {
+    const viva = linha.clienteEscreveuHaS != null && linha.clienteEscreveuHaS <= CONVERSA_VIVA_S;
+    return viva && linha.idadeS <= PRAZO_DA_FILA_S ? "sai" : "espera";
+  }
+  const naHora = segundosNaHoraDeFalar(new Date(agora.getTime() - Math.max(0, linha.idadeS) * 1000), agora);
+  return naHora > PRAZO_DA_FILA_S ? "atrasada" : "sai";
 }

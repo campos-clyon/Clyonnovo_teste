@@ -155,8 +155,15 @@ async function aMesaCompleta(limite: number, soOPedido?: number) {
       linhas: new Map<number, string>(),
       selos: new Map<number, { motivo: string; desde: string }>(),
     }));
+    // d225: as propostas que a fila prova que não chegaram ao cliente (presas, ou o número sem WhatsApp).
+    const { entregaDasPropostasDosPedidos } = await import("@/lib/entrega-das-propostas-na-base");
+    const { linhaDasPropostasPorChegar } = await import("@/lib/entrega-das-propostas");
+    const porChegar = await entregaDasPropostasDosPedidos(pedidos.map((p) => Number(p.id))).catch(
+      () => new Map<number, never>(),
+    );
     return pedidos.map((p) => ({
         ...p,
+        propostasPorChegar: linhaDasPropostasPorChegar(porChegar.get(Number(p.id)) ?? null),
         envioAutomatico: envioAutomatico.get(Number(p.id)) ?? null,
         propostaComUmaPessoa: selosDasPropostas.get(Number(p.id)) ?? null,
         valorUnicoAceite: aceites.get(Number(p.id)) ?? null,

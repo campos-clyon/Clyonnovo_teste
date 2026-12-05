@@ -12825,6 +12825,34 @@ export async function descartarDaFilaWhatsApp(id: number, porQuem: string | null
   return Number(r?.affectedRows ?? 0) > 0;
 }
 
+/**
+ * O NÚMERO NÃO ESTÁ NO WHATSAPP — d225 (05-12-2026). A ponte perguntou o LID
+ * ao WhatsApp («No LID for user») e ele disse que o número não existe: esta
+ * linha e as outras que esperam por este número saem da fila riscadas «pela
+ * ponte», com o porquê — em vez de se tentarem de 5 em 5 s durante 2 h e
+ * caírem nas atrasadas. A Mesa do pedido diz que o cliente não as recebeu
+ * (`entrega-das-propostas.ts`). Devolve quantas riscou.
+ */
+export async function numeroSemWhatsAppNaFila(id: number, porque: string): Promise<number> {
+  if (!Number.isInteger(id) || id <= 0) return 0;
+  await ensureFilaWhatsAppTable();
+  const pool = await getPool();
+  if (!pool) return 0;
+  const [rows] = (await pool.execute("SELECT telefone FROM whatsappFila WHERE id = ? LIMIT 1", [id])) as [
+    Array<{ telefone: string }>,
+    unknown,
+  ];
+  const telefone = rows[0]?.telefone;
+  if (!telefone) return 0;
+  const { PORQUE_SEM_WHATSAPP } = await import("./entrega-das-propostas");
+  const [r] = (await pool.execute(
+    `UPDATE whatsappFila SET enviadoEm = NOW(), descartadaEm = NOW(), descartadaPor = 'ponte', descartadaPorque = ?
+      WHERE enviadoEm IS NULL AND editarWaId IS NULL AND RIGHT(telefone, 9) = RIGHT(?, 9)`,
+    [(porque && !/não está no whatsapp/i.test(porque) ? `${PORQUE_SEM_WHATSAPP} — ${porque}` : PORQUE_SEM_WHATSAPP).slice(0, 160), telefone],
+  )) as [{ affectedRows?: number }, unknown];
+  return Number(r?.affectedRows ?? 0);
+}
+
 export type MensagemDescartadaWhatsApp = MensagemNaFilaWhatsApp & {
   /** Há quantos minutos foi descartada — contado pela base. */
   haMinutos: number;

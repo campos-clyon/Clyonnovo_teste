@@ -147,7 +147,8 @@ describe("arquivar — arrumação, e não esquecimento", () => {
   it("o painel fecha (com o porquê) e reabre", () => {
     // «Arquivar» passou a «Fechar» a 21-10-2026 — ver `a-mesa-das-conversas.test.ts`.
     // Desde 23-10-2026 o fecho com o porquê é uma função — está na linha e já não dentro da conversa.
-    expect(PAINEL).toContain('void agir("fechar", telefone, motivo.trim() || undefined)');
+    // d225: o motivo vem do diálogo da página (já aparado), e não do prompt do navegador.
+    expect(PAINEL).toContain('void agir("fechar", telefone, motivo || undefined)');
     expect(PAINEL).toContain("onClick={() => fecharComMotivo(l.telefone)}");
     expect(PAINEL).toContain('agir("reabrir", l.telefone)');
     expect(PAINEL).toContain("Reabrir");

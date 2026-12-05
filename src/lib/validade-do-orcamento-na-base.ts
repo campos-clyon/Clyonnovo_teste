@@ -813,6 +813,18 @@ async function darOPasso(
     return { ok: false, porque: "o cliente respondeu — a contagem parou" };
   }
   if (proximoPasso(c, agora, { manual: opcoes.manual, tres }) !== passo) return { ok: false, porque: "não é a vez deste passo" };
+  /*
+   * d225: SEM LEMBRETES SOBRE PROPOSTAS QUE NÃO CHEGARAM. O #724 e o #719
+   * levaram «continua à espera» e «último lembrete» com as propostas presas na
+   * fila da ponte; e o fecho do D+4 arquivava «por falta de resposta» quem
+   * nunca as viu. A fila prova-o (`entrega-das-propostas.ts`); a Mesa diz-o.
+   */
+  {
+    const { asPropostasNaoChegaram } = await import("./entrega-das-propostas-na-base");
+    const { PROPOSTAS_POR_CHEGAR } = await import("./entrega-das-propostas");
+    const naoChegaram = await asPropostasNaoChegaram(pedidoId);
+    if (naoChegaram) return { ok: false, porque: `${PROPOSTAS_POR_CHEGAR} (${naoChegaram.porque}) — sem lembretes sobre elas` };
+  }
 
   const telefone = String(p.contactPhone ?? "");
   // d2: nunca duas mensagens automáticas no mesmo dia — contam os ciclos de TODOS os pedidos deste telefone.

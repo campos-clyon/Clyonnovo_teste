@@ -809,7 +809,9 @@ export async function POST(req: NextRequest) {
       await registarMensagemWhatsApp(mensagem.telefone, "out", mensagem.texto);
     } else {
       // d124: riscada como antes, mas com quem a descartou e porquê.
-      await descartarDaFilaWhatsApp(mensagem.id, colab?.nome ?? null, "descartada pela equipa");
+      // d225: com o motivo opcional do diálogo da página.
+      const motivo = String((corpo as { motivo?: unknown }).motivo ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+      await descartarDaFilaWhatsApp(mensagem.id, colab?.nome ?? null, motivo ? `descartada pela equipa: ${motivo}` : "descartada pela equipa");
     }
     return NextResponse.json({ ok: true });
   }
