@@ -646,7 +646,7 @@ describe("o envio automático usa a MESMA função do «Enviar aos profissionais
     // d91 (3.5): com a hora, para dizer «a partir das 8h» fora da janela.
     expect(NEG).toContain("mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date())");
     // E a da resposta ao «Pedir o que falta», agora na função comum (d3).
-    expect(semNotas(ler("src/lib/gravar-a-resposta-ao-que-falta.ts"))).toContain('jaSeguiu = envio?.estado === "enviado";');
+    expect(semNotas(ler("src/lib/gravar-a-resposta-ao-que-falta.ts"))).toContain('jaSeguiu = envio?.estado === "enviado" || envio?.estado === "ja_enviado";');
     expect(semNotas(ler("src/lib/gravar-a-resposta-ao-que-falta.ts"))).toContain("    jaSeguiu,\n  });");
     expect(NEG).toContain('envio?.estado === "enviado" ? PEDIDO_JA_SEGUIU : PEDIDO_FICA_COMPLETO');
   });

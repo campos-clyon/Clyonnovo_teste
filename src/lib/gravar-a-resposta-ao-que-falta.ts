@@ -151,7 +151,8 @@ export async function gravarARespostaAoQueFalta(x: {
   if (faltasQueTravamOEnvio(fim.faltas).length === 0) {
     const { seguirSozinhoParaOsParceiros } = await import("./envio-automatico-aos-parceiros-na-base");
     const envio = await seguirSozinhoParaOsParceiros(id, { origem: "pedir_o_que_falta", porTraduzir }).catch(() => null);
-    jaSeguiu = envio?.estado === "enviado";
+    // d226c: o pedido que já tinha seguido (o lembrete da data e da porta) — «já seguiu», nunca «a equipa confere-o».
+    jaSeguiu = envio?.estado === "enviado" || envio?.estado === "ja_enviado";
   }
 
   const { PERGUNTA_ANOTADA } = await import("./voz-da-vitoria");

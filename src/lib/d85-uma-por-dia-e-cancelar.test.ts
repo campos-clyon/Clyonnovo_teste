@@ -119,6 +119,8 @@ describe("uma mensagem automática por dia, por telefone, comum a todas as rotin
       "carteiroDoCliente",
       // d223 (05-12-2026): o pedido de avaliação pelo WhatsApp e o seu lembrete.
       "avaliacoesPeloWhatsApp",
+      // d226c (05-12-2026): o lembrete da data e do número da porta, depois de o pedido seguir.
+      "lembretesDaDataEDaPorta",
     ]);
   });
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { carimbarPassagem } from "@/lib/passagens-das-rotinas";
 import { resumoDaRotinaDoQueFalta, rotinaDoQueFalta } from "@/lib/lembrete-do-que-falta-na-base";
 import { rotinaDoRecebido } from "@/lib/recebemos-o-pedido-na-base";
+import { resumoDaDataEDaPorta, rotinaDaDataEDaPorta } from "@/lib/lembrete-da-data-e-da-porta-na-base";
 import { bearerConfere } from "@/lib/segredo-igual";
 
 /**
@@ -36,10 +37,18 @@ export async function GET(req: NextRequest) {
     const r = await carimbarPassagem("lembretes-do-que-falta", async () => {
       // d102 (d): os «Recebemos o seu pedido #N» que ficaram para as 9h saem ANTES (levam a 1.ª do que falta).
       await rotinaDoRecebido(new Date()).catch((e) => console.error("[cron/lembretes-do-que-falta] recebemos:", e instanceof Error ? e.message : e));
-      return rotinaDoQueFalta(new Date());
+      // d226c: depois da d71 (que tem a vez na uma-por-dia), o lembrete da data e da porta dos pedidos que já seguiram.
+      const comADataEAPorta = async <T extends object>(doQueFalta: T) => ({
+        ...doQueFalta,
+        dataEPorta: await rotinaDaDataEDaPorta(new Date()).catch((e) => {
+          console.error("[cron/lembretes-do-que-falta] data e porta:", e instanceof Error ? e.message : e);
+          return null;
+        }),
+      });
+      return rotinaDoQueFalta(new Date()).then(comADataEAPorta);
     }, (p) => ({
-      ok: p.falhados === 0,
-      motivo: resumoDaRotinaDoQueFalta(p),
+      ok: p.falhados === 0 && (p.dataEPorta?.falhados ?? 0) === 0,
+      motivo: [resumoDaRotinaDoQueFalta(p), p.dataEPorta ? resumoDaDataEDaPorta(p.dataEPorta) : null].filter(Boolean).join(" · ") || null,
       detalhe: p,
     }));
     return NextResponse.json({ ok: true, ...r });

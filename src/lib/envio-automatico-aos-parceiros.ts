@@ -380,16 +380,22 @@ export function linhaDoEnvioAutomaticoNaMesa(
  * da porta e sem uma linha a dizê-lo. Agora: «Não seguiu para os parceiros:
  * falta o número da porta.» Sem faltas, null. Pura.
  */
-export function linhaDoIncompletoNaMesa(faltas: readonly unknown[] | null | undefined, servico?: string | null): string | null {
+export function linhaDoIncompletoNaMesa(
+  faltas: readonly unknown[] | null | undefined,
+  servico?: string | null,
+  /** d226c: o estado do lembrete da data e da porta («1/2 lembretes enviados»), se já começou. */
+  lembretesDaData?: string | null,
+): string | null {
   const chaves = arrumarAsFaltas(faltas);
   if (chaves.length === 0) return null;
   /*
    * d226b: só a data e/ou o número da porta já não seguram o pedido — a linha
    * deixa de dizer «Não seguiu…» e diz que segue sem eles, e que se pedem ao cliente.
+   * d226c: e quantos lembretes da data e da porta já saíram.
    */
   if (faltasQueTravamOEnvio(chaves).length === 0) {
     const semEles = listaPorExtenso(chaves.map((c) => rotuloDaFalta(c, servico)));
-    return `Segue para os parceiros sem ${semEles} — a pedir ao cliente.`;
+    return `Segue para os parceiros sem ${semEles} — a pedir ao cliente${lembretesDaData ? ` (${lembretesDaData})` : ""}.`;
   }
   const lista = listaPorExtenso(chaves.map((c) => rotuloDaFalta(c, servico)));
   return `Não seguiu para os parceiros: falta ${lista}.`;

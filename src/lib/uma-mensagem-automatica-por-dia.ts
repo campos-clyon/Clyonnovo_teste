@@ -101,6 +101,8 @@ export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomat
   { rotina: "carteiro do cliente (d197)", tabela: "carteiroDoCliente", colunas: ["enviadoEm"], filtro: "v.estado = 'enviado'" },
   // d223 (05-12-2026): o pedido de avaliação pelo WhatsApp e o seu único lembrete.
   { rotina: "pedido de avaliação (d223)", tabela: "avaliacoesPeloWhatsApp", colunas: ["pedidoEm", "lembreteEm"], porTelefone: true },
+  // d226c (05-12-2026): o lembrete da data e do número da porta, depois de o pedido seguir para os parceiros.
+  { rotina: "data e número da porta (d226c)", tabela: "lembretesDaDataEDaPorta", colunas: ["lembrete1Em", "lembrete2Em"] },
 ]);
 
 /** Pura: alguma destas datas é de hoje, em Lisboa? */

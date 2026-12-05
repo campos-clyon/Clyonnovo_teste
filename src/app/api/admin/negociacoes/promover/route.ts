@@ -79,6 +79,9 @@ export async function GET(req: NextRequest) {
     const { instanteDaBase } = await import("@/lib/hora-de-lisboa");
     const agora = new Date();
     const envios = await linhasDoEnvioAutomaticoNaMesa(pedidos.map((p) => Number(p.id)));
+    // d226c: quantos lembretes da data e da porta já saíram (o pedido que já seguiu sem elas).
+    const { lembretesDaDataNaMesa } = await import("@/lib/lembrete-da-data-e-da-porta-na-base");
+    const daData = await lembretesDaDataNaMesa(pedidos.map((p) => Number(p.id)));
     // d128: «fora da zona» — a morada (ou a origem da mudança) acima do limite das Configs.
     const { foraDaZonaDosPedidos } = await import("@/lib/fora-da-zona-na-base");
     const foraDaZona = await foraDaZonaDosPedidos(pedidos.map((p) => Number(p.id)));
@@ -89,7 +92,7 @@ export async function GET(req: NextRequest) {
         lembreteDoQueFalta: lembretes.linhas.get(Number(p.id)) ?? null,
         // d219b: o incompleto também diz porque não seguiu para os parceiros; d226: e há quanto tempo.
         envioAutomatico: comHaQuantoTempo(
-          envios.get(Number(p.id)) ?? linhaDoIncompletoNaMesa(p.faltas, (p as { serviceType?: string | null }).serviceType),
+          envios.get(Number(p.id)) ?? linhaDoIncompletoNaMesa(p.faltas, (p as { serviceType?: string | null }).serviceType, daData.get(Number(p.id))),
           instanteDaBase(p.createdAt as unknown as string | Date),
           agora,
         ),
