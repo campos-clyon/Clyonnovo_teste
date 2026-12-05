@@ -49,7 +49,7 @@ import { euros, textoDaMesa, type LinhaDaMesa } from "@/lib/texto-da-mesa";
 import { jaFoiDito } from "@/lib/nao-repetir";
 import { lerARespostaDirecta, jaSeLeSemModelo } from "@/lib/ler-a-resposta";
 import { lerAData, diaPorPalavras, quandoSera } from "@/lib/ler-a-data";
-import { notaDoPrecoParaOCliente } from "./itens-a-mais";
+import { notaDoPrecoParaOCliente, notaDoServicoParaOCliente } from "./itens-a-mais";
 import { MENSAGEM_DE_PASSAR_A_UMA_PESSOA, perguntaSeEUmaPessoa, SOU_A_ASSISTENTE_AUTOMATICA } from "./voz-da-vitoria";
 import {
   comoOIvaVaiNoTotal,
@@ -1141,15 +1141,59 @@ export async function tratarOCancelamentoPeloCliente(telefone: string, texto: st
   const { eConfirmacaoDoCancelamento } = await import("@/lib/validade-do-orcamento");
   const leitura = cpc.querCancelar(texto);
   const oCancelar = eConfirmacaoDoCancelamento(texto);
-  if (!leitura && !oCancelar) return false;
+  // d222: o SIM (ou o NÃO) à pergunta «Quer mesmo cancelar o pedido #N? Responda SIM para cancelar.».
+  const { eOSimDoCodigo } = await import("@/lib/vitoria-agente/pendentes");
+  const oSim = !leitura && eOSimDoCodigo(texto);
+  // «Não quero cancelar» também se lê como um cancelar ambíguo: à pergunta do SIM, é o NÃO.
+  const oNao = !oSim && cpc.eONaoAoCancelar(texto);
+  if (!leitura && !oCancelar && !oSim && !oNao) return false;
   const base = await import("@/lib/cancelar-pelo-cliente-na-base");
   const abertos = await base.pedidosAbertosDoTelefone(telefone).catch(() => [] as number[]);
   if (abertos.length === 0) return false;
-  // Uma recolha a meio, sem pedido: o «cancelar» é dela (a desistência da recolha).
   const { recolhaWhatsApp, mensagensDoNumeroWhatsApp } = await import("@/lib/db");
+  const ultimaSaidaDoFio = async () => {
+    const fio = await mensagensDoNumeroWhatsApp(telefone, 10).catch(() => []);
+    return [...fio].reverse().find((m) => m.direccao === "out") ?? null;
+  };
+  /*
+   * d222 (dono, 05-12-2026): A PERGUNTA DO SIM. Um pedido contratado (ou com
+   * data marcada, ou com uma referência por pagar) cancela-se a pedido do
+   * cliente, com UMA confirmação curta. O SIM (24 h) cancela pelo caminho de
+   * sempre (`fimDoPedido`: o parceiro avisado, a agenda livre, as referências
+   * anuladas); o NÃO deixa tudo como estava.
+   */
+  const perguntarOSim = async (ids: number[]): Promise<boolean> => {
+    await enviarTextoWhatsApp(telefone, cpc.perguntaDoSimDoCancelamento(ids));
+    for (const id of ids) {
+      await appendOrderHistory(id, {
+        type: "note",
+        by: null,
+        message:
+          "O cliente pediu para cancelar pelo WhatsApp, com o trabalho já contratado (ou com data, ou com uma referência por pagar): perguntámos «Quer mesmo cancelar?» (responde SIM, 24 h). Nada foi cancelado (d222).",
+      }).catch(() => {});
+    }
+    return true;
+  };
+  let perguntadosDoSim: number[] = [];
+  if (oSim || oNao || oCancelar) {
+    perguntadosDoSim = cpc.pedidosDaPerguntaDoSim(await ultimaSaidaDoFio(), abertos);
+    if ((oSim || (oNao && !leitura && !oCancelar)) && perguntadosDoSim.length === 0) return false;
+  }
+  if (oNao && perguntadosDoSim.length > 0) {
+    await enviarTextoWhatsApp(telefone, cpc.mensagemDoNaoAoCancelar(perguntadosDoSim));
+    for (const id of perguntadosDoSim) {
+      await appendOrderHistory(id, {
+        type: "note",
+        by: null,
+        message: "O cliente respondeu NÃO à pergunta «Quer mesmo cancelar?»: o pedido mantém-se como estava (d222).",
+      }).catch(() => {});
+    }
+    return true;
+  }
+  // Uma recolha a meio, sem pedido: o «cancelar» é dela (a desistência da recolha).
   const g = await recolhaWhatsApp(telefone).catch(() => null);
   const { rascunhoAindaVale } = await import("@/lib/conversa-parada-a-meio");
-  if (g && g.pedidoId == null && g.passo !== "servico" && rascunhoAindaVale(g.actualizadoEm)) return false;
+  if (!oSim && g && g.pedidoId == null && g.passo !== "servico" && rascunhoAindaVale(g.actualizadoEm)) return false;
 
   /*
    * d126 (25-11-2026): os pedidos que ele indicou, todos de uma vez, pelo
@@ -1157,26 +1201,36 @@ export async function tratarOCancelamentoPeloCliente(telefone: string, texto: st
    * O que fica com a equipa (dinheiro, acordo, data marcada) passa a uma
    * pessoa com o porquê à vista no cartão — e o cliente ouve porquê.
    */
-  const cancelarJa = async (pedidos: number[]): Promise<boolean> => {
-    const r = await base.cancelarOsPedidosPelaConversa(pedidos, telefone).catch((err) => ({
+  const cancelarJa = async (pedidos: number[], contratadoConfirmado = false): Promise<boolean> => {
+    const r = await base.cancelarOsPedidosPelaConversa(pedidos, telefone, { contratadoConfirmado }).catch((err) => ({
       cancelados: [] as number[],
-      recusados: pedidos.map((pedidoId) => ({ pedidoId, porque: err instanceof Error ? err.message : "erro", daEquipa: false })),
+      recusados: pedidos.map((pedidoId) => ({
+        pedidoId,
+        porque: err instanceof Error ? err.message : "erro",
+        daEquipa: false,
+        pedeOSim: false as boolean | undefined,
+      })),
       mensagemSaiu: false,
       conversaApagada: false,
     }));
     if (r.recusados.length === 0) return true;
-    const primeiro = r.recusados[0];
+    // d222: o que ficou à espera do SIM (passou a contratado entretanto) pergunta-se; só o resto vai à equipa.
+    const doSim = r.recusados.filter((x) => x.pedeOSim).map((x) => x.pedidoId);
+    const aEquipa = r.recusados.filter((x) => !x.pedeOSim);
+    if (aEquipa.length === 0) return perguntarOSim(doSim);
+    const primeiro = aEquipa[0];
     const aoCliente = primeiro.daEquipa ? cpc.passoOCancelamentoAEquipa(primeiro.pedidoId, primeiro.porque) : MENSAGEM_DE_PASSAR_A_UMA_PESSOA;
     await passarAUmaPessoa(telefone, motivoDeNaoCancelar(r.recusados), aoCliente);
     return true;
   };
 
+  // d222: o SIM (ou o CANCELAR) à pergunta do SIM que lhe saiu por último, há menos de 24 h.
+  if (perguntadosDoSim.length > 0 && (oSim || oCancelar)) return cancelarJa(perguntadosDoSim, true);
+
   // O CANCELAR à pergunta do CANCELAR que lhe saiu por último (há menos de 48 h), de um ou de vários pedidos,
   // seja qual for o caminho que a fez (d126: a pergunta da d93 e a dos lembretes respondem-se aqui da mesma maneira).
   if (oCancelar) {
-    const fio = await mensagensDoNumeroWhatsApp(telefone, 10).catch(() => []);
-    const ultimaSaida = [...fio].reverse().find((m) => m.direccao === "out") ?? null;
-    const perguntados = cpc.pedidosDaPerguntaDoCancelar(ultimaSaida, abertos);
+    const perguntados = cpc.pedidosDaPerguntaDoCancelar(await ultimaSaidaDoFio(), abertos);
     if (perguntados.length > 0) return cancelarJa(perguntados);
   }
 
@@ -1187,12 +1241,14 @@ export async function tratarOCancelamentoPeloCliente(telefone: string, texto: st
     await passarAUmaPessoa(telefone, `Quer cancelar, e tem ${abertos.length} pedidos abertos (#${abertos.join(", #")}) — confirmar qual`);
     return true;
   }
-  // O contratado, pago, com referência viva ou faturado: a equipa, logo (nem se pergunta).
+  // d222: o feito, o pago ou o faturado vai à equipa, logo (nem se pergunta); o contratado, com data ou com referência pede o SIM.
   const ficam: Array<{ pedidoId: number; porque: string }> = [];
+  const pedemOSim: number[] = [];
   for (const id of alvos) {
     const p = await base.lerOPedidoParaCancelar(id).catch(() => null);
-    const fica = p ? cpc.porqueFicaComAEquipa(p) : "o pedido não se leu";
+    const fica = p ? cpc.porqueFicaComAEquipa(p, { contratadoConfirmado: true }) : "o pedido não se leu";
     if (fica) ficam.push({ pedidoId: id, porque: fica });
+    else if (p && cpc.pedeOSimParaCancelar(p)) pedemOSim.push(id);
   }
   if (ficam.length === alvos.length) {
     await passarAUmaPessoa(
@@ -1201,6 +1257,18 @@ export async function tratarOCancelamentoPeloCliente(telefone: string, texto: st
       cpc.passoOCancelamentoAEquipa(ficam[0].pedidoId, ficam[0].porque),
     );
     return true;
+  }
+  // d222: com um contratado no meio, UMA pergunta do SIM por todos os que se podem cancelar (os que ficam, à equipa).
+  if (pedemOSim.length > 0) {
+    if (ficam.length > 0) {
+      await passarAUmaPessoa(
+        telefone,
+        motivoDeNaoCancelar(ficam.map((x) => ({ ...x, daEquipa: true }))),
+        cpc.passoOCancelamentoAEquipa(ficam[0].pedidoId, ficam[0].porque),
+      );
+      return true;
+    }
+    return perguntarOSim(alvos);
   }
   // Os que se podem cancelar seguem; os que ficam passam à equipa no fim (cancelarJa diz porquê).
   if (leitura === "claro") return cancelarJa(alvos);
@@ -1820,17 +1888,17 @@ async function fecharPeloCliente(
    * 15-11 — que não paga nada adiantado. O pagamento, a fatura e a isenção já
    * estão na frase de cima.
    */
-  const { extraNoLocal } = await import("@/lib/extra-no-local");
   const servicoDoPedido = typeof doPedido?.serviceType === "string" ? doPedido.serviceType : null;
   const pormenores = [
-    alvo.base === "total" ? extraNoLocal(servicoDoPedido, "total") : "",
+    // d222 (o #728): pelo trabalho todo, o «Inclui…» e o que se faz a mais UMA vez só, pela regra do serviço do pedido.
+    alvo.base === "total" ? notaDoServicoParaOCliente(servicoDoPedido) : "",
     ORCAMENTO_A_DISTANCIA,
     novo ? NAO_PAGA_NADA_ADIANTADO : "",
   ]
     .filter(Boolean)
     .join(" ");
   const oFecho =
-    `${fechado}${comNotaDaCarga(alvo.base)}\n\n${pormenores}\n\n` +
+    `${fechado}${alvo.base === "total" ? "" : comNotaDaCarga(alvo.base)}\n\n${pormenores}\n\n` +
     `O parceiro recebeu a morada e o seu contacto.${sobreODia}${doLink}`;
   await enviarTextoWhatsApp(
     telefone,

@@ -137,6 +137,7 @@ export function passoOCancelamentoAEquipa(pedidoId: number, porque: string): str
     [/pagamento/, "já tem um pagamento"],
     [/contratado/, "já tem um trabalho combinado com um parceiro"],
     [/data marcada/, "já tem uma data marcada"],
+    [/feito/, "já tem o trabalho feito"],
   ];
   const r = razao.find(([re]) => re.test(porque))?.[1];
   if (!r) return PASSO_O_CANCELAMENTO_A_EQUIPA;
@@ -168,6 +169,11 @@ export type OPedidoParaCancelar = {
   referenciaViva: boolean;
   /** Uma fatura emitida. */
   faturado: boolean;
+  /**
+   * d222: o trabalho já foi feito — o parceiro enviou o «Está feito», o
+   * cliente confirmou, ou já foi pago ao parceiro. Esse fica com a equipa.
+   */
+  feito?: boolean;
 };
 
 /**
@@ -176,16 +182,27 @@ export type OPedidoParaCancelar = {
  * viva ou faturado vai à equipa (a lei obriga a guardar o que se faturou ou
  * pagou, e há um parceiro com um acordo de pé).
  */
-export function porqueFicaComAEquipa(p: OPedidoParaCancelar): string | null {
+export function porqueFicaComAEquipa(
+  p: OPedidoParaCancelar,
+  /**
+   * d222 (dono, 05-12-2026: «Se o cliente pediu, tem que cancelar, não importa
+   * qual fase esteja»): com o SIM do cliente à pergunta «Quer mesmo cancelar?»,
+   * o contratado, a data marcada e a referência por pagar já não prendem —
+   * cancela-se, e o parceiro é avisado. Só o feito, o pago e o faturado ficam.
+   */
+  opcoes: { contratadoConfirmado?: boolean } = {},
+): string | null {
   if (!p.existe) return "o pedido já não existe";
   if (p.anonimizado) return "o pedido já foi anonimizado";
   const s = String(p.status ?? "");
   if (["cancelado", "arquivado", "rejeitado", "concluido"].includes(s)) return `o pedido já está ${s === "concluido" ? "concluído" : s}`;
   if (p.faturado) return "o pedido já foi faturado";
   if (p.pago) return "o pedido já tem um pagamento";
+  if (opcoes.contratadoConfirmado) return p.feito ? "o trabalho já foi feito" : null;
   if (p.referenciaViva) return "o pedido tem uma referência de pagamento por pagar";
   if (p.contratado) return "o trabalho já está contratado";
   if (p.dataMarcada) return "o pedido tem data marcada";
+  if (p.feito) return "o trabalho já foi feito";
   return null;
 }
 
@@ -204,3 +221,62 @@ export function aPerguntaDoCancelarVale(
   const t = ultimaSaida.texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   return new RegExp(`#${pedidoId}(?!\\d)`).test(t) && t.includes("confirma que quer cancelar o pedido") && t.includes("responda cancelar");
 }
+
+/* ── d222: cancelar o contratado, com o SIM ──────────────────────────────── */
+
+/**
+ * PEDE O SIM ANTES DE CANCELAR? — d222 (dono, 05-12-2026). Pura. Um pedido
+ * com um parceiro contratado, uma data marcada ou uma referência por pagar
+ * cancela-se a pedido do cliente, mas só depois de UMA confirmação curta
+ * («Quer mesmo cancelar o pedido #N? Responda SIM para cancelar.»), para não
+ * se cancelar um trabalho combinado por engano. Os que ficam com a equipa
+ * (feito, pago, faturado, já fechado) não chegam a ser perguntados.
+ */
+export function pedeOSimParaCancelar(p: OPedidoParaCancelar): boolean {
+  if (porqueFicaComAEquipa(p, { contratadoConfirmado: true })) return false;
+  return p.contratado || p.dataMarcada || p.referenciaViva;
+}
+
+/** Quanto tempo vale o SIM à pergunta do cancelamento do contratado (as 24 h do fecho, d210). */
+export const HORAS_PARA_O_SIM_DO_CANCELAR = 24;
+
+/** A pergunta (d222, letra a letra); com vários pedidos, no plural. */
+export function perguntaDoSimDoCancelamento(pedidos: number | readonly number[]): string {
+  const ids = typeof pedidos === "number" ? [pedidos] : [...pedidos];
+  if (ids.length === 1) return `Quer mesmo cancelar o pedido #${ids[0]}? Responda SIM para cancelar.`;
+  return `Quer mesmo cancelar os pedidos ${listaDePedidos(ids)}? Responda SIM para cancelar.`;
+}
+
+/**
+ * OS PEDIDOS DA PERGUNTA DO SIM QUE LHE SAIU POR ÚLTIMO, há menos de 24 h —
+ * d222. Só os que ainda estão em `abertos`. Pura.
+ */
+export function pedidosDaPerguntaDoSim(
+  ultimaSaida: { texto: string; haSegundos: number | null } | null | undefined,
+  abertos: readonly number[],
+): number[] {
+  if (!ultimaSaida || ultimaSaida.haSegundos == null || ultimaSaida.haSegundos > HORAS_PARA_O_SIM_DO_CANCELAR * 3600) return [];
+  const t = ultimaSaida.texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const m = /quer mesmo cancelar (?:o pedido|os pedidos) ([^?]*)\?\s*responda sim para cancelar/.exec(t);
+  if (!m) return [];
+  const ids = [...m[1].matchAll(/#(\d{2,7})(?!\d)/g)].map((x) => Number(x[1]));
+  return ids.filter((id, i) => abertos.includes(id) && ids.indexOf(id) === i);
+}
+
+/** O «não» à pergunta do SIM: curto, sem pergunta. Pura. */
+export function eONaoAoCancelar(texto: string | null | undefined): boolean {
+  const cru = String(texto ?? "");
+  if (/\?/.test(cru)) return false;
+  const t = limpar(cru).toLowerCase().replace(/[!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
+  return /^(nao|no|non|nein)( obrigad[oa]| quero| cancele| cancelem| cancelar| afinal| mantenha| mantem| fica)*$/.test(t) || /^(afinal )?(nao cancele|nao cancelem|nao quero cancelar|mantenha o pedido|fica o pedido)$/.test(t);
+}
+
+/** A resposta ao «não»: nada muda. */
+export function mensagemDoNaoAoCancelar(pedidos: readonly number[]): string {
+  return pedidos.length === 1
+    ? `Combinado, o pedido #${pedidos[0]} mantém-se como estava. Se precisar de alguma coisa, diga-me.`
+    : `Combinado, os pedidos ${listaDePedidos(pedidos)} mantêm-se como estavam. Se precisar de alguma coisa, diga-me.`;
+}
+
+/** A nota do histórico ao cancelar pelo SIM (d222). */
+export const NOTA_DO_CANCELADO_PELO_SIM = "Cancelado a pedido do cliente pelo WhatsApp (SIM à pergunta «Quer mesmo cancelar?», d222).";

@@ -365,7 +365,10 @@ describe("d102 (c) — cancelar é igual pela conversa, pela Vitória, pelo pain
         else e[marca] = true;
         const r = await cancelarEApagarNaHora(812, { origem, telefone: "351910000001", verificarTelefone: origem === "conversa" });
         expect(r.ok, `${origem}/${marca}`).toBe(false);
-        expect(!r.ok && r.daEquipa, `${origem}/${marca}`).toBe(true);
+        // d222: pela conversa e pela Vitória, a data pede o SIM (e só o SIM cancela); o pago fica com a equipa. (Aqui a base
+        // fingida responde a todas as leituras das negociações, e o «contratado» lê-se também como feito: fica com a equipa.)
+        const pedeOSim = (origem === "conversa" || origem === "vitoria") && marca === "data";
+        expect(!r.ok && (pedeOSim ? r.pedeOSim === true && !r.daEquipa : r.daEquipa), `${origem}/${marca}`).toBe(true);
         expect(e.ordem, `${origem}/${marca}`).toEqual([]);
         e.contratado = false;
         e.pago = false;

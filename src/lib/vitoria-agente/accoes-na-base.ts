@@ -99,6 +99,10 @@ export async function pedidoParaOFechoDeVerdade(pedidoId: number): Promise<Pedid
     baseDoPreco: pedido?.baseDoPreco,
     temValorUnicoPorDecidir: (await pedidosComValorUnicoPorDecidir([pedidoId])).includes(pedidoId),
     temAcordada: linhas.some((n) => n.estado === "acordada"),
+    trabalhoFeito: linhas.some((n) => {
+      const x = n as { execucaoEnviadaEm?: unknown; confirmadoEm?: unknown; pagoEm?: unknown };
+      return x.execucaoEnviadaEm != null || x.confirmadoEm != null || x.pagoEm != null;
+    }),
     jaPago: /\bpago\b|pagamento/i.test(String(pedido?.status ?? "")),
   };
 }
@@ -109,6 +113,7 @@ export async function perguntasDoSite(agora: Date): Promise<PerguntaDoSite[]> {
   const { precoPublicoConhecido } = await import("../preco-publico-das-mudancas");
   const { AVISO_DA_LIMPEZA } = await import("../whatsapp-recolha");
   const { textoDaConfirmacaoDoCancelamento } = await import("../validade-do-orcamento");
+  const { perguntaDoSimDoCancelamento } = await import("../cancelar-pelo-cliente");
   const lista: PerguntaDoSite[] = perguntasFrequentes(precoPublicoConhecido(), agora).flatMap((c) =>
     c.questions.map((q) => ({ pergunta: `${c.category} — ${q.q}`, resposta: q.a })),
   );
@@ -122,7 +127,7 @@ export async function perguntasDoSite(agora: Date): Promise<PerguntaDoSite[]> {
     { pergunta: "Porque é que as propostas têm valores tão diferentes", resposta: PORQUE_AS_PROPOSTAS_SAO_DIFERENTES },
     {
       pergunta: "Como cancelar um pedido",
-      resposta: `Enquanto não há trabalho contratado nem data marcada, cancela-se pelo WhatsApp: pede-se a confirmação («${textoDaConfirmacaoDoCancelamento(0).replace("#0", "#N")}») e só o CANCELAR cancela. Com trabalho contratado ou data marcada, quem trata é uma pessoa da equipa.`,
+      resposta: `Cancela-se pelo WhatsApp, em qualquer fase antes de o trabalho estar feito. Sem parceiro contratado: pede-se a confirmação («${textoDaConfirmacaoDoCancelamento(0).replace("#0", "#N")}») e só o CANCELAR cancela. Com trabalho contratado ou data marcada: «${perguntaDoSimDoCancelamento(0).replace("#0", "#N")}», e o SIM cancela (o parceiro é avisado). Depois de o trabalho feito ou pago, quem trata é uma pessoa da equipa.`,
     },
   );
   return lista;
@@ -192,6 +197,8 @@ export async function marcarPerguntaDoCancelar(pedidoId: number, telefone: strin
 export async function cancelarPeloCancelarDoAgente(
   pedidoId: number,
   telefone: string,
+  /** d222: o SIM à pergunta do contratado — o contratado e a data já não prendem. */
+  opcoes: { contratadoConfirmado?: boolean } = {},
 ): Promise<{ ok: true } | { ok: false; porque: string; daEquipa?: boolean }> {
   const pool = await poolDosCancelamentos();
   const { cancelarPeloLembreteComum } = await import("../cancelar-pelo-lembrete");
@@ -206,6 +213,7 @@ export async function cancelarPeloCancelarDoAgente(
       // O contratado, a data, o pago, a referência viva e o faturado: as regras de sempre, no caminho único.
       return { eClyon: false, servico: p.serviceType ?? null, localidade: p.city ?? null };
     },
+    contratadoConfirmado: opcoes.contratadoConfirmado,
   });
   return r.ok ? { ok: true } : r;
 }

@@ -35,6 +35,8 @@ import { mesmoTelefoneEstrito } from "./validade-do-orcamento";
 import { mensagemDepoisDeCancelar } from "./porque-cancelou";
 import {
   mensagemDoCancelamentoPeloCliente,
+  NOTA_DO_CANCELADO_PELO_SIM,
+  pedeOSimParaCancelar,
   porqueFicaComAEquipa,
   type OPedidoParaCancelar,
 } from "./cancelar-pelo-cliente";
@@ -81,6 +83,14 @@ export async function lerOPedidoParaCancelar(
       LIMIT 1`,
     [pedidoId],
   );
+  // d222: o trabalho feito (o «Está feito», a confirmação, o pago ao parceiro) fica com a equipa; o só contratado cancela-se com o SIM.
+  const feito = await existeA(
+    pool,
+    `SELECT 1 AS x FROM negociacoes n
+      WHERE n.pedidoId = ? AND (n.confirmadoEm IS NOT NULL OR n.execucaoEnviadaEm IS NOT NULL OR n.pagoEm IS NOT NULL)
+      LIMIT 1`,
+    [pedidoId],
+  );
   const pago = await existeA(pool, "SELECT 1 AS x FROM pagamentos WHERE pedidoId = ? AND (estado = 'pago' OR pagoEm IS NOT NULL) LIMIT 1", [pedidoId]);
   const referenciaViva = await existeA(
     pool,
@@ -97,6 +107,7 @@ export async function lerOPedidoParaCancelar(
     pago,
     referenciaViva,
     faturado,
+    feito,
     contactPhone: (o.contactPhone as string | null) ?? null,
     contactEmail: (o.contactEmail as string | null) ?? null,
     eClyon: o.valorFixoClyon != null,
@@ -123,7 +134,7 @@ export async function pedidosAbertosDoTelefone(telefone: string): Promise<number
 
 export type ResultadoDoCancelamentoPeloCliente =
   | { ok: true; encerradas: number; conversaApagada: boolean; mensagemPor: "whatsapp" | "email" | null }
-  | { ok: false; porque: string; daEquipa: boolean };
+  | { ok: false; porque: string; daEquipa: boolean; pedeOSim?: boolean };
 
 /**
  * POR ONDE O CLIENTE PEDIU PARA CANCELAR — d102 (CEO e dono, 24-11-2026):
@@ -202,6 +213,13 @@ export async function cancelarEApagarNaHora(
     semMensagem?: boolean;
     /** d126: quem chama apaga a conversa no fim (vários pedidos de uma vez). */
     manterConversa?: boolean;
+    /**
+     * d222: o cliente respondeu SIM a «Quer mesmo cancelar o pedido #N?» — o
+     * contratado, a data marcada e a referência por pagar cancelam-se (o
+     * parceiro é avisado, a referência anula-se). Sem isto, voltam com
+     * `pedeOSim` (quem chama pergunta) ou com a equipa (link, conta, app).
+     */
+    contratadoConfirmado?: boolean;
   },
 ): Promise<ResultadoDoCancelamentoPeloCliente> {
   const p = await lerOPedidoParaCancelar(pedidoId);
@@ -210,8 +228,14 @@ export async function cancelarEApagarNaHora(
   if (opcoes.verificarTelefone && !mesmoTelefoneEstrito(p.contactPhone, String(opcoes.telefone ?? ""))) {
     return { ok: false, porque: "o pedido não é deste número", daEquipa: true };
   }
-  const fica = porqueFicaComAEquipa(p);
-  if (fica) return { ok: false, porque: fica, daEquipa: true };
+  const contratadoConfirmado = opcoes.contratadoConfirmado === true;
+  const fica = porqueFicaComAEquipa(p, { contratadoConfirmado });
+  if (fica) {
+    const pelaConversa = opcoes.origem === "conversa" || opcoes.origem === "desistencia" || opcoes.origem === "vitoria";
+    if (pelaConversa && pedeOSimParaCancelar(p)) return { ok: false, porque: fica, daEquipa: false, pedeOSim: true };
+    return { ok: false, porque: fica, daEquipa: true };
+  }
+  const eraContratado = p.contratado || p.dataMarcada || p.referenciaViva;
   const motivo = (opcoes.motivo ?? "").trim() || MOTIVO;
 
   // Quem tem proposta — lido ANTES de cancelar, que encerra as negociações.
@@ -278,7 +302,13 @@ export async function cancelarEApagarNaHora(
   }
 
   // O histórico e o registo ANTES de anonimizar (sem o nome nem o telefone).
+  if (contratadoConfirmado && eraContratado) {
+    await appendOrderHistory(pedidoId, { type: "note", by: null, message: NOTA_DO_CANCELADO_PELO_SIM }).catch(() => {});
+  }
   const resumo =
+    (contratadoConfirmado && eraContratado
+      ? "Cancelado a pedido do cliente pelo WhatsApp, com o trabalho já contratado (SIM à confirmação, d222): o parceiro contratado foi avisado, o dia saiu da agenda e as referências por pagar foram anuladas. "
+      : "") +
     `O cliente cancelou o pedido ${NO_HISTORICO[opcoes.origem]}: ${r.encerradas} negociação(ões) encerrada(s), parceiros avisados. ` +
     "Dados do cliente apagados na hora e o número marcado para não voltar a ser contactado." +
     (opcoes.semMensagem
@@ -320,7 +350,7 @@ async function apagarAConversaSemOutrosAbertos(telefone: string, cancelados: rea
 
 export type ResultadoDosCancelamentos = {
   cancelados: number[];
-  recusados: Array<{ pedidoId: number; porque: string; daEquipa: boolean }>;
+  recusados: Array<{ pedidoId: number; porque: string; daEquipa: boolean; pedeOSim?: boolean }>;
   mensagemSaiu: boolean;
   conversaApagada: boolean;
 };
@@ -337,17 +367,24 @@ export type ResultadoDosCancelamentos = {
 export async function cancelarOsPedidosPelaConversa(
   pedidos: readonly number[],
   telefone: string,
-  opcoes: { origem?: OrigemDoCancelamento } = {},
+  opcoes: { origem?: OrigemDoCancelamento; contratadoConfirmado?: boolean } = {},
 ): Promise<ResultadoDosCancelamentos> {
   const origem = opcoes.origem ?? "conversa";
   const cancelados: number[] = [];
   const recusados: ResultadoDosCancelamentos["recusados"] = [];
   for (const pedidoId of [...new Set(pedidos)]) {
-    const r = await cancelarEApagarNaHora(pedidoId, { origem, telefone, verificarTelefone: true, semMensagem: true, manterConversa: true }).catch(
+    const r = await cancelarEApagarNaHora(pedidoId, {
+      origem,
+      telefone,
+      verificarTelefone: true,
+      semMensagem: true,
+      manterConversa: true,
+      contratadoConfirmado: opcoes.contratadoConfirmado,
+    }).catch(
       (err) => ({ ok: false as const, porque: err instanceof Error ? err.message : "erro ao cancelar", daEquipa: false }),
     );
     if (r.ok) cancelados.push(pedidoId);
-    else recusados.push({ pedidoId, porque: r.porque, daEquipa: r.daEquipa });
+    else recusados.push({ pedidoId, porque: r.porque, daEquipa: r.daEquipa, ...("pedeOSim" in r && r.pedeOSim ? { pedeOSim: true } : {}) });
   }
   let mensagemSaiu = false;
   if (cancelados.length > 0) {

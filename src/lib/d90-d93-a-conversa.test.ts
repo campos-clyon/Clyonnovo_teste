@@ -97,7 +97,7 @@ vi.mock("@/lib/cancelar-pelo-cliente-na-base", () => ({
 
 import { responderAoLembreteDoOrcamento, tentarOVaiPensar, tratarOCancelamentoPeloCliente } from "./whatsapp-negociacao";
 import { respostaAoVaiPensar } from "./o-cliente-vai-pensar";
-import { passoOCancelamentoAEquipa } from "./cancelar-pelo-cliente";
+import { passoOCancelamentoAEquipa, perguntaDoSimDoCancelamento } from "./cancelar-pelo-cliente";
 import { textoDaConfirmacaoDoCancelamento } from "./validade-do-orcamento";
 
 const TEL = "351910000001";
@@ -174,14 +174,20 @@ describe("d93 — o cliente cancela pela conversa", () => {
     expect(estado.enviados.at(-1)).toBe(textoDaConfirmacaoDoCancelamento(812));
   });
 
-  it("trabalho contratado (ou pago, ou com data) → a equipa, com a frase de quem quer cancelar", async () => {
+  it("d222: trabalho contratado → pergunta o SIM (já não passa à equipa); pago → a equipa, com o porquê", async () => {
     estado.pedido = { ...estado.pedido, contratado: true };
     expect(await tratarOCancelamentoPeloCliente(TEL, "Quero cancelar o pedido")).toBe(true);
     expect(estado.cancelados).toEqual([]);
+    expect(estado.enviados).toEqual([perguntaDoSimDoCancelamento(812)]);
+    expect(estado.passadas).toEqual([]);
+
+    estado.enviados = [];
+    estado.pedido = { ...estado.pedido, contratado: true, pago: true };
+    expect(await tratarOCancelamentoPeloCliente(TEL, "Quero cancelar o pedido")).toBe(true);
+    expect(estado.cancelados).toEqual([]);
     // d126: diz-lhe porquê.
-    expect(estado.enviados).toEqual([passoOCancelamentoAEquipa(812, "o trabalho já está contratado")]);
-    expect(estado.enviados[0]).toMatch(/trabalho combinado com um parceiro/);
-    expect(estado.passadas[0].porque).toMatch(/#812: o cliente quer cancelar, mas o trabalho já está contratado/);
+    expect(estado.enviados).toEqual([passoOCancelamentoAEquipa(812, "o pedido já tem um pagamento")]);
+    expect(estado.passadas[0].porque).toMatch(/#812: o cliente quer cancelar, mas o pedido já tem um pagamento/);
   });
 
   it("dois pedidos abertos sem dizer qual → a equipa confirma; com o «#N», cancela esse", async () => {

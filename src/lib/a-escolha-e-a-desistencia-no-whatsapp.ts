@@ -163,6 +163,13 @@ export async function desistirDoPedido(
     mensagem: opcoes.comOPorque ? null : mensagemDaDesistencia(pedidoId),
   }).catch((err) => ({ ok: false as const, porque: err instanceof Error ? err.message : "erro", daEquipa: false }));
   if (r.ok) return;
+  // d222: com parceiro contratado (ou data, ou referência por pagar), pergunta o SIM; o SIM cancela (whatsapp-negociacao.ts).
+  if ("pedeOSim" in r && r.pedeOSim) {
+    const { perguntaDoSimDoCancelamento } = await import("./cancelar-pelo-cliente");
+    await enviar(telefone, perguntaDoSimDoCancelamento(pedidoId));
+    await nota(pedidoId, `O cliente desistiu (${onde}), com o trabalho já contratado: perguntámos «Quer mesmo cancelar?» (responde SIM, 24 h). Nada foi cancelado (d222).`);
+    return;
+  }
   const { PASSO_O_CANCELAMENTO_A_EQUIPA } = await import("./cancelar-pelo-cliente");
   await passarAEquipa(
     telefone,

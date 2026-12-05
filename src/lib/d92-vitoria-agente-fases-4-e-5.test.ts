@@ -197,15 +197,17 @@ describe("aceitar, perguntar ao parceiro e cancelar só propõem", () => {
     expect(e.teriaFeito.at(-1)).toBe(`teria perguntado a ${parceiro} se consegue: «até quinta-feira» (#664)`);
   });
 
-  it("cancelar: com contrato ou data passa à equipa; sem, a frase do CANCELAR", async () => {
+  it("cancelar: com contrato ou data, a pergunta do SIM (d222); sem, a frase do CANCELAR", async () => {
     const e = estadoNovo();
     const r = await correrFerramenta("cancelar_pedido", { pedido: 669, motivo: "já não precisa" }, ferramentasDoCaso(caso(7)), e);
     // A pergunta de sempre (d2), com a frase da d91 (3.17) que salva os «3» de preço ou de data.
     expect(r.resultado.fraseQueTemDeIrNaResposta).toBe(textoDaConfirmacaoDoCancelamento(669));
     expect(String(r.resultado.fraseQueTemDeIrNaResposta).startsWith("Confirma que quer cancelar o pedido #669? Responda CANCELAR.")).toBe(true);
     const comData = { ...caso(7), pedido: { ...caso(7).pedido, dataAgendada: "2026-11-26 10:00:00" } } as CasoDeTeste;
-    const r2 = await correrFerramenta("cancelar_pedido", { pedido: 669, motivo: "x" }, ferramentasDoCaso(comData), estadoNovo());
-    expect(r2.resultado).toMatchObject({ passarAEquipa: true });
+    const e2 = estadoNovo();
+    const r2 = await correrFerramenta("cancelar_pedido", { pedido: 669, motivo: "x" }, ferramentasDoCaso(comData), e2);
+    expect(r2.resultado).toMatchObject({ proposto: true, fraseQueTemDeIrNaResposta: "Quer mesmo cancelar o pedido #669? Responda SIM para cancelar." });
+    expect(e2.pendente).toMatchObject({ tipo: "cancelar", pedidoId: 669, comSim: true });
   });
 
   it("a sério com o «aceitar» desligado, as três passam à equipa (as perguntas do SIM nunca saem)", async () => {

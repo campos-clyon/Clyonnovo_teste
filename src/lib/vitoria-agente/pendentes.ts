@@ -18,8 +18,14 @@
 
 import { eConfirmacaoDoCancelamento } from "../validade-do-orcamento";
 import { HORAS_PARA_O_CANCELAR, MINUTOS_PARA_O_SIM_DO_FECHO, type FechoProposto } from "./propostas-do-agente";
+import { HORAS_PARA_O_SIM_DO_CANCELAR } from "../cancelar-pelo-cliente";
 
-export type CancelarProposto = { tipo: "cancelar"; pedidoId: number; propostoEm: string };
+/**
+ * `comSim` — d222 (dono, 05-12-2026): o pedido já tem um parceiro contratado
+ * (ou data marcada); a pergunta é «Quer mesmo cancelar o pedido #N? Responda
+ * SIM para cancelar.», e o SIM (ou o CANCELAR) dentro de 24 h cancela.
+ */
+export type CancelarProposto = { tipo: "cancelar"; pedidoId: number; propostoEm: string; comSim?: boolean };
 export type PerguntaAoParceiro = {
   tipo: "parceiro";
   pedidoId: number;
@@ -83,8 +89,10 @@ export type RespostaAoPendente =
 export function respostaAoPendente(p: Pendente, texto: string | null | undefined, agora: Date): RespostaAoPendente {
   if (p.tipo === "parceiro") return { tipo: "nao_se_aplica" };
   const desde = (agora.getTime() - new Date(p.propostoEm).getTime()) / 60_000;
-  const prazo = p.tipo === "fecho" ? MINUTOS_PARA_O_SIM_DO_FECHO : HORAS_PARA_O_CANCELAR * 60;
-  const confirma = p.tipo === "fecho" ? eOSimDoCodigo(texto) : eConfirmacaoDoCancelamento(texto);
+  const comSim = p.tipo === "cancelar" && p.comSim === true;
+  const prazo = p.tipo === "fecho" ? MINUTOS_PARA_O_SIM_DO_FECHO : comSim ? HORAS_PARA_O_SIM_DO_CANCELAR * 60 : HORAS_PARA_O_CANCELAR * 60;
+  const confirma =
+    p.tipo === "fecho" ? eOSimDoCodigo(texto) : comSim ? eOSimDoCodigo(texto) || eConfirmacaoDoCancelamento(texto) : eConfirmacaoDoCancelamento(texto);
   if (!(desde >= 0 && desde <= prazo)) return confirma ? { tipo: "expirou" } : { tipo: "outra" };
   return confirma ? { tipo: "confirmou" } : { tipo: "outra" };
 }
@@ -125,7 +133,7 @@ export function lerPendente(v: unknown): Pendente | null {
       ...(diaCombinado ? { diaCombinado } : {}),
     };
   }
-  if (p.tipo === "cancelar") return { tipo: "cancelar", pedidoId: id, propostoEm: p.propostoEm };
+  if (p.tipo === "cancelar") return { tipo: "cancelar", pedidoId: id, propostoEm: p.propostoEm, ...(p.comSim === true ? { comSim: true } : {}) };
   if (p.tipo === "parceiro" && Number.isInteger(Number(p.negociacaoId))) {
     return {
       tipo: "parceiro",
@@ -157,7 +165,7 @@ export function pendenteEmPalavras(p: Pendente, emEnsaio: boolean): string {
     case "fecho":
       return `${t}proposto o fecho do #${p.pedidoId} com ${p.parceiro} por ${e(p.total)} (à espera do SIM)`;
     case "cancelar":
-      return `${t}perguntado se cancela o #${p.pedidoId} (à espera do CANCELAR)`;
+      return `${t}perguntado se cancela o #${p.pedidoId} (à espera do ${p.comSim ? "SIM" : "CANCELAR"})`;
     case "parceiro":
       if (p.ronda && p.ronda.length > 0) {
         return `${t}perguntado a ${p.ronda.map((x) => x.parceiro).join(", ")} se conseguem: «${p.condicao}» (#${p.pedidoId})`;

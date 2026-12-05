@@ -200,6 +200,8 @@ export async function cancelarPeloLembreteComum(
     verificar: () => Promise<VerificacaoDoPedido>;
     /** O que a rotina faz quando desfaz a reserva (a d71 pára o ciclo). */
     aoDesfazer?: (porque: string) => Promise<void>;
+    /** d222: o SIM do cliente à pergunta do contratado (só com `anonimizaNaHora`, a Vitória agente). */
+    contratadoConfirmado?: boolean;
   },
 ): Promise<{ ok: true; encerradas: number } | { ok: false; porque: string; daEquipa?: boolean }> {
   const agora = f.agoraSql;
@@ -230,7 +232,12 @@ export async function cancelarPeloLembreteComum(
   }
   if (f.anonimizaNaHora) {
     const { cancelarEApagarNaHora } = await import("./cancelar-pelo-cliente-na-base");
-    const d = await cancelarEApagarNaHora(pedidoId, { origem: "vitoria", telefone, verificarTelefone: false }).catch((e) => ({
+    const d = await cancelarEApagarNaHora(pedidoId, {
+      origem: "vitoria",
+      telefone,
+      verificarTelefone: false,
+      contratadoConfirmado: opcoes.contratadoConfirmado,
+    }).catch((e) => ({
       ok: false as const,
       porque: e instanceof Error ? e.message : "erro ao cancelar",
       daEquipa: false,

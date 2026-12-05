@@ -104,7 +104,7 @@ export async function responderAoClienteAoVivo(
         const botao = { tipo: "botao", id: `ct:${pedidoId}:${negociacaoId}` } as const;
         await tratarMensagemDoCliente(telefone, diaCombinado ? { ...botao, diaCombinado } : botao);
       },
-      cancelarPeloCancelar: async (pedidoId) => (await import("./accoes-na-base")).cancelarPeloCancelarDoAgente(pedidoId, telefone),
+      cancelarPeloCancelar: async (pedidoId, opcoes) => (await import("./accoes-na-base")).cancelarPeloCancelarDoAgente(pedidoId, telefone, opcoes),
       marcarPerguntaDoCancelar: async (pedidoId) => (await import("./accoes-na-base")).marcarPerguntaDoCancelar(pedidoId, telefone),
       // d97: a pergunta ao parceiro sai sozinha (o WhatsApp dos avisos e a app Pro), e regista-se.
       perguntarAoParceiro: async (p) => (await import("./pergunta-ao-parceiro-na-base")).perguntarAoParceiroDeVerdade(telefone, p, agora),

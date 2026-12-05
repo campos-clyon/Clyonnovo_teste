@@ -97,7 +97,11 @@ export type DependenciasAoVivo = {
   /** O fecho de sempre, como o botão «Contratar» (ct:pedido:negociação). */
   fecharPeloBotao: (pedidoId: number, negociacaoId: number, diaCombinado?: { em: string; dito: string } | null) => Promise<void>;
   /** `daEquipa`: fica com a equipa por uma das excepções (dinheiro, acordo, data) — a mensagem diz porquê (d126). */
-  cancelarPeloCancelar: (pedidoId: number) => Promise<{ ok: true } | { ok: false; porque: string; daEquipa?: boolean }>;
+  cancelarPeloCancelar: (
+    pedidoId: number,
+    /** d222: o SIM à pergunta do contratado. */
+    opcoes?: { contratadoConfirmado?: boolean },
+  ) => Promise<{ ok: true } | { ok: false; porque: string; daEquipa?: boolean }>;
   marcarPerguntaDoCancelar: (pedidoId: number) => Promise<void>;
   /** d97: `nota` é o que o agente tem de saber deste turno (um fecho que estava à espera do SIM). */
   correrOAgente: (prazoMs: number, nota?: string) => Promise<ResultadoDoAgente>;
@@ -192,8 +196,9 @@ export async function responderAoVivo(conteudo: ConteudoDaRajada, deps: Dependen
           return "codigo";
         }
         jaSaiu = true;
-        const c = await deps.cancelarPeloCancelar(p.pedidoId);
-        await deps.acabarPendente(p, c.ok ? "cancelado pelo CANCELAR" : `não cancelou: ${c.porque}`);
+        const comSim = p.tipo === "cancelar" && p.comSim === true;
+        const c = await deps.cancelarPeloCancelar(p.pedidoId, { contratadoConfirmado: comSim });
+        await deps.acabarPendente(p, c.ok ? (comSim ? "cancelado pelo SIM (contratado, d222)" : "cancelado pelo CANCELAR") : `não cancelou: ${c.porque}`);
         if (!c.ok) {
           // d126: pelas excepções (dinheiro, acordo, data), o cliente ouve porquê; o motivo fica no cartão da conversa.
           await deps.passarAEquipa(

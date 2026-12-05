@@ -244,7 +244,8 @@ describe("os pormenores só na confirmação, depois de aceitar", () => {
   it("a confirmação junta, curtos, os itens a mais, o «confirma-se no local» e o «nada adiantado»", () => {
     const NEG = ler("src/lib/whatsapp-negociacao.ts");
     const fecho = NEG.slice(NEG.indexOf("async function fecharPeloCliente("), NEG.indexOf("/** Recusar pelo cliente"));
-    expect(fecho).toContain('alvo.base === "total" ? extraNoLocal(servicoDoPedido, "total") : ""');
+    // d222: o «Inclui…» e o que aparecer a mais uma vez só (o #728 tinha-o duas vezes).
+    expect(fecho).toContain('alvo.base === "total" ? notaDoServicoParaOCliente(servicoDoPedido) : ""');
     expect(fecho).toContain("ORCAMENTO_A_DISTANCIA,");
     expect(fecho).toContain('novo ? NAO_PAGA_NADA_ADIANTADO : ""');
     expect(fecho).toContain("${pormenores}");

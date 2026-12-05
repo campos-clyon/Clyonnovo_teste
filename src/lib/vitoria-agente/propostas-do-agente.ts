@@ -340,6 +340,8 @@ export type PedidoParaOFecho = {
   temValorUnicoPorDecidir?: boolean;
   temAcordada?: boolean;
   jaPago?: boolean;
+  /** d222: o trabalho já foi feito (o «Está feito», confirmado ou pago ao parceiro) — cancelar fica com a equipa. */
+  trabalhoFeito?: boolean;
   queixa?: boolean;
 };
 

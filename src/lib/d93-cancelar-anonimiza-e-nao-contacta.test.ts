@@ -130,7 +130,8 @@ describe("d93 — cancelar pela conversa: anonimizado na hora, não contactar, e
       e[marca] = true;
       const r = await cancelarPeloCliente(812, "351910000001");
       expect(r.ok, marca).toBe(false);
-      expect(!r.ok && r.daEquipa, marca).toBe(true);
+      // d222: a referência por pagar (sem trabalho feito) pede o SIM; o resto fica com a equipa. Nada se cancela sem ele.
+      expect(!r.ok && (marca === "referenciaViva" ? r.pedeOSim === true : r.daEquipa), marca).toBe(true);
       expect(e.ordem, marca).toEqual([]);
       e[marca] = false;
     }

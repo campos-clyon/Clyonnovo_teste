@@ -29,6 +29,7 @@ import { oQueFaltaNoPedido, type PedidoParaOQueFalta } from "../o-que-falta-no-p
 import { validarVoltarEm } from "../seguimento-do-cliente";
 import { guardarARespostaComoVeio, type DadosDaRecolha, type PassoDaRecolha } from "../whatsapp-recolha";
 import { textoDaConfirmacaoDoCancelamento } from "../validade-do-orcamento";
+import { perguntaDoSimDoCancelamento } from "../cancelar-pelo-cliente";
 import { afirmaUmFechoQueNaoHouve, eurosDosResultados, motivoParaBloquearOAgente, resultadosDizemContratado } from "./guarda";
 import { textoAnonimizado } from "./anonimizar";
 import {
@@ -815,13 +816,15 @@ export async function correrFerramenta(
         if (/cancel/.test(estadoDoPedido)) return erro(`O pedido #${p.id} já está cancelado.`);
         if (/conclu|complet/.test(estadoDoPedido)) return paraAEquipa(`Pedido #${p.id} concluído: o cliente quer cancelar`);
         const fecho = deps.pedidoParaOFecho ? await deps.pedidoParaOFecho(p.id) : {};
-        if (fecho.temAcordada || p.dataAgendada) return paraAEquipa(`Pedido #${p.id} já contratado ou com data: o cliente quer cancelar`);
+        if (fecho.trabalhoFeito) return paraAEquipa(`Pedido #${p.id} com o trabalho já feito: o cliente quer cancelar`);
         if (fecho.jaPago) return paraAEquipa(`Pedido #${p.id} com dinheiro pago: o cliente quer cancelar`);
-        const frase = textoDaConfirmacaoDoCancelamento(p.id);
-        estado.pendente = { tipo: "cancelar", pedidoId: p.id, propostoEm: deps.agora.toISOString() };
+        // d222 (dono, 05-12-2026): o contratado (ou com data) também se cancela — com a pergunta do SIM.
+        const comSim = Boolean(fecho.temAcordada || p.dataAgendada);
+        const frase = comSim ? perguntaDoSimDoCancelamento(p.id) : textoDaConfirmacaoDoCancelamento(p.id);
+        estado.pendente = { tipo: "cancelar", pedidoId: p.id, propostoEm: deps.agora.toISOString(), ...(comSim ? { comSim: true } : {}) };
         estado.fraseObrigatoria = frase;
         estado.teriaFeito.push(pendenteEmPalavras(estado.pendente, ensaio));
-        return { resultado: { proposto: true, cancelado: false, fraseQueTemDeIrNaResposta: frase, nota: "Só o CANCELAR do cliente cancela, lido pelo sistema." } };
+        return { resultado: { proposto: true, cancelado: false, fraseQueTemDeIrNaResposta: frase, nota: comSim ? "Só o SIM do cliente cancela, lido pelo sistema; o parceiro contratado é avisado." : "Só o CANCELAR do cliente cancela, lido pelo sistema." } };
       }
       default:
         return erro(`Não há a ferramenta «${nome}».`);
