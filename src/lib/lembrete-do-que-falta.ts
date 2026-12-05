@@ -157,6 +157,11 @@ export type CandidatoAoLembrete = {
   linguaSemTraducao?: string | null;
   /** Em «precisa info» por um «Pedir info» escrito à mão pela equipa (não o «Pedir o que falta»). */
   pedirInfoDaEquipa?: boolean;
+  /**
+   * d219: o número é o da conversa do WhatsApp — o pedido veio dela, ou o
+   * cliente já nos escreveu de lá. Só assim um número estrangeiro conta (o #738).
+   */
+  daConversa?: boolean;
 };
 
 /** Um nome ou email com «teste»/«test» como palavra é de teste (o critério do resto do site). */
@@ -184,9 +189,30 @@ export function emailValido(email: string | null | undefined): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : null;
 }
 
-/** Por onde vai: o WhatsApp, se houver telemóvel; senão o email; senão, nada. */
-export function canalDoLembrete(p: { contactPhone: string | null; contactEmail: string | null }): CanalDoLembrete | null {
-  if (telemovelPortugues(p.contactPhone)) return "whatsapp";
+/**
+ * O NÚMERO PARA O WHATSAPP DO CLIENTE — d219 (CEO e dono, 05-12-2026), o #738.
+ *
+ * Um telemóvel português, sempre. Um número estrangeiro (indicativo que não o
+ * 351, 11 a 15 algarismos), só quando é o da conversa (`daConversa`): o
+ * cliente falou connosco por ele, e é lá que se lhe responde. Antes ficava
+ * «sem contacto»: o #738 (+44) e o #699 (+41) ficaram sem o número da porta
+ * pedido e o pedido parado nos «Orçamentos novos» até alguém reparar.
+ * Um número estrangeiro que só foi escrito num formulário continua fora (é o
+ * primeiro contacto, e um número mal escrito chega a outra pessoa).
+ */
+export function telemovelDoCliente(telefone: string | null | undefined, daConversa = false): string | null {
+  const pt = telemovelPortugues(telefone);
+  if (pt) return pt;
+  if (!daConversa || typeof telefone !== "string") return null;
+  let d = telefone.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (!/^[1-9]\d{10,14}$/.test(d) || d.startsWith("351")) return null;
+  return d;
+}
+
+/** Por onde vai: o WhatsApp, se houver telemóvel (o estrangeiro só o da conversa, d219); senão o email; senão, nada. */
+export function canalDoLembrete(p: { contactPhone: string | null; contactEmail: string | null; daConversa?: boolean }): CanalDoLembrete | null {
+  if (telemovelDoCliente(p.contactPhone, p.daConversa === true)) return "whatsapp";
   if (emailValido(p.contactEmail)) return "email";
   return null;
 }

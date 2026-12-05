@@ -43,7 +43,7 @@ import {
   querCancelarPeloLembrete,
   querEnviarOQueFalta,
   temUmaDuvidaNoLembrete,
-  telemovelPortugues,
+  telemovelDoCliente,
   textoDoPasso,
   paraEmailDoQueFalta,
   assuntoDoLembrete,
@@ -262,6 +262,17 @@ type PedidoLido = CandidatoAoLembrete & {
   city: string | null;
 };
 
+/** d219: o pedido veio da conversa do WhatsApp (`origemPedido`, como `slugDaOrigem`)? */
+function origemWhatsApp(rawOrderJson: unknown): boolean {
+  try {
+    const raw = (typeof rawOrderJson === "string" ? JSON.parse(rawOrderJson || "{}") : rawOrderJson ?? {}) as Record<string, unknown>;
+    const slug = raw.origemPedido ?? raw._source ?? raw.source ?? null;
+    return typeof slug === "string" && slug.trim() === "whatsapp";
+  } catch {
+    return false;
+  }
+}
+
 const noveDigitos = (v: unknown) => {
   const d = String(v ?? "").replace(/\D/g, "");
   return d.length >= 9 ? d.slice(-9) : "";
@@ -356,6 +367,8 @@ async function lerPedidos(pool: Pool, ids?: number[]): Promise<PedidoLido[]> {
     const id = Number(r.id);
     const telefone = (r.contactPhone as string | null) ?? null;
     const tel = noveDigitos(telefone);
+    // d219: o número é o da conversa (o pedido veio do WhatsApp, ou o cliente já nos escreveu de lá) — conta o estrangeiro.
+    const daConversa = origemWhatsApp(r.rawOrderJson) || (tel ? respostas.get(tel)?.ultimaMensagemEm != null : false);
     const lidas = oQueFaltaNoPedido(r as unknown as Parameters<typeof oQueFaltaNoPedido>[0]);
     /*
      * AS FOTOGRAFIAS QUE ELE JÁ MANDOU NA CONVERSA — d129 (26-11-2026), o #688.
@@ -374,7 +387,7 @@ async function lerPedidos(pool: Pool, ids?: number[]): Promise<PedidoLido[]> {
     // d88: a conversa com uma pessoa (d73) — entregue, ou a equipa escreveu à mão há pouco.
     const comUmaPessoa =
       tel && vivo ? (await numeroInterrompidoWhatsApp(tel).catch(() => true)) || (await aEquipaFalouHaPoucoAo(telefone)) : false;
-    const doWhatsApp = vivo ? telemovelPortugues(telefone) : null;
+    const doWhatsApp = vivo ? telemovelDoCliente(telefone, daConversa) : null;
     const equipaPediuEm = ultimoPedirOQueFalta(r.historyJson as string | null);
     const extra = doWhatsApp
       ? {
@@ -397,6 +410,7 @@ async function lerPedidos(pool: Pool, ids?: number[]): Promise<PedidoLido[]> {
       contactName: (r.contactName as string | null) ?? null,
       contactEmail: (r.contactEmail as string | null) ?? null,
       contactPhone: telefone,
+      daConversa,
       faltas,
       equipaPediuEm,
       // d88: «precisa info» por um «Pedir info» escrito à mão (e não o «Pedir o que falta»): a equipa já perguntou outra coisa.
@@ -616,7 +630,7 @@ const COLUNA_DO_PASSO: Record<Exclude<PassoDoQueFalta, "arquivar">, { coluna: st
 
 async function enviarPeloCanal(canal: CanalDoLembrete, p: PedidoLido, passo: PassoDoQueFalta, texto: string): Promise<boolean> {
   if (canal === "whatsapp") {
-    const tel = telemovelPortugues(p.contactPhone);
+    const tel = telemovelDoCliente(p.contactPhone, p.daConversa === true);
     if (!tel) return false;
     const { enviarAvisoWhatsApp } = await import("./whatsapp-cloud");
     // Na língua da conversa do cliente, ou nada (d63): sem tradução, passa à equipa.
