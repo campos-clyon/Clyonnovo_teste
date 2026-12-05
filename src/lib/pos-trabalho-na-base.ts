@@ -54,7 +54,13 @@ export async function lerPosTrabalhoDosPedidos(ids: ReadonlyArray<number>): Prom
   const conversa = new Map<string, MensagemDaConversa[]>();
   if (noves.length > 0) {
     try {
-      const formas = noves.flatMap((t) => [t, `351${t}`]);
+      /*
+       * d223: e o número inteiro — um número estrangeiro (33…, 41…) está na
+       * ponte com o indicativo dele, e não com o 351: a conversa nunca se lia,
+       * e o cartão dizia «não há pedido de avaliação» a quem o tinha recebido.
+       */
+      const inteiros = pedidos.map((x) => String(x.contactPhone ?? "").replace(/\D/g, "")).filter((t) => t.length > 9);
+      const formas = [...new Set([...noves.flatMap((t) => [t, `351${t}`]), ...inteiros])];
       const [linhas] = (await p.execute(
         `SELECT telefone, direccao, texto, criadoEm FROM whatsappMensagens
           WHERE telefone IN (${marcas(formas.length)})

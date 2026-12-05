@@ -39,11 +39,13 @@ describe("d6 — cada avaliação nova diz de onde vem", () => {
       expect(db).toContain(`ALTER TABLE negociacoes ADD COLUMN ${c}`);
     }
     const f = db.slice(db.indexOf("export async function avaliarProfissional("), db.indexOf("export async function avaliacoesDoProfissional("));
-    expect(f).toContain('quem: { origem: "cliente" | "equipa"; por: string | null; comoDisse?: string | null }');
+    // d223: e «whatsapp» — a resposta ao pedido de avaliação, com as palavras do cliente.
+    expect(f).toContain('quem: { origem: "cliente" | "equipa" | "whatsapp"; por: string | null; comoDisse?: string | null }');
     expect(f).toContain("avaliacaoOrigem = ?, avaliadoPor = ?, avaliacaoComoDisse = ?");
     // Uma da equipa nunca passa por cima de nada; a do cliente substitui a da equipa.
     expect(f).toContain(`: "avaliadoEm IS NULL"`);
-    expect(f).toContain("avaliacaoOrigem = 'equipa'");
+    // d223: e a do cliente também substitui a que veio pelo WhatsApp.
+    expect(f).toContain("avaliacaoOrigem IN ('equipa', 'whatsapp')");
   });
 
   it("todas as chamadas a avaliarProfissional dizem a origem", () => {
@@ -55,7 +57,7 @@ describe("d6 — cada avaliação nova diz de onde vem", () => {
         const antes = s.slice(Math.max(0, i - 30), i);
         if (!/function\s+$|export async function\s+$/.test(antes)) {
           chamadas++;
-          expect(s.slice(i, i + 400), relative(RAIZ, join(RAIZ, f))).toMatch(/origem: "(cliente|equipa)"/);
+          expect(s.slice(i, i + 400), relative(RAIZ, join(RAIZ, f))).toMatch(/origem: "(cliente|equipa|whatsapp)"/);
         }
         i = s.indexOf("avaliarProfissional(", i + 1);
       }

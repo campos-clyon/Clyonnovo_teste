@@ -124,6 +124,18 @@ async function responderARajada(telefone: string, minhaId: number | null, texto:
      */
     const { responderAoClienteAoVivo } = await import("@/lib/vitoria-agente/ao-vivo-na-base");
     await dentroDaRajada({ telefone, ultimaLida: ultimaMensagemLida(agora) }, async () => {
+      /*
+       * d223 (05-12-2026): A RESPOSTA AO PEDIDO DE AVALIAÇÃO grava-se antes de
+       * tudo — o «5», o «correu bem» — e o código responde. Não sendo uma
+       * resposta (ou sem pedido aberto), segue a Vitória de sempre.
+       */
+      if (imagens === 0 && junto.trim()) {
+        const { responderAAvaliacaoPeloWhatsApp } = await import("@/lib/avaliacao-pelo-whatsapp-na-base");
+        if (await responderAAvaliacaoPeloWhatsApp(telefone, junto).catch(() => false)) {
+          quemRespondeu = "codigo";
+          return;
+        }
+      }
       quemRespondeu = await responderAoClienteAoVivo(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }, () =>
         tratarMensagemDoCliente(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }),
       );

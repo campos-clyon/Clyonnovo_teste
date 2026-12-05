@@ -139,6 +139,23 @@ export function afirmaUmFechoQueNaoHouve(texto: string | null | undefined, jaCon
   return `Diz «${m[0].trim()}», mas nada foi fechado nesta volta: quem fecha é o sistema, com o SIM à pergunta de aceitar_proposta. Se o cliente quer esta proposta, chama aceitar_proposta; se não der, passar_a_equipa.`;
 }
 
+/*
+ * d223 (05-12-2026): «A sua avaliação ficou registada» sem nada gravado — o
+ * dono viu-o muitas vezes: a Vitória agradecia como se tivesse guardado, e o
+ * «por ver» ficava aberto. Como a d210: só se diz depois de gravar_avaliacao
+ * ter gravado nesta volta.
+ */
+const AFIRMA_QUE_GRAVOU_A_AVALIACAO =
+  /(?<!\p{L})(?:(?:registei|registamos|registámos|guardei|gravei|anotei|tomei\s+nota)(?!\p{L})[^.!?\n]{0,60}(?:avalia|nota|coment|palavras|opini|estrelas)|(?:avalia[çc][ãa]o|nota|coment[áa]rio|palavras|opini[ãa]o)[^.!?\n]{0,40}(?:fic(?:a|ou)|foi|est[áa])\s+(?:j[áa]\s+)?(?:registad|guardad|gravad|anotad))/iu;
+
+/** O porquê de um texto que diz que gravou a avaliação sem a ter gravado, ou null. */
+export function afirmaUmaAvaliacaoQueNaoSeGravou(texto: string | null | undefined, gravada: boolean): string | null {
+  if (gravada) return null;
+  const m = AFIRMA_QUE_GRAVOU_A_AVALIACAO.exec(String(texto ?? ""));
+  if (!m) return null;
+  return `Diz «${m[0].trim()}», mas nada foi gravado nesta volta: chama gravar_avaliacao (com a nota que o cliente escreveu, ou 0) e só depois de ela devolver gravada: true agradeces dizendo que ficou registada.`;
+}
+
 /** A mensagem ao cliente quando o texto do agente dizia que fechou e não fechou (d210). */
 export const NADA_FICOU_RESERVADO =
   "Obrigada pela resposta! Ainda não ficou nada reservado: uma pessoa da equipa confirma consigo a reserva já a seguir, por aqui.";

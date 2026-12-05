@@ -21,7 +21,8 @@
  * quando ele próprio avalia, é a dele que fica.
  */
 
-export type OrigemDaAvaliacao = "cliente" | "equipa";
+/** d223: «whatsapp» — a resposta do cliente ao pedido de avaliação, gravada com as palavras dele. */
+export type OrigemDaAvaliacao = "cliente" | "equipa" | "whatsapp";
 
 /** A etiqueta, no perfil público, na app e no link do pedido. */
 export const REGISTADA_PELA_CLYON = "Registada pela CLYON a pedido do cliente";

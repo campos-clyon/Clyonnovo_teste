@@ -230,6 +230,8 @@ describe("as ferramentas", () => {
       "o_que_o_servico_inclui",
       // d136: as datas a todos os parceiros, no fim (a cache).
       "perguntar_datas_aos_parceiros",
+      // d223: a resposta ao pedido de avaliação, no fim (a cache).
+      "gravar_avaliacao",
     ]);
     for (const f of FERRAMENTAS_DA_VITORIA) {
       expect(f.strict, f.name).toBe(true);

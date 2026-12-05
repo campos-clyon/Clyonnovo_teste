@@ -7576,14 +7576,14 @@ export async function avaliarProfissional(
   pedidoId: number,
   estrelas: number,
   comentario: string | null,
-  quem: { origem: "cliente" | "equipa"; por: string | null; comoDisse?: string | null },
+  quem: { origem: "cliente" | "equipa" | "whatsapp"; por: string | null; comoDisse?: string | null },
 ): Promise<boolean> {
   await ensureNegociacoesTable();
   const pool = await getPool();
   if (!pool) throw new Error("DB not available");
   const porCimaDaEquipa =
     quem.origem === "cliente"
-      ? "(avaliadoEm IS NULL OR avaliacaoOrigem = 'equipa' OR (avaliacaoOrigem IS NULL AND ofertaClyon IS NOT NULL))"
+      ? "(avaliadoEm IS NULL OR avaliacaoOrigem IN ('equipa', 'whatsapp') OR (avaliacaoOrigem IS NULL AND ofertaClyon IS NOT NULL))"
       : "avaliadoEm IS NULL";
   const [res] = await pool.execute(
     `UPDATE negociacoes
@@ -7596,7 +7596,8 @@ export async function avaliarProfissional(
       comentario,
       quem.origem,
       (quem.por ?? (quem.origem === "cliente" ? "cliente" : "CLYON")).slice(0, 120),
-      quem.origem === "equipa" ? (quem.comoDisse ?? null) : null,
+      // d223: a do WhatsApp também diz como veio («Por WhatsApp a 05/12»).
+      quem.origem !== "cliente" ? (quem.comoDisse ?? null) : null,
       negociacaoId,
       pedidoId,
     ],
@@ -7605,7 +7606,7 @@ export async function avaliarProfissional(
   if (gravou) {
     // d197-F1: o diário de eventos do pedido.
     await import("./pedido-eventos")
-      .then((m) => m.registarEventoDoPedido(pedidoId, "avaliado", quem.origem === "cliente" ? "cliente" : "equipa"))
+      .then((m) => m.registarEventoDoPedido(pedidoId, "avaliado", quem.origem === "equipa" ? "equipa" : "cliente"))
       .catch(() => 0);
   }
   /*

@@ -30,7 +30,7 @@ import { validarVoltarEm } from "../seguimento-do-cliente";
 import { guardarARespostaComoVeio, type DadosDaRecolha, type PassoDaRecolha } from "../whatsapp-recolha";
 import { textoDaConfirmacaoDoCancelamento } from "../validade-do-orcamento";
 import { perguntaDoSimDoCancelamento } from "../cancelar-pelo-cliente";
-import { afirmaUmFechoQueNaoHouve, eurosDosResultados, motivoParaBloquearOAgente, resultadosDizemContratado } from "./guarda";
+import { afirmaUmFechoQueNaoHouve, afirmaUmaAvaliacaoQueNaoSeGravou, eurosDosResultados, motivoParaBloquearOAgente, resultadosDizemContratado } from "./guarda";
 import { textoAnonimizado } from "./anonimizar";
 import {
   identificarProposta,
@@ -108,6 +108,12 @@ export type DependenciasDasFerramentas = {
    * que o site e a app dizem ao cliente. Sem ela (testes antigos), o `status` de sempre.
    */
   estadoDoPedido?: (pedidoId: number) => Promise<{ fase: string; frase: string } | null>;
+  /**
+   * d223: grava a resposta do cliente ao pedido de avaliação. A nota é só a que
+   * o cliente escreveu (a do modelo só confirma); as palavras vêm da conversa,
+   * tal e qual — nunca do modelo. `gravada` só se a base gravou.
+   */
+  gravarAvaliacao?: (pedidoId: number, nota: number | null) => Promise<{ gravada: boolean; soComentario?: boolean; porque?: string }>;
 };
 
 /**
@@ -326,6 +332,19 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
     ),
     strict: true,
   },
+  {
+    name: "gravar_avaliacao",
+    description:
+      "d223: o cliente respondeu ao pedido de avaliação de um trabalho feito (uma nota de 1 a 5, «correu bem», «foram simpáticos»…). Grava a nota que ELE escreveu e as palavras DELE, tal e qual (lidas da conversa, não do que escreves). Usa-a SEMPRE que o cliente avalia um trabalho feito; nunca digas que registaste a avaliação sem ela ter devolvido gravada: true. Se ele não deu número, nota 0: fica o comentário, e podes perguntar «De 1 a 5, que nota dá?».",
+    input_schema: objecto(
+      {
+        pedido: PEDIDO,
+        nota: { type: "integer", enum: [0, 1, 2, 3, 4, 5], description: "O número que o cliente escreveu (1 a 5), ou 0 se não escreveu nenhum. Nunca deduzas uma nota de palavras." },
+      },
+      ["pedido", "nota"],
+    ),
+    strict: true,
+  },
 ];
 
 /** O que aconteceu nesta conversa com o agente (para a guarda e o resultado). */
@@ -372,6 +391,8 @@ export type EstadoDaConversa = {
    * proposta inclui; com ela, perguntar_ao_parceiro não pergunta isso.
    */
   incluidoNestaVolta: string[] | null;
+  /** d223: gravar_avaliacao gravou nesta volta? Sem isso, a resposta não pode dizer que registou a avaliação. */
+  avaliacaoGravada?: boolean;
 };
 
 export function estadoNovo(): EstadoDaConversa {
@@ -699,6 +720,8 @@ export async function correrFerramenta(
         }
         // d210 (o #670): «Registei o seu SIM» sem fecho nenhum — quem fecha é o sistema.
         if (!motivo) motivo = afirmaUmFechoQueNaoHouve(t, resultadosDizemContratado(estado.resultados));
+        // d223: «a sua avaliação ficou registada» só com gravar_avaliacao a gravar nesta volta.
+        if (!motivo) motivo = afirmaUmaAvaliacaoQueNaoSeGravou(t, estado.avaliacaoGravada === true);
         if (motivo) {
           estado.recusadas.push({ texto: t, motivo });
           return {
@@ -808,6 +831,23 @@ export async function correrFerramenta(
           fraseQueTemDeIrNaResposta: VOU_PERGUNTAR_AOS_PARCEIROS,
           nota: "Não prometas o sim nem uma hora. As respostas voltam juntas ao cliente, pelo sistema.",
         });
+      }
+      case "gravar_avaliacao": {
+        const p = await doTelefone(deps, inteiro(e.pedido));
+        if (typeof p === "string") return erro(p);
+        const n = typeof e.nota === "number" && Number.isInteger(e.nota) && e.nota >= 1 && e.nota <= 5 ? e.nota : null;
+        if (!deps.aoVivo || !deps.gravarAvaliacao) {
+          estado.teriaFeito.push(`teria gravado a avaliação do #${p.id}${n ? ` (${n}/5)` : " (só o comentário)"}`);
+          return { resultado: { ensaio: true, gravada: false, nota: "Em ensaio não se grava: não digas que ficou registada." } };
+        }
+        const r = await deps.gravarAvaliacao(p.id, n);
+        if (r.gravada) estado.avaliacaoGravada = true;
+        return {
+          resultado: r.gravada
+            ? { gravada: true, soComentario: r.soComentario === true, nota: r.soComentario ? "Ficaram as palavras dele, sem estrelas. Podes perguntar «De 1 a 5, que nota dá?»." : "Ficou gravada. Agradece numa frase." }
+            : { gravada: false, porque: r.porque ?? "não gravou", nota: "Não digas que ficou registada." },
+          erro: !r.gravada,
+        };
       }
       case "cancelar_pedido": {
         const p = await doTelefone(deps, inteiro(e.pedido));

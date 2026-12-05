@@ -1201,7 +1201,13 @@ export async function correrOAssistente(agora: Date = new Date()): Promise<Resum
        * agradecimento tem de ter SAÍDO num dia anterior (o #658 levou a
        * avaliação antes do agradecimento; o #663 as duas no mesmo dia).
        */
-      if (n.especie === "avaliacao" && !(await oAgradecimentoSaiuAntesDeHoje(n.negociacaoId, agora))) continue;
+      /*
+       * d223 (05-12-2026): o pedido de avaliação passou a ser de
+       * `avaliacao-pelo-whatsapp-na-base.ts` — para todos os trabalhos feitos
+       * (Trabalhos CLYON, valor único, com email ou sem ele), sem esperar pelo
+       * «pago», com a resposta gravada. Este já não sai.
+       */
+      if (n.especie === "avaliacao") continue;
 
       const { id } = await db.reservarAvisoDoAssistente({
         chave: n.chave,

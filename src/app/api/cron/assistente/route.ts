@@ -110,6 +110,30 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    /*
+     * d223 (05-12-2026): O PEDIDO DE AVALIAÇÃO PELO WHATSAPP — depois do
+     * agradecimento (que vai primeiro, num dia antes), o mesmo interruptor
+     * («agradecer»). Fecha os sem resposta ao fim de 7 dias e grava as
+     * respostas antigas. Nunca estraga a passagem.
+     */
+    await (async () => {
+      const db = await import("@/lib/db");
+      const { horaDeFalarAoCliente } = await import("@/lib/assistente-interruptores");
+      const ligado = (await db.whatsappLigado().catch(() => false)) && (await db.interruptoresDoAssistente().catch(() => ({}) as Record<string, boolean>)).agradecer === true;
+      const { correrOsPedidosDeAvaliacao } = await import("@/lib/avaliacao-pelo-whatsapp-na-base");
+      const agora = new Date();
+      const a = await correrOsPedidosDeAvaliacao(agora, { podeFalar: ligado, horaDeFalarAoCliente: horaDeFalarAoCliente(agora) });
+      if (a.pedidos + a.lembretes + a.semResposta + a.antigas > 0) {
+        await registarSemFalhar({
+          acontecimento: "assistente_alerta",
+          autorTipo: "assistente",
+          autorNome: "pedido de avaliação (d223)",
+          resumo: `${a.pedidos} pedido(s) de avaliação, ${a.lembretes} lembrete(s), ${a.semResposta} fechado(s) sem resposta, ${a.antigas} resposta(s) antiga(s) gravada(s).`,
+          detalhe: { linhas: a.linhas.slice(0, 40) },
+        });
+      }
+    })().catch((e) => console.error("[cron/assistente] pedido de avaliação:", e instanceof Error ? e.message : e));
+
     return { r, paradas, paradasFalharam: paradasFalharam as string | null };
       },
       (p) => ({

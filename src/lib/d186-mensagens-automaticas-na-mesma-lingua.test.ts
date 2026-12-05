@@ -160,7 +160,8 @@ describe("d186 — uma mensagem automática por dia, também a do assistente ant
     expect((corpo.match(/jaSaiuHojeUmaMensagemAutomatica\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(corpo).not.toMatch(/reservarAvisoDoAssistente\(\{\s*chave: chaveDaRecolha/);
     expect(corpo).toMatch(/fecharAvisoDoAssistente\(a\.id, "d93"\)/);
-    expect(corpo).toMatch(/oAgradecimentoSaiuAntesDeHoje/);
+    // d223: o pedido de avaliação antigo já não sai daqui (é de avaliacao-pelo-whatsapp-na-base.ts).
+    expect(corpo).toContain('if (n.especie === "avaliacao") continue;');
   });
 
   const neg = (o: Partial<PedidoParaOAssistente["negociacoes"][number]>): PedidoParaOAssistente["negociacoes"][number] =>

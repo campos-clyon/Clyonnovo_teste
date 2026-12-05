@@ -548,6 +548,9 @@ export async function ferramentasDeVerdade(
     oQueOSiteSabe: () => oQueOSiteSabe(agora),
     // d98: as que o número mandou pelo WhatsApp e esperam pelo pedido.
     fotografiasAEsperar: () => db.contarFotosPendentesWhatsApp(telefone).catch(() => 0),
+    // d223: a resposta ao pedido de avaliação — a nota que o cliente escreveu, as palavras dele tal e qual.
+    gravarAvaliacao: async (id, nota) =>
+      (await import("../avaliacao-pelo-whatsapp-na-base")).gravarAvaliacaoDoAgente(telefone, id, nota, agora),
     // d159: o dia e a hora que o parceiro marcou, para a janela de chegada.
     trabalhoContratado: async (id) => {
       const { trabalhoPorFazer } = await import("../quando-chega-o-parceiro");

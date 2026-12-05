@@ -3114,6 +3114,15 @@ export async function tratarMensagemDoCliente(
         videos?: number;
       },
 ): Promise<void> {
+  /*
+   * d223 (05-12-2026): A RESPOSTA AO PEDIDO DE AVALIAÇÃO grava-se primeiro (a
+   * nota, as palavras do cliente tal e qual). Numa conversa calada (entregue a
+   * uma pessoa, ou a equipa escreveu há pouco) grava-se em silêncio e segue.
+   */
+  if (conteudo.tipo === "texto" && conteudo.texto.trim() && !(conteudo.imagens ?? 0)) {
+    const { responderAAvaliacaoPeloWhatsApp } = await import("@/lib/avaliacao-pelo-whatsapp-na-base");
+    if (await responderAAvaliacaoPeloWhatsApp(telefone, conteudo.texto).catch(() => false)) return;
+  }
   /* O preço público das mudanças (11-11-2026): lido antes de responder, para a Vitória dizer o «desde» dos parceiros (ou a referência). */
   await import("./ler-preco-publico-das-mudancas").then((m) => m.precoPublicoDasMudancas()).catch(() => undefined);
   // O painel manda primeiro: desligado, bloqueado ou entregue a uma pessoa,

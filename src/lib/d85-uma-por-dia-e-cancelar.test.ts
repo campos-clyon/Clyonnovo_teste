@@ -117,6 +117,8 @@ describe("uma mensagem automática por dia, por telefone, comum a todas as rotin
       "vitoriaDiaDosContratados",
       // d197-F1 (03-12-2026): o carteiro do cliente (só o que enviou, ligado).
       "carteiroDoCliente",
+      // d223 (05-12-2026): o pedido de avaliação pelo WhatsApp e o seu lembrete.
+      "avaliacoesPeloWhatsApp",
     ]);
   });
 
