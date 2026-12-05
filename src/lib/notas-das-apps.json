@@ -223,6 +223,11 @@
   ],
   "cliente": [
     {
+      "id": "cliente-2026-12-05",
+      "nota": "Com duas ou mais propostas, uma linha por cima da lista explica porque é que os valores são diferentes. Toque nela para ler.",
+      "updates": []
+    },
+    {
       "id": "cliente-2026-12-04",
       "nota": "Quem abre o pedido pela ligação, sem conta, já vê os dados para pagar ao parceiro que contratou. Para registar o pagamento, continua a ser preciso criar conta.",
       "updates": []

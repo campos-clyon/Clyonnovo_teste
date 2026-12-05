@@ -60,6 +60,7 @@ import { valeAPenaLer } from "../lib/escolhidos-sem-resposta";
 import { ACEITAR, mensagemDeAceitar, PARA_ACEITAR, valorUnicoParaMostrar } from "../lib/valor-unico";
 import { CORES } from "../tema";
 import { PEDIR_TROCA_DE_PARCEIRO } from "../../../src/lib/frases-do-pedido";
+import { PERGUNTA_PORQUE_AS_PROPOSTAS_SAO_DIFERENTES } from "../../../src/lib/porque-as-propostas";
 
 /**
  * E5 v3 — O PEDIDO (R5), com o pagar (E7), o acompanhar (E8), o confirmar
@@ -441,6 +442,12 @@ export function VistaDoPedido({ pedidoId, convidado }: { pedidoId: number; convi
         <View style={{ gap: 12 }}>
           {r.textos.responderam ? <Subtitulo>{r.textos.responderam}</Subtitulo> : null}
           {r.textos.sobreAsPropostas ? <Text style={{ color: CORES.suave, fontSize: 13, lineHeight: 19 }}>{r.textos.sobreAsPropostas}</Text> : null}
+          {/* d223: «Porque é que os valores das propostas são tão diferentes?» — recolhida, só quando o servidor manda a frase (2 ou mais propostas). */}
+          {r.textos.porqueAsPropostasSaoDiferentes ? (
+            <Recolhido titulo={PERGUNTA_PORQUE_AS_PROPOSTAS_SAO_DIFERENTES}>
+              <Paragrafo pequeno suave>{r.textos.porqueAsPropostasSaoDiferentes}</Paragrafo>
+            </Recolhido>
+          ) : null}
           {propostas.map((n) => (
             <Proposta
               key={n.id}

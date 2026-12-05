@@ -100,7 +100,9 @@ jobs:
             src/lib/link-de-whatsapp.ts
             src/lib/palavra-passe-minima.ts
             src/lib/palavras-do-pagamento.ts
+            src/lib/porque-as-propostas.ts
             src/lib/preco-em-tres-linhas.ts
+            src/lib/quando-se-paga.ts
             src/lib/telefone-da-clyon.ts
             src/lib/trabalho.ts
             src/lib/transferencia-bancaria.ts

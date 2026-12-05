@@ -443,6 +443,8 @@ export type TextosDoPedido = {
   aindaSemPropostas?: string;
   /** d4 (21-11-2026): a frase do estado do pedido, a mesma do /pedido/[token] (null quando o estado se diz por outro cartão). */
   fraseDoEstado?: string | null;
+  /** d223: porque é que os valores das propostas diferem — a frase única do servidor; null com menos de 2 propostas. */
+  porqueAsPropostasSaoDiferentes?: string | null;
 };
 
 export type RespostaDoPedido = {
