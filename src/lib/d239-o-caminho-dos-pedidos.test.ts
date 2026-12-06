@@ -14,6 +14,7 @@ import {
   type PedidoNoCaminho,
 } from "./caminho-dos-pedidos";
 import { motivoDoResumo } from "./caminho-dos-pedidos-na-base";
+import { faixaDoTempo, horasUteis, primeiraPropostaEm, propostasPorPedido, temposDasPropostas } from "./tempos-das-propostas";
 
 // relógio: datas explícitas — todas as contas recebem o instante.
 
@@ -226,5 +227,67 @@ describe("d239 — no código", () => {
     const base = ler("src/lib/caminho-dos-pedidos-na-base.ts");
     expect(base).toMatch(/canalDoCodigo\(codigo\)/);
     expect(base).toMatch(/codigoDoPedido\(/);
+  });
+});
+
+describe("d239 R1 — quanto tempo até às propostas", () => {
+  // Dezembro: Lisboa = UTC. 2026-12-07 é segunda-feira; 2026-12-06 domingo.
+  const t = (s: string) => new Date(`${s}Z`);
+
+  it("as horas contam-se só no atendimento (seg–sáb, 9h–20h de Lisboa)", () => {
+    expect(horasUteis(t("2026-12-07T10:00:00"), t("2026-12-07T12:30:00"))).toBe(2.5);
+    // Chega às 19h, propostas às 10h do dia seguinte: 1 h + 1 h.
+    expect(horasUteis(t("2026-12-07T19:00:00"), t("2026-12-08T10:00:00"))).toBe(2);
+    // Sábado 19h → segunda 10h: o domingo não conta.
+    expect(horasUteis(t("2026-12-05T19:00:00"), t("2026-12-07T10:00:00"))).toBe(2);
+    // De noite não passa tempo.
+    expect(horasUteis(t("2026-12-07T21:00:00"), t("2026-12-08T08:00:00"))).toBe(0);
+  });
+
+  it("a 1.ª proposta conta as propostas dos parceiros, não só o valor acordado", () => {
+    const m = propostasPorPedido([
+      { pedidoId: 1, propostasJson: JSON.stringify([{ por: "profissional", valor: 50, criadaEm: "2026-12-07T11:00:00Z", estado: "pendente" }]), estado: "aberta", valorAcordado: null },
+      { pedidoId: 1, propostasJson: JSON.stringify([{ por: "profissional", valor: 40, criadaEm: "2026-12-07T10:30:00Z", estado: "pendente" }]), estado: "aberta", valorAcordado: null },
+      { pedidoId: 2, propostasJson: "[]", estado: "aberta", valorAcordado: null },
+      { pedidoId: 3, propostasJson: "[]", estado: "acordada", valorAcordado: 60 },
+      { pedidoId: 4, propostasJson: JSON.stringify([{ por: "profissional", valor: 1, criadaEm: "2026-12-07T10:00:00Z", estado: "pendente" }]), estado: "aberta", deTeste: true },
+    ]);
+    expect(m.get(1)?.comPropostas).toBe(true);
+    expect(m.get(1)?.primeiraPropostaEm?.toISOString()).toBe("2026-12-07T10:30:00.000Z");
+    expect(m.get(2)?.comPropostas).toBe(false);
+    expect(m.get(3)?.comPropostas).toBe(true);
+    expect(m.has(4)).toBe(false);
+    expect(primeiraPropostaEm("não é json")).toBeNull();
+  });
+
+  it("medianas, a fatia em menos de 3 h e a conversão por faixa", () => {
+    const base = { contratado: false, concluido: false };
+    const r = temposDasPropostas([
+      { id: 1, criadoEm: t("2026-12-07T10:00:00"), primeiraPropostaEm: t("2026-12-07T10:30:00"), aoClienteEm: t("2026-12-07T11:00:00"), ...base, contratado: true, concluido: true },
+      { id: 2, criadoEm: t("2026-12-07T10:00:00"), primeiraPropostaEm: t("2026-12-07T11:00:00"), aoClienteEm: t("2026-12-07T15:00:00"), ...base, contratado: true },
+      { id: 3, criadoEm: t("2026-12-07T10:00:00"), primeiraPropostaEm: null, aoClienteEm: t("2026-12-10T10:00:00"), ...base },
+      { id: 4, criadoEm: t("2026-12-07T10:00:00"), primeiraPropostaEm: null, aoClienteEm: null, ...base },
+    ]);
+    expect(r.medianaPrimeiraPropostaHoras).toBe(0.8);
+    expect(r.medianaAoClienteHoras).toBe(5);
+    expect(r.meta).toEqual({ medianaAoClienteHoras: 2, cumpre: false });
+    expect(r.aoClienteEm3h).toMatchObject({ n: 1, de: 3, ids: [1] });
+    expect(faixaDoTempo(2.9)).toBe("ate3h");
+    expect(faixaDoTempo(24)).toBe("de3a24h");
+    expect(faixaDoTempo(24.5)).toBe("mais24h");
+    const f = Object.fromEntries(r.porFaixa.map((x) => [x.faixa, x]));
+    expect(f.ate3h).toMatchObject({ n: 1, contratados: 1, concluidos: 1, pctContratados: 100 });
+    expect(f.de3a24h).toMatchObject({ n: 1, contratados: 1, concluidos: 0 });
+    expect(f.mais24h).toMatchObject({ n: 1, contratados: 0 });
+  });
+
+  it("os dois painéis usam a mesma leitura das propostas (não há duas contas)", () => {
+    const raiz = join(__dirname, "..", "..");
+    const ler = (f: string) => readFileSync(join(raiz, f), "utf8");
+    for (const f of ["src/lib/caminho-do-pedido-na-base.ts", "src/lib/caminho-dos-pedidos-na-base.ts"]) {
+      expect(ler(f)).toMatch(/propostasDosPedidosDaBase\(/);
+    }
+    expect(ler("src/lib/caminho-do-pedido-na-base.ts")).toMatch(/temposDasPropostas\(/);
+    expect(ler("src/lib/caminho-dos-pedidos.ts")).toMatch(/temposDasPropostas\(/);
   });
 });

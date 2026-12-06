@@ -11,6 +11,7 @@ import { instanteDaBase } from "@/lib/hora-de-lisboa";
 import { eContaDeTeste } from "@/lib/perfil-publico-do-profissional";
 import { caminhoDoPedido, type CaminhoDoPedido, type LinhaDoCaminho } from "@/lib/caminho-do-pedido";
 import { contarPassagens, type LinhaDePassagem } from "@/lib/motivos-de-passagem";
+import { aoClienteEm, temposDasPropostas, type TemposDasPropostas } from "@/lib/tempos-das-propostas";
 
 type Linha = Record<string, unknown>;
 const CACHE_MS = 5 * 60 * 1000;
@@ -19,6 +20,8 @@ let cache: { em: number; dias: number; valor: CaminhoComPassagens } | null = nul
 export type CaminhoComPassagens = CaminhoDoPedido & {
   passagens: ReturnType<typeof contarPassagens>;
   passagensTotal: number;
+  /** d239 (R1): a 1.ª proposta e as propostas no cliente, em horas de atendimento, e a conversão por esse tempo. */
+  tempos: TemposDasPropostas;
 };
 
 const data = (v: unknown) => instanteDaBase((v as string | Date | null) ?? null);
@@ -35,6 +38,9 @@ export function linhaDoCaminho(l: Linha, passagensPorTelefone: ReadonlyMap<strin
   const feitoEm = data(l.feitoEm);
   const pagoEm = data(l.pagoEm);
   const avaliadoEm = data(l.avaliadoEm);
+  // d239: a hora da 1.ª proposta de um parceiro e das propostas no cliente (`tempos-das-propostas.ts`).
+  const propostaEm = l.primeiraPropostaEm instanceof Date ? l.primeiraPropostaEm : null;
+  const aoClienteNoPedido = l.aoClienteEm instanceof Date ? l.aoClienteEm : null;
   return {
     id: Number(l.id),
     criadoEm,
@@ -51,7 +57,7 @@ export function linhaDoCaminho(l: Linha, passagensPorTelefone: ReadonlyMap<strin
       pago: pagoEm != null,
       avaliado: avaliadoEm != null,
     },
-    em: { parceiros: parceirosEm, adjudicado: adjudicadoEm, dia: diaEm, feito: feitoEm, pago: pagoEm, avaliado: avaliadoEm },
+    em: { parceiros: parceirosEm, proposta: propostaEm, aoCliente: aoClienteNoPedido, adjudicado: adjudicadoEm, dia: diaEm, feito: feitoEm, pago: pagoEm, avaliado: avaliadoEm },
     passagens,
   };
 }
@@ -65,7 +71,7 @@ export async function caminhoDoPedidoDaBase(dias = 30): Promise<CaminhoComPassag
   try {
     const [pedidos] = (await conn.query(
       `SELECT o.id, o.createdAt, o.contactName, o.contactPhone, o.rawOrderJson,
-              o.propostaEnviadaEm, o.precoAceiteEm, n.*
+              o.propostaEnviadaEm, o.valorUnicoEm, o.precoAceiteEm, n.*
          FROM simulatorOrders o
          LEFT JOIN (
            SELECT x.pedidoId,
@@ -106,21 +112,41 @@ export async function caminhoDoPedidoDaBase(dias = 30): Promise<CaminhoComPassag
       const d = data(p.criadoEm);
       if (t.length === 9 && d) porTelefone.set(t, [...(porTelefone.get(t) ?? []), d]);
     }
-    const linhas = pedidos.map((l) =>
-      linhaDoCaminho(
+    // d239: as propostas dos parceiros (não só o valorAcordado), a mesma leitura do «Caminho dos pedidos» dos Leads.
+    const { propostasDosPedidosDaBase } = await import("@/lib/tempos-das-propostas-na-base");
+    const propostas = await propostasDosPedidosDaBase(dias).catch(() => new Map());
+    const linhas = pedidos.map((l) => {
+      const pp = propostas.get(Number(l.id));
+      const aoCliente = aoClienteEm(data(l.propostaEnviadaEm), data(l.valorUnicoEm), pp?.vistoPeloClienteEm ?? null);
+      return linhaDoCaminho(
         {
           ...l,
-          aoCliente: sim(l.vistoPeloCliente) || l.propostaEnviadaEm != null ? 1 : 0,
+          comProposta: sim(l.comProposta) || pp?.comPropostas ? 1 : 0,
+          primeiraPropostaEm: pp?.primeiraPropostaEm ?? null,
+          aoClienteEm: aoCliente,
+          aoCliente: sim(l.vistoPeloCliente) || l.propostaEnviadaEm != null || l.valorUnicoEm != null ? 1 : 0,
           // O valor único aceite (d39) também é um aceite.
           aceite: sim(l.aceite) || l.precoAceiteEm != null ? 1 : 0,
         },
         porTelefone,
-      ),
-    );
+      );
+    });
     const valor: CaminhoComPassagens = {
       ...caminhoDoPedido(linhas, dias),
       passagens: contarPassagens(passagens),
       passagensTotal: passagens.length,
+      tempos: temposDasPropostas(
+        linhas
+          .filter((l) => !l.deTeste)
+          .map((l) => ({
+            id: l.id,
+            criadoEm: l.criadoEm,
+            primeiraPropostaEm: l.em.proposta ?? null,
+            aoClienteEm: l.em.aoCliente ?? null,
+            contratado: Boolean(l.chegou.aceite || l.chegou.adjudicado || l.chegou.feito || l.chegou.pago),
+            concluido: Boolean(l.chegou.feito || l.chegou.pago),
+          })),
+      ),
     };
     cache = { em: Date.now(), dias, valor };
     return valor;

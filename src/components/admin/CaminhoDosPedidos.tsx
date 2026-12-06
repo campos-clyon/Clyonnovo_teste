@@ -12,6 +12,8 @@ import {
   type LinhaDoMotivo,
   type PeriodoDoCaminho,
 } from "@/lib/caminho-dos-pedidos";
+import { tempoCurto } from "@/lib/caminho-do-pedido";
+import type { TemposDasPropostas } from "@/lib/tempos-das-propostas";
 
 /**
  * O CAMINHO DOS PEDIDOS — d239 (CEO e dono, 06-12-2026). O topo da secção Leads.
@@ -74,6 +76,65 @@ function Motivos({ linhas, abrir, de }: { linhas: LinhaDoMotivo[]; abrir: (a: Ab
         </li>
       ))}
     </ul>
+  );
+}
+
+/** R1 do plano de conversão: quanto tempo até às propostas, e o que isso faz à conversão. */
+function Tempos({ t, abrir }: { t: TemposDasPropostas; abrir: (a: Aberta) => void }) {
+  const meta = t.meta.cumpre;
+  return (
+    <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-slate-300">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <span>
+          Até à 1.ª proposta: <span className="font-semibold text-white">{tempoCurto(t.medianaPrimeiraPropostaHoras)}</span>{" "}
+          <span className="text-slate-500">(mediana de {t.comDataDaProposta})</span>
+        </span>
+        <span>
+          Até às propostas no cliente:{" "}
+          <span className={`font-semibold ${meta == null ? "text-white" : meta ? "text-esmeralda-texto" : "text-coral-texto"}`}>
+            {tempoCurto(t.medianaAoClienteHoras)}
+          </span>{" "}
+          <span className="text-slate-500">
+            (mediana de {t.comDataAoCliente}; meta: menos de {t.meta.medianaAoClienteHoras} h)
+          </span>
+        </span>
+        <span>
+          No cliente em menos de 3 h:{" "}
+          <Numero c={{ n: t.aoClienteEm3h.n, ids: t.aoClienteEm3h.ids }} titulo="Propostas no cliente em menos de 3 h" abrir={abrir} className="font-semibold text-white" />{" "}
+          de {t.aoClienteEm3h.de} · {p(t.aoClienteEm3h.percentagem)}
+        </span>
+      </div>
+      <table className="mt-2 w-full min-w-[420px] text-xs">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-wide text-slate-500">
+            <th className="px-2 py-1 text-left font-semibold">Propostas no cliente em</th>
+            <th className="px-2 py-1 text-right font-semibold">Pedidos</th>
+            <th className="px-2 py-1 text-right font-semibold">Contratados</th>
+            <th className="px-2 py-1 text-right font-semibold">Feitos</th>
+          </tr>
+        </thead>
+        <tbody>
+          {t.porFaixa.map((f) => (
+            <tr key={f.faixa} className="border-t border-white/[0.06]">
+              <td className="px-2 py-1 text-slate-200">{f.rotulo}</td>
+              <td className="px-2 py-1 text-right">
+                <Numero c={{ n: f.n, ids: f.ids }} titulo={`Propostas no cliente: ${f.rotulo.toLowerCase()}`} abrir={abrir} className="text-white" />
+              </td>
+              <td className="px-2 py-1 text-right tabular-nums">
+                {f.contratados} · {p(f.pctContratados)}
+              </td>
+              <td className="px-2 py-1 text-right tabular-nums">
+                {f.concluidos} · {p(f.pctConcluidos)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-1 text-[11px] text-slate-500">
+        Horas de atendimento (segunda a sábado, 9h–20h de Lisboa), desde a chegada do pedido. 1.ª proposta: a primeira
+        proposta (ou aceitação do valor) de um parceiro.
+      </p>
+    </div>
   );
 }
 
@@ -219,6 +280,8 @@ export default function CaminhoDosPedidos({ token }: { token: string | null }) {
               </div>
             ))}
           </div>
+
+          {c.tempos && <Tempos t={c.tempos} abrir={abrir} />}
 
           <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-xs text-slate-300">
             <span className="font-semibold text-white">A conta: </span>

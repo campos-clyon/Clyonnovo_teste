@@ -20,6 +20,7 @@ import { ensureNegociacoesTable, ensureProvidersSchema, ensureSimulatorOrdersTab
 import { instanteDaBase } from "./hora-de-lisboa";
 import { canalDoCodigo, codigoDaMensagem, codigoDoPedido } from "./origens-dos-clientes";
 import type { PedidoNoCaminho, RotinaDoArquivo } from "./caminho-dos-pedidos";
+import { aoClienteEm } from "./tempos-das-propostas";
 
 type Linha = Record<string, unknown>;
 const CACHE_MS = 2 * 60 * 1000;
@@ -57,7 +58,7 @@ export async function pedidosDoCaminhoDaBase(): Promise<PedidoNoCaminho[]> {
   const { eDeTeste } = await import("./lembrete-do-que-falta");
   const { reclamaDoAtendimento } = await import("./voz-da-vitoria");
 
-  const [pedidos, registos, lembretes, validades, seguimentos, passagens, recomendacoes, euPago, codigosDoWhatsApp, queixasDoWhatsApp] =
+  const [pedidos, registos, lembretes, validades, seguimentos, passagens, recomendacoes, euPago, codigosDoWhatsApp, queixasDoWhatsApp, propostas] =
     await Promise.all([
       ler(
         `SELECT o.id, o.createdAt, o.serviceType, o.status, o.contactName, o.contactEmail, o.contactPhone,
@@ -109,6 +110,7 @@ export async function pedidosDoCaminhoDaBase(): Promise<PedidoNoCaminho[]> {
           WHERE direccao = 'in' AND (${PISTAS_DE_QUEIXA.map(() => "texto LIKE ?").join(" OR ")})`,
         PISTAS_DE_QUEIXA.map((p) => `%${p}%`),
       ),
+      import("./tempos-das-propostas-na-base").then((m) => m.propostasDosPedidosDaBase()),
     ]);
 
   // O motivo escrito e quem cancelou, por pedido.
@@ -155,6 +157,7 @@ export async function pedidosDoCaminhoDaBase(): Promise<PedidoNoCaminho[]> {
       primeiroCodigo.get(tel) ??
       null;
     const c = cancelamento.get(id);
+    const pp = propostas.get(id);
     const estrelas = l.estrelas == null ? null : Number(l.estrelas);
     fora.push({
       id,
@@ -172,8 +175,14 @@ export async function pedidosDoCaminhoDaBase(): Promise<PedidoNoCaminho[]> {
       clienteCancelouNoRegisto: c?.autor === "cliente",
       canceladoNoSeguimento: canceladoNoSeguimento.has(id),
       arquivadoPor: arquivadoPor.get(id) ?? null,
-      comPropostas: sim(l.comProposta),
+      comPropostas: sim(l.comProposta) || (pp?.comPropostas ?? false),
       aoCliente: sim(l.vistoPeloCliente) || l.propostaEnviadaEm != null || l.valorUnicoEm != null,
+      primeiraPropostaEm: pp?.primeiraPropostaEm ?? null,
+      aoClienteEm: aoClienteEm(
+        instanteDaBase(l.propostaEnviadaEm as Date | string | null),
+        instanteDaBase(l.valorUnicoEm as Date | string | null),
+        pp?.vistoPeloClienteEm ?? null,
+      ),
       contratado: sim(l.aceite) || l.precoAceiteEm != null,
       concluido: sim(l.feito) || String(l.status ?? "") === "concluido" || l.concluidoEm != null,
       confirmado: sim(l.confirmado),

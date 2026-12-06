@@ -29,6 +29,7 @@
  */
 import { grupoDoServico } from "./service-categories";
 import { ORDEM_DOS_CANAIS, NOME_DO_CANAL, type Canal } from "./origens-dos-clientes";
+import { temposDasPropostas, type TemposDasPropostas } from "./tempos-das-propostas";
 import { diaEmLisboa, inicioDoDiaEmLisboa, inicioDoPeriodoEmLisboa, primeiroDoMesSeguinte } from "./hora-de-lisboa";
 
 /* ───────────────────────────── os períodos ───────────────────────────── */
@@ -140,6 +141,9 @@ export type PedidoNoCaminho = {
   estrelas: number | null;
   /** Recomendação enviada (d230). */
   recomendou: boolean;
+  /** A 1.ª proposta de um parceiro e o primeiro momento com propostas no cliente (`tempos-das-propostas.ts`). */
+  primeiraPropostaEm?: Date | null;
+  aoClienteEm?: Date | null;
 };
 
 export type EstadoFinal = "em_curso" | "contratado_por_fazer" | "concluido" | "cancelado" | "arquivado";
@@ -281,6 +285,8 @@ export type CaminhoDosPedidos = {
   ondeSePerde: Array<{ categoria: CategoriaDaPerda; rotulo: string; n: number; dosChegados: number }>;
   impressao: { reclamacoes: Caixa; positivas: Caixa; negativas: Caixa; recomendacoes: Caixa; avaliados: Caixa };
   foraDaConta: { repetidos: Caixa; deTeste: number };
+  /** Quanto tempo até à 1.ª proposta e às propostas no cliente, e a conversão por esse tempo (R1). */
+  tempos: TemposDasPropostas;
 };
 
 const pct = (parte: number, todo: number) => (todo > 0 ? Math.round((parte / todo) * 1000) / 10 : 0);
@@ -429,6 +435,16 @@ export function caminhoDosPedidos(
       avaliados: caixa(avaliados.map((p) => p.id)),
     },
     foraDaConta: { repetidos: caixa(repetidos.map((p) => p.id)), deTeste },
+    tempos: temposDasPropostas(
+      reais.map((p) => ({
+        id: p.id,
+        criadoEm: p.criadoEm,
+        primeiraPropostaEm: p.primeiraPropostaEm ?? null,
+        aoClienteEm: p.aoClienteEm ?? null,
+        contratado: contratado(p),
+        concluido: concluido(p),
+      })),
+    ),
   };
 }
 

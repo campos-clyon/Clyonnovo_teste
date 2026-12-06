@@ -99,6 +99,17 @@ export default function CaminhoDoPedido() {
             </table>
           </div>
 
+          {dados.tempos && (
+            <p className="text-xs text-slate-300">
+              Em horas de atendimento (seg–sáb, 9h–20h): 1.ª proposta em{" "}
+              <span className="font-semibold text-white">{tempoCurto(dados.tempos.medianaPrimeiraPropostaHoras)}</span>, propostas no cliente em{" "}
+              <span className={`font-semibold ${dados.tempos.meta.cumpre === false ? "text-coral-texto" : "text-white"}`}>
+                {tempoCurto(dados.tempos.medianaAoClienteHoras)}
+              </span>{" "}
+              (meta: menos de {dados.tempos.meta.medianaAoClienteHoras} h) · {dados.tempos.aoClienteEm3h.percentagem.toString().replace(".", ",")} % em menos de 3 h.
+            </p>
+          )}
+
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <h3 className="text-xs font-semibold text-slate-300">Por origem</h3>
@@ -136,7 +147,7 @@ export default function CaminhoDoPedido() {
           </div>
           <p className="text-[11px] text-slate-500">
             Sem contas de teste. «Adjudicados sem passagem à equipa»: {dados.adjudicadosSemPassagem}. As passagens contam-se desde
-            03/12/2026; «1.ª proposta», «Ao cliente» e «Aceite» ainda não têm hora, por isso não têm tempo.
+            03/12/2026; «Aceite» ainda não tem hora, por isso não tem tempo. «1.ª proposta»: a primeira proposta (ou aceitação) de um parceiro.
           </p>
         </div>
       )}
