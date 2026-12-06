@@ -17,10 +17,13 @@ import { IMAGEM_DE_PARTILHA, og } from "@/lib/open-graph";
 import { emTerra } from "@/lib/preposicao-da-terra";
 import {
   exemplosDaListaNumaFrase,
+  HORAS_DA_MUDANCA_NUMA_FRASE,
   minimoDaListaEmTexto,
   ofertaDaMudanca,
   precoDaMudancaNaCabeca,
   precoDaMudancaNaDescricao,
+  desdeDaListaEmTexto,
+  NA_REFERENCIA_DA_MUDANCA,
   type PrecoPublicoDasMudancas,
 } from "@/lib/preco-publico-das-mudancas";
 import { AO_FIM_DE_SEMANA, PROMESSA_DO_PRAZO } from "@/lib/promessas-publicas";
@@ -40,12 +43,13 @@ import { PEDIR_MUDANCA, TIPOS_DE_MUDANCA } from "@/lib/tipos-de-mudanca";
  */
 
 const CAMINHO = "/mudancas-baratas";
-const titulo = "Mudanças Baratas em Lisboa: como pagar menos";
-const H1 = "Mudanças baratas em Lisboa e Margem Sul";
+// d243 (06-12-2026): a mesma página responde a «quanto custa» — o preço por hora e o mínimo no topo.
+const titulo = "Mudanças Baratas em Lisboa: quanto custa";
+const H1 = "Mudanças baratas em Lisboa: quanto custa";
 
 const descricaoCom = (preco: PrecoPublicoDasMudancas) =>
   descricaoQueCabe([
-    `Como pagar menos numa mudança: equipa de 2, menos horas, a data certa. À hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}.`,
+    `Quanto custa uma mudança barata: à hora, ${precoDaMudancaNaDescricao(preco, { comparar: false })}. Equipa de 2, menos horas, a data certa.`,
     "Compare parceiros aprovados.",
     "Orçamento grátis.",
   ]);
@@ -67,6 +71,55 @@ export async function generateMetadata(): Promise<Metadata> {
 function minimoEmTexto(preco: PrecoPublicoDasMudancas): string {
   return minimoDaListaEmTexto(preco) ?? `${MINIMO_DE_HORAS} horas`;
 }
+
+/**
+ * d243: a resposta curta do topo — o preço por hora e o mínimo, pelas funções do preço público
+ * (com parceiros na lista, o «desde» deles; sem eles, a referência da tabela).
+ */
+function respostaCurta(preco: PrecoPublicoDasMudancas): { hora: string; resto: string } {
+  const total = "O total são as horas feitas, mais os km acima dos incluídos e o material, se o pedir.";
+  const exemplos = exemplosDaListaNumaFrase(preco);
+  if (preco.tipo === "parceiros") {
+    return {
+      hora: `Uma mudança em Lisboa paga-se à hora, ao preço do parceiro escolhido: ${desdeDaListaEmTexto(preco)}.`,
+      resto: `O mínimo é de ${minimoEmTexto(preco)}. ${total}${exemplos ? ` ${exemplos}` : ""}`,
+    };
+  }
+  const naReferencia = NA_REFERENCIA_DA_MUDANCA.charAt(0).toUpperCase() + NA_REFERENCIA_DA_MUDANCA.slice(1);
+  return { hora: `Uma mudança em Lisboa paga-se à hora, ao preço do parceiro escolhido. ${naReferencia}.`, resto: total };
+}
+
+/** d243: o que faz o total subir ou descer — as mesmas regras da folha do dia. */
+const O_QUE_MUDA_O_PRECO: Array<{ titulo: string; texto: string }> = [
+  {
+    titulo: "As horas",
+    texto: `É o que mais pesa: paga-se o tempo da equipa, do início da carga ao fim da descarga. Na tabela de referência, ${HORAS_DA_MUDANCA_NUMA_FRASE}.`,
+  },
+  {
+    titulo: "O tamanho da equipa",
+    texto: "Com 2 pessoas a hora é mais barata; com 3, a mudança acaba mais depressa. Cada parceiro diz o preço da hora para a equipa inteira.",
+  },
+  {
+    titulo: "A distância",
+    texto: "Cada parceiro inclui uns km no preço; acima disso, conta os km a mais, ida e volta. Uma mudança dentro de Lisboa raramente passa dos incluídos.",
+  },
+  {
+    titulo: "Os acessos",
+    texto: "Andares sem elevador, escadas estreitas e a carrinha longe da porta somam tempo — e o tempo é o que se paga.",
+  },
+  {
+    titulo: "O material e a desmontagem",
+    texto: "Caixas, plástico e cobertores vão à parte, se o parceiro os levar. Desmontar e montar móveis conta-se peça a peça, na proposta.",
+  },
+];
+
+/** d243: como funciona com os parceiros, em quatro passos. */
+const COMO_FUNCIONA: string[] = [
+  "Descreva a mudança no simulador: de onde, para onde, a tipologia e os acessos.",
+  "Veja os parceiros disponíveis para esse dia, cada um com a nota de quem já trabalhou com ele, o preço por hora e o mínimo de horas.",
+  "Escolha um. O preço da hora fica congelado no pedido.",
+  "No dia, o parceiro faz a mudança com a equipa e a viatura dele. O total sai das horas, dos km e do material que confirma na folha do dia.",
+];
 
 const ONDE_SE_POUPA = (preco: PrecoPublicoDasMudancas): Array<{ titulo: string; texto: string; ligacao?: { href: string; texto: string } }> => [
   {
@@ -134,8 +187,13 @@ const faqsCom = (preco: PrecoPublicoDasMudancas): Array<{ question: string; answ
       "Com poucos volumes, sem escadas e com ajuda, pode compensar. Faça a conta inteira: o aluguer, o combustível, as portagens, o seu tempo e o risco de partir alguma coisa pelo caminho. Numa casa inteira, com andares sem elevador, a conta muda muito.",
   },
   {
-    question: "Quanto custa uma mudança barata, na prática?",
+    question: "Quanto custa uma mudança barata em Lisboa?",
     answer: `${precoDaMudancaNaCabeca(preco)}${exemplosDaListaNumaFrase(preco) ? ` ${exemplosDaListaNumaFrase(preco)}` : ""} O total sai das horas, dos km e do material que confirma na folha do dia.`,
+  },
+  {
+    question: "O que faz subir o preço de uma mudança?",
+    answer:
+      "As horas a mais: muita coisa por embalar, andares sem elevador, a carrinha longe da porta e esperas. Depois, os km acima dos que o parceiro inclui e o material de proteção, se o pedir.",
   },
   {
     question: "Pedir propostas custa alguma coisa?",
@@ -148,6 +206,7 @@ export default async function MudancasBaratasPage() {
   const faqs = faqsCom(preco);
   const url = `${SITE_URL}${CAMINHO}`;
   const oferta = ofertaDaMudanca(preco);
+  const resposta = respostaCurta(preco);
 
   const schema = {
     "@context": "https://schema.org",
@@ -157,7 +216,7 @@ export default async function MudancasBaratasPage() {
         "@id": `${url}#service`,
         serviceType: "Mudanças residenciais",
         name: H1,
-        description: "Como pagar menos numa mudança à hora, com propostas de parceiros aprovados em Lisboa, na Margem Sul e em Setúbal.",
+        description: "Quanto custa e como pagar menos numa mudança à hora, com propostas de parceiros aprovados em Lisboa, na Margem Sul e em Setúbal.",
         url,
         image: `${SITE_URL}${IMAGEM_DE_PARTILHA.url}`,
         provider: PRESTADOR,
@@ -190,12 +249,16 @@ export default async function MudancasBaratasPage() {
       {/* ── Topo ── */}
       <section className="mx-auto max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-12">
         <h1 className="text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-5xl">{H1}</h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+        {/* d243: a resposta directa, antes de tudo — o preço por hora, o mínimo e de onde sai o total. */}
+        <div className="mt-5 max-w-3xl rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <p className="text-base font-semibold leading-relaxed text-slate-900 sm:text-lg">{resposta.hora}</p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">{resposta.resto}</p>
+        </div>
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
           Uma mudança barata não é a que anuncia a hora mais baixa: é a que acaba em menos horas, com a equipa certa e sem
           surpresas na conta. Na CLYON a mudança paga-se à hora, ao preço do parceiro escolhido, e vê o preço
           de cada um antes de decidir. {PROMESSA_DO_PRAZO}
         </p>
-        <p className="mt-3 max-w-2xl text-base font-semibold text-slate-800">{precoDaMudancaNaCabeca(preco)}</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <Link
             href={PEDIR_MUDANCA}
@@ -209,6 +272,19 @@ export default async function MudancasBaratasPage() {
           >
             <Phone className="h-4 w-4" aria-hidden="true" /> Ligar {BUSINESS_PHONE}
           </a>
+        </div>
+      </section>
+
+      {/* ── O que muda o preço (d243) ── */}
+      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">O que muda o preço de uma mudança</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {O_QUE_MUDA_O_PRECO.map((d) => (
+            <div key={d.titulo} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h3 className="text-base font-bold text-slate-900">{d.titulo}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-700">{d.texto}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -267,6 +343,19 @@ export default async function MudancasBaratasPage() {
         </div>
       </section>
 
+      {/* ── Como funciona com os parceiros (d243) ── */}
+      <section className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+        <h2 className="text-2xl font-bold text-slate-900">Como funciona com os parceiros</h2>
+        <ol className="mt-4 space-y-3">
+          {COMO_FUNCIONA.map((passo, i) => (
+            <li key={passo} className="flex gap-3 text-base leading-relaxed text-slate-700">
+              <span className="font-bold text-emerald-700">{i + 1}.</span>
+              <span>{passo}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* ── Comparar propostas ── */}
       <section className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
         <h2 className="text-2xl font-bold text-slate-900">Comparar propostas sem cair no barato que sai caro</h2>
@@ -285,7 +374,7 @@ export default async function MudancasBaratasPage() {
 
       {/* ── Perguntas ── */}
       <section className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <FAQSection title="Perguntas sobre mudanças baratas" faqs={faqs} includeSchema={false} />
+        <FAQSection title="Perguntas sobre o preço de uma mudança barata" faqs={faqs} includeSchema={false} />
       </section>
 
       {/* ── Por cidade ── */}

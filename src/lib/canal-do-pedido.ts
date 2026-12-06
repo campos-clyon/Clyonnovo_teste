@@ -8,7 +8,15 @@
  * Pedidos antigos não a têm, e então não se diz nada.
  */
 
-import { CANAIS, CODIGO_DO_ANUNCIO, eAnuncioSemGclid, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
+import {
+  CANAIS,
+  CODIGO_DO_ANUNCIO,
+  eAnuncioSemGclid,
+  letraDoCanal,
+  lerCodigoDeOrigem,
+  nomeDoAssistenteDeIA,
+  type LetraDoCanal,
+} from "./codigo-de-origem";
 import type { OrigemDaVisita } from "./origem-da-visita";
 import { linhaDoQueValoriza, lerOQueValoriza } from "./vender-com-cabeca";
 import { origemDitaNoCartao } from "./veio-por";
@@ -35,6 +43,9 @@ export function canalDaOrigem(o: Origem | null | undefined): string | null {
   // d237: o clique no anúncio a quem se tirou o gclid (sem o «Aceitar») — ver eAnuncioSemGclid.
   if (eAnuncioSemGclid(o as OrigemDaVisita)) return "Google Ads";
   if (!fonte) return campanha ? `campanha ${campanha}` : null;
+  // d243: um assistente de IA diz-se pelo nome — «Outro site · ChatGPT», «Outro site · DeepSeek».
+  const ia = nomeDoAssistenteDeIA(fonte);
+  if (ia) return comCampanha(`${CANAIS.O} · ${ia}`);
   if (meio === "organic") return `${fonte} (orgânico)`;
   if (meio === "referral" || !meio) return comCampanha(fonte);
   return comCampanha(`${fonte} · ${meio}`);

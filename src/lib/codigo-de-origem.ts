@@ -108,8 +108,49 @@ export function numeroDaPagina(caminho: string): number {
  */
 /** Os motores de pesquisa além do Google. */
 const OUTROS_MOTORES = /(^|\.)(bing|duckduckgo|brave|ecosia|yahoo|yandex|qwant|startpage|baidu)\./;
-/** Assistentes de IA: um site de fora (O), mesmo com «google» no nome. */
-const ASSISTENTES_DE_IA = /(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|claude\.ai)$/;
+/**
+ * Assistentes de IA: um site de fora (O), mesmo com «google» no nome. Cada um
+ * com o nome que o backoffice escreve — «Outro site · ChatGPT» (d243,
+ * 06-12-2026: juntaram-se o DeepSeek, a Meta AI, o copilot.com, o
+ * chat.openai.com, o Grok, o You.com, o Phind, o Poe, o Mistral e o Bard).
+ */
+export const NOMES_DOS_ASSISTENTES_DE_IA: ReadonlyArray<readonly [dominio: string, nome: string]> = [
+  ["chatgpt.com", "ChatGPT"],
+  ["chat.openai.com", "ChatGPT"],
+  ["openai.com", "ChatGPT"],
+  ["perplexity.ai", "Perplexity"],
+  ["gemini.google.com", "Gemini"],
+  ["bard.google.com", "Gemini"],
+  ["copilot.microsoft.com", "Copilot"],
+  ["copilot.com", "Copilot"],
+  ["claude.ai", "Claude"],
+  ["chat.deepseek.com", "DeepSeek"],
+  ["deepseek.com", "DeepSeek"],
+  ["meta.ai", "Meta AI"],
+  ["grok.com", "Grok"],
+  ["x.ai", "Grok"],
+  ["you.com", "You.com"],
+  ["phind.com", "Phind"],
+  ["poe.com", "Poe"],
+  ["chat.mistral.ai", "Mistral"],
+  ["mistral.ai", "Mistral"],
+];
+
+/** O nome do assistente de IA deste site («chat.deepseek.com» → «DeepSeek»), ou null. */
+export function nomeDoAssistenteDeIA(site: string | null | undefined): string | null {
+  const host = (site ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .split(/[/?#:]/)[0]
+    .replace(/^www\./, "");
+  if (!host) return null;
+  for (const [dominio, nome] of NOMES_DOS_ASSISTENTES_DE_IA) {
+    if (host === dominio || host.endsWith(`.${dominio}`)) return nome;
+  }
+  return null;
+}
+
 /** Quem já estava em contacto connosco: o email, o WhatsApp, o pagamento, as páginas de ensaio. */
 const JA_EM_CONTACTO =
   /(^|\.)(com\.google\.android\.gm|mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|l\.wl\.co|wa\.me|whatsapp\.com|eupago\.pt|vercel\.app)$/;
@@ -132,7 +173,7 @@ export function letraDoCanal(origem: OrigemDaVisita | null): LetraDoCanal {
   if (eAnuncioSemGclid(origem)) return "A";
   if (/instagram/.test(fonte) || fonte === "ig") return "I";
   if (/facebook/.test(fonte) || fonte === "fb") return "F";
-  if (ASSISTENTES_DE_IA.test(fonte)) return "O";
+  if (nomeDoAssistenteDeIA(fonte)) return "O";
   if (JA_EM_CONTACTO.test(fonte)) return "D";
   if (/google/.test(fonte)) return "G";
   if (OUTROS_MOTORES.test(fonte) || fonte === "bing" || fonte === "duckduckgo") return "G";

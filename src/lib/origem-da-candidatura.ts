@@ -1,5 +1,5 @@
 import type { OrigemDaVisita } from "./origem-da-visita";
-import { CANAIS, PAGINAS, letraDoCanal, numeroDaPagina, type LetraDoCanal } from "./codigo-de-origem";
+import { CANAIS, PAGINAS, letraDoCanal, nomeDoAssistenteDeIA, numeroDaPagina, type LetraDoCanal } from "./codigo-de-origem";
 import { caminhoDoSite } from "./pagina-anterior";
 import { concelhoPorId, type IdDoConcelho } from "./concelhos-da-cobertura";
 
@@ -126,7 +126,8 @@ export function lerOrigemDaCandidatura(o: OrigemDaCandidatura | null): string | 
   // «Outro site» diz qual; nos outros canais o nome já o diz.
   if (letra === "O") {
     const quem = o.referrer ?? o.utm_source;
-    if (quem) partes.push(`por ${quem}`);
+    // d243: um assistente de IA pelo nome («por DeepSeek»), o resto pelo site.
+    if (quem) partes.push(`por ${nomeDoAssistenteDeIA(quem) ?? quem}`);
   }
   partes.push(o.vindoDe ? `veio de: ${PAGINAS[numeroDaPagina(o.vindoDe)]} (${o.vindoDe})` : "entrou direto na página da candidatura");
   // A zona do anúncio (d16, 04-11-2026).

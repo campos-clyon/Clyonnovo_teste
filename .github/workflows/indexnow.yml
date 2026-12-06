@@ -1,0 +1,55 @@
+# AVISAR O BING DAS PÁGINAS QUE MUDARAM, DEPOIS DE CADA PUBLICAÇÃO — d243 (06-12-2026).
+#
+# Quando a Vercel diz ao GitHub que a publicação da produção ficou pronta
+# («deployment_status» = «success», como o aquecer-cache.yml), este workflow
+# corre scripts/indexnow.mjs com --dias 1: só as páginas cuja data no sitemap
+# (src/lib/datas-das-paginas.ts) é de hoje ou de ontem. Nada mudou no
+# conteúdo → o script não envia nada.
+#
+# SEM SEGREDOS: a chave do IndexNow é pública por desenho — está em
+# public/<chave>.txt e o motor vai lá buscá-la para provar que o site é nosso.
+# O IndexNow avisa o Bing (e o Yandex, o Seznam e o Naver); o Google não o usa.
+name: Avisar o IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Páginas alteradas nos últimos N dias"
+        required: false
+        default: "1"
+
+# Uma publicação de cada vez; a seguinte não cancela a que já está a enviar.
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  avisar:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: scripts/indexnow.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      # O domínio passa para a publicação nova uns segundos depois do «success».
+      - name: Esperar que o domínio aponte para a publicação nova
+        run: sleep 30
+
+      - name: Avisar
+        env:
+          DIAS: ${{ github.event.inputs.dias || '1' }}
+        run: node scripts/indexnow.mjs --dias "$DIAS"

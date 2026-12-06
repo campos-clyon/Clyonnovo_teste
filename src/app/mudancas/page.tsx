@@ -424,7 +424,7 @@ export default async function MudancasPage() {
               </Link>
               {" · "}
               <Link href="/mudancas-baratas" className="font-semibold text-emerald-700 hover:underline">
-                Mudanças baratas: como pagar menos sem arriscar
+                Mudanças baratas em Lisboa: quanto custa e como pagar menos
               </Link>
             </p>
 

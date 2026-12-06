@@ -125,7 +125,8 @@ describe("d196) títulos, H1 e descrições sem canibalização", () => {
     for (const [f, titulo] of [
       ["src/app/transporte-de-moveis/page.tsx", "Transporte de Móveis em Lisboa: sofá, cama, roupeiro"],
       ["src/app/pequenas-mudancas/page.tsx", "Pequenas Mudanças em Lisboa: estúdio, T0 e T1"],
-      ["src/app/mudancas-baratas/page.tsx", "Mudanças Baratas em Lisboa: como pagar menos"],
+      // d243 (06-12-2026): a página passou a responder «quanto custa».
+      ["src/app/mudancas-baratas/page.tsx", "Mudanças Baratas em Lisboa: quanto custa"],
     ] as const) {
       expect(ler(f), f).toContain(`const titulo = "${titulo}";`);
       expect(cabeNoGoogle(titulo), tituloCompleto(titulo)).toBe(true);

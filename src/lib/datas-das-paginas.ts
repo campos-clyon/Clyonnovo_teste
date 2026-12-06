@@ -25,7 +25,8 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   // 03-12-2026 (d196, SEO das mudanças): títulos e descrições das mudanças sem o valor no título, guia próprio
   // nas 8 cidades principais e um parágrafo nas outras, /mudancas-baratas nova, o hub com FAQ novas e a
   // página inicial com as mudanças por zona.
-  "/mudancas-baratas": "2026-12-04",
+  // 06-12-2026 (d243): «quanto custa» — o preço por hora e o mínimo no topo, o que muda o preço e como funciona.
+  "/mudancas-baratas": "2026-12-06",
   "/mudancas/lisboa": "2026-12-03",
   "/mudancas/alcochete": "2026-12-03",
   "/mudancas/barreiro": "2026-12-03",
@@ -119,7 +120,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/precos/esvaziamento-de-casas": "2026-11-17",
   // 03-12-2026 (d198): liga aos guias das horas e do km.
   // 04-12-2026 (d209): o preço novo das mudanças (58/65 €/h, deslocação até 20 km e 1,50 € por km a mais).
-  "/precos/mudancas": "2026-12-04",
+  "/precos/mudancas": "2026-12-06",
   "/contactos": "2026-12-05",
   "/servicos/esvaziamento-apartamento": "2026-11-26",
   "/servicos/manutencao-casa": "2026-11-26",

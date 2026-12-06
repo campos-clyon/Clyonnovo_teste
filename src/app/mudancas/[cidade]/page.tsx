@@ -588,7 +588,7 @@ export default async function MudancasCidadePage({ params }: Props) {
         <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {[
             ...guiasDaCidade(c),
-            { href: "/mudancas-baratas", titulo: `Mudanças baratas: como pagar menos ${emTerra(c.nome)}` },
+            { href: "/mudancas-baratas", titulo: `Mudanças baratas: quanto custa e como pagar menos ${emTerra(c.nome)}` },
           ].map((g) => (
             <li key={g.href}>
               <Link href={g.href} className="block rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-emerald-400 hover:text-emerald-700">

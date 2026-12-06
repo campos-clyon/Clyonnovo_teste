@@ -53,6 +53,8 @@ export default async function PrecoDasMudancasPage() {
         porConcelho: "mudancas",
         relacionados: [
           { href: "/mudancas", titulo: "Mudanças em Lisboa, Margem Sul e Setúbal" },
+          // d243: o preço por hora, o mínimo e como pagar menos.
+          { href: "/mudancas-baratas", titulo: "Mudanças baratas em Lisboa: quanto custa" },
           { href: "/pequenas-mudancas", titulo: "Pequenas mudanças" },
           { href: "/transporte-de-moveis", titulo: "Transporte de móveis" },
           { href: "/blog/quanto-custa-uma-mudanca-em-lisboa", titulo: "Quanto custa uma mudança em Lisboa" },
