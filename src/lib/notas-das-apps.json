@@ -1,6 +1,11 @@
 {
   "pro": [
     {
+      "id": "pro-2026-12-06",
+      "nota": "Pode entrar com a impressão digital ou o rosto do telemóvel, sem escrever a palavra-passe. Depois de entrar, a app pergunta se quer; liga-se e desliga-se em Conta.",
+      "updates": []
+    },
+    {
       "id": "pro-2026-12-04-3",
       "nota": "Ao propor, os atalhos e o exemplo do campo partem do valor sugerido pela CLYON. O seu custo fica em «Ver o seu custo»: é só o seu chão. Muito abaixo do sugerido, a app pergunta antes de enviar.",
       "updates": []
@@ -222,6 +227,11 @@
     }
   ],
   "cliente": [
+    {
+      "id": "cliente-2026-12-06",
+      "nota": "Pode entrar com a impressão digital ou o rosto do telemóvel, sem escrever a palavra-passe. Depois de entrar, a app pergunta se quer; liga-se e desliga-se no Perfil.",
+      "updates": []
+    },
     {
       "id": "cliente-2026-12-05",
       "nota": "Com duas ou mais propostas, uma linha por cima da lista explica porque é que os valores são diferentes. Toque nela para ler.",

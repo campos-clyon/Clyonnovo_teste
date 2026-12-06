@@ -176,7 +176,8 @@ describe("repor a palavra-passe, desmarcar o dia e desligar os avisos", () => {
   it("desligar fica guardado: a app não os volta a ligar sozinha ao abrir", () => {
     const SESSAO = ler("app-pro/src/estado/Sessao.tsx");
     expect(SESSAO).not.toMatch(/void ligarAvisos\(\)/);
-    expect((SESSAO.match(/void ligarAvisosSeQuiser\(\)/g) ?? []).length).toBe(3);
+    // d231: a renovação ao abrir e o «depois de entrar» (palavra-passe e link do email) — dois sítios.
+    expect((SESSAO.match(/void ligarAvisosSeQuiser\(\)/g) ?? []).length).toBe(2);
     const CONTA = ler("app-pro/src/app/(app)/conta.tsx");
     expect(CONTA).toContain('titulo="Desligar os avisos"');
     expect(CONTA).toContain("desligarAvisosPorEscolha()");

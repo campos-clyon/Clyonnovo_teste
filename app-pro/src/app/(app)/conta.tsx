@@ -6,7 +6,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../../componentes/Texto";
-import { Botao, Caixa, Escolhas, Etiqueta, ItemDoMenu, Mensagem, TituloDaCaixa } from "../../componentes/ui";
+import { Botao, Caixa, Escolhas, Etiqueta, Interruptor, ItemDoMenu, Mensagem, TituloDaCaixa } from "../../componentes/ui";
 import { useGravouComSucesso } from "../../componentes/Guardado";
 import { useConta } from "../../estado/Conta";
 import { useSessao } from "../../estado/Sessao";
@@ -32,6 +32,9 @@ import {
   type SeccaoComFalta,
 } from "../../lib/conta";
 import { ESPACO, escolherModo, LETRA, useCores, useModo } from "../../tema";
+import { activarBiometria, biometriaDisponivel, desligarBiometria } from "../../lib/biometria";
+import { lerEstadoDaBiometria } from "../../lib/sessao";
+import { dicaDoInterruptor, rotuloDoInterruptor, type TipoDeBiometria } from "../../../../src/lib/entrar-com-biometria";
 
 /**
  * A CONTA — fase 4, 18-10-2026: o «A minha conta» do painel. Cada linha abre o
@@ -171,6 +174,8 @@ export default function Conta() {
               : "Sempre azul-noite: cansa menos a vista à noite."}
         </Text>
       </Caixa>
+
+      <EntrarComBiometria />
 
       <AvisosNoTelemovel />
 
@@ -347,6 +352,57 @@ function AvisosNoWhatsApp({ perfil, aoMudar }: { perfil: Perfil; aoMudar: () => 
       </Text>
       {erro ? <Mensagem texto={erro} /> : null}
       <Botao titulo="Sim, avisem-me no WhatsApp" ocupado={aTratar} aoCarregar={() => void mudar(true)} />
+    </Caixa>
+  );
+}
+
+/**
+ * «ENTRAR COM A IMPRESSÃO DIGITAL» — d231 (06-12-2026). Só aparece num
+ * telemóvel com biometria registada (e numa build com o módulo). Ligar pede a
+ * impressão digital para guardar a sessão no cofre; desligar devolve-a ao
+ * lugar de sempre.
+ */
+function EntrarComBiometria() {
+  const [tipo, setTipo] = useState<TipoDeBiometria | null>(null);
+  const [activa, setActiva] = useState(false);
+  const [aMudar, setAMudar] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const ler = useCallback(() => {
+    void biometriaDisponivel().then(setTipo);
+    void lerEstadoDaBiometria().then((e) => setActiva(e.activa));
+  }, []);
+  useFocusEffect(ler);
+
+  if (!tipo) return null;
+
+  async function mudar(quer: boolean) {
+    setAMudar(true);
+    setErro(null);
+    try {
+      if (quer) {
+        if (!(await activarBiometria())) setErro("Não ficou ativa. Tente outra vez e confirme no telemóvel.");
+      } else {
+        await desligarBiometria();
+      }
+    } catch {
+      setErro("Não foi possível mudar agora. Tente outra vez.");
+    } finally {
+      setAMudar(false);
+      ler();
+    }
+  }
+
+  return (
+    <Caixa>
+      <Interruptor
+        rotulo={rotuloDoInterruptor(tipo)}
+        dica={dicaDoInterruptor(activa)}
+        valor={activa}
+        desactivado={aMudar}
+        aoMudar={(v) => void mudar(v)}
+      />
+      {erro ? <Mensagem tom="aviso" texto={erro} /> : null}
     </Caixa>
   );
 }

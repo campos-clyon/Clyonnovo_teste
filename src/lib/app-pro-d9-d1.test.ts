@@ -268,6 +268,8 @@ describe("d9 (2) e d14 — o envio de um ficheiro: as duas vias e a frase certa"
         "expo-image-manipulator",
         "expo-image-picker",
         "expo-linking",
+        // d231 (06-12-2026): o único módulo nativo novo, aprovado com build nova (entrar com a impressão digital).
+        "expo-local-authentication",
         "expo-notifications",
         "expo-router",
         "expo-secure-store",

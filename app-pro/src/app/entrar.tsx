@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Botao, Mensagem } from "../componentes/ui";
 import { useSessao } from "../estado/Sessao";
 import { ErroDaApi } from "../lib/api";
+import { botaoDeDesbloquear } from "../../../src/lib/entrar-com-biometria";
 import { ESPACO, LETRA, RAIO, useCores } from "../tema";
 
 /**
@@ -17,11 +18,25 @@ import { ESPACO, LETRA, RAIO, useCores } from "../tema";
  * chega por email abre a app. Quem ainda não é parceiro
  * candidata-se aqui mesmo, no ecrã «registo» (20-10-2026) — antes abria a
  * página do site; e o link da palavra-passe que lhe chega depois abre a app.
+ *
+ * d231 (06-12-2026): com a impressão digital activa e o pedido do telemóvel
+ * cancelado, o primeiro botão é «Entrar com a impressão digital» (tenta outra
+ * vez); a palavra-passe continua por baixo. Se o cofre já não abre, diz porquê.
  */
 export default function Entrar() {
   const c = useCores();
   const margens = useSafeAreaInsets();
-  const { entrar } = useSessao();
+  const { entrar, bloqueada, desbloquear, avisoDaBiometria } = useSessao();
+  const [aDesbloquear, setADesbloquear] = useState(false);
+
+  async function aoDesbloquear() {
+    setADesbloquear(true);
+    try {
+      await desbloquear();
+    } finally {
+      setADesbloquear(false);
+    }
+  }
   const [email, setEmail] = useState("");
   const [palavraPasse, setPalavraPasse] = useState("");
   const [ver, setVer] = useState(false);
@@ -61,6 +76,11 @@ export default function Entrar() {
         <Text style={[estilos.subtitulo, { color: c.suave }]}>
           Entre com a conta de profissional que usa no painel da CLYON.
         </Text>
+
+        {bloqueada ? (
+          <Botao titulo={botaoDeDesbloquear(bloqueada)} aoCarregar={() => void aoDesbloquear()} ocupado={aDesbloquear} />
+        ) : null}
+        {avisoDaBiometria ? <Mensagem tom="aviso" texto={avisoDaBiometria} /> : null}
 
         <View style={estilos.formulario}>
           <Text style={[estilos.rotulo, { color: c.tinta }]}>Email</Text>
@@ -105,7 +125,7 @@ export default function Entrar() {
             </Pressable>
           </View>
           {erro ? <Mensagem texto={erro} /> : null}
-          <Botao titulo="Entrar" aoCarregar={aoEntrar} ocupado={aEntrar} />
+          <Botao titulo="Entrar" tipo={bloqueada ? "secundario" : undefined} aoCarregar={aoEntrar} ocupado={aEntrar} />
         </View>
 
         {/* Versão 12: pede-se aqui, e o link do email abre a app (`repor.tsx`). */}

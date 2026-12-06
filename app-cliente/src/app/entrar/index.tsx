@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { RolagemComTeclado } from "../../componentes/Teclado";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Entrada } from "../../componentes/Entrada";
+import { TentarOutraVez } from "../../componentes/EntrarComBiometria";
 import { Text } from "../../componentes/Texto";
 import { Aviso, Paragrafo, Titulo } from "../../componentes/ui";
 import { useCatalogo } from "../../estado/Catalogo";
@@ -50,6 +51,8 @@ export default function Entrar() {
           <Titulo>Entrar na CLYON</Titulo>
           <Paragrafo suave>Entre para enviar pedidos e receber as propostas no telemóvel.</Paragrafo>
           {aviso ? <Aviso texto={aviso.texto} tom={aviso.tom} /> : null}
+          {/* d231: com a impressão digital activa e o pedido do telemóvel cancelado. */}
+          <TentarOutraVez />
           {guardado && depois?.para === "resumo" ? (
             <View style={{ borderRadius: 18, backgroundColor: CORES.marcaSuave, padding: 14, gap: 4 }}>
               <Text titulo style={{ color: CORES.tinta, fontSize: 15, fontWeight: "600" }}>

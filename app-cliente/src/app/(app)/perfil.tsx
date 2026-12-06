@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Entrada } from "../../componentes/Entrada";
+import { InterruptorDaBiometria, TentarOutraVez } from "../../componentes/EntrarComBiometria";
 import { Grupo, Linha, LinhasDaAjuda } from "../../componentes/Linhas";
 import { PalavraPasseDaConta } from "../../componentes/PalavraPasseDaConta";
 import { useGravouComSucesso } from "../../componentes/Guardado";
@@ -136,6 +137,7 @@ function SemConta() {
           Entrar na CLYON
         </Text>
         <Paragrafo suave>Com conta, os pedidos ficam guardados e as propostas chegam ao telemóvel.</Paragrafo>
+        <TentarOutraVez />
         <Entrada depois={{ para: "pedidos" }} aoEntrar={() => void seguirDepoisDeEntrar({ para: "pedidos" })} />
       </View>
       <OsMeusPedidos comConta={false} />
@@ -371,6 +373,8 @@ function ComConta() {
 
       {/* Só «Sair», e «Apagar a conta» pequeno por baixo, com duas confirmações (dono, 30-10-2026). */}
       <Grupo titulo="Conta">
+        {/* d231: entrar com a impressão digital ou o rosto. */}
+        <InterruptorDaBiometria />
         <PalavraPasseDaConta />
         <Linha icone="log-out-outline" titulo="Sair" texto="Os pedidos ficam na conta" aoCarregar={() => void sair()} ultima />
       </Grupo>

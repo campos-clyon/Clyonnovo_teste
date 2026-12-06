@@ -59,7 +59,18 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "A CLYON usa o Face ID para entrar sem escrever a palavra-passe, se o ativar."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "A CLYON usa o Face ID para entrar sem escrever a palavra-passe, se o ativar."
+        }
+      ],
       [
         "expo-notifications",
         {
