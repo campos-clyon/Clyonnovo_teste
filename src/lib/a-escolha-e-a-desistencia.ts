@@ -68,13 +68,25 @@ const FIM =
 const DO_PEDIDO =
   "(?: (?:de nada|de vo[c]es|dos vossos servicos|da vossa ajuda|do vosso servico|d[oa] (?:servico|pedido|recolha|mudanca|esvaziamento|orcamento|trabalho|reparacao|proposta|propostas)))";
 
+/**
+ * «Já está feito» — d235. Só é desistência ANTES de haver parceiro contratado
+ * (o trabalho fez-se por outro lado); com contratado, é o trabalho dele que
+ * ficou feito, e não se lê como desistência (`dizQueJaEstaFeito`).
+ */
+const JA_ESTA_FEITO = "\\bja (?:esta|foi|ficou) (?:tudo )?feito";
+
+/** A frase é o «já está feito» (e não outra desistência)? Pura. Com contratado, quem chama não cancela. */
+export function dizQueJaEstaFeito(texto: string | null | undefined): boolean {
+  return new RegExp(JA_ESTA_FEITO).test(normalizar(String(texto ?? "")));
+}
+
 const DESISTENCIAS: readonly RegExp[] = [
   // PT — já tem outra opção / outra empresa / quem faça.
   /\bja (?:tenho|temos) (?:outra|outro) (?:opcao|empresa|solucao|proposta|pessoa|parceiro|orcamento|servico|alternativa)\b/,
   /\bja (?:tenho|temos) quem (?:faca|o faca|me faca|nos faca|trate|leve)\b/,
   new RegExp(`\\bja (?:tenho|temos) (?:outra|outro)${FIM}`),
-  /\bja (?:arranjei|arranjamos|encontrei|encontramos|contratei|contratamos|escolhi|escolhemos|fechei|fechamos|marquei|marcamos) (?:outra|outro|alguem|quem|uma empresa|um parceiro|uma pessoa)\b/,
-  /\b(?:escolhi|escolhemos|optei|optamos|contratei|contratamos|fechei|fechamos|avancei|avancamos|fui|fomos|resolvi|resolvemos) (?:por |com |pela |pelo |a |o )?(?:outra|outro) (?:empresa|opcao|proposta|solucao|pessoa|parceiro|servico|orcamento)\b/,
+  /\bja (?:arranjei|arranjamos|encontrei|encontramos|contratei|contratamos|contratualizei|contratualizamos|adjudiquei|adjudicamos|escolhi|escolhemos|fechei|fechamos|marquei|marcamos) (?:outra|outro|alguem|quem|uma empresa|um parceiro|uma pessoa)\b/,
+  /\b(?:escolhi|escolhemos|optei|optamos|contratei|contratamos|contratualizei|contratualizamos|adjudiquei|adjudicamos|fechei|fechamos|avancei|avancamos|fui|fomos|resolvi|resolvemos) (?:por |com |pela |pelo |a |o )?(?:outra|outro) (?:empresa|opcao|proposta|solucao|pessoa|parceiro|servico|orcamento)\b/,
   // PT — já não precisa.
   new RegExp(`\\b(?:ja|afinal(?: ja)?) nao (?:preciso|precisamos|necessito|necessitamos|e preciso|e necessario|vou precisar|vamos precisar)(?:${DO_PEDIDO}|${FIM})`),
   new RegExp(`\\b(?:ja|afinal(?: ja)?) nao (?:quero|queremos)${FIM}`),
@@ -83,6 +95,9 @@ const DESISTENCIAS: readonly RegExp[] = [
   new RegExp(
     `\\bja (?:resolvi|resolvemos|tratei|tratamos|se resolveu|esta resolvido|esta tratado|esta tudo resolvido|esta tudo tratado|ficou resolvido|ficou tratado|foi resolvido|foi tratado)(?: com outr\\w*| de outra forma| por outro lado| entretanto)?${FIM}`,
   ),
+  // d235 (o #734): «Já contratualizei com outra empresa.» / «Já contratei.» / «Já está feito.»
+  new RegExp(`\\bja (?:contratei|contratamos|contratualizei|contratualizamos|adjudiquei|adjudicamos)(?: com outr\\w*| outr\\w*)?${FIM}`),
+  new RegExp(`${JA_ESTA_FEITO}${FIM}`),
   // PT — não está interessado / desiste.
   /\b(?:ja )?nao (?:estou|estamos) (?:mais )?interessad[oa]s?\b/,
   /\b(?:ja )?nao (?:tenho|temos) (?:mais )?interesse\b/,

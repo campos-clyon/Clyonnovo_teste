@@ -16,6 +16,7 @@
 
 import {
   desisteClaramente,
+  dizQueJaEstaFeito,
   escolhaDita,
   escolhaNaLista,
   HORAS_DA_LISTA,
@@ -178,6 +179,16 @@ export async function desistirDoPedido(
   );
 }
 
+/** d235: o pedido tem parceiro contratado (negociação acordada)? Na dúvida (erro), sim — não se cancela às cegas. */
+async function temContratado(pedidoId: number): Promise<boolean> {
+  try {
+    const { negociacoesDoPedido } = await import("./db");
+    return (await negociacoesDoPedido(pedidoId)).some((n) => String(n.estado) === "acordada");
+  } catch {
+    return true;
+  }
+}
+
 type Fio = Array<{ direccao: string; texto: string; haSegundos: number | null }>;
 
 async function fioDe(telefone: string, limite = 40): Promise<Fio> {
@@ -200,6 +211,8 @@ export async function tratarADesistencia(telefone: string, texto: string): Promi
   const { pedidosAbertosDoTelefone } = await import("./cancelar-pelo-cliente-na-base");
   const abertos = await pedidosAbertosDoTelefone(telefone).catch(() => [] as number[]);
   if (!abertos.includes(pedidoId)) return false;
+  // d235: «já está feito» com parceiro contratado é o trabalho dele — não é desistência.
+  if (dizQueJaEstaFeito(texto) && (await temContratado(pedidoId))) return false;
   await desistirDoPedido(telefone, pedidoId, "em resposta às propostas");
   return true;
 }
@@ -228,7 +241,7 @@ export async function responderALista(telefone: string, texto: string): Promise<
   const lista = { ...lida, linhas: comOsIdsDaListaGravada(lida.linhas, await ultimaListaEnviada(telefone, lida.pedidoId)) };
   const { pedidosDoTelefone } = await import("./whatsapp-negociacao");
   if (!(await pedidosDoTelefone(telefone).catch(() => [] as number[])).includes(lista.pedidoId)) return false;
-  if (desisteClaramente(texto)) {
+  if (desisteClaramente(texto) && !(dizQueJaEstaFeito(texto) && (await temContratado(lista.pedidoId)))) {
     await desistirDoPedido(telefone, lista.pedidoId, "resposta à lista das propostas");
     return true;
   }

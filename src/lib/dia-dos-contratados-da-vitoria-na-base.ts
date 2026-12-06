@@ -194,6 +194,18 @@ async function contratadosPorFazer(pool: Pool, soOPedido?: number): Promise<Cont
   }));
 }
 
+/**
+ * d235: os contratados por fazer destes pedidos — para o dia que o cliente
+ * marca pelo WhatsApp (`o-dia-que-o-cliente-marca.ts`), gravado depois por
+ * `gravarODiaPelaVitoria`, como o da equipa na Agenda.
+ */
+export async function contratadosDosPedidos(pedidos: readonly number[]): Promise<ContratadoNaBase[]> {
+  const ids = [...new Set(pedidos)].filter((n) => Number.isInteger(n) && n > 0);
+  if (ids.length === 0) return [];
+  const pool = await base();
+  return (await Promise.all(ids.map((id) => contratadosPorFazer(pool, id)))).flat();
+}
+
 type LinhaDoEstado = EstadoDaVitoria & {
   confirmacaoEm?: Date | null;
   diaGravado?: Date | null;

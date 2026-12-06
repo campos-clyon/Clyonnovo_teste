@@ -111,9 +111,16 @@ export function motivoParaBloquearOAgente(texto: string | null | undefined, euro
  * registou a escolha não sai.
  */
 
-/** Na primeira pessoa ou «fica/ficou reservado»: nunca é verdade num texto do agente. */
+/**
+ * Na primeira pessoa ou «fica/ficou reservado»: nunca é verdade num texto do
+ * agente. d235: nem «Fechado com …», «marquei», «fica marcado» — essas frases
+ * só saem do código, depois de a gravação ter dado certo.
+ */
 const AFIRMA_QUE_FECHOU =
-  /(?<!\p{L})(?:reservei|fechei|contratei|registei\s+(?:o\s+seu\s+sim|o\s+sim|a\s+sua\s+(?:escolha|resposta|aceita[çc][ãa]o|reserva|confirma[çc][ãa]o)|a\s+reserva|o\s+fecho)|(?:fica|ficou)\s+(?:j[áa]\s+)?(?:reservad[oa]|contratad[oa]))(?!\p{L})/iu;
+  /(?<!\p{L})(?:reservei|fechei|contratei|marquei|(?:fica|ficou)\s+(?:j[áa]\s+)?marcad[oa]|registei\s+(?:o\s+seu\s+sim|o\s+sim|a\s+sua\s+(?:escolha|resposta|aceita[çc][ãa]o|reserva|confirma[çc][ãa]o)|a\s+reserva|o\s+fecho)|(?:fica|ficou)\s+(?:j[áa]\s+)?(?:reservad[oa]|contratad[oa]))(?!\p{L})/iu;
+
+/** d235: «Fechado com …» a abrir uma frase é a notícia do fecho — só o código a dá. («já está fechado com» é estado, e não se apanha.) */
+const ANUNCIA_O_FECHO = /(?:^|[.!?\n]\s*)fechado\s+com(?!\p{L})/iu;
 
 /** «Está reservado / contratado»: só com o pedido contratado nos resultados desta volta. */
 const DIZ_QUE_ESTA_FECHADO = /(?<!\p{L})(?:j[áa]\s+)?est[áa]\s+(?:j[áa]\s+)?(?:reservad[oa]|contratad[oa])(?!\p{L})/iu;
@@ -134,7 +141,7 @@ export function resultadosDizemContratado(resultados: readonly unknown[]): boole
  */
 export function afirmaUmFechoQueNaoHouve(texto: string | null | undefined, jaContratado = false): string | null {
   const t = String(texto ?? "");
-  const m = AFIRMA_QUE_FECHOU.exec(t) ?? (jaContratado ? null : DIZ_QUE_ESTA_FECHADO.exec(t));
+  const m = AFIRMA_QUE_FECHOU.exec(t) ?? ANUNCIA_O_FECHO.exec(t) ?? (jaContratado ? null : DIZ_QUE_ESTA_FECHADO.exec(t));
   if (!m) return null;
   return `Diz «${m[0].trim()}», mas nada foi fechado nesta volta: quem fecha é o sistema, com o SIM à pergunta de aceitar_proposta. Se o cliente quer esta proposta, chama aceitar_proposta; se não der, passar_a_equipa.`;
 }

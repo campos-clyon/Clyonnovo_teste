@@ -4329,7 +4329,8 @@ export async function tratarMensagemDoCliente(
    * «dia 16 às 10h» é como se fala, e ficava por ler. Ver `ler-a-data.ts`: um
    * número sozinho continua a ser contraproposta, porque a hora exige marca.
    */
-  const lidaAData = lerAData(texto);
+  // d235: «#736, 09/12 15:15» (a resposta à pergunta de qual pedido) lê-se sem o número do pedido.
+  const lidaAData = lerAData((await import("@/lib/o-dia-que-o-cliente-marca")).semONumeroDoPedido(texto));
   if (lidaAData && lidaAData.hora == null) {
     /*
      * O DIA SEM A HORA NÃO MARCA NADA — mas também não se deita fora.
@@ -4350,26 +4351,26 @@ export async function tratarMensagemDoCliente(
       await enviarTextoWhatsApp(telefone, "Essa data já passou — confirme o dia e a hora (ex.: 27/08 14:30).");
       return;
     }
-    for (const pedidoId of pedidos) {
-      const linhas = await negociacoesDoPedido(pedidoId);
-      const acordada = linhas.find((n) => n.estado === "acordada" && n.confirmadoEm == null);
-      if (acordada) {
-        await updateSimulatorOrder(
-          pedidoId,
-          { dataAgendada: d } as unknown as Parameters<typeof updateSimulatorOrder>[1],
-        );
-        await registarAccao(
-          pedidoId,
-          Number(acordada.id),
-          `Cliente marcou ${d.toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })} por WhatsApp.`,
-        );
-        await enviarTextoWhatsApp(
-          telefone,
-          `Marcado: ${d.toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" })} às ${d.toLocaleTimeString("pt-PT", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" })}, com ${acordada.profissionalNome}. Ele vê a data na agenda dele.`,
-        );
-        return;
-      }
-    }
+    /*
+     * O «MARCADO» SÓ COM O DIA GRAVADO — d235 (06-12-2026, o #736). Escrevia-se
+     * só a `dataAgendada` do pedido e dizia-se «Ele vê a data na agenda dele»:
+     * a `dataCombinada` (a da Agenda e da app Pro) ficava vazia e o parceiro
+     * não sabia de nada. Agora grava-se pelo caminho da equipa na Agenda, e a
+     * frase sai do resultado; com vários contratados, vai para o pedido que o
+     * cliente disser. Ver `o-dia-que-o-cliente-marca.ts`.
+     */
+    const { marcarODiaDoCliente } = await import("@/lib/o-dia-que-o-cliente-marca");
+    const { contratadosDosPedidos, gravarODiaPelaVitoria } = await import("@/lib/dia-dos-contratados-da-vitoria-na-base");
+    const desfecho = await marcarODiaDoCliente(texto, d, {
+      contratados: () => contratadosDosPedidos(pedidos),
+      gravar: (t, em) => gravarODiaPelaVitoria(t, em, { ditoEm: agora, porQuem: "cliente" }),
+      gravarNoPedido: async (pedidoId, em) => {
+        await updateSimulatorOrder(pedidoId, { dataAgendada: em } as unknown as Parameters<typeof updateSimulatorOrder>[1]);
+      },
+      enviar: (t) => enviarTextoWhatsApp(telefone, t),
+      passarAEquipa: (motivo, mensagem) => passarAUmaPessoa(telefone, motivo, mensagem),
+    });
+    if (desfecho !== "sem_contratado") return;
     /*
      * AS DATAS A TODOS — 26-11-2026 (d136). Sem parceiro contratado, não se
      * manda escolher primeiro: a pergunta do dia sai para os parceiros com

@@ -62,8 +62,8 @@ describe("o site conta as horas em Lisboa, seja qual for o fuso do processo", ()
   const GUIAO = paraJs(pedaco("src/lib/reler-a-conversa.ts", "export function guiaoDoFio(", "/** Os campos que"));
   const DIAS = paraJs(pedaco("src/lib/taxa-agendamento.ts", "export function diasAteData(", "export function taxaPorUrgencia("));
 
-  /* A mensagem que o cliente recebe no WhatsApp, tal e qual está no código. */
-  const MARCADO = /`Marcado: [^`]*`/.exec(ler("src/lib/whatsapp-negociacao.ts"))?.[0];
+  /* A mensagem que o cliente recebe no WhatsApp, tal e qual está no código (d235: em `o-dia-que-o-cliente-marca.ts`). */
+  const MARCADO = /`Marcado: [^`]*`/.exec(ler("src/lib/o-dia-que-o-cliente-marca.ts"))?.[0];
 
   it("os pedaços estão onde se espera", () => {
     expect(MARCADO).toBeDefined();
@@ -115,7 +115,8 @@ describe("o site conta as horas em Lisboa, seja qual for o fuso do processo", ()
       const domingoTarde = L("2026-10-18T23:30");
 
       const d = quandoSera({ dia: 28, mes: null, hora: 14, minuto: 30 }, new Date());
-      const acordada = { profissionalNome: "Profissional Teste" };
+      const em = d;
+      const parceiro = "Profissional Teste";
 
       console.log(JSON.stringify({
         horaDoProcesso: new RealDate("2026-10-26T15:00:00Z").getHours(),
