@@ -285,6 +285,8 @@ export const PREFIXOS_DE_API_DO_ASSISTENTE = [
   "/api/admin/lead-events",
   // «De onde vêm os clientes» (d175, 01-12-2026): só lê números.
   "/api/admin/origens-dos-clientes",
+  // «O caminho dos pedidos» (d239, 06-12-2026): só lê números e números de pedido.
+  "/api/admin/caminho-dos-pedidos",
   "/api/admin/users",
   /*
    * O suporte entrou nas SECÇÕES a 21-09-2026 (e em `SECCOES_QUE_ABREM`), mas
@@ -464,6 +466,7 @@ const SECCOES_QUE_ABREM: EntradaDaRota[] = [
   { prefixo: "/api/admin/leads", seccoes: ["leads"] },
   { prefixo: "/api/admin/lead-events", seccoes: ["leads"] },
   { prefixo: "/api/admin/origens-dos-clientes", seccoes: ["leads"] },
+  { prefixo: "/api/admin/caminho-dos-pedidos", seccoes: ["leads"] },
   { prefixo: "/api/admin/users", seccoes: ["contas"] },
 
   { prefixo: "/api/admin/suporte", seccoes: ["suporte"] },
