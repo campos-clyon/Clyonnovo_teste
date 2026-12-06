@@ -6800,16 +6800,20 @@ export async function contarNovidades(
    * entram naquela lista). Um selo que aponta para uma lista tem de contar as
    * linhas dessa lista, e não outras parecidas.
    */
-  await um(
-    "carteiras",
-    `SELECT COUNT(*) AS n
-       FROM negociacoes n
-       JOIN providers p ON p.id = n.providerId AND p.isClyon = 0
-      WHERE n.confirmadoEm IS NOT NULL
-        AND n.pagoEm IS NULL
-        AND n.confirmadoEm > ?`,
-    [desde.carteiras],
-  );
+  /*
+   * d236 (06-12-2026): SÓ O QUE A CLYON TEM MESMO DE TRANSFERIR. Desde 15-11 o
+   * cliente paga ao parceiro diretamente, e esses trabalhos nunca ganham
+   * `pagoEm`: a consulta de antes contava-os, e o selo dizia 2 com o cartão «Por
+   * transferir» a 0,00 €. Agora a conta é a do cartão (`porTransferirDesde`:
+   * confirmado desde que se olhou, `pagoEm` vazio, `isClyon = 0`, e no monte
+   * «por_pagar» das Carteiras).
+   */
+  try {
+    const { porTransferirDesde } = await import("./por-transferir-na-base");
+    saida.carteiras = (await porTransferirDesde(desde.carteiras)).length;
+  } catch (e) {
+    console.error("[contarNovidades:carteiras]", e instanceof Error ? e.message : e);
+  }
 
   await um(
     "levantamentos",

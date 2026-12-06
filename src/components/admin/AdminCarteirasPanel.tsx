@@ -233,6 +233,21 @@ function Copiar({ valor, rotulo, texto = "Copiar" }: { valor: string; rotulo: st
   );
 }
 
+/*
+ * OS TEXTOS DO «A PAGAR AOS PROFISSIONAIS» NO MODELO DE HOJE — d236 (CEO e
+ * dono, 06-12-2026). *«Se o trabalho é pago, vem pela API. Não entendo o
+ * porquê da notificação se é tudo automático.»* Desde 15-11 o cliente paga ao
+ * parceiro diretamente; os pagamentos pelo euPago (do cliente e as referências
+ * do parceiro) fecham-se sozinhos pelo aviso do euPago. Aqui só fica o que
+ * ainda depende de uma pessoa, e com o porquê.
+ */
+const TEXTO_DO_PAINEL_A_PAGAR =
+  "Desde 15/11 o cliente paga ao profissional diretamente, e o que entra pelo euPago fecha-se sozinho. " +
+  "Aqui só aparece o que ainda depende de alguém: uma transferência da CLYON de um trabalho antigo, " +
+  "ou um profissional com IVA e taxa por pagar à CLYON.";
+const PORQUE_DEVE_A_CLYON =
+  "IVA e taxa de trabalhos que o cliente lhe pagou diretamente. Fecha-se sozinho quando ele paga a referência; só se regista aqui um pagamento feito por outra via.";
+
 export default function AdminCarteirasPanel() {
   const { token } = useAdminAuth();
   // «Só ver» para o assistente — 03-10-2026: marcar pago e corrigir o valor
@@ -832,7 +847,7 @@ export default function AdminCarteirasPanel() {
             </h3>
             {(c.aPagarAClyon ?? 0) > 0 && (
               <p className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-                deve à CLYON {euros(c.aPagarAClyon ?? 0)} — IVA e taxa da plataforma de trabalhos em dinheiro
+                deve à CLYON {euros(c.aPagarAClyon ?? 0)} — {PORQUE_DEVE_A_CLYON}
               </p>
             )}
             {/* O dinheiro dele nas duas direcções, e o pagamento à CLYON (01-11-2026). */}
@@ -842,7 +857,7 @@ export default function AdminCarteirasPanel() {
                 className="text-[11px] font-semibold text-cyan-300 underline-offset-2 hover:underline"
               >
                 {mexeNoDinheiro && (c.aPagarAClyon ?? 0) > 0
-                  ? "Histórico do dinheiro · Registar pagamento do profissional à CLYON"
+                  ? "Histórico do dinheiro · Registar um pagamento feito por outra via"
                   : "Histórico do dinheiro"}
               </button>
             </div>
@@ -1166,9 +1181,8 @@ export default function AdminCarteirasPanel() {
           </p>
           <h2 className="mt-1 font-[Poppins] text-2xl font-bold text-white">A pagar aos profissionais</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Quem tem dinheiro a receber, e por onde lho mandar. Faça a transferência no banco
-            e marque como pago aqui — enquanto não houver ligação directa, é isto que fecha
-            o dinheiro no painel dele.
+            {/* d236 (06-12-2026): o texto do modelo de hoje — o cliente paga ao parceiro; o que entra pelo euPago fecha-se sozinho. */}
+            {TEXTO_DO_PAINEL_A_PAGAR}
           </p>
         </div>
         <button

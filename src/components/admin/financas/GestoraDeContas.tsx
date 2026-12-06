@@ -259,11 +259,12 @@ export default function GestoraDeContas({ novasPorTransferir = 0 }: { novasPorTr
 
       {separador === "profissionais" ? (
         <>
+          {/* d236: o número vem de porTransferirDesde — só o que a CLYON tem mesmo de transferir (o cartão «Por transferir»). */}
           {novasPorTransferir > 0 && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
               {novasPorTransferir === 1
-                ? "1 trabalho confirmado ficou por transferir ao profissional desde a última vez que abriu as Finanças."
-                : `${novasPorTransferir} trabalhos confirmados ficaram por transferir aos profissionais desde a última vez que abriu as Finanças.`}
+                ? "1 trabalho confirmado ficou por transferir ao profissional desde a última vez que abriu as Finanças — está em «A pagar agora»."
+                : `${novasPorTransferir} trabalhos confirmados ficaram por transferir aos profissionais desde a última vez que abriu as Finanças — estão em «A pagar agora».`}
             </p>
           )}
           <AdminCarteirasPanel />

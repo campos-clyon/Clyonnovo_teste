@@ -250,14 +250,8 @@ describe("o menu acende e apaga", () => {
  * dia acendia o selo e não deixava nada para ver.
  */
 describe("o selo das carteiras conta o que a carteira mostra", () => {
-  const DB = readFileSync(join(process.cwd(), "src/lib/db.ts"), "utf8");
-  /*
-   * Recorta-se entre os dois nomes de secção, e não por um pedaço de código
-   * com quebras de linha lá dentro: os ficheiros estão em CRLF e um `\n`
-   * escrito à mão nunca lá acerta. Já foi apanhado antes.
-   */
-  const inicio = DB.indexOf('"carteiras",', DB.indexOf("async function contarNovidades"));
-  const consulta = DB.slice(inicio, DB.indexOf('"levantamentos",', inicio));
+  // d236 (06-12-2026): a consulta passou para `por-transferir-na-base.ts`, com o monte das Carteiras.
+  const consulta = readFileSync(join(process.cwd(), "src/lib/por-transferir-na-base.ts"), "utf8");
 
   it("exclui o que já foi pago — não há nada a transferir", () => {
     expect(consulta).toContain("n.pagoEm IS NULL");
