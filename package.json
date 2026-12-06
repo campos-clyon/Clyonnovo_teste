@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "teste:guardas": "node scripts/teste-guardas.mjs",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "copia": "node scripts/copia-de-seguranca.mjs",
     "seo:indexnow": "node scripts/indexnow.mjs",
