@@ -5,6 +5,8 @@ import {
   juntarAoPedidoOQueDisse,
   juntarNota,
   lerMensagemLivre,
+  lerONumeroDaPorta,
+  moradaTemNumeroDaPorta,
   quandoNoResumo,
   type DadosDaRecolha,
 } from "./whatsapp-recolha";
@@ -90,7 +92,15 @@ export function respostaAoEnvioDeModelo(
 /* ── A leitura da resposta ───────────────────────────────────────────────── */
 
 /** O que ficou anotado no pedido, pela ordem em que se diz. */
-export type AnotadoNoPedido = "descricao" | "fotografias" | "estacionamento" | "andar" | "elevador" | "data" | "notas";
+export type AnotadoNoPedido =
+  | "descricao"
+  | "fotografias"
+  | "estacionamento"
+  | "andar"
+  | "elevador"
+  | "data"
+  | "numeroDaPorta"
+  | "notas";
 
 /** As partes da resposta: as linhas, e as frases de cada linha; sem as marcas de lista. */
 export function partesDaResposta(texto: string): string[] {
@@ -150,13 +160,17 @@ export function lerARespostaAoQueFalta(
   antes: DadosDaRecolha,
   texto: string,
   agora: Date,
-  opcoes: { imagens?: number } = {},
-): { dados: DadosDaRecolha; anotado: AnotadoNoPedido[]; perguntas: string[] } {
+  opcoes: { imagens?: number; porta?: ParaONumeroDaPorta } = {},
+): { dados: DadosDaRecolha; anotado: AnotadoNoPedido[]; perguntas: string[]; numeroDaPorta: string | null } {
   const d: DadosDaRecolha = { ...antes, ...(antes.notas ? { notas: [...antes.notas] } : {}) };
   const grupos: Record<Tipo, string[]> = { estacionamento: [], quando: [], acesso: [], descricao: [] };
   const perguntas: string[] = [];
+  // d226d: o número da porta, lido antes de tudo — a parte que o diz não vai para as notas.
+  const porta = opcoes.porta ? oNumeroDaPortaNaResposta(antes, texto, opcoes.porta) : null;
+  if (porta) lerONumeroDaPorta(d, porta.numero);
   for (const parte of partesDaResposta(texto)) {
     if (eCortesia(parte) || soSimOuNao(parte)) continue;
+    if (porta?.partes.includes(parte)) continue;
     const tipo = tipoDaParte(parte, agora);
     // Uma pergunta que não é sobre o dia nem o acesso responde-se (ou fica para a equipa) — não vai para as notas.
     if (tipo === "descricao" && /\?\s*$/.test(parte)) {
@@ -211,13 +225,111 @@ export function lerARespostaAoQueFalta(
     anotado.push("estacionamento");
   }
   if (d.floor !== antes.floor) anotado.push("andar");
+  if (porta) anotado.push("numeroDaPorta");
   if (d.hasElevator !== antes.hasElevator) anotado.push("elevador");
   if (d.quandoTexto !== antes.quandoTexto || d.dataDesejada !== antes.dataDesejada || d.urgency !== antes.urgency) {
     anotado.push("data");
   }
   const notasNovas = (d.notas ?? []).filter((n) => !notasAntes.has(n));
   if (notasNovas.length > 0) anotado.push("notas");
-  return { dados: d, anotado, perguntas };
+  return { dados: d, anotado, perguntas, numeroDaPorta: porta?.numero ?? null };
+}
+
+/* ── O número da porta na resposta (d226d) ──────────────────────────────── */
+
+/**
+ * O NÚMERO DA PORTA NA RESPOSTA AO «PEDIR O QUE FALTA» — d226d (CEO e dono,
+ * 06-12-2026).
+ *
+ * Com a d226b/d226c o pedido segue sem o número da porta e a Vitória pede-o.
+ * A resposta («n.º 12», «o número é 12A», «s/n») ia para as notas e a falta
+ * ficava. Agora junta-se à morada do pedido (pelo `lerONumeroDaPorta` da
+ * d219b, o mesmo da conversa), com estas regras:
+ *
+ *   · só quando o número da porta FALTA (`faltas` inclui «numeroDaPorta») e a
+ *     morada gravada ainda não tem número — nunca por cima de um que lá está;
+ *   · só o que é claramente o número da porta: «n.º 12», «número 12», «o número
+ *     da porta é 12A», «porta 12», «s/n», «sem número», ou a rua da morada
+ *     escrita outra vez com o número; um número sozinho («12») só quando é a
+ *     resposta inteira e nada mais do que falta se responde com um número
+ *     (andar, quantidade, código postal) — senão é ambíguo;
+ *   · dois números diferentes na mesma resposta: ambíguo, não se grava;
+ *   · MUDANÇAS: a falta é da morada de ORIGEM (a mensagem pede «o número da
+ *     porta da morada de origem»). Uma parte que fala do destino nunca conta.
+ *     Se o destino também está sem número, só se grava quando a resposta diz
+ *     que é da origem («origem», «casa actual», «de onde sai»); se o destino já
+ *     tem número (ou não há destino), o número só pode ser o da origem.
+ *
+ * Ambíguo → null: nada se grava, a falta mantém-se e a parte segue o caminho
+ * de sempre (as notas). PURO.
+ */
+export type ParaONumeroDaPorta = {
+  /** O que faltava no pedido antes da resposta (`oQueFaltaNoPedido`). */
+  faltas: readonly ChaveDaFalta[];
+  /** A morada de destino de uma mudança, se houver. */
+  moradaDestino?: string | null;
+};
+
+/** As faltas que também se respondem com um número sozinho. */
+const FALTAS_DE_NUMERO: readonly ChaveDaFalta[] = ["andar", "andarDestino", "volume", "codigoPostal", "codigoPostalDestino"];
+
+const DO_DESTINO = /\b(destino|para onde|nova casa|casa nova|onde vou|vou morar|chegada|entrega)\b/;
+const DA_ORIGEM = /\b(origem|casa a(?:c)?tual|de onde sai\w*|onde estou|saida|recolha)\b/;
+const SEM_NUMERO = /^(?:(?:a\s+|o\s+)?(?:casa|porta|morada|rua|moradia|predio)\s+)?(?:(?:e|tem)\s+)?(?:s\s*\/\s*n|sem\s+numero(?:\s+de\s+porta)?|nao\s+(?:tem|ha)\s+numero(?:\s+de\s+porta)?)$/;
+const COM_ROTULO =
+  /^(?:(?:o\s+)?(?:numero|n\.?\s*[ºo°])\.?(?:\s+d[ae]\s+porta)?|(?:a\s+)?porta(?:\s+n\.?\s*[ºo°]\.?)?)\s*(?:(?:e|é)\s*(?:o\s+)?|:)?\s*(?:n\.?\s*[ºo°]\.?\s*)?(\d{1,4}(?:\s?[a-z])?)$/;
+// Sozinho, a letra só de A a G: «14h» são as horas.
+const SO_O_NUMERO = /^(\d{1,4}(?:\s?[a-g])?)$/;
+
+/** Uma parte, sem a ponta da mudança, sem acentos e sem a pontuação do fim. */
+function parteLimpa(parte: string): string {
+  return semAcentos(parte.toLowerCase())
+    .replace(/\b(?:(?:d[aeo]|n[aeo]|para\s+a)\s+)?(?:morada\s+d[ae]\s+)?(?:origem|casa\s+a(?:c)?tual)\b\s*:?/g, " ")
+    .replace(/[\s.!,;]+$/g, "")
+    .replace(/^[\s,;:-]+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function oNumeroDaPortaNaResposta(
+  antes: Pick<DadosDaRecolha, "address" | "floor">,
+  texto: string,
+  p: ParaONumeroDaPorta,
+): { numero: string; partes: string[] } | null {
+  if (!p.faltas.includes("numeroDaPorta")) return null;
+  const morada = (antes.address ?? "").trim();
+  if (!morada || moradaTemNumeroDaPorta(morada)) return null;
+  const destino = (p.moradaDestino ?? "").trim();
+  const destinoSemNumero = destino !== "" && !moradaTemNumeroDaPorta(destino);
+  // A rua sem o código postal nem a localidade, para a reconhecer escrita outra vez.
+  const rua = semAcentos(morada.toLowerCase()).split(",")[0].trim();
+
+  const todas = partesDaResposta(texto).filter((x) => !eCortesia(x));
+  const achados: { numero: string; parte: string }[] = [];
+  for (const parte of todas) {
+    const bruta = semAcentos(parte.toLowerCase());
+    if (DO_DESTINO.test(bruta)) continue;
+    if (destinoSemNumero && !DA_ORIGEM.test(bruta)) continue;
+    const c = parteLimpa(parte);
+    let numero: string | null = null;
+    if (SEM_NUMERO.test(c)) numero = "s/n";
+    else {
+      const m = c.match(COM_ROTULO);
+      if (m) numero = m[1];
+      else if (rua.length >= 4 && c.length <= 120 && c.startsWith(rua)) {
+        const r = c.slice(rua.length).match(/^[\s,]*(?:n\.?\s*[ºo°]\.?\s*)?(\d{1,4}(?:\s?[a-z])?)(?=$|[\s,])/);
+        // «Rua X, 12, 3.º esq.»: o número é o primeiro; o andar a seguir não conta.
+        if (r) numero = r[1];
+      } else if (SO_O_NUMERO.test(c) && todas.length === 1 && antes.floor != null && !p.faltas.some((f) => FALTAS_DE_NUMERO.includes(f))) {
+        numero = c;
+      }
+    }
+    if (numero) achados.push({ numero: numero === "s/n" ? numero : numero.replace(/\s+/g, "").toUpperCase(), parte });
+  }
+  if (achados.length === 0) return null;
+  const numeros = new Set(achados.map((a) => a.numero));
+  if (numeros.size > 1) return null;
+  return { numero: achados[0].numero, partes: achados.map((a) => a.parte) };
 }
 
 /* ── O que se grava nos campos do pedido para lá dos de sempre ──────────── */
@@ -330,7 +442,7 @@ export function respostaAoQueFalta(p: ParaAResposta): string {
   const obrigada = `Obrigada${p.nome ? `, ${p.nome}` : ""}!`;
   const linhas: string[] = [p.apresentar ? `${obrigada} ${QUEM_FALA} ${SORRISO}` : obrigada];
   const itens: string[] = [];
-  for (const a of ["descricao", "fotografias", "estacionamento", "andar", "elevador", "data", "notas"] as const) {
+  for (const a of ["descricao", "fotografias", "estacionamento", "andar", "elevador", "data", "numeroDaPorta", "notas"] as const) {
     if (!p.anotado.includes(a)) continue;
     if (a === "descricao") itens.push(comMaiuscula(rotuloDaFalta("descricao", p.servico)));
     else if (a === "fotografias") itens.push("Fotografias");
@@ -338,6 +450,7 @@ export function respostaAoQueFalta(p: ParaAResposta): string {
     else if (a === "andar") itens.push("Andar");
     else if (a === "elevador") itens.push("Elevador");
     else if (a === "data") itens.push(p.quando ? `Quando: ${p.quando}` : "Data pretendida");
+    else if (a === "numeroDaPorta") itens.push(comMaiuscula(rotuloDaFalta("numeroDaPorta", p.servico)));
     else itens.push(PORMENORES_NAS_NOTAS);
   }
   if (itens.length > 0) {

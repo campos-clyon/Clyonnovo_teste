@@ -249,7 +249,8 @@ describe("o que se grava no pedido", () => {
     const g = corpoDe(NEG, "async function gravarARespostaAoModelo(", "\n}\n");
     // d3 (23-11-2026): a leitura e a gravação são da função comum (WhatsApp, conta e app).
     expect(g).toContain("gravarARespostaAoQueFalta({");
-    expect(COMUM).toContain("rq.lerARespostaAoQueFalta(x.dados, x.texto, agora, { imagens: x.imagens })");
+    // d226d: com o que a leitura do número da porta precisa (as faltas e o destino).
+    expect(COMUM).toContain("rq.lerARespostaAoQueFalta(x.dados, x.texto, agora, { imagens: x.imagens, porta })");
     expect(COMUM).toContain("pa.camposParaOPedido(x.pedido, depois)");
     expect(COMUM).toContain("rq.oDiaParaOPedido(");
     expect(COMUM).toContain("nb.juntarAConversaNaDescricao(id, novos)");

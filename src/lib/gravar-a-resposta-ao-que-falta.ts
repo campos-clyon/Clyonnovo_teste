@@ -1,4 +1,4 @@
-import { appendOrderHistory, updateSimulatorOrder } from "./db";
+import { appendOrderHistory, getPool, getSimulatorOrderById, updateSimulatorOrder } from "./db";
 import type { DadosDaRecolha } from "./whatsapp-recolha";
 import type { PedidoDaBase } from "./pedido-aberto-na-conversa";
 import type { AnotadoNoPedido } from "./resposta-ao-que-falta";
@@ -48,8 +48,70 @@ const NOMES_DO_QUE_FICOU: Record<string, string> = {
   andar: "andar",
   elevador: "elevador",
   data: "dia",
+  numeroDaPorta: "número da porta",
   notas: "notas",
 };
+
+/** O que fica no histórico do pedido quando o número da porta entra na morada (d226d). */
+export const PORTA_ACRESCENTADA = "Número da porta acrescentado à morada pela resposta do cliente.";
+
+/**
+ * O QUE A LEITURA DO NÚMERO DA PORTA PRECISA DE SABER — d226d. As faltas e a
+ * morada de destino, do pedido como está na base (a conversa pode não ter o
+ * destino de uma mudança). Sem base, sem leitura: não se grava nada.
+ */
+async function paraONumeroDaPorta(id: number, pedido: PedidoDaBase): Promise<import("./resposta-ao-que-falta").ParaONumeroDaPorta | undefined> {
+  try {
+    const { oQueFaltaNoPedido, dadosDoQueFalta } = await import("./o-que-falta-no-pedido");
+    const naBase = ((await getSimulatorOrderById(id).catch(() => undefined)) ?? pedido) as unknown as Parameters<typeof oQueFaltaNoPedido>[0];
+    const faltas = oQueFaltaNoPedido(naBase);
+    if (!faltas.includes("numeroDaPorta")) return undefined;
+    return { faltas, moradaDestino: dadosDoQueFalta(naBase).moradaDestino ?? null };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * O NÚMERO DA PORTA NA MORADA DO PEDIDO — d226d. Pelo `lerONumeroDaPorta` da
+ * d219b, sobre a morada como está na base AGORA; grava-se só se ela ainda não
+ * tiver número e não tiver mudado entretanto (o UPDATE confere a morada
+ * antiga). As coordenadas e o resto do pedido ficam como estão; o campo próprio
+ * do número (`rawOrderJson.address.streetNumber`, do formulário), quando
+ * existe e está vazio, também o recebe. Devolve true se a morada mudou.
+ */
+async function juntarONumeroDaPortaAMorada(id: number, numero: string): Promise<boolean> {
+  const pedido = (await getSimulatorOrderById(id)) as { address?: string | null } | undefined;
+  const antiga = String(pedido?.address ?? "");
+  const { lerONumeroDaPorta, moradaTemNumeroDaPorta } = await import("./whatsapp-recolha");
+  if (!antiga.trim() || moradaTemNumeroDaPorta(antiga)) return false;
+  const copia: DadosDaRecolha = { address: antiga };
+  if (!lerONumeroDaPorta(copia, numero)) return false;
+  const nova = String(copia.address ?? "").trim();
+  if (!nova || nova === antiga.trim() || !moradaTemNumeroDaPorta(nova)) return false;
+  const pool = await getPool();
+  if (!pool) return false;
+  const [r] = (await pool.execute("UPDATE simulatorOrders SET address = ?, updatedAt = NOW() WHERE id = ? AND address = ?", [
+    nova,
+    id,
+    antiga,
+  ])) as [{ affectedRows?: number }, unknown];
+  const mudou = Number(r?.affectedRows ?? 0) > 0;
+  if (mudou && numero !== "s/n") {
+    await pool
+      .execute(
+        `UPDATE simulatorOrders
+            SET rawOrderJson = JSON_SET(rawOrderJson, '$.address.streetNumber', ?)
+          WHERE id = ?
+            AND JSON_VALID(rawOrderJson)
+            AND JSON_TYPE(JSON_EXTRACT(rawOrderJson, '$.address')) = 'OBJECT'
+            AND COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(rawOrderJson, '$.address.streetNumber')), 'null'), '') = ''`,
+        [numero, id],
+      )
+      .catch(() => {});
+  }
+  return mudou;
+}
 
 export async function gravarARespostaAoQueFalta(x: {
   canal: CanalDaResposta;
@@ -73,9 +135,22 @@ export async function gravarARespostaAoQueFalta(x: {
   const id = Number(x.pedido.id);
   const agora = x.agora ?? new Date();
 
-  const lido = rq.lerARespostaAoQueFalta(x.dados, x.texto, agora, { imagens: x.imagens });
+  // d226d: o que faltava antes da resposta e a morada de destino, do pedido como está na base.
+  const porta = await paraONumeroDaPorta(id, x.pedido);
+  const lido = rq.lerARespostaAoQueFalta(x.dados, x.texto, agora, { imagens: x.imagens, porta });
   if (lido.anotado.length === 0 && lido.perguntas.length === 0) return null;
   const depois = lido.dados;
+
+  // d226d: o número da porta junta-se à morada do pedido — só se ela ainda não tiver número.
+  if (lido.numeroDaPorta) {
+    const juntou = await juntarONumeroDaPortaAMorada(id, lido.numeroDaPorta).catch((e) => {
+      console.error(`[${etiqueta}] não juntei o número da porta à morada:`, e);
+      return false;
+    });
+    if (juntou) {
+      await appendOrderHistory(id, { type: "created", by: null, message: PORTA_ACRESCENTADA }).catch(() => {});
+    }
+  }
 
   // Os campos que estavam vazios — nunca por cima do que lá está.
   const campos = {
