@@ -40,6 +40,7 @@ import { instanteDaBase } from "./hora-de-lisboa";
 import { eDeTeste, emailValido, telemovelPortugues } from "./lembrete-do-que-falta";
 import { pedidoFechado } from "./pedido-arrumado";
 import { jaSaiuHojeUmaMensagemAutomatica } from "./uma-mensagem-automatica-por-dia";
+import { lerOQueValoriza, type PontoValorizado } from "./vender-com-cabeca";
 import {
   assuntoDoSeguimento,
   clienteRespondeuAoSeguimento,
@@ -288,6 +289,8 @@ type PedidoLido = {
   contactPhone: string | null;
   serviceType: string | null;
   city: string | null;
+  /** d238: o que o cliente valoriza (`oQueValoriza` no rawOrderJson). */
+  valoriza?: PontoValorizado[] | null;
 };
 
 async function lerPedidos(pool: Pool, ids: number[]): Promise<Map<number, PedidoLido>> {
@@ -298,6 +301,7 @@ async function lerPedidos(pool: Pool, ids: number[]): Promise<Map<number, Pedido
   if (limpos.length === 0) return m;
   const [rows] = (await pool.execute(
     `SELECT o.id, o.status, o.anonimizadoEm, o.contactName, o.contactEmail, o.contactPhone, o.serviceType, o.city, o.valorFixoClyon,
+            JSON_EXTRACT(o.rawOrderJson, '$.oQueValoriza') AS oQueValoriza,
             EXISTS (SELECT 1 FROM negociacoes n WHERE n.pedidoId = o.id AND n.estado = 'acordada') AS temAcordada
        FROM simulatorOrders o
       WHERE o.id IN (${limpos.map(() => "?").join(",")})`,
@@ -315,6 +319,7 @@ async function lerPedidos(pool: Pool, ids: number[]): Promise<Map<number, Pedido
       contactPhone: (r.contactPhone as string | null) ?? null,
       serviceType: (r.serviceType as string | null) ?? null,
       city: (r.city as string | null) ?? null,
+      valoriza: lerOQueValoriza(r.oQueValoriza)?.pontos ?? null,
     });
   }
   return m;
@@ -956,6 +961,9 @@ export async function darOPasso(pedidoId: number, passo: PassoDoSeguimento, agor
     resposta: c.resposta,
     // d179: a hora do ciclo — a do arquivo, no dia a seguir à 3.ª.
     hora: horaDoCiclo(c),
+    // d238: a dica do tipo certo e o reforço do que o cliente valoriza.
+    tipo: p.serviceType,
+    valoriza: p.valoriza ?? null,
   });
 
   if (passo === "arquivar") return arquivarSemResposta(pool, p, c, texto);

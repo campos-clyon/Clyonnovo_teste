@@ -178,11 +178,12 @@ describe("os textos", () => {
 
   it("o lembrete, com o valor e o IVA ao lado (nunca sozinho), o parceiro e as três opções", () => {
     // d113 (25-11-2026): o tom leve — o parceiro que faz, o com IVA e o sem IVA ao lado, uma ideia por frase.
-    // d179 (01-12-2026): a segunda oportunidade, par ou ímpar (acabou o A/B da d91); sem o dia, sem o «garantido até».
+    // d179 (01-12-2026): par ou ímpar, o mesmo texto; sem o «garantido até».
+    // d238 (06-12-2026): tirar a pressão — sem «segunda oportunidade»; sem data de validade, «ficam guardadas».
     for (const id of [700, 701]) {
       expect(textoDoLembrete({ ...dados, pedidoId: id })).toBe(
-        `Olá, Maria! Segunda oportunidade para fechar o seu pedido #${id} (recolha de monos). O parceiro Recolhas Exemplo faz por 129,15 € com IVA (105 € + IVA). ` +
-          `Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. ${AS_TRES_OPCOES}`,
+        `Olá, Maria! Se agora não for o melhor momento, esteja à vontade. As propostas do pedido #${id} (recolha de monos) ficam guardadas; se não fizer sentido avançar agora, falamos noutra altura. ` +
+          `O parceiro Recolhas Exemplo faz por 129,15 € com IVA (105 € + IVA). ${AS_TRES_OPCOES}`,
       );
     }
     expect(valorDoLembrete(50, 61.5, "hora")).toBe("50 € + IVA (61,50 € com IVA) por hora");
@@ -201,8 +202,9 @@ describe("os textos", () => {
     // d91 (3.15).
     // d113: dito por ela, com a porta aberta.
     // d179: arquivado, a porta aberta, e quando sai da base (da constante da purga).
+    // d238: sem culpa — «para não ficar pendente», «sem compromisso nenhum da sua parte».
     expect(textoDoFechoAoCliente(701)).toBe(
-      `Como não tivemos resposta, o pedido #701 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
+      `Para não ficar pendente, o pedido #701 foi arquivado, sem compromisso nenhum da sua parte. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
     expect(textoDoFechoAoParceiro(701)).toBe("Pedido #701 fechado: o cliente não respondeu ao orçamento. Saiu da sua lista de pedidos.");
     expect(avisoSemOTrabalho({ pedidoId: 701, porque: "fechado_sem_resposta" }).body).toBe(textoDoFechoAoParceiro(701));

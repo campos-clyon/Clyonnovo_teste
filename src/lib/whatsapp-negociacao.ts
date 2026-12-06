@@ -274,6 +274,21 @@ export async function recolherPedidoPorWhatsApp(
   };
 
   /*
+   * VEIO POR INDICAÇÃO? — d238 (CEO e dono, 06-12-2026). «O Vasco passou-me o
+   * vosso contacto», «uma amiga recomendou»: a Vitória agradece numa linha e
+   * pergunta, UMA vez e no fim da resposta de sempre (o pedido avança na
+   * mesma), o que essa pessoa lhe contou de nós. A indicação fica na recolha e
+   * vai para o pedido (a origem «Recomendação»); a resposta lê-se em
+   * `tratarMensagemDoCliente` (`lerARespostaDaIndicacao`). Ver
+   * `vender-com-cabeca.ts`.
+   */
+  const vcc = await import("@/lib/vender-com-cabeca");
+  const indicacaoNova = !estado?.dados.indicacao && !vcc.jaPerguntouAIndicacaoNoFio(fio) ? vcc.veioPorIndicacao(texto) : null;
+  const daIndicacao = indicacaoNova ? { quem: indicacaoNova.quem, palavras: vcc.palavrasCurtas(texto), em: agora.toISOString() } : null;
+  const comAIndicacao = <D extends Estado["dados"]>(d: D): D => (daIndicacao ? { ...d, indicacao: daIndicacao } : d);
+  const comAPergunta = (t: string) => (daIndicacao ? `${t}\n\n${vcc.perguntaDaIndicacao(daIndicacao.quem)}` : t);
+
+  /*
    * AS FOTOGRAFIAS QUE ELE JÁ MANDOU — 10-10-2026.
    *
    * O Telmo mandou dezoito antes da primeira pergunta e ouviu, mais à frente,
@@ -443,10 +458,11 @@ export async function recolherPedidoPorWhatsApp(
     const r = await responder(comONomeJaSabido(novo, fio, await nomeDoNumero(novo.dados)));
     const avancou = r.estado.passo !== "servico";
     if (avancou && !r.pedirPessoa && !r.desistir) {
-      await guardarRecolhaWhatsApp(telefone, r.estado.passo, r.estado.dados);
+      await guardarRecolhaWhatsApp(telefone, r.estado.passo, comAIndicacao(r.estado.dados));
       // Quem já tinha um pedido nesta conversa ouve que este é novo, à parte (d73).
       const novoDe = novoAParteDe ?? registadoAqui;
-      await enviarTextoWhatsApp(telefone, novoDe != null ? d73.comOAvisoDePedidoNovo(r.resposta, novoDe) : r.resposta);
+      // d238: a pergunta da indicação no fim, uma vez.
+      await enviarTextoWhatsApp(telefone, comAPergunta(novoDe != null ? d73.comOAvisoDePedidoNovo(r.resposta, novoDe) : r.resposta));
     } else if (r.pedirPessoa) {
       /*
        * FALAR PRIMEIRO, INTERROMPER DEPOIS.
@@ -471,7 +487,7 @@ export async function recolherPedidoPorWhatsApp(
        * (20-10-2026): as imagens agradecidas e a morada anotada — ver
        * `primeiraPerguntaDoServico`.
        */
-      const sabido = r.desistir ? {} : r.estado.dados;
+      const sabido = r.desistir ? {} : comAIndicacao(r.estado.dados);
       await guardarRecolhaWhatsApp(telefone, "servico", sabido);
       /*
        * QUEM PEDIU O QUE A CLYON NÃO FAZ OUVE-O JÁ NA PRIMEIRA RESPOSTA — e não
@@ -488,10 +504,9 @@ export async function recolherPedidoPorWhatsApp(
             : primeiraPerguntaDoServico(sabido, imagensNovas, !compreensaoDisponivel(), agora, jaCumprimentouNesteFio(fio));
       // Nunca recomeçar (d73): depois de um pedido registado, a abertura não sai — passa à equipa.
       if (await naoRecomecar(primeira)) return;
-      await enviarTextoWhatsApp(
-        telefone,
-        novoAParteDe != null && !r.foraDoPlano ? d73.comOAvisoDePedidoNovo(primeira, novoAParteDe) : primeira,
-      );
+      const aSair = novoAParteDe != null && !r.foraDoPlano ? d73.comOAvisoDePedidoNovo(primeira, novoAParteDe) : primeira;
+      // d238: a pergunta da indicação no fim, uma vez (não a quem pediu o que a CLYON não faz, nem a quem desistiu).
+      await enviarTextoWhatsApp(telefone, r.foraDoPlano || r.desistir ? aSair : comAPergunta(aSair));
     }
     return;
   }
@@ -541,6 +556,8 @@ export async function recolherPedidoPorWhatsApp(
      */
     const { eFotografiaFalhada } = await import("@/lib/rajada-do-whatsapp");
     const fotosNoTelemovel = fio.filter((m) => m.direccao === "in" && eFotografiaFalhada(m.texto ?? "")).length;
+    // d238: a indicação dita nesta mensagem também conta (a origem «Recomendação»).
+    r.estado.dados = comAIndicacao(r.estado.dados);
     await registarARecolha(telefone, r.estado.dados, { fotosNaConversa: fotos, fotosNoTelemovel });
     return;
   }
@@ -550,8 +567,9 @@ export async function recolherPedidoPorWhatsApp(
     await guardarRecolhaWhatsApp(telefone, estado.passo, r.estado.dados).catch(() => {});
     return;
   }
-  await guardarRecolhaWhatsApp(telefone, r.estado.passo, r.estado.dados);
-  await enviarTextoWhatsApp(telefone, r.resposta);
+  await guardarRecolhaWhatsApp(telefone, r.estado.passo, comAIndicacao(r.estado.dados));
+  // d238: a pergunta da indicação no fim, uma vez.
+  await enviarTextoWhatsApp(telefone, comAPergunta(r.resposta));
 }
 
 /**
@@ -622,7 +640,16 @@ export async function registarARecolha(
      * Ver `como-nos-encontrou.ts`.
      */
     const origem = await import("@/lib/como-nos-encontrou-na-base");
-    const perguntarAOrigem = await origem.perguntarComoNosEncontrou(telefone, id);
+    /*
+     * d238: VEIO POR INDICAÇÃO — a origem fica «Recomendação» e o que ele
+     * valoriza vai para o pedido; o «como nos encontrou?» já não se pergunta
+     * (ele já o disse). Ver `vender-com-cabeca.ts`.
+     */
+    if (dados.indicacao || dados.oQueValoriza) {
+      const { gravarAIndicacaoNoPedido } = await import("@/lib/vender-com-cabeca-na-base");
+      await gravarAIndicacaoNoPedido(id, dados);
+    }
+    const perguntarAOrigem = dados.indicacao ? false : await origem.perguntarComoNosEncontrou(telefone, id);
     // E o serviço e as fotografias contadas: num esvaziamento de casa pedem-se 5 a 8 (fotografias-do-esvaziamento.ts).
     const doRegisto = {
       servico: dados.serviceType ?? null,
@@ -3151,6 +3178,27 @@ export async function tratarMensagemDoCliente(
     const lida = await lerARespostaComoNosEncontrou(telefone, conteudo.texto).catch(() => null);
     obrigadaPelaOrigem = lida?.agradecer ?? null;
   }
+  /*
+   * d238 (06-12-2026): A RESPOSTA À PERGUNTA DA INDICAÇÃO («o que é que lhe
+   * contaram de nós?») — o que ele valoriza grava-se já (na recolha, ou no
+   * pedido que já nasceu), também numa conversa calada. Só isso → obrigada e
+   * a pergunta do pedido que ficou por responder (mais abaixo, depois das
+   * portas da equipa); com mais coisas, segue o caminho de sempre.
+   */
+  let obrigadaPelaIndicacao: string | null = null;
+  if (!obrigadaPelaOrigem && conteudo.tipo === "texto" && conteudo.texto.trim() && !(conteudo.imagens ?? 0)) {
+    const { lerARespostaDaIndicacao } = await import("@/lib/vender-com-cabeca-na-base");
+    const lida = await lerARespostaDaIndicacao(telefone, conteudo.texto).catch(() => null);
+    if (lida?.agradecer) {
+      const { perguntaParaContinuar } = await import("@/lib/whatsapp-recolha");
+      type Passo = Parameters<typeof perguntaParaContinuar>[0];
+      const retomar =
+        lida.passo && lida.passo !== "confirmar"
+          ? perguntaParaContinuar(lida.passo as Passo, (lida.dados ?? {}) as Parameters<typeof perguntaParaContinuar>[1])
+          : "";
+      obrigadaPelaIndicacao = retomar ? `${lida.agradecer}\n\n${retomar}` : lida.agradecer;
+    }
+  }
   /* O preço público das mudanças (11-11-2026): lido antes de responder, para a Vitória dizer o «desde» dos parceiros (ou a referência). */
   await import("./ler-preco-publico-das-mudancas").then((m) => m.precoPublicoDasMudancas()).catch(() => undefined);
   // O painel manda primeiro: desligado, bloqueado ou entregue a uma pessoa,
@@ -3243,6 +3291,11 @@ export async function tratarMensagemDoCliente(
   // d233: a resposta era só «como nos encontrou» — já gravada lá em cima; agradece-se e acaba aqui.
   if (obrigadaPelaOrigem) {
     await enviarTextoWhatsApp(telefone, obrigadaPelaOrigem);
+    return;
+  }
+  // d238: a resposta era só o que a pessoa que o recomendou lhe contou — já gravada; obrigada, e a pergunta do pedido.
+  if (obrigadaPelaIndicacao) {
+    await enviarTextoWhatsApp(telefone, obrigadaPelaIndicacao);
     return;
   }
 

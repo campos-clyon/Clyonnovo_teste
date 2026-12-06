@@ -55,26 +55,25 @@ const todos = (): string[] => {
 };
 
 describe("os oito textos, como ficaram", () => {
-  it("1. o lembrete da validade (d179: a segunda oportunidade): o parceiro faz por X com IVA (Y + IVA), garantido até", () => {
+  it("1. o lembrete da validade (d238: tirar a pressão): as propostas ficam em aberto até ao dia real; o parceiro faz por X com IVA (Y + IVA)", () => {
     expect(textoDoLembrete(LEMBRETE)).toBe(
-      "Olá, Rosalinda! Segunda oportunidade para fechar o seu pedido #612 (recolha de monos). O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
-        "O valor está garantido até sexta-feira, 27/11; depois disso, os parceiros podem já não ter o mesmo preço nem a mesma agenda. " +
-        `Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. ${AS_TRES_OPCOES}`,
+      "Olá, Rosalinda! Se agora não for o melhor momento, esteja à vontade. As propostas do pedido #612 (recolha de monos) ficam em aberto até sexta-feira, 27/11; se não fizer sentido avançar agora, falamos noutra altura. " +
+        `O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). ${AS_TRES_OPCOES}`,
     );
   });
 
-  it("2. o último aviso (d179: a última mensagem): sem resposta até amanhã às 18h, arquivado", () => {
+  it("2. o último aviso (d238: a última, sem culpa): uma dica, a última mensagem, amanhã às 18h arquivo-o sem compromisso", () => {
     expect(textoDoUltimoAviso(LEMBRETE)).toBe(
-      "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
-        "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
-        "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
-        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ${AS_TRES_OPCOES}`,
+      "Olá, Rosalinda! Uma dica para o dia: um acesso livre até à porta e a indicação de onde a carrinha pode parar poupam tempo ao parceiro. " +
+        "Não lhe quero ocupar mais tempo com o pedido #612 (recolha de monos): esta é a última mensagem que lhe mando sobre ele. " +
+        "O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
+        `Amanhã às 18h arquivo-o, sem compromisso nenhum; se mais tarde precisar, é só responder aqui e abrimo-lo de novo. ${AS_TRES_OPCOES}`,
     );
   });
 
-  it("3. o fecho (d179): arquivado; responda e abrimo-lo de novo; apagado ao fim de N dias", () => {
+  it("3. o fecho (d238): para não ficar pendente, arquivado sem compromisso; responda e abrimo-lo de novo; apagado ao fim de N dias", () => {
     expect(textoDoFechoAoCliente(612)).toBe(
-      "Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
+      "Para não ficar pendente, o pedido #612 foi arquivado, sem compromisso nenhum da sua parte. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
         `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
   });
@@ -96,19 +95,21 @@ describe("os oito textos, como ficaram", () => {
     expect(eEnvioDeModelo(`${MARCA_DE_MAO} Olá! Pode mandar só uma parte do pedido #812.`)).toBe(false);
   });
 
-  it("5. o seguimento, 1.ª: já conseguiu pensar? o valor é o total, sem nada adiantado, extra só com o seu ok", () => {
+  it("5. o seguimento, 1.ª (d238): sem pedir resposta — tira a pressão (par) ou dá uma dica (ímpar)", () => {
     expect(textoDaMensagem1(SEGUIMENTO)).toBe(
-      // d114: curto — a pergunta e as opções; os pormenores vão na confirmação depois de aceitar.
-      "Olá, Rosalinda! Já conseguiu pensar no seu pedido #612 (recolha de monos)? " + AS_OPCOES_DO_SEGUIMENTO,
+      "Olá, Rosalinda! Se agora não for o melhor momento, esteja à vontade. O seu pedido #612 (recolha de monos) fica guardado; se não fizer sentido avançar agora, falamos noutra altura. " +
+        AS_OPCOES_DO_SEGUIMENTO,
+    );
+    expect(textoDaMensagem1({ ...SEGUIMENTO, pedidoId: 613 })).toBe(
+      "Olá, Rosalinda! Uma dica: fotografias do que há a fazer ajudam o parceiro a dar um valor certo, sem surpresas. O seu pedido #613 (recolha de monos) continua guardado, para quando lhe der jeito. " +
+        AS_OPCOES_DO_SEGUIMENTO,
     );
   });
 
-  it("6. o seguimento, 3.ª (d179: a última): sem resposta até amanhã às 18h (d186), arquivado", () => {
+  it("6. o seguimento, 3.ª (d238: a última, com a porta aberta): amanhã às 18h (d186) arquivo-o, sem compromisso", () => {
     expect(textoDaMensagem3({ ...SEGUIMENTO, hora: "10:00" })).toBe(
-      "Olá, Rosalinda! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). " +
-        "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
-        "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
-        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ${AS_OPCOES_DO_SEGUIMENTO}`,
+      "Olá, Rosalinda! Não lhe quero ocupar mais tempo com o pedido #612 (recolha de monos): esta é a última mensagem que lhe mando sobre ele. " +
+        `Amanhã às 18h arquivo-o, sem compromisso nenhum; se mais tarde precisar, é só responder aqui e abrimo-lo de novo. ${AS_OPCOES_DO_SEGUIMENTO}`,
     );
   });
 
@@ -172,13 +173,13 @@ describe("as regras que não podem falhar", () => {
 
 describe("as traduções fixas — sem elas, o cliente estrangeiro não recebe a mensagem", () => {
   it("as frases novas da validade, do seguimento e da passagem a uma pessoa, em inglês, francês e espanhol", () => {
-    const ms = todos().filter((t) => !t.includes("Só preciso de:") && !t.includes("continua guardado") && !t.includes("Ainda falta:") && !t.includes("arquivei"));
+    const ms = todos().filter((t) => !t.includes("Só preciso de:") && !(t.includes("continua guardado") && !t.includes("para quando lhe der jeito")) && !t.includes("Ainda falta:") && !t.includes("arquivei"));
     for (const l of ["en", "fr", "es"] as const) {
       expect(ms.filter((m) => traducaoFixa(m, l) == null), l).toEqual([]);
     }
-    expect(traducaoFixa(textoDoUltimoAviso(LEMBRETE), "fr")).toContain("C'est notre dernier rappel concernant la demande n° 612");
+    expect(traducaoFixa(textoDoUltimoAviso(LEMBRETE), "fr")).toContain("c'est le dernier message que je vous envoie à son sujet");
     expect(traducaoFixa(textoDoFechoAoCliente(612), "es")).toBe(
-      "Como no hemos tenido respuesta, el pedido n.º 612 ha sido archivado. Si todavía lo necesita, responda a este mensaje y lo volvemos a abrir. " +
+      "Para que no quede pendiente, el pedido n.º 612 ha sido archivado, sin ningún compromiso por su parte. Si todavía lo necesita, responda a este mensaje y lo volvemos a abrir. " +
         `Si nadie lo toca, un pedido archivado se elimina ${DIAS_DE_RETENCAO_DOS_PEDIDOS} días después; solo queda un registro sin su contacto.`,
     );
   });

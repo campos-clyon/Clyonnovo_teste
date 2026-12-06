@@ -90,7 +90,9 @@ describe("d201 — três mensagens em três dias seguidos, depois o arquivo", ()
   it("o 2.º lembrete: mais prioridade, as três opções (o «1/2/3» lê-se), sem promessas que não se fazem", () => {
     const t = textoDoLembrete2({ pedidoId: 701, nome: "ana", servico: "recolha de monos", semIva: 100, total: 123, parceiro: "Rui", validaAte: "2026-12-04" });
     expect(t).toContain("#701");
-    expect(t).toContain("O próximo lembrete é o último");
+    // d238: sem anunciar o «último»; uma dica útil e as propostas «quando lhe der jeito».
+    expect(t).toContain("Quando lhe der jeito, as propostas do pedido #701 (recolha de monos) estão aqui.");
+    expect(t).not.toMatch(/último/);
     expect(t).toContain("O parceiro Rui faz por");
     expect(aUltimaSaidaE(t, 701)).toBe("lembrete");
     expect(t).not.toMatch(/próprio dia|assistente online|virtual/i);

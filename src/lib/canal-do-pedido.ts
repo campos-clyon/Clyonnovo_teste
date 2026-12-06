@@ -10,6 +10,7 @@
 
 import { CANAIS, CODIGO_DO_ANUNCIO, eAnuncioSemGclid, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
 import type { OrigemDaVisita } from "./origem-da-visita";
+import { linhaDoQueValoriza, lerOQueValoriza } from "./vender-com-cabeca";
 import { origemDitaPorExtenso } from "./como-nos-encontrou";
 
 type Origem = {
@@ -66,6 +67,16 @@ export function canalDoPedido(rawOrderJson: string | null | undefined): string |
       canalDoCodigo(raw.codigoDeOrigem) ??
       origemDitaPorExtenso(raw as Record<string, unknown>)
     );
+  } catch {
+    return null;
+  }
+}
+
+/** d238: «Valoriza (veio por recomendação): pontualidade, … — «…»» — ou null. */
+export function oQueValorizaDoPedido(rawOrderJson: string | null | undefined): string | null {
+  if (!rawOrderJson) return null;
+  try {
+    return linhaDoQueValoriza(lerOQueValoriza((JSON.parse(rawOrderJson) as { oQueValoriza?: unknown }).oQueValoriza));
   } catch {
     return null;
   }

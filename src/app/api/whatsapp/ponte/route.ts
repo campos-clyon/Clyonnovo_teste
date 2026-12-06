@@ -147,6 +147,18 @@ async function responderARajada(telefone: string, minhaId: number | null, texto:
           quemRespondeu = "codigo";
           return;
         }
+        /*
+         * d238 (06-12-2026): a resposta SÓ à pergunta da indicação («o que é
+         * que lhe contaram de nós?») — o código grava o que ele valoriza e
+         * agradece (em `tratarMensagemDoCliente`), sem passar pelo agente.
+         */
+        const { lerARespostaDaIndicacao } = await import("@/lib/vender-com-cabeca-na-base");
+        const daIndicacao = await lerARespostaDaIndicacao(telefone, junto).catch(() => null);
+        if (daIndicacao?.agradecer) {
+          await tratarMensagemDoCliente(telefone, { tipo: "texto", texto: junto, imagens, visto, videos });
+          quemRespondeu = "codigo";
+          return;
+        }
       }
       quemRespondeu = await responderAoClienteAoVivo(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }, () =>
         tratarMensagemDoCliente(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }),

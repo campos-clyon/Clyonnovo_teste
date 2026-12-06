@@ -82,13 +82,12 @@ const todos = (): string[] => {
 };
 
 describe("d179 — os três textos, como saem", () => {
-  it("D+1, a 2.ª mensagem: segunda oportunidade, a proposta, porque é esta, garantido até, não obriga a ser já, as três opções no fim", () => {
+  it("D+1, a 2.ª mensagem (d238: tirar a pressão): em aberto até ao dia real, a proposta, porque é esta, as três opções no fim", () => {
     expect(textoDoLembrete({ ...BASE, porque: "avaliacao" })).toBe(
-      "Olá, Teodora! Segunda oportunidade para fechar o seu pedido #9179 (recolha de monos). " +
+      "Olá, Teodora! Se agora não for o melhor momento, esteja à vontade. " +
+        "As propostas do pedido #9179 (recolha de monos) ficam em aberto até sexta-feira, 04/12; se não fizer sentido avançar agora, falamos noutra altura. " +
         "O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
         "É a proposta com melhor relação entre preço e avaliação das que recebeu. " +
-        "O valor está garantido até sexta-feira, 04/12; depois disso, os parceiros podem já não ter o mesmo preço nem a mesma agenda. " +
-        "Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. " +
         AS_TRES_OPCOES,
     );
     expect(textoDoLembrete({ ...BASE, porque: "preco" })).toContain(A_MAIS_EM_CONTA);
@@ -97,9 +96,12 @@ describe("d179 — os três textos, como saem", () => {
     expect(sem).not.toContain(MELHOR_RELACAO_PRECO_AVALIACAO);
     expect(sem).not.toContain(A_MAIS_EM_CONTA);
     // Sem nome: «Olá!».
-    expect(textoDoLembrete(CASOS["sem nome"]).startsWith("Olá! Segunda oportunidade para fechar o seu pedido #9179")).toBe(true);
-    // Sem o dia (já passou, ou não há), sem a promessa do «garantido até».
-    expect(textoDoLembrete(CASOS["sem o dia"])).not.toContain("garantido");
+    expect(textoDoLembrete(CASOS["sem nome"]).startsWith("Olá! Se agora não for o melhor momento, esteja à vontade. As propostas do pedido #9179")).toBe(true);
+    // Sem o dia (já passou, ou não há): nenhum prazo — «ficam guardadas».
+    const semDia = textoDoLembrete(CASOS["sem o dia"]);
+    expect(semDia).not.toContain("garantido");
+    expect(semDia).not.toContain("em aberto até");
+    expect(semDia).toContain("ficam guardadas");
   });
 
   it("D+1 por carga e por hora: a regra da base logo a seguir ao valor; num valor único, «O parceiro faz por»; sem IVA a acrescer, só o total", () => {
@@ -113,37 +115,39 @@ describe("d179 — os três textos, como saem", () => {
     expect(isento).not.toMatch(/\+ IVA/);
   });
 
-  it("D+3, a última: o nosso último lembrete, a proposta, sem resposta até amanhã às 18h é arquivado, não é já, o apagar, as opções", () => {
+  it("D+3, a última (d238): uma dica, a última mensagem, a proposta, amanhã às 18h arquivo-o sem compromisso, as opções", () => {
     expect(textoDoUltimoAviso(BASE)).toBe(
-      "Olá, Teodora! Este é o nosso último lembrete sobre o pedido #9179 (recolha de monos). " +
+      "Olá, Teodora! Uma dica para o dia: um acesso livre até à porta e a indicação de onde a carrinha pode parar poupam tempo ao parceiro. " +
+        "Não lhe quero ocupar mais tempo com o pedido #9179 (recolha de monos): esta é a última mensagem que lhe mando sobre ele. " +
         "O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA). " +
-        `Sem resposta até amanhã às ${HORA_DO_FECHO}h, o pedido é arquivado e, para avançar, terá de o abrir de novo. ` +
-        "Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. " +
-        `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ` +
+        `Amanhã às ${HORA_DO_FECHO}h arquivo-o, sem compromisso nenhum; se mais tarde precisar, é só responder aqui e abrimo-lo de novo. ` +
         AS_TRES_OPCOES,
     );
-    expect(textoDoUltimoAviso(CASOS["sem nome"]).startsWith("Olá! Este é o nosso último lembrete sobre o pedido #9179")).toBe(true);
+    expect(textoDoUltimoAviso(CASOS["sem nome"]).startsWith("Olá! Uma dica para o dia:")).toBe(true);
+    // Se o D+2 já deu a dica, a última não a repete.
+    expect(textoDoUltimoAviso({ ...BASE, jaDeuADica: true })).not.toContain("Uma dica");
     expect(textoDoUltimoAviso(CASOS["por carga"])).toContain("por carga.");
   });
 
-  it("D+4 às 18h, o fecho: arquivado, responda e abrimo-lo de novo, apagado ao fim de N dias", () => {
+  it("D+4 às 18h, o fecho (d238): para não ficar pendente, arquivado sem compromisso, responda e abrimo-lo de novo, apagado ao fim de N dias", () => {
     expect(textoDoFechoAoCliente(9179)).toBe(
-      "Como não tivemos resposta, o pedido #9179 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
+      "Para não ficar pendente, o pedido #9179 foi arquivado, sem compromisso nenhum da sua parte. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. " +
         `Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
   });
 
-  it("o seguimento do «vou pensar» (d83/d90) tem o mesmo arco: a 1.ª como era, a 2.ª segunda oportunidade, a 3.ª a última, o mesmo fecho", () => {
+  it("o seguimento do «vou pensar» (d83/d90, d238): alterna tirar a pressão e uma dica, a 3.ª com a porta aberta, o mesmo fecho", () => {
     const s = { pedidoId: 9179, nome: "Teodora", servico: "recolha de monos", resposta: "vai_pensar" as const };
-    // A 1.ª fica como era (com o A/B da d91: par A, ímpar B).
-    expect(textoDaMensagem1({ ...s, pedidoId: 9180 })).toBe(`Olá, Teodora! Já conseguiu pensar no seu pedido #9180 (recolha de monos)? ${AS_OPCOES_DO_SEGUIMENTO}`);
+    // Par: a 1.ª tira a pressão; ímpar: a 1.ª dá a dica e a 2.ª tira a pressão.
+    expect(textoDaMensagem1({ ...s, pedidoId: 9180 })).toBe(
+      `Olá, Teodora! Se agora não for o melhor momento, esteja à vontade. O seu pedido #9180 (recolha de monos) fica guardado; se não fizer sentido avançar agora, falamos noutra altura. ${AS_OPCOES_DO_SEGUIMENTO}`,
+    );
     expect(textoDaMensagem2(s)).toBe(
-      `Olá, Teodora! Segunda oportunidade para fechar o seu pedido #9179 (recolha de monos). ${ESCOLHER_AGORA_NAO_OBRIGA} ${AS_OPCOES_DO_SEGUIMENTO}`,
+      `Olá, Teodora! Se agora não for o melhor momento, esteja à vontade. O seu pedido #9179 (recolha de monos) fica guardado; se não fizer sentido avançar agora, falamos noutra altura. ${AS_OPCOES_DO_SEGUIMENTO}`,
     );
     expect(textoDaMensagem3({ ...s, hora: "10:00" })).toBe(
-      "Olá, Teodora! Este é o nosso último lembrete sobre o pedido #9179 (recolha de monos). " +
-        "Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " + // d186: o arquivo às 18h
-        `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`,
+      "Olá, Teodora! Não lhe quero ocupar mais tempo com o pedido #9179 (recolha de monos): esta é a última mensagem que lhe mando sobre ele. " +
+        `Amanhã às 18h arquivo-o, sem compromisso nenhum; se mais tarde precisar, é só responder aqui e abrimo-lo de novo. ${AS_OPCOES_DO_SEGUIMENTO}`, // d186: o arquivo às 18h
     );
     expect(textoDoFechoDoSeguimento(9179)).toBe(textoDoFechoAoCliente(9179));
   });
@@ -184,7 +188,7 @@ describe("d179 — escassez só verdadeira", () => {
   });
 
   it("a hora do arquivo vem de HORA_DO_FECHO; o dia do «garantido até» só vai se ainda não passou", () => {
-    expect(SE_NAO_TIVERMOS_RESPOSTA).toContain(`amanhã às ${HORA_DO_FECHO}h`);
+    expect(SE_NAO_TIVERMOS_RESPOSTA).toContain(`Amanhã às ${HORA_DO_FECHO}h`);
     const base = ler("src/lib/validade-do-orcamento-na-base.ts");
     expect(base).toContain("validaAte: diaDaValidade(c.desde) >= diaEmLisboa(agora) ? diaDaValidade(c.desde) : null,");
     expect(base).toContain("porque: tem.porque ?? null,");
@@ -283,9 +287,10 @@ describe("d179 — as regras de sempre", () => {
       expect(faltam, l).toEqual([]);
     }
     expect(traducaoFixa(textoDoLembrete({ ...BASE, porque: "avaliacao" }), "en")).toContain("best balance between price and rating");
-    expect(traducaoFixa(textoDoUltimoAviso(BASE), "en")).toContain(`If nobody touches it, an archived request is deleted ${DIAS_DE_RETENCAO_DOS_PEDIDOS} days later; only a record without your contact details is kept.`);
+    expect(traducaoFixa(textoDoUltimoAviso(BASE), "en")).toContain("Tomorrow at 6 pm I'll archive it, with no obligation at all");
+    expect(traducaoFixa(textoDoFechoAoCliente(9179), "en")).toContain(`If nobody touches it, an archived request is deleted ${DIAS_DE_RETENCAO_DOS_PEDIDOS} days later; only a record without your contact details is kept.`);
     expect(traducaoFixa(textoDaMensagem3({ pedidoId: 9179, nome: null, servico: "recolha de monos", resposta: "vai_pensar", hora: "11:30" }), "fr")).toContain(
-      "Sans réponse d'ici demain 18h", // d186: o arquivo às 18h, seja qual for a hora do ciclo
+      "Demain à 18h je l'archive", // d186: o arquivo às 18h, seja qual for a hora do ciclo
     );
   });
 });

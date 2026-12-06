@@ -82,7 +82,6 @@ vi.mock("@/lib/vitoria-agente/accoes-na-base", () => ({
 
 import { responderAoSeguimentoDoCliente } from "./whatsapp-negociacao";
 import { aUltimaSaidaE, textoDaConfirmacaoDoCancelamento, textoDoFechoAoCliente } from "./validade-do-orcamento";
-import { DIAS_DE_RETENCAO_DOS_PEDIDOS } from "./retencao";
 import { traducaoFixa } from "./traducoes-fixas-da-vitoria";
 import { QUAL_E_A_DUVIDA_OU_A_DATA } from "./voz-da-vitoria";
 import {
@@ -306,20 +305,20 @@ describe("os textos ao cliente", () => {
   it("a 1.ª é a do texto base: o primeiro nome, o pedido, o serviço e as três opções", () => {
     // d91 (3.18 e 5.3): o 612 (par) leva a variante A — o risco que se tira.
     // d113 (25-11-2026): no tom do dia a dia — uma pergunta, o risco que se tira, as opções.
+    // d238 (06-12-2026): sem pedir resposta — a 1.ª tira a pressão (612, par) ou dá uma dica (613, ímpar);
+    // a 2.ª é a outra; a 3.ª fecha com a porta aberta e sem culpa.
     expect(textoDaMensagem1(d)).toBe(
-      // d114: curto — a pergunta e as opções.
-      "Olá, Ana! Já conseguiu pensar no seu pedido #612 (recolha de monos)? Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
+      "Olá, Ana! Se agora não for o melhor momento, esteja à vontade. O seu pedido #612 (recolha de monos) fica guardado; se não fizer sentido avançar agora, falamos noutra altura. Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
-    // d179: a 2.ª é a segunda oportunidade; a 3.ª, a última; o fecho é o do orçamento.
     expect(textoDaMensagem2(d)).toBe(
-      "Olá, Ana! Segunda oportunidade para fechar o seu pedido #612 (recolha de monos). Escolher agora não obriga a ser já: o trabalho faz-se no dia que combinar com o parceiro. Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
+      "Olá, Ana! Uma dica: fotografias do que há a fazer ajudam o parceiro a dar um valor certo, sem surpresas. O seu pedido #612 (recolha de monos) continua guardado, para quando lhe der jeito. Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
     expect(textoDaMensagem3(d)).toBe(
-      "Olá, Ana! Este é o nosso último lembrete sobre o pedido #612 (recolha de monos). Sem resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o abrir de novo. " +
-        `Escolher agora não quer dizer que seja já: o trabalho faz-se no dia que combinar com o parceiro. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto. ` +
+      "Olá, Ana! Não lhe quero ocupar mais tempo com o pedido #612 (recolha de monos): esta é a última mensagem que lhe mando sobre ele. " +
+        "Amanhã às 18h arquivo-o, sem compromisso nenhum; se mais tarde precisar, é só responder aqui e abrimo-lo de novo. " +
         "Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.",
     );
-    expect(textoDaMensagem3({ ...d, hora: "10:30" })).toContain("Sem resposta até amanhã às 18h, o pedido é arquivado"); // d186: sempre às 18h
+    expect(textoDaMensagem3({ ...d, hora: "10:30" })).toContain("Amanhã às 18h arquivo-o"); // d186: sempre às 18h
     expect(textoDoFechoDoSeguimento(612)).toBe(textoDoFechoAoCliente(612));
     for (const t of textos.slice(0, 5)) expect(t).toContain(AS_OPCOES_DO_SEGUIMENTO);
   });

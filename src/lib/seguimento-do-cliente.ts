@@ -13,7 +13,8 @@
  *
  *   · na data marcada, a 1.ª mensagem da Vitória ao cliente; no dia seguinte e
  *     no outro, à MESMA hora, a 2.ª e a 3.ª (a 3.ª diz que o pedido fecha
- *     amanhã);
+ *     amanhã). Desde a d238 sem cobrar resposta: tirar a pressão e dar algo
+ *     útil, alternados, e a 3.ª com a porta aberta;
  *   · sem resposta às três, no 4.º dia à mesma hora o pedido é ARQUIVADO
  *     (nunca apagado), os parceiros com proposta são avisados e o cliente
  *     recebe a mensagem do fecho (pode voltar a pedir quando quiser);
@@ -33,17 +34,22 @@
 
 import { diaEmLisboa, instanteDaBase, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import {
-  ESCOLHER_AGORA_NAO_E_JA,
-  ESCOLHER_AGORA_NAO_OBRIGA,
   HORA_DO_FECHO,
   lerRespostaAoLembrete,
-  O_ARQUIVADO_E_APAGADO,
   SE_AINDA_PRECISAR_REABRO,
   textoDoFechoAoCliente,
   type RespostaAoLembrete,
 } from "./validade-do-orcamento";
 import { JANELA_DE_CONTACTO, eDomingoEmLisboa } from "./janela-de-contacto";
 import { TELEFONE_DA_CLYON_NACIONAL } from "./telefone-da-clyon";
+import {
+  AMANHA_ARQUIVO_SEM_COMPROMISSO,
+  aUltimaMensagemSobre,
+  dicaParaOServico,
+  reforcoDoQueValoriza,
+  SE_AGORA_NAO_FOR_O_MOMENTO,
+  type PontoValorizado,
+} from "./vender-com-cabeca";
 
 /** O nome do interruptor de emergência, como aparece nas Configs. */
 export const NOME_DO_INTERRUPTOR_DO_SEGUIMENTO = "Seguimento do cliente";
@@ -349,15 +355,21 @@ export type DadosDaMensagem = {
   /** d179: a hora do ciclo («10:00»). Desde a d186 o arquivo é sempre às 18h (`HORA_DO_FECHO`). */
   hora?: string | null;
   /**
-   * d186: o que a validade do orçamento (d62/d179) já disse a este cliente
-   * sobre o mesmo pedido — a «segunda oportunidade» (D+1) e o «último
-   * lembrete» (D+3). O seguimento não os repete (um só arco de escassez).
+   * d186: o que a validade do orçamento (d62) já disse a este cliente sobre o
+   * mesmo pedido. Desde a d238 os textos já não têm «segunda oportunidade»
+   * nem «último lembrete»; fica para a dica não se repetir (a validade dá a
+   * 1.ª do banco, o seguimento a 2.ª).
    */
   validadeJaDisse?: { segundaOportunidade?: boolean; ultimoLembrete?: boolean } | null;
+  /** d238: o tipo do serviço (`serviceType`) — a dica certa. */
+  tipo?: string | null;
+  /** d238: o que o cliente valoriza (veio por recomendação) — o reforço. */
+  valoriza?: readonly PontoValorizado[] | null;
 };
 
 /** As três opções. É também por esta frase que se reconhece o seguimento na conversa. */
 export const AS_OPCOES_DO_SEGUIMENTO = "Responda 1 para escolher o parceiro, 2 se precisar de outra data, ou 3 para cancelar.";
+/** @deprecated d238: não se pergunta se ainda quer avançar (cobra resposta). Fica pelo histórico. */
 export const AINDA_QUER_AVANCAR = "Ainda quer avançar?";
 /** d113 (25-11-2026): o prazo, dito por ela, numa frase. */
 export const O_PEDIDO_FECHA_AMANHA = "Se não me disser nada, o pedido fecha amanhã.";
@@ -367,20 +379,18 @@ export const PODE_VOLTAR_A_PEDIR = "Se ainda precisar, é só responder aqui.";
  * AS FRASES DA d91 (Marketing, 23-11-2026, secção 3.18), com a correcção do CEO:
  * do pagamento só o que o código cumpre desde 15-11 — nada adiantado
  * (`SEM_PAGAMENTO_ADIANTADO`, o-pagamento-da-vitoria.ts); nunca «só paga
- * depois do trabalho feito». Cada uma responde à objecção daquele dia: a 1.ª
- * ao «depois digo» (o risco), a 2.ª ao «estou a ver outras empresas» (comparar
- * total com total), a 3.ª com a perda verdadeira.
+ * depois do trabalho feito».
  */
 /** 1.ª «Vai pensar», variante A (pedido par): o risco que se tira (d113: numa frase do dia a dia). */
 export const SE_AJUDAR_A_DECIDIR = "O valor é o total, sem nada adiantado, e qualquer extra no dia só com o seu ok.";
 /** 2.ª: comparar total com total. */
 export const SE_ESTA_A_COMPARAR =
   "Se ainda está a comparar com outras empresas, compare à vontade: o valor da proposta já leva o IVA e a taxa da plataforma, e não paga nada adiantado.";
-/** 1.ª «Não atendeu»: por aqui é mais rápido. */
-export const POR_AQUI_E_MAIS_RAPIDO = "Por aqui é mais rápido: ainda quer avançar?";
+/** 1.ª «Não atendeu» — d238: sem «ainda quer avançar?» (era «Por aqui é mais rápido: ainda quer avançar?»). */
+export const POR_AQUI_E_MAIS_RAPIDO = "Sem pressa nenhuma: se for mais fácil, pode responder-me por aqui quando lhe der jeito.";
 /** 1.ª «Outra data». */
 export const DIGA_NOS_O_DIA = "Diga-nos o dia que lhe dá jeito e confirmamos com o parceiro.";
-/** 1.ª «Vai pensar», variante B (pedido ímpar): a resposta livre vai à equipa, como sempre. */
+/** @deprecated d238: a variante B perguntava o que faltava para decidir (cobra resposta). */
 export const SE_JA_ESTIVER_DECIDIDO = "Pode dizer-me por aqui. Se já estiver decidido, é só escolher.";
 
 function ola(nome: string | null | undefined): string {
@@ -389,72 +399,77 @@ function ola(nome: string | null | undefined): string {
 }
 
 const oPedido = (d: DadosDaMensagem) => `#${d.pedidoId} (${d.servico})`;
+const juntar = (...partes: string[]) => partes.filter((p) => p && p.trim()).join(" ");
 
-/** A variante do A/B da 1.ª «Vai pensar» (d91, 5.3): pedido par → A, ímpar → B. Pura. */
+/**
+ * A variante do A/B da 1.ª «Vai pensar» (d91, 5.3): pedido par → A, ímpar → B.
+ * Desde a d238: A começa por TIRAR A PRESSÃO e dá a dica na 2.ª; B começa pela
+ * DICA e tira a pressão na 2.ª — os dois padrões alternam, e o A/B mede qual
+ * converte mais. Pura.
+ */
 export function varianteDaMensagem1(pedidoId: number): "A" | "B" {
   return Math.abs(Math.trunc(pedidoId)) % 2 === 0 ? "A" : "B";
+}
+
+/** «O seu pedido #N (…) fica guardado; se não fizer sentido avançar agora, falamos noutra altura.» — sem prazo (o seguimento não lê a validade). */
+export function oPedidoFicaGuardado(d: Pick<DadosDaMensagem, "pedidoId" | "servico">): string {
+  return `O seu pedido #${d.pedidoId} (${d.servico}) fica guardado; se não fizer sentido avançar agora, falamos noutra altura.`;
+}
+
+/** «O seu pedido #N (…) continua guardado, para quando lhe der jeito.» */
+export function continuaGuardado(d: Pick<DadosDaMensagem, "pedidoId" | "servico">): string {
+  return `O seu pedido #${d.pedidoId} (${d.servico}) continua guardado, para quando lhe der jeito.`;
+}
+
+/** (a) Tirar a pressão — d238. */
+function tirarAPressao(d: DadosDaMensagem): string {
+  return juntar(ola(d.nome), SE_AGORA_NAO_FOR_O_MOMENTO, oPedidoFicaGuardado(d), reforcoDoQueValoriza(d.valoriza), AS_OPCOES_DO_SEGUIMENTO);
+}
+
+/** (b) Dar algo útil — d238: a dica do tipo de serviço (a 2.ª do banco; a validade usa a 1.ª). */
+function darAlgoUtil(d: DadosDaMensagem): string {
+  return juntar(ola(d.nome), dicaParaOServico(d.tipo, 1), continuaGuardado(d), reforcoDoQueValoriza(d.valoriza), AS_OPCOES_DO_SEGUIMENTO);
 }
 
 /** A 1.ª, na data marcada. */
 export function textoDaMensagem1(d: DadosDaMensagem): string {
   if (d.resposta === "nao_atendeu") {
-    return `${ola(d.nome)} Tentámos ligar-lhe sobre o seu pedido ${oPedido(d)}. ${POR_AQUI_E_MAIS_RAPIDO} ${AS_OPCOES_DO_SEGUIMENTO}`;
+    return juntar(`${ola(d.nome)} Tentámos ligar-lhe sobre o seu pedido ${oPedido(d)}.`, POR_AQUI_E_MAIS_RAPIDO, reforcoDoQueValoriza(d.valoriza), AS_OPCOES_DO_SEGUIMENTO);
   }
   if (d.resposta === "outra_data") {
     return `${ola(d.nome)} Ficou de nos dizer outra data para o seu pedido ${oPedido(d)}. ${DIGA_NOS_O_DIA} ${AS_OPCOES_DO_SEGUIMENTO}`;
   }
-  // «Vai pensar» — o A/B da d91 (5.3): A tira o risco, B faz uma pergunta só.
-  if (varianteDaMensagem1(d.pedidoId) === "B") {
-    // A frase das opções fica inteira, letra a letra (o `eMensagemDoSeguimento` e o `paraEmail` procuram-na).
-    return `${ola(d.nome)} Sobre o seu pedido ${oPedido(d)}: o que falta para decidir, o valor, o dia ou outra coisa? ${SE_JA_ESTIVER_DECIDIDO} ${AS_OPCOES_DO_SEGUIMENTO}`;
-  }
-  // d114: curto — a pergunta e as opções; os pormenores vão na confirmação depois de aceitar.
-  return `${ola(d.nome)} Já conseguiu pensar no seu pedido ${oPedido(d)}? ${AS_OPCOES_DO_SEGUIMENTO}`;
-}
-
-/*
- * d179 (CEO e dono, 01-12-2026): o mesmo arco de escassez do lembrete do
- * orçamento — a 2.ª é a segunda oportunidade, a 3.ª é a última (com o arquivo
- * e o apagar), e o fecho é o mesmo do orçamento. Sem a proposta: o seguimento
- * não a lê (a equipa falou com o cliente depois do orçamento, e o que está na
- * mesa pode ter mudado).
- */
-
-/** A 2.ª, no dia seguinte à mesma hora: a segunda oportunidade (d179). */
-export function textoDaMensagem2(d: DadosDaMensagem): string {
-  // d186: a validade já disse «Segunda oportunidade» — não se repete.
-  if (d.validadeJaDisse?.segundaOportunidade) {
-    return `${ola(d.nome)} Ainda sobre o seu pedido ${oPedido(d)}: se quiser avançar, é só dizer. ${ESCOLHER_AGORA_NAO_OBRIGA} ${AS_OPCOES_DO_SEGUIMENTO}`;
-  }
-  return `${ola(d.nome)} Segunda oportunidade para fechar o seu pedido ${oPedido(d)}. ${ESCOLHER_AGORA_NAO_OBRIGA} ${AS_OPCOES_DO_SEGUIMENTO}`;
+  // «Vai pensar» — o A/B (d91 5.3, d238): A tira a pressão, B dá algo útil.
+  return varianteDaMensagem1(d.pedidoId) === "B" ? darAlgoUtil(d) : tirarAPressao(d);
 }
 
 /**
- * «Sem resposta até amanhã às 18h, o pedido é arquivado…» — d186: a hora do
- * arquivo é sempre `HORA_DO_FECHO` (era a do ciclo, «às 10h»), a mesma da
- * validade e do «Pedir o que falta». O argumento fica por compatibilidade.
+ * A 2.ª, no dia seguinte à mesma hora — d238: o outro padrão (era a «segunda
+ * oportunidade» da d179). Num «vai pensar» B, tira a pressão; nos outros, dá
+ * algo útil.
+ */
+export function textoDaMensagem2(d: DadosDaMensagem): string {
+  if (d.resposta === "vai_pensar" && varianteDaMensagem1(d.pedidoId) === "B") return tirarAPressao(d);
+  return darAlgoUtil(d);
+}
+
+/**
+ * «Amanhã às 18h arquivo-o, sem compromisso nenhum; …» — d238 (era «Sem
+ * resposta até amanhã às 18h, o pedido é arquivado e, para avançar, terá de o
+ * abrir de novo»). A hora do arquivo é sempre `HORA_DO_FECHO` (d186). O
+ * argumento fica por compatibilidade.
  */
 export function semRespostaAteAmanha(_hora?: string | null): string {
   void _hora;
-  return `Sem resposta até amanhã às ${HORA_DO_FECHO}h, o pedido é arquivado e, para avançar, terá de o abrir de novo.`;
+  return AMANHA_ARQUIVO_SEM_COMPROMISSO;
 }
 
-/** A 3.ª, no outro dia à mesma hora: a última (d179). */
+/** A 3.ª, no outro dia à mesma hora: o último toque, com a porta aberta e sem culpa (d238). */
 export function textoDaMensagem3(d: DadosDaMensagem): string {
-  // d186: a validade já disse «Este é o nosso último lembrete» — não se diz duas vezes.
-  if (d.validadeJaDisse?.ultimoLembrete) {
-    return (
-      `${ola(d.nome)} Ainda não tivemos notícias sobre o seu pedido ${oPedido(d)}. ${semRespostaAteAmanha()} ` +
-      `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`
-    );
-  }
-  return (
-    `${ola(d.nome)} Este é o nosso último lembrete sobre o pedido ${oPedido(d)}. ${semRespostaAteAmanha(d.hora)} ` +
-    `${ESCOLHER_AGORA_NAO_E_JA} ${O_ARQUIVADO_E_APAGADO} ${AS_OPCOES_DO_SEGUIMENTO}`
-  );
+  return juntar(ola(d.nome), aUltimaMensagemSobre(d.pedidoId, d.servico), semRespostaAteAmanha(d.hora), AS_OPCOES_DO_SEGUIMENTO);
 }
 
-/** No 4.º dia, ao arquivar: o mesmo fecho do orçamento (d179). */
+/** No 4.º dia, ao arquivar: o mesmo fecho do orçamento (d179, d238). */
 export function textoDoFechoDoSeguimento(pedidoId: number): string {
   return textoDoFechoAoCliente(pedidoId);
 }

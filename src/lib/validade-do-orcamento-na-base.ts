@@ -61,6 +61,7 @@ import {
   type PassoDaAgenda,
 } from "./validade-do-orcamento";
 import { diaEmLisboa } from "./hora-de-lisboa";
+import { lerOQueValoriza, type PontoValorizado } from "./vender-com-cabeca";
 import { estaPropostaEValidaAte } from "./frases-do-pedido";
 
 /* ── O interruptor (Configs) — DESLIGADO por omissão ─────────────────────── */
@@ -294,6 +295,8 @@ type PedidoAEspera = {
   origem?: string | null;
   /** d201: o orçamento foi mesmo pela CLYON (`propostaEnviadaEm`); sem ele, o ciclo conta da 1.ª proposta. */
   enviadoPelaClyon?: boolean;
+  /** d238: o que o cliente valoriza (`oQueValoriza` no rawOrderJson). */
+  valoriza?: PontoValorizado[] | null;
 };
 
 const numeroOuNull = (v: unknown) => (v == null || v === "" ? null : Number(v));
@@ -319,7 +322,8 @@ async function pedidosComOOrcamentoNoCliente(pool: Pool, ids?: number[], regra: 
   const [rows] = (await pool.execute(
     `SELECT o.id, o.propostaEnviadaEm, o.precoAceiteEm, o.valorFixoClyon, o.taxaClyon, o.precoClienteClyon,
             o.valorUnicoCliente, o.serviceType, o.contactName, o.contactPhone, o.baseDoPreco, o.contactEmail,
-            JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemPedido')) AS origem
+            JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemPedido')) AS origem,
+            JSON_EXTRACT(o.rawOrderJson, '$.oQueValoriza') AS oQueValoriza
        FROM simulatorOrders o
       WHERE ${entrada}
         AND o.anonimizadoEm IS NULL
@@ -346,6 +350,8 @@ async function pedidosComOOrcamentoNoCliente(pool: Pool, ids?: number[], regra: 
     contactEmail: (r.contactEmail as string | null) ?? null,
     origem: (r.origem as string | null) ?? null,
     enviadoPelaClyon: data(r.propostaEnviadaEm) != null,
+    // d238: o que o cliente valoriza (veio por recomendação) — o reforço nos lembretes.
+    valoriza: lerOQueValoriza(r.oQueValoriza)?.pontos ?? null,
   }));
 }
 
@@ -870,6 +876,10 @@ async function darOPasso(
     nota: tem.proposta.nota ?? null,
     // d179: «melhor relação entre preço e avaliação» ou «a mais em conta», só quando é verdade.
     porque: tem.porque ?? null,
+    // d238: a dica do tipo certo, o reforço do que valoriza, e a dica uma vez só (o 2.º lembrete já a deu).
+    tipo: p.serviceType,
+    valoriza: p.valoriza ?? null,
+    jaDeuADica: c.lembrete2Em != null,
   };
   const quem = opcoes.porQuem ? ` (Lembrar agora, por ${opcoes.porQuem})` : "";
 

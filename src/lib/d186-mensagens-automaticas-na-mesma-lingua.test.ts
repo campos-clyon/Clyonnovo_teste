@@ -225,8 +225,9 @@ describe("d186 — um só arco de escassez, e o arquivo às 18h", () => {
     const m3 = textoDaMensagem3({ ...d, validadeJaDisse: { segundaOportunidade: true, ultimoLembrete: true } });
     expect(m2).not.toMatch(/segunda oportunidade/i);
     expect(m3).not.toMatch(/último lembrete/i);
-    // Sem a validade pelo meio, o arco da d179 continua.
-    expect(textoDaMensagem2(d)).toMatch(/Segunda oportunidade/);
+    // d238: sem a validade pelo meio também — nunca «segunda oportunidade», nunca «último lembrete».
+    expect(textoDaMensagem2(d)).not.toMatch(/segunda oportunidade/i);
+    expect(textoDaMensagem3(d)).not.toMatch(/último lembrete/i);
     for (const l of ["en", "fr", "es"] as const) {
       expect(traducaoFixa(m2, l), `m2 ${l}`).toBeTruthy();
       expect(traducaoFixa(m3, l), `m3 ${l}`).toBeTruthy();
@@ -234,7 +235,7 @@ describe("d186 — um só arco de escassez, e o arquivo às 18h", () => {
   });
 
   it("as três sequências arquivam às 18h", () => {
-    expect(semRespostaAteAmanha("10:00")).toContain("amanhã às 18h");
+    expect(semRespostaAteAmanha("10:00")).toMatch(/amanhã às 18h/i);
     const c: CicloDoSeguimento = { voltarEm: em(1, 10), canal: "whatsapp", mensagem1Em: em(1, 10), mensagem2Em: em(2, 10), mensagem3Em: em(3, 10) };
     expect(instantesDoCiclo(c).fecho.toISOString()).toBe("2026-12-04T18:00:00.000Z");
     expect(proximoPassoDoSeguimento(c, em(4, 10, 30))).toBeNull();

@@ -120,7 +120,8 @@ function oAnotado(d: DadosDoLembreteDaConversa): string[] {
 export function textoDaConversaParada(passo: PassoDaConversaParada, d: DadosDoLembreteDaConversa): string {
   if (passo === "fechar") {
     return (
-      `${ola(d.nome)} Como não voltámos a falar, deixei o ${oSeuPedido(d.servico)} sem registar. ` +
+      // d238: sem culpa (era «Como não voltámos a falar, deixei…»).
+      `${ola(d.nome)} Deixei o ${oSeuPedido(d.servico)} sem registar, para não ficar pendente. ` +
       "Se ainda precisar, é só escrever-me por aqui quando quiser: pedir é grátis e sem compromisso."
     );
   }
@@ -129,7 +130,8 @@ export function textoDaConversaParada(passo: PassoDaConversaParada, d: DadosDoLe
       ? `${ola(d.nome)} Ficámos a meio do ${oSeuPedido(d.servico)}, e não quero que se perca.`
       : passo === "lembrete2"
         ? `${ola(d.nome)} Volto ao ${oSeuPedido(d.servico)}, que ficou a meio.`
-        : `${ola(d.nome)} É a última vez que lhe escrevo sobre o ${oSeuPedido(d.servico)}: sem resposta, amanhã deixo-o sem registar.`;
+        : // d238: a porta aberta, sem ultimato (era «É a última vez que lhe escrevo…: sem resposta, amanhã deixo-o sem registar.»).
+          `${ola(d.nome)} Se agora não for o melhor momento, esteja à vontade: amanhã deixo o ${oSeuPedido(d.servico)} sem registar, e pode voltar a escrever-me quando quiser.`;
   // A pergunta na linha dela, depois da âncora: as traduções fixas lêem-na como a pergunta de sempre.
   return [abertura, ...oAnotado(d), PARA_CONTINUARMOS, d.pergunta].join("\n");
 }

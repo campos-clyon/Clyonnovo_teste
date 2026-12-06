@@ -694,6 +694,8 @@ type Pedido = {
   propostasPorChegar?: string | null;
   /** d229: o cliente sem WhatsApp (ou sem telemóvel) — e se as mensagens seguem por email. */
   semWhatsApp?: string | null;
+  /** d238: «Valoriza (veio por recomendação): pontualidade, … — «…»», posto pela rota. */
+  oQueValoriza?: string | null;
   /** d25: propostas que a rotina não envia — o motivo e desde quando; a Mesa põe o selo às 3 h. */
   propostaComUmaPessoa?: { motivo: string; desde: string } | null;
   /** d62: a validade dos orçamentos ligada e o cliente respondeu — posto pela Mesa ao ler (`validadeNaMesa`). */
@@ -3861,6 +3863,12 @@ export default function AdminNegociacoesPanel({
           {p.propostasPorChegar && (
             <p role="status" className="basis-full rounded-md bg-red-500/10 px-2 py-1 text-[12px] font-semibold leading-4 text-red-300">
               {p.propostasPorChegar}
+            </p>
+          )}
+          {/* d238: o que o cliente valoriza (veio por recomendação) — para a equipa reforçar o mesmo. */}
+          {p.oQueValoriza && (
+            <p className="basis-full rounded-md bg-emerald-500/10 px-2 py-1 text-[12px] leading-4 text-emerald-200">
+              {p.oQueValoriza}
             </p>
           )}
           {/* d229: sem WhatsApp — as mensagens seguem por email (ou «ligar», sem email). */}

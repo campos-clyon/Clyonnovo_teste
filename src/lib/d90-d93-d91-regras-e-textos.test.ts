@@ -223,9 +223,9 @@ describe("d93 — a conversa parada a meio: lembretes que retomam, e o rascunho 
       expect(passoDaPergunta(t)).toBe("andar");
       expect(t).not.toMatch(/😊/);
     }
-    expect(textoDaConversaParada("lembrete3", { nome: null, servico: "recolha de monos", anotado, pergunta: "x" })).toContain("amanhã deixo-o sem registar");
+    expect(textoDaConversaParada("lembrete3", { nome: null, servico: "recolha de monos", anotado, pergunta: "x" })).toContain("amanhã deixo o seu pedido de recolha de monos sem registar");
     expect(textoDaConversaParada("fechar", { nome: "Odília", servico: "recolha de monos", anotado, pergunta: "x" })).toBe(
-      "Olá, Odília! Como não voltámos a falar, deixei o seu pedido de recolha de monos sem registar. Se ainda precisar, é só escrever-me por aqui quando quiser: pedir é grátis e sem compromisso.",
+      "Olá, Odília! Deixei o seu pedido de recolha de monos sem registar, para não ficar pendente. Se ainda precisar, é só escrever-me por aqui quando quiser: pedir é grátis e sem compromisso.",
     );
   });
 
@@ -355,13 +355,13 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     const a = textoDoLembrete(LEMBRETE);
     const b = textoDoLembrete({ ...LEMBRETE, pedidoId: 613 });
     // d113: o tom leve — o parceiro que faz, o valor com IVA e o sem IVA ao lado, uma ideia por frase.
-    // d179: a segunda oportunidade, par ou ímpar (acabou o A/B da d91).
-    expect(a).toContain("Segunda oportunidade para fechar o seu pedido #612 (recolha de monos).");
-    expect(b).toContain("Segunda oportunidade para fechar o seu pedido #613 (recolha de monos).");
+    // d179: par ou ímpar, o mesmo (acabou o A/B da d91). d238: tirar a pressão, sem «segunda oportunidade».
+    expect(a).toContain("As propostas do pedido #612 (recolha de monos) ficam em aberto até sexta-feira, 27/11;");
+    expect(b).toContain("As propostas do pedido #613 (recolha de monos) ficam em aberto até sexta-feira, 27/11;");
+    for (const t of [a, b]) expect(t).not.toMatch(/segunda oportunidade/i);
     expect(a).toContain("O parceiro Recolhas Exemplo faz por 123 € com IVA (100 € + IVA).");
     // d114: curto — sem o pagamento nem a nota.
     expect(a).not.toContain("É o total, sem nada adiantado.");
-    expect(a).toContain("O valor está garantido até sexta-feira, 27/11;");
     expect(b).not.toContain("Tem nota 4,8 em 12 avaliações.");
     for (const [t, id] of [[a, 612], [b, 613]] as const) {
       expect(t.endsWith(AS_TRES_OPCOES)).toBe(true);
@@ -369,10 +369,10 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     }
     // Por carga, nunca «é o total» (o total depende das cargas).
     expect(textoDoLembrete({ ...LEMBRETE, unidade: "carga" })).not.toContain("É o total");
-    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Este é o nosso último lembrete sobre o pedido #612 (recolha de monos).");
-    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Sem resposta até amanhã às 18h, o pedido é arquivado");
+    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Não lhe quero ocupar mais tempo com o pedido #612 (recolha de monos): esta é a última mensagem que lhe mando sobre ele.");
+    expect(textoDoUltimoAviso(LEMBRETE)).toContain("Amanhã às 18h arquivo-o, sem compromisso nenhum");
     expect(textoDoFechoAoCliente(612)).toBe(
-      `Como não tivemos resposta, o pedido #612 foi arquivado. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
+      `Para não ficar pendente, o pedido #612 foi arquivado, sem compromisso nenhum da sua parte. Se ainda precisar, responda a esta mensagem e abrimo-lo de novo. Se ninguém lhe mexer, um pedido arquivado é apagado ${DIAS_DE_RETENCAO_DOS_PEDIDOS} dias depois; fica só um registo sem o seu contacto.`,
     );
     expect(textoDoAvancarNumTrabalhoClyon(612, "Recolhas Exemplo", "Rosalinda")).toBe(
       "Obrigada, Rosalinda! O pedido #612 fica reservado com o parceiro Recolhas Exemplo. Uma pessoa da equipa fala consigo por aqui para combinar o dia.",
@@ -397,13 +397,14 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
     }
     const a = textoDaMensagem1({ pedidoId: 612, nome: "Rosalinda", servico: "recolha de monos", resposta: "vai_pensar" });
     const b = textoDaMensagem1({ pedidoId: 613, nome: "Rosalinda", servico: "recolha de monos", resposta: "vai_pensar" });
-    expect(a).toContain("Já conseguiu pensar no seu pedido #612");
+    // d238: A tira a pressão, B dá uma dica — nenhuma pede resposta.
+    expect(a).toContain("Se agora não for o melhor momento, esteja à vontade. O seu pedido #612 (recolha de monos) fica guardado;");
     // d114: a 1.ª fica só com a pergunta e as opções.
     expect(a).not.toContain("O valor é o total, sem nada adiantado, e qualquer extra no dia só com o seu ok.");
-    expect(b).toContain("o que falta para decidir, o valor, o dia ou outra coisa?");
-    // d179: a 3.ª é a última.
+    expect(b).toContain("Uma dica: fotografias do que há a fazer ajudam o parceiro a dar um valor certo, sem surpresas.");
+    // d238: a 3.ª é a última, com a porta aberta.
     expect(textoDaMensagem3({ pedidoId: 612, nome: null, servico: "recolha de monos", resposta: "vai_pensar" })).toContain(
-      "Este é o nosso último lembrete sobre o pedido #612 (recolha de monos).",
+      "Não lhe quero ocupar mais tempo com o pedido #612 (recolha de monos): esta é a última mensagem que lhe mando sobre ele.",
     );
   });
 
@@ -476,7 +477,7 @@ describe("d91 — os textos novos, com os marcadores letra a letra", () => {
       const faltam = ms.filter((m) => traducaoFixa(m, l) == null);
       expect(faltam, l).toEqual([]);
     }
-    expect(traducaoFixa(textoDoLembrete(LEMBRETE), "en")).toContain("Second chance to confirm your request #612");
+    expect(traducaoFixa(textoDoLembrete(LEMBRETE), "en")).toContain("If now isn't the best time, no pressure at all. The proposals for request #612");
     expect(traducaoFixa(textoDoLembrete(LEMBRETE), "en")).toContain("123 € incl. VAT (100 € + VAT)");
   });
 });

@@ -353,6 +353,10 @@ export type DadosDaRecolha = {
    * que ele disse junta-se a ESTE pedido. Ver `pedido-aberto-na-conversa.ts`.
    */
   pedidoAberto?: number;
+  /** d238: veio por indicação (a pergunta saiu) — a origem do pedido fica «Recomendação». */
+  indicacao?: import("./vender-com-cabeca").IndicacaoDita;
+  /** d238: o que a pessoa que o recomendou lhe contou de nós — vai para o pedido. */
+  oQueValoriza?: import("./vender-com-cabeca").OQueValoriza;
   /** Tem mais do que um pedido aberto, e a Vitória perguntou a qual se refere. */
   pedidosAEscolher?: number[];
   /** Quantas fotografias ele mandou nesta conversa — vão para a descrição. */

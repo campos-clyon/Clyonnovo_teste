@@ -12,7 +12,7 @@ import { especieDoAnexo } from "@/lib/tipo-ficheiro";
 import { BUSINESS_PHONE } from "@/lib/seo-data";
 import { tElevator, tParking, tUrgency, tEntulho } from "@/lib/translations";
 import { ELEVATOR_VALUES, PARKING_VALUES, isUnknownAccessValue, origemDoPedido } from "@/lib/acesso";
-import { canalDoPedido, origemDoCodigoDoPedido } from "@/lib/canal-do-pedido";
+import { canalDoPedido, origemDoCodigoDoPedido, oQueValorizaDoPedido } from "@/lib/canal-do-pedido";
 import { mensagemWhatsApp } from "@/lib/mensagem-whatsapp";
 import { numeroParaWhatsApp } from "@/lib/link-de-whatsapp";
 import { linkGoogleMaps } from "@/lib/morada";
@@ -1362,6 +1362,10 @@ export default function PedidoDetailModal({ id, token, isAdmin, colabId, onClose
                         <p className="text-[11px] leading-tight text-slate-500">
                           Origem: {origemDoCodigoDoPedido(order.rawOrderJson)}
                         </p>
+                      )}
+                      {/* d238: o que o cliente valoriza (veio por recomendação). */}
+                      {oQueValorizaDoPedido(order.rawOrderJson) && (
+                        <p className="text-[11px] leading-tight text-emerald-300">{oQueValorizaDoPedido(order.rawOrderJson)}</p>
                       )}
                       <h2 className="mt-0.5 truncate text-lg font-bold leading-tight text-white">
                         {shouldMask ? _maskName(order.contactName) : (order.contactName ?? "Cliente sem nome")}

@@ -166,9 +166,13 @@ async function aMesaCompleta(limite: number, soOPedido?: number) {
     const semWhatsApp = await semWhatsAppDosPedidos(
       pedidos.map((p) => ({ id: Number(p.id), contactPhone: p.contactPhone ?? null, contactEmail: p.contactEmail ?? null })),
     ).catch(() => new Map<number, string>());
+    // d238: o que o cliente valoriza (veio por recomendação), numa linha.
+    const { oQueValorizaDosPedidos } = await import("@/lib/vender-com-cabeca-na-base");
+    const valoriza = await oQueValorizaDosPedidos(pedidos.map((p) => Number(p.id))).catch(() => new Map<number, string>());
     return pedidos.map((p) => ({
         ...p,
         semWhatsApp: semWhatsApp.get(Number(p.id)) ?? null,
+        oQueValoriza: valoriza.get(Number(p.id)) ?? null,
         propostasPorChegar: linhaDasPropostasPorChegar(porChegar.get(Number(p.id)) ?? null),
         envioAutomatico: envioAutomatico.get(Number(p.id)) ?? null,
         propostaComUmaPessoa: selosDasPropostas.get(Number(p.id)) ?? null,

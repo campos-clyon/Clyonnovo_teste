@@ -45,6 +45,7 @@ import {
 import { pendenteEmPalavras, type Pendente } from "./pendentes";
 import { mensagemDeDisponibilidade, PARCEIROS_POR_RONDA, rondaDe, VOU_PERGUNTAR_AOS_PARCEIROS } from "./disponibilidade";
 import { sobreOPedido } from "./sobre-o-pedido";
+import { lerOQueValoriza } from "../vender-com-cabeca";
 import { condicaoJaIncluida, motivoParaAfirmarOQueInclui, oQueOServicoInclui } from "./o-que-o-servico-inclui";
 import { mensagemEmCartoes } from "../propostas-em-cartoes";
 import { nomeDoServicoDoOrcamento } from "../texto-do-orcamento-da-mesa";
@@ -74,6 +75,8 @@ function eCodigoDoAgente(v: unknown): v is (typeof CODIGOS_DO_AGENTE)[number] {
 export type PedidoParaOAgente = PedidoParaOQueFalta & {
   status?: string | null;
   baseDoPreco?: string | null;
+  /** d238: só para ler o `oQueValoriza` (o que o cliente valoriza, veio por recomendação). */
+  rawOrderJson?: unknown;
 };
 
 export type LinhaLida = { direccao: string; texto: string; criadoEm?: string | null };
@@ -418,6 +421,20 @@ const inteiro = (v: unknown) => (typeof v === "number" && Number.isInteger(v) &&
 const texto = (v: unknown, max = 600) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const espacos = (s: string) => s.replace(/\s+/g, " ").trim();
 
+/** d238: `{ oQueOClienteValoriza: ["pontualidade", …] }`, ou nada. */
+function oQueOClienteValoriza(p: PedidoParaOAgente): { oQueOClienteValoriza?: string[] } {
+  let raw: unknown = p.rawOrderJson;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      raw = null;
+    }
+  }
+  const v = lerOQueValoriza((raw as { oQueValoriza?: unknown } | null)?.oQueValoriza);
+  return v ? { oQueOClienteValoriza: [...v.pontos] } : {};
+}
+
 function pedidoSemDadosPessoais(p: PedidoParaOAgente) {
   const fotos = (() => {
     try {
@@ -577,6 +594,8 @@ export async function correrFerramenta(
           ...(await estadoParaOModelo(deps, p)),
           // d159: a janela de chegada do parceiro (a hora marcada −30/+30), a única hora que se diz ao cliente.
           ...(await chegadaDoParceiro(deps, p.id)),
+          // d238: o que o cliente valoriza (veio por recomendação) — os pontos, sem as palavras dele.
+          ...oQueOClienteValoriza(p),
         };
         return guardar(estado, lido, { doCliente: true, daClyon: { pedido: lido.pedido, baseDoPreco: lido.baseDoPreco } });
       }
