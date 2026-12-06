@@ -450,6 +450,10 @@ function OndeEComQuem({ t }: { t: Trabalho }) {
         <Text style={{ color: c.suave, fontSize: LETRA.pequena, textAlign: "right" }}>{clienteDesde(t.clienteContexto)}</Text>
       ) : null}
       <Linha rotulo="Telefone" valor={t.contactoTelefone} />
+      {/* d211: a outra pessoa a contactar no dia, quando o cliente a deu (como no painel). */}
+      <Linha rotulo="Segundo contacto" valor={[t.segundoContactoNome, t.segundoContactoTelefone].filter(Boolean).join(" · ") || null} />
+      {/* d209: as pessoas na equipa da mudança. */}
+      <Linha rotulo="Equipa" valor={t.pessoasNaEquipa != null ? `${t.pessoasNaEquipa} pessoas` : null} />
       <Linha rotulo="Morada" valor={t.morada} />
       <Linha rotulo="Destino" valor={t.moradaDestino} />
       {/* Waze e Maps, os dois: quem conduz todos os dias tem um deles e não muda por nossa causa. */}

@@ -12,6 +12,7 @@
  * ver `src/lib/app-pro.test.ts` na raiz do repositório.
  */
 import type { MudancaEscolhida } from "../../../src/lib/mudanca-escolhida-pelo-cliente";
+import { quandoEOTrabalho } from "../../../src/lib/quando-e-o-trabalho";
 import type { AvisoDoFimNoServidor } from "../../../src/lib/fim-do-pedido";
 import type { FolhaParaOParceiro } from "../../../src/lib/folha-da-mudanca";
 import type { DiaDoTrabalho } from "../../../src/lib/varios-dias";
@@ -245,6 +246,11 @@ export type Trabalho = {
   moradaDestino: string | null;
   contactoNome: string | null;
   contactoTelefone: string | null;
+  /** d211: a outra pessoa a contactar no dia — só quando o trabalho é dele. Opcional: um site antigo não a manda. */
+  segundoContactoNome?: string | null;
+  segundoContactoTelefone?: string | null;
+  /** d209: as pessoas na equipa da mudança, marcadas no backoffice (as mesmas do painel). */
+  pessoasNaEquipa?: number | null;
   abertoEm: string | null;
   arquivadoEm: string | null;
   /**
@@ -548,7 +554,7 @@ export function trabalhoFechado(t: Partial<DadosDeQuemFecha>): boolean {
 export function listaParaGuardar(trabalhos: Trabalho[]): Trabalho[] {
   return trabalhos.map((t) =>
     t && typeof t === "object" && trabalhoFechado(t)
-      ? { ...t, morada: null, moradaDestino: null, contactoNome: null, contactoTelefone: null, percurso: null }
+      ? { ...t, morada: null, moradaDestino: null, contactoNome: null, contactoTelefone: null, segundoContactoNome: null, segundoContactoTelefone: null, percurso: null }
       : t,
   );
 }
@@ -1117,6 +1123,21 @@ export function quandoCurto(t: Pick<Trabalho, "dataCombinada" | "dataAgendada" |
     }
   }
   return emPortugues(URGENCIA, t.urgency);
+}
+
+/**
+ * O dia do trabalho para o parceiro (d226b, d231): como `quandoE`, mas sem data e
+ * sem palavra do cliente diz-se a frase da data a combinar — a do
+ * painel, que vem de `quandoEOTrabalho` e não se escreve aqui.
+ */
+export function quandoParaOParceiro(
+  t: Pick<Trabalho, "dataCombinada" | "dataAgendada" | "urgency">,
+  curto = false,
+): string | null {
+  const q = curto ? quandoCurto(t) : quandoE(t);
+  if (q) return q;
+  const d = quandoEOTrabalho({ urgency: t.urgency, dataCombinada: t.dataCombinada, dataAgendada: t.dataAgendada });
+  return d.origem === "sem_data" && d.curto === "A combinar" ? (curto ? d.curto : d.dia) : null;
 }
 
 /** «há 5 min», «há 3 h», «há 2 dias». */

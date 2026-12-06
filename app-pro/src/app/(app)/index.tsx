@@ -36,7 +36,7 @@ import {
   estadoCurto,
   euros,
   imagensDe,
-  quandoCurto,
+  quandoParaOParceiro,
   SEPARADORES,
   separadorDe,
   servicoDe,
@@ -490,7 +490,7 @@ function Cartao({ trabalho: t, porAbrir, separador }: { trabalho: Trabalho; porA
 
         <View style={estilos.linha}>
           <Text style={[estilos.detalhe, { color: c.suave }]} numberOfLines={1}>
-            {quandoCurto(t) ?? "Sem data"}
+            {quandoParaOParceiro(t, true) ?? "Sem data"}
           </Text>
           {tempo ? (
             <Text style={[estilos.legenda, { color: c.suave }]} numberOfLines={1}>

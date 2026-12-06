@@ -32,7 +32,7 @@ import {
   MAX_PROPOSTAS_POR_LADO,
   paraOsSinaisDe,
   propostaPendente,
-  quandoE,
+  quandoParaOParceiro,
   quantoOProfissionalRecebe,
   SEM_DESCRICAO,
   separadorDe,
@@ -176,7 +176,7 @@ function Detalhe({ t }: { t: Trabalho }) {
 
         <Caixa>
           <TituloDaCaixa>O pedido #{t.pedidoId}</TituloDaCaixa>
-          <Linha rotulo="Quando" valor={quandoE(t)} />
+          <Linha rotulo="Quando" valor={quandoParaOParceiro(t)} />
           {/* d35: o pedido cai em dias que marcou como indisponíveis (como no detalhe do painel). */}
           {t.indisponibilidadeNoPedido ? (
             <Text style={{ color: c.aviso, fontSize: LETRA.pequena + 1, fontWeight: "600", textAlign: "right" }}>{t.indisponibilidadeNoPedido}</Text>
