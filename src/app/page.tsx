@@ -834,7 +834,7 @@ export default async function HomePage() {
               {/*
                 ABRE O FORMULÁRIO, E NÃO O WHATSAPP.
 
-                Mandava para uma conversa por escrever no 931 632 622. Quem
+                Mandava para uma conversa por escrever no WhatsApp da CLYON (ver TELEFONE_DA_CLYON_LEGIVEL, em telefone-da-clyon.ts). Quem
                 carregava saía do site e caía numa caixa de mensagens com
                 dezenas de outras — sem nome, sem zona, sem os serviços que
                 faz, e sem ficar registado em lado nenhum. Quem não escrevesse

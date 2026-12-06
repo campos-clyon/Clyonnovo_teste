@@ -10,6 +10,7 @@ import {
   juntarAsPropostas,
   linhaSemWhatsApp,
   montarOEmail,
+  semAInstrucaoDoNumero,
   mostrarEnviarPorEmail,
   pedidoDoTexto,
   SEM_WHATSAPP_COM_EMAIL,
@@ -311,5 +312,21 @@ describe("9. a Mesa e o pedido sem telemóvel", () => {
     expect(porqueFicaComUmaPessoa({ ...p, temEmail: true })).toBeNull();
     const fonte = ler("src/lib/envio-das-propostas-ao-cliente-na-base.ts");
     expect(fonte).toContain("if (!c.envio.temTelemovel) return enviarAsPropostasPorEmail(pool, c, pedidoId, agora, esperar);");
+  });
+});
+
+describe("d233 — o email não pede «responda com o número»", () => {
+  const COM_PEDIDO = LISTA_ANTIGA + "\n\nQual quer escolher? Responda com o número ou o nome do parceiro.";
+  it("a instrução sai e a ligação do pedido fica", () => {
+    const e = montarOEmail({ pedidoId: 731, tipo: "propostas", mensagem: COM_PEDIDO, ligacao: "https://clyon.pt/pedido/tok" });
+    expect(e.texto).not.toMatch(/responda com o n/i);
+    expect(e.html).not.toMatch(/responda com o n/i);
+    expect(e.texto).not.toMatch(/qual quer escolher/i);
+    expect(e.texto).toContain("Empresa A");
+    expect(e.texto).toContain("https://clyon.pt/pedido/tok");
+    expect(e.html).toContain("Ver as propostas");
+  });
+  it("só tira a linha da instrução", () => {
+    expect(semAInstrucaoDoNumero("Olá\n\n1️⃣ A\n\nResponda com o número.")).toBe("Olá\n\n1️⃣ A");
   });
 });

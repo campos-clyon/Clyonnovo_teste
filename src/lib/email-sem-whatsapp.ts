@@ -162,6 +162,21 @@ export function assuntoDoEmail(pedidoId: number, tipo: TipoDoEmail): string {
 /** A frase de abertura: a mensagem ia pelo WhatsApp e não chegou (a do texto livre não a leva). */
 export const ABERTURA_SEM_WHATSAPP = "Tentámos enviar-lhe esta mensagem pelo WhatsApp, mas não chegou. Segue por email.";
 
+/**
+ * d233 — NO EMAIL NÃO SE «RESPONDE COM O NÚMERO»: quem responde a um email
+ * não escolhe nada (a escolha lê-se no WhatsApp). A linha que o pede sai e
+ * entra a chamada à acção com a ligação do pedido (chamadaDoPedido).
+ */
+const PEDE_O_NUMERO = /responda\s+com\s+o\s+n[úu]mero|qual\s+quer\s+escolher/i;
+export function semAInstrucaoDoNumero(texto: string): string {
+  return String(texto ?? "")
+    .split("\n")
+    .filter((l) => !PEDE_O_NUMERO.test(l))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** A ligação ao pedido, com a frase que a apresenta. */
 export function chamadaDoPedido(tipo: TipoDoEmail): { frase: string; botao: string } {
   return tipo === "propostas"
@@ -187,7 +202,7 @@ export function montarOEmail(p: {
   /** A mensagem não ia pelo WhatsApp (o pedido sem telemóvel): sem a frase de abertura. */
   semAbertura?: boolean;
 }): EmailMontado {
-  const corpo = whatsappParaEmail(p.mensagem);
+  const corpo = whatsappParaEmail(semAInstrucaoDoNumero(p.mensagem));
   const abertura = p.tipo === "livre" || p.semAbertura ? null : ABERTURA_SEM_WHATSAPP;
   const chamada = chamadaDoPedido(p.tipo);
   const estiloP = "margin:0 0 14px;font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f172a";
