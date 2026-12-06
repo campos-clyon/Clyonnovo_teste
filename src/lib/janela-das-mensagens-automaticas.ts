@@ -1,4 +1,4 @@
-import { JANELA_DE_CONTACTO, eDomingoEmLisboa, naJanelaDoClienteAutomatica } from "./janela-de-contacto";
+import { JANELA_DE_CONTACTO, eDomingoEmLisboa, naJanelaDeContacto, naJanelaDoClienteAutomatica } from "./janela-de-contacto";
 import { diaEmLisboa, instanteEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 
 /**
@@ -76,4 +76,48 @@ export function podeSairAgora(devido: Date | null | undefined, agora: Date): boo
 export function diaEHoraCurtos(instante: Date): string {
   const p = pecasEmLisboa(instante);
   return `${dois(p.dia)}/${dois(p.mes)} às ${p.hora}h${p.minuto ? dois(p.minuto) : ""}`;
+}
+
+/**
+ * d234 (06-12-2026, CEO e dono) — AS PROPOSTAS AO DOMINGO COM A CONVERSA VIVA.
+ *
+ * A d186 diz «nunca ao domingo» às mensagens automáticas. Mas quem nos
+ * escreveu (uma mensagem DELE, recebida no WhatsApp — não nossa) há menos de
+ * 24 h está à espera da resposta: as PROPOSTAS (e a edição/actualização delas,
+ * d208/d225 — o mesmo envio) saem-lhe também ao domingo, sempre das 9h às 20h
+ * de Lisboa. Só as propostas: tudo o resto continua sem domingo.
+ */
+export const HORAS_DA_CONVERSA_VIVA = 24;
+
+/**
+ * A conversa está viva em `agora` — o cliente escreveu-nos há menos de 24 h
+ * (e não no futuro)? Pura. Sem mensagem dele, não.
+ */
+export function podeSairAoDomingoPorConversaViva(ultimaMensagemDoClienteEm: Date | null | undefined, agora: Date): boolean {
+  if (!(ultimaMensagemDoClienteEm instanceof Date) || Number.isNaN(ultimaMensagemDoClienteEm.getTime())) return false;
+  if (Number.isNaN(agora.getTime())) return false;
+  const ha = agora.getTime() - ultimaMensagemDoClienteEm.getTime();
+  return ha >= -60_000 && ha < HORAS_DA_CONVERSA_VIVA * 3600_000;
+}
+
+/**
+ * QUANDO SAEM AS PROPOSTAS (d234) — como `momentoDeSaida`, mas o domingo só
+ * empurra para segunda se, nesse momento, a conversa já não estiver viva.
+ * `peloDomingo`: foi o domingo que o empurrou; `domingoComConversaViva`: sai
+ * a um domingo porque o cliente escreveu nas últimas 24 h. Pura.
+ */
+export function momentoDeSaidaDasPropostas(
+  devido: Date,
+  agora: Date,
+  ultimaMensagemDoClienteEm: Date | null | undefined,
+): { quando: Date; peloDomingo: boolean; domingoComConversaViva: boolean } {
+  const m = momentoDeSaidaNaSemana(devido, agora);
+  if (Number.isNaN(m.getTime()) || !eDomingoEmLisboa(m)) return { quando: m, peloDomingo: false, domingoComConversaViva: false };
+  if (podeSairAoDomingoPorConversaViva(ultimaMensagemDoClienteEm, m)) return { quando: m, peloDomingo: false, domingoComConversaViva: true };
+  return { quando: semDomingo(m), peloDomingo: true, domingoComConversaViva: false };
+}
+
+/** d234: na janela das 9h–20h de Lisboa, QUALQUER dia — só para as rotinas das propostas (o domingo decide-se pedido a pedido). */
+export function naJanelaDasPropostas(agora: Date): boolean {
+  return naJanelaDeContacto(agora);
 }

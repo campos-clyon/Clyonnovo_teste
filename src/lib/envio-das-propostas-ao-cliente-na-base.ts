@@ -37,7 +37,7 @@ import { appendOrderHistory, ensureRegistoTable, getPool, registarNaTransaccao }
 import { propostasPorEnviarDoPedido, type PedidoParaOLado } from "./do-nosso-lado";
 import { diaEmLisboa, instanteDaBase } from "./hora-de-lisboa";
 import { temEmail as emailValido } from "./email-sem-whatsapp";
-import { naJanelaDasMensagensAutomaticas } from "./janela-das-mensagens-automaticas";
+import { naJanelaDasPropostas } from "./janela-das-mensagens-automaticas";
 import { propostaComUmaPessoa, type PropostaComUmaPessoa } from "./proposta-com-uma-pessoa";
 import { propostasParaOCliente, trabalhoFechado } from "./mensagem-das-propostas";
 import { nomeDoServicoDoOrcamento, type PedidoDoOrcamento } from "./texto-do-orcamento-da-mesa";
@@ -68,6 +68,7 @@ import {
   NOTA_DO_ENVIO_PELA_VITORIA,
   type EstadoDoEnvio,
   type PedidoParaOEnvio,
+  ultimaMensagemDoClienteNoFio,
 } from "./envio-das-propostas-ao-cliente";
 
 /* ── O interruptor (Configs) — LIGADO por omissão ───────────────────────── */
@@ -652,6 +653,7 @@ async function oCliente(
   linguaSemTraducao: string | null;
   bloqueado: boolean;
   naoContactar: boolean;
+  ultimaMensagemDoClienteEm: Date | null;
 }> {
   const db = await import("./db");
   const bloqueado = await db.numeroBloqueadoWhatsApp(telefone).catch(() => true);
@@ -679,7 +681,9 @@ async function oCliente(
   }
   const { eParaNaoContactar } = await import("./nao-contactar");
   const naoContactar = await eParaNaoContactar(telefone, { pool }).catch(() => true);
-  return { comUmaPessoa, comAEquipa: interrompido, queixa, linguaSemTraducao, bloqueado, naoContactar };
+  // d234: a última mensagem DELE (recebida) — do mesmo fio, sem outra consulta.
+  const ultimaMensagemDoClienteEm = ultimaMensagemDoClienteNoFio(fio, Date.now());
+  return { comUmaPessoa, comAEquipa: interrompido, queixa, linguaSemTraducao, bloqueado, naoContactar, ultimaMensagemDoClienteEm };
 }
 
 /**
@@ -780,7 +784,15 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
     const baseDoPreco = lerBase(p.baseDoPreco);
     const cliente = temTelemovel
       ? await oCliente(pool, telefone, texto)
-      : { comUmaPessoa: false, comAEquipa: false, queixa: false, linguaSemTraducao: null, bloqueado: false, naoContactar: false };
+      : {
+          comUmaPessoa: false,
+          comAEquipa: false,
+          queixa: false,
+          linguaSemTraducao: null,
+          bloqueado: false,
+          naoContactar: false,
+          ultimaMensagemDoClienteEm: null,
+        };
     const instantes = [...por.instantes].sort((a, b) => a - b);
     // O parceiro que aceitou o valor do cliente (d114): a 1.ª mensagem não espera a hora.
     const aceites = p.negociacoes
@@ -815,6 +827,8 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       bloqueado: cliente.bloqueado,
       naoContactar: cliente.naoContactar,
       ditasPorLer: porLer,
+      // d234: a conversa viva (o cliente escreveu nas últimas 24 h) deixa as propostas sair ao domingo.
+      ultimaMensagemDoClienteEm: cliente.ultimaMensagemDoClienteEm,
     };
     out.push({
       pedido: p,
@@ -943,7 +957,8 @@ export async function rotinaDasPropostas(agora: Date = new Date()): Promise<Resu
   const r: ResultadoDaRotinaDasPropostas = { ligado: false, naFila: 0, ficam: 0, esperam: 0 };
   if (!(await podeDizerAsPropostas())) return r;
   r.ligado = true;
-  if (!naJanelaDasMensagensAutomaticas(agora)) {
+  // d234: 9h–20h todos os dias — ao domingo só saem as dos clientes com a conversa viva (`estadoDoEnvio`).
+  if (!naJanelaDasPropostas(agora)) {
     r.foraDeHoras = true;
     r.falhados = await falhasRecentesDoEnvio(await garantirTabelas()).catch(() => 0);
     return r;
@@ -989,7 +1004,8 @@ export function resumoDaRotinaDasPropostas(r: ResultadoDaRotinaDasPropostas): st
 export type ResultadoDaPassagemDasPropostas = "desligado" | "fora-da-janela" | "nada" | "nao-e-a-vez" | "feito" | "espera" | "falhou";
 
 export async function passagemDasPropostas(agora: Date = new Date()): Promise<ResultadoDaPassagemDasPropostas> {
-  if (!naJanelaDasMensagensAutomaticas(agora)) return "fora-da-janela";
+  // d234: também ao domingo — `enviarAsPropostasAoCliente` volta a ver, pedido a pedido, se a conversa está viva.
+  if (!naJanelaDasPropostas(agora)) return "fora-da-janela";
   const pool = await garantirTabelas();
   const [proximos] = (await pool.query(
     "SELECT pedidoId FROM envioDasPropostasAoCliente WHERE estado = 'fila' ORDER BY naFilaEm ASC LIMIT 1",

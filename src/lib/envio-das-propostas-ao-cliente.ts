@@ -7,7 +7,8 @@ import {
   aHoraDoDia,
   diaEHoraCurtos,
   HORA_DO_QUE_FICOU_PARA_DEPOIS,
-  momentoDeSaida,
+  HORAS_DA_CONVERSA_VIVA,
+  momentoDeSaidaDasPropostas,
 } from "./janela-das-mensagens-automaticas";
 
 /**
@@ -191,6 +192,12 @@ export type PedidoParaOEnvio = {
   naoContactar?: boolean;
   /** d123 (o #672): não se leu o que o cliente já ouviu — não sai, e o cartão diz porquê. */
   ditasPorLer?: boolean;
+  /**
+   * d234: a última mensagem DO CLIENTE no WhatsApp (recebida, não nossa), ou
+   * null. Há menos de 24 h, a conversa está viva e as propostas saem também ao
+   * domingo (9h–20h). Sem isto (ou pelo email), a d186: nada ao domingo.
+   */
+  ultimaMensagemDoClienteEm?: Date | null;
 };
 
 /** PORQUE FICA COM UMA PESSOA — ou null. Pura. */
@@ -256,13 +263,22 @@ export function dentroDaEdicao(
   return new Date(Math.max(enviada, Math.min(depoisDaMudanca, limite)));
 }
 
-export type PorqueEspera = "mudou" | "intervalo" | "tres_por_dia" | "janela" | "prazo" | null;
+export type PorqueEspera = "mudou" | "intervalo" | "tres_por_dia" | "janela" | "prazo" | "domingo" | null;
 
 export type EstadoDoEnvio =
   /** `porque: "ditas"` — a Mesa ainda as conta por enviar, mas o cliente já as ouviu (a linha diz). */
   | { tipo: "ja_enviado"; porque?: "ditas" }
   | { tipo: "fica"; motivo: MotivoComUmaPessoa }
-  | { tipo: "sai"; quando: Date; agora: boolean; porqueEspera: PorqueEspera };
+  | {
+      tipo: "sai";
+      quando: Date;
+      agora: boolean;
+      porqueEspera: PorqueEspera;
+      /** d234: sai a um domingo porque o cliente escreveu nas últimas 24 h. */
+      domingoComConversaViva?: boolean;
+      /** d234: o dia (de Lisboa) em que se fez a conta — para a Mesa dizer «hoje às …». */
+      diaDaConta?: string;
+    };
 
 /**
  * O QUE ACONTECE A ESTE PEDIDO — pura. Já dito; fica com uma pessoa (e
@@ -278,7 +294,10 @@ export function estadoDoEnvio(p: PedidoParaOEnvio, agora: Date): EstadoDoEnvio {
   const motivo = porqueFicaComUmaPessoa(p);
   if (motivo) return { tipo: "fica", motivo };
   const devido = devidoDasPropostas(p);
-  let quando = momentoDeSaida(devido, agora);
+  // d234: ao domingo só com a conversa viva (o cliente escreveu nas últimas 24 h).
+  const saida = momentoDeSaidaDasPropostas(devido, agora, p.ultimaMensagemDoClienteEm);
+  let quando = saida.quando;
+  let domingoComConversaViva = saida.domingoComConversaViva;
   let porqueEspera: PorqueEspera = null;
   if (quando.getTime() > agora.getTime()) {
     const daMudanca = p.ultimaMudancaEm.getTime() + MINUTOS_DEPOIS_DE_MUDAR * 60_000;
@@ -290,14 +309,28 @@ export function estadoDoEnvio(p: PedidoParaOEnvio, agora: Date): EstadoDoEnvio {
             ? "intervalo"
             : "prazo"
         : "janela";
+    if (saida.peloDomingo) porqueEspera = "domingo";
   }
   // d123: no máximo 3 por dia — a 4.ª fica para amanhã às 9h. d208: a edição não é uma mensagem nova.
   const eEdicao = p.editavelAte != null && quando.getTime() < p.editavelAte.getTime() && dentroDaEdicao(p) != null;
   if (!eEdicao && (p.enviosHoje ?? 0) >= MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA && diaEmLisboa(quando) === diaEmLisboa(agora)) {
-    quando = aHoraDoDia(somarDiasAoDia(diaEmLisboa(agora), 1), HORA_DO_QUE_FICOU_PARA_DEPOIS);
+    // d234: amanhã às 9h — e, se amanhã é domingo, só com a conversa ainda viva.
+    const amanha = momentoDeSaidaDasPropostas(
+      aHoraDoDia(somarDiasAoDia(diaEmLisboa(agora), 1), HORA_DO_QUE_FICOU_PARA_DEPOIS),
+      agora,
+      p.ultimaMensagemDoClienteEm,
+    );
+    quando = amanha.quando;
+    domingoComConversaViva = amanha.domingoComConversaViva;
     porqueEspera = "tres_por_dia";
   }
-  return { tipo: "sai", quando, agora: quando.getTime() <= agora.getTime(), porqueEspera };
+  return {
+    tipo: "sai",
+    quando,
+    agora: quando.getTime() <= agora.getTime(),
+    porqueEspera,
+    ...(domingoComConversaViva ? { domingoComConversaViva: true, diaDaConta: diaEmLisboa(agora) } : {}),
+  };
 }
 
 /**
@@ -310,7 +343,13 @@ export function linhaDoEnvioNaMesa(e: EstadoDoEnvio, ligado: boolean): string | 
   if (e.tipo === "ja_enviado")
     return e.porque === "ditas" ? `não sai sozinha: ${LINHA_DAS_JA_DITAS}` : null;
   if (e.tipo === "fica") return `fica com uma pessoa: ${MOTIVOS_COM_UMA_PESSOA[e.motivo]}`;
-  const quando = e.agora ? "já" : `a ${diaEHoraCurtos(e.quando)}`;
+  const quando = e.agora
+    ? "já"
+    : e.porqueEspera === "domingo"
+      ? `na segunda às ${HORA_DO_QUE_FICOU_PARA_DEPOIS}h`
+      : e.domingoComConversaViva && e.diaDaConta === diaEmLisboa(e.quando)
+        ? `hoje às ${diaEHoraCurtos(e.quando).split(" às ")[1]}`
+        : `a ${diaEHoraCurtos(e.quando)}`;
   if (!ligado) return `envio automático desligado: enviaria ${e.agora ? "já" : quando}`;
   const porque =
     e.porqueEspera === "mudou"
@@ -321,9 +360,17 @@ export function linhaDoEnvioNaMesa(e: EstadoDoEnvio, ligado: boolean): string | 
           ? " (2 h depois da última mensagem de propostas)"
           : e.porqueEspera === "prazo"
             ? " (1 h depois da 1.ª proposta, ou quando chegar a 2.ª)"
-            : "";
+            : e.porqueEspera === "domingo"
+              ? ` (${LINHA_DO_DOMINGO_SEM_CONVERSA})`
+              : e.domingoComConversaViva
+                ? ` (${LINHA_DO_DOMINGO_COM_CONVERSA})`
+                : "";
   return `a Vitória envia ao cliente ${quando}${porque}`;
 }
+
+/** d234: os porquês do domingo na linha da Mesa. */
+export const LINHA_DO_DOMINGO_SEM_CONVERSA = `domingo; o cliente não escreveu nas últimas ${HORAS_DA_CONVERSA_VIVA} h`;
+export const LINHA_DO_DOMINGO_COM_CONVERSA = `domingo, mas o cliente escreveu nas últimas ${HORAS_DA_CONVERSA_VIVA} h`;
 
 /** d123: a linha de quando a Mesa conta as propostas por enviar mas o cliente já as ouviu. */
 export const LINHA_DAS_JA_DITAS = "o cliente já ouviu estas propostas (na conversa ou noutro envio) — se já as tem, «Já enviei»";
@@ -340,4 +387,24 @@ export function historicoDoEnvioAutomatico(propostas: number, actualizacao = fal
   return actualizacao
     ? `Propostas atualizadas ao cliente pela Vitória (WhatsApp) — ${quantas}, mensagem curta (d114).`
     : `${NOTA_DO_ENVIO_PELA_VITORIA} — ${quantas}, mensagem curta (d114).`;
+}
+
+/**
+ * d234: A ÚLTIMA MENSAGEM DO CLIENTE NO FIO — a mais recente que ELE mandou
+ * (`direccao: "in"`), como instante (`haSegundos` conta da hora da base).
+ * Pura. As nossas (`out`) não contam; sem nenhuma dele, null.
+ */
+export function ultimaMensagemDoClienteNoFio(
+  fio: ReadonlyArray<{ direccao?: string | null; haSegundos?: number | null }> | null | undefined,
+  agoraMs: number,
+): Date | null {
+  let menor: number | null = null;
+  for (const m of Array.isArray(fio) ? fio : []) {
+    if (m?.direccao !== "in") continue;
+    const ha = m.haSegundos;
+    if (typeof ha !== "number" || !Number.isFinite(ha)) continue;
+    const h = Math.max(0, ha);
+    if (menor == null || h < menor) menor = h;
+  }
+  return menor == null ? null : new Date(agoraMs - menor * 1000);
 }
