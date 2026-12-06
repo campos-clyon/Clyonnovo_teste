@@ -70,12 +70,12 @@ describe("d226d — mudanças: a origem e o destino", () => {
   it("sem destino, ou com o destino já com número, o número só pode ser da origem", () => {
     expect(oNumeroDaPortaNaResposta(MUDANCA, "n.º 12", SO_A_PORTA)?.numero).toBe("12");
     expect(
-      oNumeroDaPortaNaResposta(MUDANCA, "n.º 12", { ...SO_A_PORTA, moradaDestino: "Avenida da Experiência 40, Porto" })?.numero,
+      oNumeroDaPortaNaResposta(MUDANCA, "n.º 12", { ...SO_A_PORTA, moradaDestino: "Avenida do Exemplo 40, Porto" })?.numero,
     ).toBe("12");
   });
 
   it("com o destino também sem número, só grava quando a resposta diz que é da origem", () => {
-    const p = { ...SO_A_PORTA, moradaDestino: "Avenida da Experiência, Porto" };
+    const p = { ...SO_A_PORTA, moradaDestino: "Avenida do Exemplo, Porto" };
     expect(oNumeroDaPortaNaResposta(MUDANCA, "n.º 12", p)).toBeNull();
     expect(oNumeroDaPortaNaResposta(MUDANCA, "Origem: n.º 12", p)?.numero).toBe("12");
     expect(oNumeroDaPortaNaResposta(MUDANCA, "O número da origem é 12", p)?.numero).toBe("12");
