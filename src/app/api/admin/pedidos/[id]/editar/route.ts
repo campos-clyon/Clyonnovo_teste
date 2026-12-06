@@ -211,6 +211,9 @@ export async function POST(
     }
 
     raw.editadoPelaClyonEm = new Date().toISOString();
+    // d242: o «Veio por» corrige-se aqui — nunca por cima do clique, do código ou do que o cliente disse à Vitória.
+    const { aplicarVeioPor, linhaDoHistoricoDoVeioPor } = await import("@/lib/veio-por");
+    const mudouVeioPor = aplicarVeioPor(raw, corpo.veioPor, new Date());
     // d128: a distância à base da morada editada (a origem, numa mudança) — a que decide o «fora da zona».
     {
       const { kmDaBaseDoPedido } = await import("@/lib/fora-da-zona");
@@ -294,6 +297,9 @@ export async function POST(
         `Pedido editado pela CLYON (${colab?.nome ?? "equipa"}) no ecrã da plataforma` +
         (mudou.length > 0 ? ` — mudou ${mudancasPorExtenso(mudou)}.` : "."),
     });
+    if (mudouVeioPor) {
+      await appendOrderHistory(pedidoId, { type: "note", by: null, message: linhaDoHistoricoDoVeioPor(raw) }).catch(() => {});
+    }
 
     /*
      * GRAVAR É RECOMEÇAR.

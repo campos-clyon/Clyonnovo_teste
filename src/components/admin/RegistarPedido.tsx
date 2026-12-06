@@ -31,6 +31,8 @@ import { faltaOMotivoDaTaxa, mensagemDeValorComAtribuido } from "@/lib/oferta-cl
 import CaixaDeTextoQueCresce from "@/components/CaixaDeTextoQueCresce";
 import { ListaDeParceirosNaMesa } from "@/components/admin/ListaDeParceirosNaMesa";
 import { campoEmLisboa } from "@/lib/hora-de-lisboa";
+import { OPCOES_VEIO_POR, origemQueNaoSeMuda, veioPorDoPedido } from "@/lib/veio-por";
+import { canalDoPedido } from "@/lib/canal-do-pedido";
 import { LOJA, LOJA_POR_EXTENSO, RES_DO_CHAO, eAoNivelDaRua, eLoja, eResDoChao } from "@/lib/res-do-chao";
 import type { SugestaoDoCampo } from "@/lib/campos-na-descricao";
 // Só o tipo — o módulo é do servidor (fala com a base e com o WhatsApp).
@@ -493,7 +495,18 @@ export default function RegistarPedido({
    */
   const pessoasDaEquipa = lerPessoasDoPedido(f.pessoasNaEquipa) ?? pessoasPorOmissaoDoPedido(f.description);
   const horaDaEquipa = (n: number) => horasPorPessoas?.[String(n)] ?? precoPorHora(n);
-  const corpoDoPedido = () => ({ ...f, pessoasNaEquipa: doisEnderecos ? String(pessoasDaEquipa) : "" });
+  /*
+   * d242: «VEIO POR» — de onde o cliente diz que veio, perguntado ao telefone.
+   * Facultativo, mas à vista. Num pedido que já tem a origem do clique, do
+   * código ou dita pelo cliente à Vitória, não se escolhe: mostra-se a que há.
+   */
+  const [veioPor, setVeioPor] = useState("");
+  const [origemFixa, setOrigemFixa] = useState<{ de: "clique" | "cliente"; texto: string } | null>(null);
+  const corpoDoPedido = () => ({
+    ...f,
+    pessoasNaEquipa: doisEnderecos ? String(pessoasDaEquipa) : "",
+    ...(veioPor && !origemFixa ? { veioPor } : {}),
+  });
 
   const muda = (k: keyof typeof f, v: string | boolean) => {
     setF((d) => {
@@ -521,6 +534,8 @@ export default function RegistarPedido({
 
   function limpar() {
     setCriadoId(null);
+    setVeioPor("");
+    setOrigemFixa(null);
     setItensDasFotos(() => []);
     setAvisoDasFotos("");
     setF((d) => ({
@@ -814,6 +829,15 @@ export default function RegistarPedido({
         const d = await res.json();
         const o = d.order;
         if (!vivo || !o) return;
+        // d242: o «Veio por» que a equipa escolheu, ou a origem que não se muda.
+        try {
+          const raw = o.rawOrderJson ? (JSON.parse(o.rawOrderJson) as Record<string, unknown>) : null;
+          const fixa = origemQueNaoSeMuda(raw);
+          setOrigemFixa(fixa ? { de: fixa, texto: canalDoPedido(o.rawOrderJson) ?? "conhecida" } : null);
+          setVeioPor(veioPorDoPedido(raw) ?? "");
+        } catch {
+          setOrigemFixa(null);
+        }
         setAtribuido(
           d.atribuido && Number(d.atribuido.providerId) > 0
             ? { providerId: Number(d.atribuido.providerId), profissional: String(d.atribuido.profissional ?? "") }
@@ -930,6 +954,8 @@ export default function RegistarPedido({
         valorFixo != null ? { valor: valorClyon, taxa: taxaClyon, motivo: motivoTaxaClyon, atribuido } : null,
     });
     setValorFixo(null);
+    // d242: a cópia é um pedido novo — a origem do clique não passa; o «Veio por» escolhe-se.
+    setOrigemFixa(null);
     // A cópia ainda não é de ninguém: quem o original tinha vai na oferta dela.
     setAtribuido(null);
     setNotaValorClyon(null);
@@ -1092,6 +1118,26 @@ export default function RegistarPedido({
             onChange={(e) => muda("contactPhone", e.target.value)}
             className={campo}
           />
+        </label>
+
+        {/* d242: de onde veio — o que o cliente disse a quem atendeu; conta em «De onde vêm os clientes». */}
+        <label className="text-xs text-slate-400">
+          Veio por
+          {origemFixa ? (
+            <span className="mt-1 flex h-9 w-full items-center rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 text-xs text-slate-300">
+              {origemFixa.texto}
+              {origemFixa.de === "clique" ? " — do clique ou do código, fica" : " — fica"}
+            </span>
+          ) : (
+            <select value={veioPor} onChange={(e) => setVeioPor(e.target.value)} className={campo}>
+              <option value="">Perguntar ao cliente…</option>
+              {Object.entries(OPCOES_VEIO_POR).map(([id, rotulo]) => (
+                <option key={id} value={id}>
+                  {rotulo}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
 
         {/* d211: o segundo contacto — opcional; só um dos dois não grava. Nunca recebe mensagens automáticas. */}

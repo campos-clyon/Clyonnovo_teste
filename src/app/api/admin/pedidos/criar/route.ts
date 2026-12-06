@@ -18,6 +18,7 @@ import { geocodificarMoradaDetalhado } from "@/lib/geocodificar";
 import { camposDoServico } from "@/lib/campos-do-servico";
 import { lerSegundoContacto } from "@/lib/segundo-contacto";
 import { origemDaConversa } from "@/lib/codigo-de-origem";
+import { aplicarVeioPor, linhaDoHistoricoDoVeioPor } from "@/lib/veio-por";
 
 export const runtime = "nodejs";
 
@@ -74,6 +75,8 @@ type Corpo = {
    * do botão «Criar pedido» do painel do WhatsApp (07-10-2026).
    */
   recolhaWhatsApp?: string;
+  /** d242: «Veio por» — o que o cliente disse à equipa (ver `veio-por.ts`). Facultativo. */
+  veioPor?: string;
 };
 
 const texto = (v: unknown, max = 500): string | null => {
@@ -353,6 +356,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    /*
+     * d242: O «VEIO POR» que a equipa escolheu, pelo caminho da origem dita
+     * (`origemDita` com `via: "equipa"`) — só sem o código da conversa.
+     */
+    const origemDoPedido: Record<string, unknown> = codigoDeOrigem ? { codigoDeOrigem } : {};
+    const comVeioPor = aplicarVeioPor(origemDoPedido, corpo.veioPor, new Date());
+
     const linha = {
       serviceType,
       description,
@@ -390,7 +400,7 @@ export async function POST(req: NextRequest) {
         // Da conversa de WhatsApp conta como WhatsApp — é de lá que o pedido veio.
         origemPedido: texto(corpo.recolhaWhatsApp, 40) ? "whatsapp" : "backoffice",
         registadoPor: colab?.nome ?? null,
-        ...(codigoDeOrigem ? { codigoDeOrigem } : {}),
+        ...origemDoPedido,
         address: {
           formattedAddress: coords?.moradaNormalizada ?? address,
           coordenadasAproximadas: coordsAproximadas || undefined,
@@ -436,6 +446,10 @@ export async function POST(req: NextRequest) {
           ? " Valor de partida: " + arranque + " €."
           : " Sem valor de partida."),
     });
+
+    if (comVeioPor) {
+      await appendOrderHistory(id, { type: "note", by: null, message: linhaDoHistoricoDoVeioPor(origemDoPedido) }).catch(() => {});
+    }
 
     /*
      * Avaliar o alcance, e NÃO enviar.

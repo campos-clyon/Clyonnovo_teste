@@ -13,6 +13,7 @@ import {
 } from "./codigo-de-origem";
 import { inicioDoDiaEmLisboa, inicioDoPeriodoEmLisboa } from "./hora-de-lisboa";
 import { CANAIS_DITOS, type CanalDito } from "./como-nos-encontrou";
+import { ANUNCIO_REGISTADO_PELA_EQUIPA, nomeDoVeioPor } from "./veio-por";
 import type { OrigemDaVisita } from "./origem-da-visita";
 
 /**
@@ -74,7 +75,7 @@ export const O_QUE_SAO_OS_CANAIS =
 
 /** O que conta como «sem código» — a linha por baixo do bloco. */
 export const O_QUE_E_SEM_CODIGO =
-  "Sem código: a pessoa escreveu à mão no WhatsApp (perfil do Google no Maps, Fixando, Idealista, quem já tinha o número) ou ligou e a equipa registou o pedido — não veio de um botão do site nem da mensagem pronta do anúncio. Por baixo dele, o que a pessoa disse à Vitória quando lhe perguntou «como nos encontrou?» (dito pelo cliente, à parte do clique).";
+  "Sem código: a pessoa escreveu à mão no WhatsApp (perfil do Google no Maps, Fixando, Idealista, quem já tinha o número) ou ligou e a equipa registou o pedido — não veio de um botão do site nem da mensagem pronta do anúncio. Por baixo dele, o que a pessoa disse à Vitória quando lhe perguntou «como nos encontrou?» (dito pelo cliente, à parte do clique), ou o «Veio por» que a equipa escolheu ao registar o pedido (registado pela equipa). A chamada do anúncio registada pela equipa conta no Anúncio, numa linha à parte.";
 
 /** Os períodos do bloco, em hora de Lisboa. */
 export const PERIODOS = [
@@ -267,6 +268,8 @@ export type PedidoDoContacto = {
   pago: boolean;
   /** d237: o canal que o cliente disse à Vitória («como nos encontrou?», d233), se disse. */
   dito?: string | null;
+  /** d242: a escolha «Veio por» da equipa (`origemDita.veioPor` com `via: "equipa"`), se foi a equipa a gravar. */
+  veioPor?: string | null;
 };
 
 export type Contas = { contactos: number; comPedido: number; aceites: number; pagos: number };
@@ -368,7 +371,14 @@ export function balancoDasOrigens(
     };
     somar(total);
 
-    const canal = canalDoCodigo(o.codigo);
+    /*
+     * d242: a chamada do anúncio registada pela equipa («Veio por: Anúncio
+     * Google») conta no canal Anúncio, numa linha à parte — o resto do que a
+     * equipa escolhe fica por baixo de «Sem código», como o dito pelo cliente.
+     */
+    const ditoDoPedido = o.codigo ? undefined : dele.find((p) => p.veioPor || (p.dito && p.dito in CANAIS_DITOS));
+    const anuncioPelaEquipa = !o.codigo && ditoDoPedido?.veioPor === "anuncio_google";
+    const canal: Canal = anuncioPelaEquipa ? "A" : canalDoCodigo(o.codigo);
     const c = porCanal.get(canal) ?? { ...zero(), paginas: new Map<string, Contas>(), personas: new Map<number, Contas>() };
     somar(c);
     const persona = personaDoCodigo(o.codigo);
@@ -382,6 +392,10 @@ export function balancoDasOrigens(
       const pg = c.paginas.get(nome) ?? zero();
       somar(pg);
       c.paginas.set(nome, pg);
+    } else if (anuncioPelaEquipa) {
+      const pg = c.paginas.get(ANUNCIO_REGISTADO_PELA_EQUIPA) ?? zero();
+      somar(pg);
+      c.paginas.set(ANUNCIO_REGISTADO_PELA_EQUIPA, pg);
     } else {
       semCodigoPorOnde[o.porOnde] += 1;
       /*
@@ -389,7 +403,7 @@ export function balancoDasOrigens(
        * numa linha à parte, «dito pelo cliente», e nunca somado aos canais do
        * clique. Quem não disse fica «Não disse»: não se empurra para um canal.
        */
-      const nome = nomeDoDito(dele.find((p) => p.dito && p.dito in CANAIS_DITOS)?.dito ?? null);
+      const nome = ditoDoPedido?.veioPor ? nomeDoVeioPor(ditoDoPedido.veioPor) : nomeDoDito(ditoDoPedido?.dito ?? null);
       const pg = c.paginas.get(nome) ?? zero();
       somar(pg);
       c.paginas.set(nome, pg);

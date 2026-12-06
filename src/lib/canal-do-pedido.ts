@@ -11,7 +11,7 @@
 import { CANAIS, CODIGO_DO_ANUNCIO, eAnuncioSemGclid, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
 import type { OrigemDaVisita } from "./origem-da-visita";
 import { linhaDoQueValoriza, lerOQueValoriza } from "./vender-com-cabeca";
-import { origemDitaPorExtenso } from "./como-nos-encontrou";
+import { origemDitaNoCartao } from "./veio-por";
 
 type Origem = {
   utm_source?: string;
@@ -61,11 +61,12 @@ export function canalDoPedido(rawOrderJson: string | null | undefined): string |
   if (!rawOrderJson) return null;
   try {
     const raw = JSON.parse(rawOrderJson) as { origemDaVisita?: Origem | null; codigoDeOrigem?: unknown; origemDita?: unknown };
-    // d237: sem clique nem código, o que o cliente disse à Vitória (d233) — marcado «dito pelo cliente».
+    // d237: sem clique nem código, o que o cliente disse à Vitória (d233) — marcado «dito pelo cliente»;
+    // d242: ou o «Veio por» que a equipa escolheu ao registar — marcado «registado pela equipa».
     return (
       canalDaOrigem(raw.origemDaVisita ?? null) ??
       canalDoCodigo(raw.codigoDeOrigem) ??
-      origemDitaPorExtenso(raw as Record<string, unknown>)
+      origemDitaNoCartao(raw as Record<string, unknown>)
     );
   } catch {
     return null;
