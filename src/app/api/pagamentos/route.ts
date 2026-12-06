@@ -71,17 +71,16 @@ function metodoValido(v: unknown): MetodoDePagamento | null {
 }
 
 /**
- * O TOKEN DO LINK, PELO CABEÇALHO — d24, 10-11-2026.
+ * O TOKEN DO LINK, SÓ PELO CABEÇALHO — d24, 10-11-2026; d232, 06-12-2026.
  *
  * Ia no endereço (`?token=`), e um endereço fica nos registos dos servidores
- * e no histórico do browser. O ecrã do pagamento manda-o agora no cabeçalho
- * `CABECALHO_DO_TOKEN_DO_PAGAMENTO`. O `?token=` continua a ser lido, para
- * os ecrãs que ainda estejam abertos com a versão antiga.
+ * e no histórico do browser. O ecrã do pagamento manda-o no cabeçalho
+ * `CABECALHO_DO_TOKEN_DO_PAGAMENTO`. O `?token=` deixou de se ler (d232, como
+ * na ao-parceiro, d221): nem o site nem a app de cliente o enviam.
  */
 function tokenDoPagamentoNoPedido(req: NextRequest): string | undefined {
   const doCabecalho = req.headers.get(CABECALHO_DO_TOKEN_DO_PAGAMENTO)?.trim();
-  if (doCabecalho) return doCabecalho;
-  return req.nextUrl.searchParams.get("token") ?? undefined;
+  return doCabecalho || undefined;
 }
 
 async function quemEstaAPagar(req: NextRequest) {

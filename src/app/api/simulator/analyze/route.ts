@@ -29,6 +29,7 @@ import {
 import { valorDosMoveis } from "@/lib/preco-de-referencia";
 import { estimativaParaOCliente } from "@/lib/estimativa-para-o-cliente";
 import { requireAdmin } from "@/lib/admin-auth-helper";
+import { podeAnalisarComOModelo } from "@/lib/tecto-da-analise-de-fotos";
 
 /**
  * A análise inteira (mão de obra, pressupostos, notas internas) só vai à
@@ -132,15 +133,23 @@ export async function POST(req: NextRequest) {
     })) ?? [],
   };
 
-  if (!iaDisponivel()) {
-    contarAFalha("sem_chave", order.serviceType);
+  /*
+   * O TECTO DO DIA (d232): o modelo é pago e a rota é pública. Passado o tecto
+   * (por endereço ou global), cai na estimativa local, sem partir o pedido.
+   */
+  const comChave = iaDisponivel();
+  const tecto = comChave ? await podeAnalisarComOModelo(ip) : ({ pode: true } as const);
+  if (!comChave || !tecto.pode) {
+    if (!comChave) contarAFalha("sem_chave", order.serviceType);
     return responder({
       ...fastEstimate,
       analysisSource: "clyon_pricing" as AnalysisSource,
       confidence: "medium" as const,
       internalNotes: [
         ...fastEstimate.internalNotes,
-        "ANTHROPIC_API_KEY não configurada — usada estimativa local.",
+        comChave
+          ? "Tecto diário da análise com o modelo atingido — usada estimativa local."
+          : "ANTHROPIC_API_KEY não configurada — usada estimativa local.",
         ...(fastEstimate.recommendedPriceWithoutVat && fastEstimate.recommendedPriceWithoutVat > (fastEstimate.estimatedPriceWithoutVat ?? 0)
           ? [`VALOR RECOMENDADO EMPRESA: ${fastEstimate.recommendedPriceWithoutVat}€ s/IVA (${fastEstimate.recommendedPriceWithVat}€ c/IVA)`]
           : []),

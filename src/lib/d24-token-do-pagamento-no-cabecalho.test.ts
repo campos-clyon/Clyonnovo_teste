@@ -41,9 +41,9 @@ describe("o token do link do pagamento", () => {
     expect(tokenRecebido()).toBe("token-de-teste");
   });
 
-  it("o link antigo, com ?token=, continua a funcionar", async () => {
+  it("o ?token= no endereço já não conta (d232)", async () => {
     await GET(new NextRequest("https://clyon.pt/api/pagamentos?pedidoId=800&negociacaoId=900&token=token-antigo"));
-    expect(tokenRecebido()).toBe("token-antigo");
+    expect(tokenRecebido()).toBeUndefined();
   });
 
   it("com os dois, ganha o cabeçalho", async () => {

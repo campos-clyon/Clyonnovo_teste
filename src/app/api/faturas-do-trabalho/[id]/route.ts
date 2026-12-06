@@ -46,7 +46,7 @@ async function podeVer(
     if (acesso?.ok && acesso.trabalho.providerId === sessao.providerId) return true;
   }
 
-  const token = req.headers.get(CABECALHO_DO_TOKEN_DO_PAGAMENTO)?.trim() || p.get("token") || undefined;
+  const token = req.headers.get(CABECALHO_DO_TOKEN_DO_PAGAMENTO)?.trim() || undefined; // d232: o token já não se aceita no endereço
   const email = (await sessaoDoCliente(req).catch(() => null))?.user?.email ?? null;
   if (token || email) {
     const acesso = await trabalhoQueSePodePagar(f.pedidoId, f.negociacaoId, { token, email }).catch(() => null);
