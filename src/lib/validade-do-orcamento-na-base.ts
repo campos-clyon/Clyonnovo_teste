@@ -632,7 +632,8 @@ async function ultimaSaidaParaOTelefone(pool: Pool, telefone: string): Promise<s
 async function outrasMensagensDeHoje(telefone: string, agora: Date): Promise<boolean> {
   try {
     const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
-    return await jaSaiuHojeUmaMensagemAutomatica({ telefone }, agora);
+    // d240 (R3): também no dia em que ele disse «vou ver» / «estou a comparar».
+    return await jaSaiuHojeUmaMensagemAutomatica({ telefone }, agora, { depoisDasPropostas: true });
   } catch {
     return false;
   }

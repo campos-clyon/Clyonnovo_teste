@@ -764,7 +764,8 @@ export async function rotinaDoSeguimento(agora: Date = new Date()): Promise<Resu
     const passo = proximoPassoDoSeguimento(v.c, agora)!;
     try {
       const contacto = { telefone: v.p.contactPhone, email: v.c.canal === "email" ? v.p.contactEmail : null };
-      if (await jaSaiuHojeUmaMensagemAutomatica(contacto, agora, { pool })) continue;
+      // d240 (R3): também no dia em que ele disse «vou ver» / «estou a comparar».
+      if (await jaSaiuHojeUmaMensagemAutomatica(contacto, agora, { pool, depoisDasPropostas: true })) continue;
     } catch (e) {
       r.falhados += 1;
       console.error("[seguimento-do-cliente] não li as mensagens de hoje — não envio:", e instanceof Error ? e.message : e);
@@ -946,7 +947,13 @@ export async function darOPasso(pedidoId: number, passo: PassoDoSeguimento, agor
     const naoChegaram = await asPropostasNaoChegaram(pedidoId);
     if (naoChegaram) return { ok: false, porque: `${PROPOSTAS_POR_CHEGAR} (${naoChegaram.porque}) — sem lembretes sobre elas` };
   }
-  if (await jaSaiuHojeUmaMensagemAutomatica({ telefone: p.contactPhone, email: c.canal === "email" ? p.contactEmail : null }, agora, { pool })) {
+  if (
+    await jaSaiuHojeUmaMensagemAutomatica({ telefone: p.contactPhone, email: c.canal === "email" ? p.contactEmail : null }, agora, {
+      pool,
+      // d240 (R3): nada no dia do «vou ver».
+      depoisDasPropostas: true,
+    })
+  ) {
     return { ok: false, porque: "já saiu hoje uma mensagem automática a este cliente (deste ou de outro pedido)" };
   }
 

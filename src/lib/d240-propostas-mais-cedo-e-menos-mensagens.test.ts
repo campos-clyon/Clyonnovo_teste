@@ -338,6 +338,37 @@ describe("R4 — «já não preciso / desisto / stop / cancel / já contratei» 
   });
 });
 
+describe("R3 — o seguimento e a validade calam-se no dia do «vou ver»", () => {
+  const poolVazia = { execute: vi.fn(async () => [[], []]) } as unknown as import("mysql2/promise").Pool;
+  const TEL = "+351910000000";
+
+  it("com «vou ver» dito hoje, conta como a mensagem do dia (só para as de depois das propostas)", async () => {
+    await comORelogioEm(TERCA, async () => {
+      const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
+      estado.fio = [{ direccao: "in", texto: "Obrigado, vou ver e digo depois", haSegundos: 3600 }];
+      expect(await jaSaiuHojeUmaMensagemAutomatica({ telefone: TEL }, new Date(), { pool: poolVazia, depoisDasPropostas: true })).toBe(true);
+      // a véspera e as outras não perguntam isto
+      expect(await jaSaiuHojeUmaMensagemAutomatica({ telefone: TEL }, new Date(), { pool: poolVazia })).toBe(false);
+    });
+  });
+
+  it("o «vou ver» de ontem já não cala; e uma resposta qualquer de hoje também não", async () => {
+    await comORelogioEm(TERCA, async () => {
+      const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
+      estado.fio = [{ direccao: "in", texto: "Estou a comparar orçamentos", haSegundos: 30 * 3600 }];
+      expect(await jaSaiuHojeUmaMensagemAutomatica({ telefone: TEL }, new Date(), { pool: poolVazia, depoisDasPropostas: true })).toBe(false);
+      estado.fio = [{ direccao: "in", texto: "Bom dia, a que horas vêm?", haSegundos: 600 }];
+      expect(await jaSaiuHojeUmaMensagemAutomatica({ telefone: TEL }, new Date(), { pool: poolVazia, depoisDasPropostas: true })).toBe(false);
+    });
+  });
+
+  it("o seguimento e a validade pedem-no; a véspera não", () => {
+    const seg = lerCodigo("src/lib/seguimento-do-cliente-na-base.ts");
+    expect(seg.match(/depoisDasPropostas: true/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(lerCodigo("src/lib/validade-do-orcamento-na-base.ts")).toContain("depoisDasPropostas: true");
+  });
+});
+
 /* ── R5 ──────────────────────────────────────────────────────────────────── */
 
 const negociacao = (id: number, nome: string, valor: number) => ({

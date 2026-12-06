@@ -223,7 +223,16 @@ export async function datasDasMensagensAutomaticas(
 export async function jaSaiuHojeUmaMensagemAutomatica(
   contacto: ContactoDaMensagem,
   agora: Date,
-  opcoes: { pool?: Pool } = {},
+  opcoes: {
+    pool?: Pool;
+    /**
+     * d240 (R3): as rotinas de DEPOIS DAS PROPOSTAS (o seguimento, a validade):
+     * no dia em que ele disse «vou ver», «estou a comparar», «digo depois»,
+     * é como se a mensagem do dia já tivesse saído. As outras (a véspera, a
+     * avaliação…) não perguntam isto.
+     */
+    depoisDasPropostas?: boolean;
+  } = {},
 ): Promise<boolean> {
   /*
    * NÃO CONTACTAR — d93 (23-11-2026). Quem cancelou pela conversa ouviu «Não
@@ -234,5 +243,16 @@ export async function jaSaiuHojeUmaMensagemAutomatica(
     const { eParaNaoContactar } = await import("./nao-contactar");
     if (await eParaNaoContactar(String(contacto.telefone), opcoes)) return true;
   }
-  return algumaDeHoje(await datasDasMensagensAutomaticas(contacto, opcoes), agora);
+  if (algumaDeHoje(await datasDasMensagensAutomaticas(contacto, opcoes), agora)) return true;
+  if (opcoes.depoisDasPropostas && contacto.telefone) {
+    try {
+      const { mensagensDoNumeroWhatsApp } = await import("./db");
+      const { disseHojeQueVaiVer } = await import("./o-cliente-vai-pensar");
+      const fio = await mensagensDoNumeroWhatsApp(String(contacto.telefone), 40);
+      if (disseHojeQueVaiVer(fio, agora)) return true;
+    } catch {
+      // sem o fio, segue como antes (só a contagem das mensagens)
+    }
+  }
+  return false;
 }
