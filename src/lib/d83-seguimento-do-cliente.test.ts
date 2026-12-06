@@ -241,7 +241,7 @@ describe("nunca mais de uma mensagem automática por dia ao mesmo cliente", () =
     expect(d62).toContain("if (await outrasMensagensDeHoje(telefone, agora)) {");
     expect(d62).toContain('if (await outrasMensagensDeHoje(String(p.contactPhone ?? ""), agora)) {');
     expect(d62).toContain('if (await outrasMensagensDeHoje(String(lista[0].p.contactPhone ?? ""), agora)) continue;');
-    expect(d62).toContain("jaSaiuHojeUmaMensagemAutomatica({ telefone }, agora)");
+    expect(d62).toContain("jaSaiuHojeUmaMensagemAutomatica({ telefone }, agora, { depoisDasPropostas: true })"); // d240 (R3)
     const d71 = ler("src/lib/lembrete-do-que-falta-na-base.ts");
     expect(d71).toContain("jaSaiuHojeUmaMensagemAutomatica({ telefone: p.contactPhone }, agora, { pool })");
     const base = ler("src/lib/seguimento-do-cliente-na-base.ts");
@@ -443,10 +443,13 @@ describe("a conversa do seguimento", () => {
     expect(estado.chamadas.filter((c) => c.f === "confirmar")).toHaveLength(1);
   });
 
-  it("o CANCELAR sem a pergunta feita não cancela: pergunta primeiro", async () => {
+  // d240 (R4): «cancel» / «cancelar» sozinho é sempre desistência — cancela logo,
+  // com a despedida e o porquê (antes: perguntava primeiro o CANCELAR).
+  it("d240: o CANCELAR sem a pergunta feita cancela logo, com o porquê", async () => {
     await oClienteEscreve("CANCELAR");
-    expect(estado.cancelado).toBe(false);
-    expect(estado.chamadas.map((c) => c.f)).toEqual(["pedir"]);
+    expect(estado.chamadas.map((c) => c.f)).toEqual(["cancelarNaHora"]);
+    expect(estado.chamadas[0].porque).toBe("desistencia|porque");
+    expect(estado.cancelado).toBe(true);
   });
 
   it("outra coisa qualquer → pára e passa à equipa", async () => {

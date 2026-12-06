@@ -46,9 +46,10 @@ describe("a entrega a uma pessoa prende tudo o que é automático", () => {
     const e = estadoDoEnvio(pedido({ comUmaPessoa: true }), SABADO_10H);
     expect(e).toEqual({ tipo: "fica", motivo: "com_uma_pessoa" });
     expect(linhaDoEnvioNaMesa(e, true)).toContain("com uma pessoa");
-    // Sem a entrega, sairiam já.
+    // Sem a entrega, sairiam (desde a d240, o resumo de propostas novas sai a partir das 11h).
     const livre = estadoDoEnvio(pedido(), SABADO_10H);
-    expect(livre.tipo === "sai" && livre.agora).toBe(true);
+    expect(livre.tipo).toBe("sai");
+    expect(livre.tipo === "sai" && (livre.agora || livre.porqueEspera === "resumo")).toBe(true);
   });
 
   it("o automático não sai com a conversa entregue; à mão (uma pessoa decide), sim", () => {
