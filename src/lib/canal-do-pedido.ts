@@ -8,7 +8,7 @@
  * Pedidos antigos não a têm, e então não se diz nada.
  */
 
-import { CANAIS, CODIGO_DO_ANUNCIO, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
+import { CANAIS, CODIGO_DO_ANUNCIO, eAnuncioSemGclid, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
 import type { OrigemDaVisita } from "./origem-da-visita";
 
 type Origem = {
@@ -16,6 +16,7 @@ type Origem = {
   utm_medium?: string;
   utm_campaign?: string;
   gclid?: string;
+  entrada?: string;
 };
 
 const PAGO = /^(cpc|ppc|paid|paidsearch|paid_search|ads|display)$/i;
@@ -29,6 +30,8 @@ export function canalDaOrigem(o: Origem | null | undefined): string | null {
   const comCampanha = (s: string) => (campanha ? `${s} · ${campanha}` : s);
 
   if (o.gclid || (fonte && /google/i.test(fonte) && meio && PAGO.test(meio))) return comCampanha("Google Ads");
+  // d237: o clique no anúncio a quem se tirou o gclid (sem o «Aceitar») — ver eAnuncioSemGclid.
+  if (eAnuncioSemGclid(o as OrigemDaVisita)) return "Google Ads";
   if (!fonte) return campanha ? `campanha ${campanha}` : null;
   if (meio === "organic") return `${fonte} (orgânico)`;
   if (meio === "referral" || !meio) return comCampanha(fonte);

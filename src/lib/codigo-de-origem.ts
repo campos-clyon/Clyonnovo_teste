@@ -86,18 +86,56 @@ export function numeroDaPagina(caminho: string): number {
   return 7;
 }
 
+/*
+ * DE ONDE VEIO, SITE A SITE — d237 (06-12-2026, CEO e dono).
+ *
+ * «Não acredito no que temos» — o dono. Seguidos os pedidos desde 1/11, a
+ * letra enganava-se em quatro sítios:
+ *
+ *  1. Um clique no anúncio sem o «Aceitar» perdia o gclid (`origemDaVisita`
+ *     tira-o) e a origem ficava só com a página de entrada: contava como
+ *     «Directo». Uma origem com a entrada mas sem UTM nem site que a mandou
+ *     com pesquisa só nasce de um endereço com o gclid (`origemDaEntrada`):
+ *     é anúncio.
+ *  2. Os outros motores de pesquisa (Bing, DuckDuckGo, Brave, Ecosia…)
+ *     contavam como «Outro site». São pesquisa orgânica, como o Google.
+ *  3. O Gmail (`com.google.android.gm`) e o Gemini contavam como pesquisa
+ *     no Google por terem «google» no nome. O email é quem já nos conhecia
+ *     (D); o Gemini é um assistente de IA, como o ChatGPT (O).
+ *  4. A ligação aberta dentro do WhatsApp (`l.wl.co`), o pagamento que
+ *     devolve ao site e as páginas de ensaio (vercel.app) contavam como
+ *     «Outro site». É quem já estava em contacto connosco: D.
+ */
+/** Os motores de pesquisa além do Google. */
+const OUTROS_MOTORES = /(^|\.)(bing|duckduckgo|brave|ecosia|yahoo|yandex|qwant|startpage|baidu)\./;
+/** Assistentes de IA: um site de fora (O), mesmo com «google» no nome. */
+const ASSISTENTES_DE_IA = /(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|claude\.ai)$/;
+/** Quem já estava em contacto connosco: o email, o WhatsApp, o pagamento, as páginas de ensaio. */
+const JA_EM_CONTACTO =
+  /(^|\.)(com\.google\.android\.gm|mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|l\.wl\.co|wa\.me|whatsapp\.com|eupago\.pt|vercel\.app)$/;
+
+/** Um clique num anúncio a quem se tirou o gclid (o ponto 1 acima). */
+export function eAnuncioSemGclid(origem: OrigemDaVisita | null): boolean {
+  if (!origem || origem.gclid) return false;
+  return Boolean(origem.entrada) && !origem.utm_source && !origem.utm_medium && !origem.utm_campaign;
+}
+
 export function letraDoCanal(origem: OrigemDaVisita | null): LetraDoCanal {
   if (!origem) return "D";
-  const fonte = (origem.utm_source ?? "").toLowerCase();
+  const fonte = (origem.utm_source ?? "").toLowerCase().replace(/^www\./, "");
   const meio = (origem.utm_medium ?? "").toLowerCase();
   if (origem.gclid || /^(cpc|ppc|paid|paidsearch|ads?)$/.test(meio)) {
     if (/facebook|fb|meta/.test(fonte)) return "F";
     if (/instagram|ig/.test(fonte)) return "I";
     return "A";
   }
+  if (eAnuncioSemGclid(origem)) return "A";
   if (/instagram/.test(fonte) || fonte === "ig") return "I";
   if (/facebook/.test(fonte) || fonte === "fb") return "F";
+  if (ASSISTENTES_DE_IA.test(fonte)) return "O";
+  if (JA_EM_CONTACTO.test(fonte)) return "D";
   if (/google/.test(fonte)) return "G";
+  if (OUTROS_MOTORES.test(fonte) || fonte === "bing" || fonte === "duckduckgo") return "G";
   if (fonte) return "O";
   return "D";
 }

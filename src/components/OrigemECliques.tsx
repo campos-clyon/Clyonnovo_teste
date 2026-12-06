@@ -69,8 +69,24 @@ export default function OrigemECliques() {
       else trackWhatsAppClick(onde);
     }
 
+    /*
+     * d237: o código também quando a ligação se abre sem um «click» — o botão
+     * do meio, «Abrir noutro separador», o toque longo no telemóvel. Sete
+     * conversas desde 1/11 chegaram com a frase do botão do site e sem o
+     * código. Aqui só se junta o código; o clique mede-se no «click».
+     */
+    function antesDeAbrir(evento: Event) {
+      const ligacao = (evento.target as Element | null)?.closest?.('a[href*="wa.me/"], a[href*="api.whatsapp.com/"]');
+      if (ligacao) juntarCodigoDeOrigem(ligacao);
+    }
+    const SEM_CLIQUE = ["pointerdown", "auxclick", "contextmenu"] as const;
+
     document.addEventListener("click", aoClicar);
-    return () => document.removeEventListener("click", aoClicar);
+    for (const e of SEM_CLIQUE) document.addEventListener(e, antesDeAbrir, { passive: true });
+    return () => {
+      document.removeEventListener("click", aoClicar);
+      for (const e of SEM_CLIQUE) document.removeEventListener(e, antesDeAbrir);
+    };
   }, []);
 
   return null;

@@ -54,7 +54,7 @@ export const ORDEM_DOS_CANAIS = ["G", "A", "I", "F", "O", "D", "sem"] as const;
 export type Canal = (typeof ORDEM_DOS_CANAIS)[number];
 
 export const NOME_DO_CANAL: Record<Canal, string> = {
-  G: "Orgânico Google",
+  G: "Orgânico (Google e outros motores)",
   A: "Anúncio Google",
   I: "Instagram",
   F: "Facebook",
@@ -62,6 +62,14 @@ export const NOME_DO_CANAL: Record<Canal, string> = {
   D: "Directo",
   sem: "Sem código",
 };
+
+/**
+ * O que é cada canal — d237, a linha por baixo do bloco. «Outro site» mostrava
+ * «Página de uma cidade» e «Página inicial» e parecia um erro: é a página por
+ * onde a pessoa entrou, vinda de outro site — quase sempre o ChatGPT.
+ */
+export const O_QUE_SAO_OS_CANAIS =
+  "Orgânico: pesquisa no Google, no Bing, no DuckDuckGo ou no Brave, sem anúncio. Anúncio: clique no anúncio do Google, com ou sem o «Aceitar» dos cookies. Outro site: uma ligação noutro site ou num assistente de IA (sobretudo o ChatGPT) — a página é a da entrada no nosso. Directo: entrou sem ninguém a mandar (escreveu clyon.pt, favoritos, uma ligação no email ou no WhatsApp).";
 
 /** O que conta como «sem código» — a linha por baixo do bloco. */
 export const O_QUE_E_SEM_CODIGO =
@@ -197,7 +205,21 @@ export type OrigemDoContacto = {
 export function juntarOrigem(antiga: OrigemDoContacto | null, t: Omit<Toque, "chave">): OrigemDoContacto {
   if (!antiga) return { primeiroEm: t.quando, porOnde: t.porOnde, codigo: t.codigo, codigoEm: t.codigo ? t.quando : null };
   const maisCedo = t.quando.getTime() < antiga.primeiroEm.getTime();
-  const codigoMaisCedo = t.codigo != null && (antiga.codigo == null || antiga.codigoEm == null || t.quando.getTime() < antiga.codigoEm.getTime());
+  /*
+   * d237: o MESMO toque relido (o mesmo segundo) com as regras de hoje troca o
+   * código guardado. Sem isto, um código mal lido — o anúncio sem gclid que
+   * ficava «Directo», o Bing em «Outro site» — ficava na tabela para sempre,
+   * mesmo depois de a regra se corrigir. O que a purga já levou fica como
+   * estava: não há com que o reler.
+   */
+  const mesmoToque =
+    antiga.codigoEm != null && Math.floor(t.quando.getTime() / 1000) === Math.floor(antiga.codigoEm.getTime() / 1000);
+  const codigoMaisCedo =
+    t.codigo != null &&
+    (antiga.codigo == null ||
+      antiga.codigoEm == null ||
+      t.quando.getTime() < antiga.codigoEm.getTime() ||
+      (mesmoToque && t.codigo !== antiga.codigo));
   return {
     primeiroEm: maisCedo ? t.quando : antiga.primeiroEm,
     porOnde: maisCedo ? t.porOnde : antiga.porOnde,

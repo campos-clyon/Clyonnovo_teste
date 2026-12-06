@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import {
   O_QUE_E_SEM_CODIGO,
+  O_QUE_SAO_OS_CANAIS,
   PERIODOS,
   type Balanco,
   type Canal,
@@ -134,7 +135,7 @@ export default function OrigensDosClientes({ token }: { token: string | null }) 
             <div>
               <p className="text-4xl font-semibold text-esmeralda-texto tabular-nums">{b.organicoGoogle} %</p>
               <p className="mt-0.5 text-xs text-slate-300">
-                vêm do Google sem anúncio — {g?.contactos ?? 0} de {b.total.contactos} contactos novos
+                vêm da pesquisa sem anúncio — {g?.contactos ?? 0} de {b.total.contactos} contactos novos
               </p>
             </div>
             <p className="pb-0.5 text-xs text-slate-400">
@@ -200,7 +201,8 @@ export default function OrigensDosClientes({ token }: { token: string | null }) 
             </div>
           )}
 
-          <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-4 text-[11px] leading-relaxed text-slate-500">{O_QUE_SAO_OS_CANAIS}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
             {O_QUE_E_SEM_CODIGO} Neste período: {b.semCodigoPorOnde.whatsapp} pelo WhatsApp, {b.semCodigoPorOnde.pedido} por um
             pedido registado sem código. Ficam de fora profissionais, contas de teste, números bloqueados e candidatos a
             parceiro.
