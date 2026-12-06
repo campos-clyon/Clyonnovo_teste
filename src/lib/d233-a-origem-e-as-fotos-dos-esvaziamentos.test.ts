@@ -210,7 +210,7 @@ describe("d233 — na base: pergunta-se, grava-se, nunca se sobrescreve", () => 
   });
 
   it("com código na conversa, a parceiros, ou com um pedido anterior com origem: não", async () => {
-    mundo.fio = [{ direccao: "in", texto: "Olá! Gostava de pedir um orçamento à CLYON. (I0)", criadoEm: "", haSegundos: 600 }];
+    mundo.fio = [{ direccao: "in", texto: "Olá! Gostava de pedir um orçamento à CLYON. (I0.3)", criadoEm: "", haSegundos: 600 }];
     expect(await perguntarComoNosEncontrou(TEL, 9233)).toBe(false);
     mundo.fio = [{ direccao: "in", texto: "Olá", criadoEm: "", haSegundos: 600 }];
     mundo.parceiro = true;
