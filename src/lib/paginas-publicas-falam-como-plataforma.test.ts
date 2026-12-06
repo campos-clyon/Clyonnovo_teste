@@ -1,3 +1,5 @@
+import { TITULO_DA_RECOLHA_GRATUITA } from "./titulos-seo";
+import { DESCRICAO_DA_RECOLHA_GRATUITA } from "./descricoes-seo";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -153,11 +155,13 @@ describe("a página para quem quer doar", () => {
   const CODIGO = semComentarios(PAGINA);
 
   it("responde a quem quer doar, no título, na descrição e no H1", () => {
-    expect(PAGINA).toContain('title: "Doar Móveis Usados em Lisboa: Quem Recolhe de Graça",');
+    // d232 (06-12-2026): o título e a descrição saem das fontes, com o preço com IVA da recolha
+    // por um parceiro — doar continua a ser o que vem primeiro (d232-titulos-com-preco.test.ts).
+    expect(PAGINA).toContain("title: TITULO_DA_RECOLHA_GRATUITA,");
+    expect(TITULO_DA_RECOLHA_GRATUITA).toMatch(/^Doar Móveis Usados/);
     expect(PAGINA).toMatch(/<h1[^>]*>\s*Doar móveis usados em Lisboa: quem recolhe de graça/);
-    const descricao = PAGINA.match(/description:\r?\n\s*"([^"]+)"/)?.[1] ?? "";
-    expect(descricao).toMatch(/doar/i);
-    expect([...descricao].length).toBeLessThanOrEqual(155);
+    expect(DESCRICAO_DA_RECOLHA_GRATUITA).toMatch(/doar/i);
+    expect([...DESCRICAO_DA_RECOLHA_GRATUITA].length).toBeLessThanOrEqual(155);
   });
 
   it("cada entidade aponta para a fonte oficial, e não se escrevem telefones", () => {

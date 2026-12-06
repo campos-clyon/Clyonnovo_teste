@@ -1,5 +1,9 @@
 import {
   CODIGO_DO_ANUNCIO,
+  codigoDeOrigem,
+  nomeDaPersona,
+  PAGINA_DAS_REDES,
+  personaDoCodigo,
   eAFraseDoAnuncio,
   letraDoCanal,
   numeroDaPagina,
@@ -84,9 +88,10 @@ export function inicioDoPeriodo(periodo: Periodo, agora: Date): Date {
   return inicioDoPeriodoEmLisboa(periodo, agora);
 }
 
-const CODIGO_VALIDO = /^[AGFIOD]\d$/;
+/** «A1», e desde d232 também «I0.2» (o dígito da persona, só nas redes). */
+const CODIGO_VALIDO = /^[AGFIOD]\d(?:\.\d)?$/;
 
-/** Um código lido de um campo guardado («A1»), ou null. */
+/** Um código lido de um campo guardado («A1», «I0.2»), ou null. */
 export function codigoValido(v: unknown): string | null {
   return typeof v === "string" && CODIGO_VALIDO.test(v) ? v : null;
 }
@@ -147,7 +152,8 @@ export function codigoDoPedido(o: { codigoDeOrigem?: unknown; origemDaVisita?: u
   const visita = visitaDe(o.origemDaVisita);
   if (visita && (visita.utm_source || visita.utm_medium || visita.gclid || visita.entrada)) {
     const pagina = visita.entrada ? numeroDaPagina(visita.entrada) : (PAGINA_DO_FORMULARIO[forma] ?? 0);
-    return `${letraDoCanal(visita)}${pagina}`;
+    // A mesma regra do botão do WhatsApp — com a persona da campanha das redes (d232).
+    return codigoDeOrigem(visita, caminhoDoNumero(pagina, visita.entrada));
   }
   if (PEDIDOS_DE_FORA_DO_SITE.has(forma)) return null;
   return `${letraDoCanal(null)}${PAGINA_DO_FORMULARIO[forma || "simulador"] ?? 0}`;
@@ -242,6 +248,9 @@ export type Contas = { contactos: number; comPedido: number; aceites: number; pa
 
 export type LinhaDaPagina = Contas & { numero: number; nome: string };
 
+/** Uma persona das redes (d232): «(I0.1)», ou um post com `utm_campaign=sofa-dez26`. */
+export type LinhaDaPersona = Contas & { persona: number; nome: string };
+
 export type LinhaDoCanal = Contas & {
   canal: Canal;
   nome: string;
@@ -249,6 +258,8 @@ export type LinhaDoCanal = Contas & {
   percentagem: number;
   /** As páginas que trouxeram alguém, das que trouxeram mais para as que trouxeram menos. */
   paginas: LinhaDaPagina[];
+  /** As personas (só Instagram e Facebook, d232), da que trouxe mais para a que trouxe menos. */
+  personas: LinhaDaPersona[];
 };
 
 export type LinhaDoServico = Contas & { servico: string; organicoGoogle: number };
@@ -280,6 +291,7 @@ export function canalDoCodigo(codigo: string | null): Canal {
 /** O nome da página de um código: «Página inicial»; A0 é a mensagem pronta do anúncio. */
 export function nomeDaPagina(codigo: string): string {
   if (codigo === CODIGO_DO_ANUNCIO) return "Mensagem pronta do anúncio (sem página do site)";
+  if ((codigo[0] === "I" || codigo[0] === "F") && codigo[1] === "0") return PAGINA_DAS_REDES;
   return PAGINAS[Number(codigo[1])] ?? PAGINAS[0];
 }
 
@@ -308,7 +320,7 @@ export function balancoDasOrigens(
     pedidosDe.set(p.chave, l);
   }
 
-  const porCanal = new Map<Canal, Contas & { paginas: Map<string, Contas> }>();
+  const porCanal = new Map<Canal, Contas & { paginas: Map<string, Contas>; personas: Map<number, Contas> }>();
   const porServico = new Map<string, Contas & { g: number }>();
   const total = zero();
   const semCodigoPorOnde: Record<PorOnde, number> = { whatsapp: 0, pedido: 0, formulario: 0 };
@@ -332,8 +344,14 @@ export function balancoDasOrigens(
     somar(total);
 
     const canal = canalDoCodigo(o.codigo);
-    const c = porCanal.get(canal) ?? { ...zero(), paginas: new Map<string, Contas>() };
+    const c = porCanal.get(canal) ?? { ...zero(), paginas: new Map<string, Contas>(), personas: new Map<number, Contas>() };
     somar(c);
+    const persona = personaDoCodigo(o.codigo);
+    if (persona != null) {
+      const pe = c.personas.get(persona) ?? zero();
+      somar(pe);
+      c.personas.set(persona, pe);
+    }
     if (canal !== "sem" && o.codigo) {
       const nome = nomeDaPagina(o.codigo);
       const pg = c.paginas.get(nome) ?? zero();
@@ -353,7 +371,10 @@ export function balancoDasOrigens(
   }
 
   const canais: LinhaDoCanal[] = ORDEM_DOS_CANAIS.map((canal) => {
-    const c = porCanal.get(canal) ?? { ...zero(), paginas: new Map<string, Contas>() };
+    const c = porCanal.get(canal) ?? { ...zero(), paginas: new Map<string, Contas>(), personas: new Map<number, Contas>() };
+    const personas = [...c.personas.entries()]
+      .map(([persona, x]) => ({ ...x, persona, nome: nomeDaPersona(persona) }))
+      .sort((a, b) => b.contactos - a.contactos || a.persona - b.persona);
     const paginas = [...c.paginas.entries()]
       .map(([nome, x]) => ({ ...x, nome, numero: numeroDoNome(nome) }))
       .sort((a, b) => b.contactos - a.contactos || b.pagos - a.pagos || a.numero - b.numero);
@@ -366,6 +387,7 @@ export function balancoDasOrigens(
       pagos: c.pagos,
       percentagem: percentagem(c.contactos, total.contactos),
       paginas,
+      personas,
     };
   });
 
@@ -401,6 +423,26 @@ export function balancoDasOrigens(
     servicos,
     semCodigoPorOnde,
   };
+}
+
+/**
+ * Um caminho do site com o número de página dado, para `codigoDeOrigem`:
+ * o da entrada quando o há, senão um que dá o mesmo número.
+ */
+function caminhoDoNumero(numero: number, entrada: string | undefined): string {
+  if (entrada) return entrada;
+  const caminhos: Record<number, string> = {
+    1: "/orcamento-recolha-lisboa",
+    2: "/",
+    3: "/simulador",
+    4: "/precos",
+    5: "/contactos",
+    6: "/servicos",
+    7: "/uma-cidade",
+    8: "/blog",
+    9: "/avaliacoes",
+  };
+  return caminhos[numero] ?? "/termos";
 }
 
 /** O número de uma página pelo nome (A0 conta como 0). */

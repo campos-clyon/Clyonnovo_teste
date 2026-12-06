@@ -233,6 +233,15 @@ function CanalELinhas({ c }: { c: Balanco["canais"][number] }) {
           <Numeros c={p} fraco />
         </tr>
       ))}
+      {/* d232: as personas dos posts das redes — «(I0.1)», «sofa-dez26». */}
+      {(c.personas ?? []).map((p) => (
+        <tr key={`persona-${p.persona}`}>
+          <td className="py-1 pl-6 pr-2 text-slate-400">
+            <span className={cor.texto}>Persona</span> · {p.nome}
+          </td>
+          <Numeros c={p} fraco />
+        </tr>
+      ))}
     </>
   );
 }

@@ -139,6 +139,18 @@ export const DESCRICAO_DO_HUB_DOS_MOVEIS = comOPrimeiroQueCabeNoFim(
   [PROPOSTAS_GRATIS_NO_PRAZO, "Propostas grátis."],
 );
 
+/**
+ * A descrição de /recolha-gratuita-de-moveis-usados (d232, 06-12-2026): primeiro o que é grátis
+ * (doar, as câmaras), depois a recolha por um parceiro, com o mínimo e o IVA ao lado.
+ */
+export const DESCRICAO_DA_RECOLHA_GRATUITA = comOPrimeiroQueCabeNoFim(
+  [
+    "Onde doar móveis usados em Lisboa: instituições que os vão buscar e monos grátis das câmaras.",
+    `Ou um parceiro em casa, mínimo ${RECOLHA_MINIMA_COM_IVA}.`,
+  ],
+  [],
+);
+
 export const DESCRICAO_PROPRIA: Readonly<Record<string, string>> = {
   "recolha-monos-odivelas": `Em Odivelas a junta ou os SIMAR levam os monos grátis, com marcação. Para os tirar de dentro de casa, um parceiro: ${MONOS_DESDE}.`,
   "recolha-monos-sesimbra": `Em Sesimbra a Câmara recolhe monos grátis até 1100 litros, com marcação. De dentro de casa, um parceiro: ${MONOS_DESDE}.`,
@@ -161,6 +173,8 @@ export const DESCRICAO_PROPRIA: Readonly<Record<string, string>> = {
   // d26 (30-11-2026): o serviço e o preço (sem IVA, com o IVA ao lado); a Cascais Ambiente e o 800 vão no corpo da página.
   "recolha-monos-cascais": `Recolha de monos em Cascais, de dentro de casa, por um parceiro: ${MONOS_DESDE}. Propostas grátis.`,
   "recolha-monos-loures": `Recolha de monos em Loures, de dentro de casa, por um parceiro: ${MONOS_DESDE}. Propostas grátis.`,
+  // d232 (06-12-2026): Oeiras — a peça e o mínimo, cada um com o valor com IVA ao lado.
+  "recolha-moveis-oeiras": `Recolha de móveis em Oeiras, Algés e Paço de Arcos por parceiros: peça desde ${valorSemEComIva(PRECO_POR_ITEM.pequeno)}, mínimo ${RECOLHA_MINIMA_COM_IVA}.`,
   "recolha-moveis-lisboa": `Recolha de móveis em Lisboa desde ${valorSemEComIva(PRECO_POR_ITEM.pequeno)} por peça; mínimo ${RECOLHA_MINIMA_COM_IVA}. ${NOTAS_EM_LINHA}.`,
 };
 

@@ -79,11 +79,24 @@ async function pool() {
         chave      VARCHAR(64) NOT NULL PRIMARY KEY,
         primeiroEm DATETIME    NOT NULL,
         porOnde    VARCHAR(12) NOT NULL,
-        codigo     VARCHAR(3)  NULL,
+        codigo     VARCHAR(8)  NULL,
         codigoEm   DATETIME    NULL,
         KEY idx_primeiro (primeiroEm)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+    // d232: «I0.2» tem 4 caracteres — a coluna nasceu com 3. Alargar uma
+    // VARCHAR curta é instantâneo no InnoDB; se já estiver larga, não muda nada.
+    try {
+      const [col] = (await p.execute(
+        `SELECT CHARACTER_MAXIMUM_LENGTH AS n FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'origensDosContactos' AND COLUMN_NAME = 'codigo'`,
+      )) as [Array<{ n: number | string | null }>, unknown];
+      if (col[0] && Number(col[0].n) < 8) {
+        await p.execute(`ALTER TABLE origensDosContactos MODIFY codigo VARCHAR(8) NULL`);
+      }
+    } catch {
+      /* sem permissão ou já larga: os códigos com persona ficam sem o ponto */
+    }
     tabelaPronta = true;
   }
   return p;
@@ -138,7 +151,7 @@ async function lerOWhatsApp(): Promise<Array<{ nove: string; quando: Date; texto
     ler(
       `SELECT RIGHT(telefone, 9) AS nove, criadoEm AS quando, texto
          FROM whatsappMensagens
-        WHERE direccao = 'in' AND (texto REGEXP '[(][AGFIOD][0-9][)]' OR texto LIKE '%ncontrei%')
+        WHERE direccao = 'in' AND (texto REGEXP '[(][AGFIOD][0-9]([.][0-9])?[)]' OR texto LIKE '%ncontrei%')
         ORDER BY id`,
     ),
   ]);

@@ -146,7 +146,8 @@ describe("d6 v2 — a frase por peça nos títulos e nas descrições das cidade
       // Lisboa tem título e descrição próprios desde a d96 (23/11): o benefício no título (d2, 24/11) e o mínimo com IVA na descrição.
       // d177 (01-12-2026): um só padrão — «desde 73,80 € c/ IVA» ou, nos nomes compridos, «Propostas Grátis».
       if (city.slug !== "lisboa") expect([`— desde 73,80 € c/ IVA`, `— Propostas Grátis`].some((fim) => t.endsWith(fim)), t).toBe(true);
-      if (city.slug !== "lisboa")
+      // d232 (06-12-2026): Oeiras tem descrição própria — a peça e o mínimo, cada um com o IVA ao lado.
+      if (city.slug !== "lisboa" && city.slug !== "oeiras")
         expect(descricaoDaCidade(service.slug, service.name, city.name, city.slug), city.slug).toContain(
           "Por peça, 15 a 65 € + IVA (18,45 a 79,95 € com IVA), mínimo 60 € + IVA.",
         );

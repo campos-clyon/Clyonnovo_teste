@@ -44,6 +44,11 @@ export function comExtra(base: string, extra: string): string {
   return comOPrimeiroQueCabe(base, extra);
 }
 
+/** O primeiro título inteiro que cabe nos 60 (com a marca); senão, o de reserva. */
+export function primeiroQueCabe(titulos: string[], reserva: string): string {
+  return titulos.find(cabeNoGoogle) ?? reserva;
+}
+
 /** Como `comExtra`, mas tenta os extras por ordem e fica com o primeiro que cabe. */
 export function comOPrimeiroQueCabe(base: string, ...extras: string[]): string {
   for (const extra of extras) {
@@ -86,7 +91,29 @@ const DESDE_COM_IVA_AO_LADO = (v: number) => `desde ${v} € + IVA = ${euros(com
  * «recolha de móveis lisboa»). O preço com o IVA ao lado não cabe nos 60 com Lisboa e «Usados»:
  * vai na descrição (DESCRICAO_DO_HUB_DOS_MOVEIS).
  */
-export const TITULO_DO_HUB_DOS_MOVEIS = "Recolha de Móveis Usados em Lisboa e Setúbal";
+/*
+ * d232 (06-12-2026, o CEO e o dono): o preço
+ * de entrada com IVA volta ao título, a seguir a «Lisboa» — «desde 73,80 € c/ IVA», a recolha
+ * mínima, das fontes (nunca o sem IVA sozinho). Fica a primeira forma que cabe nos 60.
+ */
+export const TITULO_DO_HUB_DOS_MOVEIS = primeiroQueCabe(
+  [
+    `Recolha de Móveis Usados em Lisboa — ${MOVEIS_DESDE_COM_IVA}`,
+    `Recolha de Móveis Usados Lisboa ${MOVEIS_DESDE_COM_IVA}`,
+    `Recolha de Móveis Usados — ${MOVEIS_DESDE_COM_IVA}`,
+  ],
+  "Recolha de Móveis Usados em Lisboa e Setúbal",
+);
+
+/*
+ * /recolha-gratuita-de-moveis-usados — d232 (06-12-2026). A página responde a quem quer DOAR (as
+ * instituições e a recolha de monos das câmaras são de graça; a CLYON não). O título diz as duas
+ * vias, sem prometer «grátis» à CLYON: doar, ou a recolha por um parceiro desde o mínimo com IVA.
+ */
+export const TITULO_DA_RECOLHA_GRATUITA = primeiroQueCabe(
+  [`Doar Móveis Usados ou Recolha ${MOVEIS_DESDE_COM_IVA}`],
+  "Doar Móveis Usados em Lisboa: Quem Recolhe de Graça",
+);
 
 /*
  * O ENTULHO PELO PREÇO DE ENTRADA — 27-10-2026 (d9). «desde 120 €/m³» assustava

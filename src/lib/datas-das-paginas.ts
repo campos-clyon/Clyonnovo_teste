@@ -98,12 +98,12 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/blog": "2026-12-03",
   "/servicos": "2026-12-05",
   // 29-11-2026 (d21): o título e a descrição com o preço e o IVA ao lado.
-  "/recolha-de-moveis": "2026-12-05",
+  "/recolha-de-moveis": "2026-12-06",
   "/recolha-de-sofas": "2026-11-26",
   "/recolha-de-camas": "2026-11-26",
   "/recolha-de-armarios": "2026-11-26",
   // 02-11-2026: liga às secções «recolha gratuita» de Lisboa e de Setúbal.
-  "/recolha-gratuita-de-moveis-usados": "2026-11-19",
+  "/recolha-gratuita-de-moveis-usados": "2026-12-06",
   "/recolha-de-eletrodomesticos": "2026-12-05",
   "/recolha-de-moveis-urgente": "2026-12-05",
   "/retirar-moveis-velhos": "2026-12-05",
@@ -189,7 +189,7 @@ export const ACTUALIZADO_EM: Record<string, string> = {
   "/recolha-moveis-olivais": "2026-12-01",
   "/recolha-entulho-olivais": "2026-12-01",
   "/recolha-monos-oeiras": "2026-12-01",
-  "/recolha-moveis-oeiras": "2026-12-01",
+  "/recolha-moveis-oeiras": "2026-12-06",
   "/recolha-moveis-carnaxide": "2026-12-01",
   "/recolha-entulho-carnaxide": "2026-12-01",
   // d96: as mudanças com texto próprio (Seixal, Amadora, Almada) e os Olivais sem Moscavide nas zonas.

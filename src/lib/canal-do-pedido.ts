@@ -8,7 +8,8 @@
  * Pedidos antigos não a têm, e então não se diz nada.
  */
 
-import { CANAIS, CODIGO_DO_ANUNCIO, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
+import { CANAIS, CODIGO_DO_ANUNCIO, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
+import type { OrigemDaVisita } from "./origem-da-visita";
 
 type Origem = {
   utm_source?: string;
@@ -103,7 +104,13 @@ export function canalCurtoDoPedido(o: OrigemGuardadaDoPedido | null | undefined)
     visita = o.origemDaVisita as Origem;
   }
   const doSite = canalDaOrigem(visita);
-  if (doSite) return doSite.split(" · ")[0];
+  if (doSite) {
+    // d232: o Instagram e o Facebook com um nome só, venham pelo site
+    // («instagram», «l.instagram.com», «fb») ou pelo WhatsApp («(I0)»).
+    const letra = letraDoCanal(visita as OrigemDaVisita);
+    if (letra === "I" || letra === "F") return CANAIS[letra];
+    return doSite.split(" · ")[0];
+  }
   const codigo = typeof o.codigoDeOrigem === "string" ? o.codigoDeOrigem : null;
   if (codigo && lerCodigoDeOrigem(codigo)) {
     return codigo[0] === "A" ? "Google Ads" : CANAIS[codigo[0] as LetraDoCanal];

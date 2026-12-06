@@ -56,7 +56,8 @@ describe("d177) os títulos de móveis e monos com um só padrão", () => {
   });
 
   it("/recolha-de-moveis: «Lisboa» no título; a peça e o mínimo, com o IVA ao lado, na descrição", () => {
-    expect(TITULO_DO_HUB_DOS_MOVEIS).toBe("Recolha de Móveis Usados em Lisboa e Setúbal");
+    // d232 (06-12-2026): o preço com IVA volta ao título, depois de «Lisboa» (d232-titulos-com-preco.test.ts).
+    expect(TITULO_DO_HUB_DOS_MOVEIS).toBe(`Recolha de Móveis Usados Lisboa desde ${MINIMO_COM_IVA} c/ IVA`);
     expect(cabeNoGoogle(TITULO_DO_HUB_DOS_MOVEIS)).toBe(true);
     expect(tamanho(DESCRICAO_DO_HUB_DOS_MOVEIS), DESCRICAO_DO_HUB_DOS_MOVEIS).toBeLessThanOrEqual(LIMITE_DA_DESCRICAO);
     expect(DESCRICAO_DO_HUB_DOS_MOVEIS).toContain(`${PRECO_POR_ITEM.pequeno} € + IVA (${euros(comIva(PRECO_POR_ITEM.pequeno))} com IVA)`);

@@ -10,6 +10,9 @@ import { PROPOSTAS_EM_ATE } from "@/lib/promessas-publicas";
 import { pedirNoSimulador } from "@/lib/servico-na-ligacao";
 import { ANCORA_DA_RECOLHA_GRATUITA } from "@/lib/recolha-gratuita-na-cidade";
 import TrabalheConnosco from "@/components/TrabalheConnosco";
+import { TITULO_DA_RECOLHA_GRATUITA } from "@/lib/titulos-seo";
+import { DESCRICAO_DA_RECOLHA_GRATUITA } from "@/lib/descricoes-seo";
+import { RECOLHA_MINIMA_COM_IVA } from "@/lib/preco-de-referencia";
 
 /*
  * A PÁGINA PARA QUEM QUER DOAR — reescrita a 30-09-2026.
@@ -35,10 +38,11 @@ import TrabalheConnosco from "@/components/TrabalheConnosco";
 
 const DATA_DA_VERIFICACAO = "30 de setembro de 2026";
 
+// d232 (06-12-2026): o título e a descrição com o preço com IVA da recolha por um parceiro, das
+// fontes (titulos-seo.ts, descricoes-seo.ts) — doar continua a ser o que vem primeiro.
 export const metadata: Metadata = {
-  title: "Doar Móveis Usados em Lisboa: Quem Recolhe de Graça",
-  description:
-    "Onde doar móveis usados em Lisboa e na Margem Sul: instituições que os vão buscar, recolha de monos gratuita das câmaras, e OLX ou Marketplace.",
+  title: TITULO_DA_RECOLHA_GRATUITA,
+  description: DESCRICAO_DA_RECOLHA_GRATUITA,
   keywords: [
     "doar móveis usados",
     "doar móveis Lisboa",
@@ -53,7 +57,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/recolha-gratuita-de-moveis-usados`,
   },
   openGraph: og({
-    title: "Doar Móveis Usados em Lisboa: Quem Recolhe de Graça",
+    title: TITULO_DA_RECOLHA_GRATUITA,
     description:
       "Instituições que vão buscar móveis a casa, recolha de monos gratuita das câmaras e como dar móveis online — confirmado nos sites oficiais.",
     url: `${SITE_URL}/recolha-gratuita-de-moveis-usados`,
@@ -366,7 +370,8 @@ export default function DoarMoveisUsadosPage() {
             Quando ninguém aceita ou não pode esperar
           </h2>
           <p className="mt-4 text-lg text-cyan-100">
-            A CLYON liga-o a parceiros da sua zona que recolhem — é um serviço pago; recebe propostas{" "}
+            A CLYON liga-o a parceiros da sua zona que recolhem — é um serviço pago, com a recolha mínima a{" "}
+            {RECOLHA_MINIMA_COM_IVA}; recebe propostas{" "}
             {PROPOSTAS_EM_ATE}. O parceiro carrega dentro de casa, desmonta se o pedir e leva o que sai
             para destino licenciado.
           </p>
