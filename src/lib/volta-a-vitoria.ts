@@ -32,6 +32,7 @@
  * uma por dia — sem nunca dizer ao cliente que «voltou».
  */
 import { MOTIVO_DA_RESPOSTA_A_MAO } from "./prazo-da-volta-a-vitoria";
+import { MOTIVO_DA_PAUSA } from "./sinais-da-equipa";
 
 export { MOTIVO_DA_RESPOSTA_A_MAO, VOLTOU_A_VITORIA } from "./prazo-da-volta-a-vitoria";
 
@@ -75,13 +76,21 @@ export function voltouAVitoria(e: { motivo: string | null | undefined; quem?: Qu
  * assumiu no backoffice, e a que a equipa responde a seguir à mão, continua
  * entregue por essa razão, sem prazo. Só se escreve por cima uma entrega que
  * também foi por resposta — ou uma que já não vale.
+ *
+ * d234c (06-12-2026): o «*» da equipa (a pausa) também não apaga uma razão. A
+ * pausa não trava os lembretes (o orçamento mandado do telemóvel com um «*»
+ * solto); a entrega da Vitória ou o «Assumir», sim — e um «*» a seguir não a
+ * pode trocar pela pausa.
  */
 export function guardaOMotivoDeAntes(
   antes: { motivo: string | null | undefined; quem?: QuemEntregou; emVigor: boolean } | null,
   agora: { motivo: string | null | undefined; quem?: QuemEntregou },
 ): boolean {
   if (!antes || !antes.emVigor) return false;
-  return entregaPorResposta(agora) && !entregaPorResposta(antes);
+  if (entregaPorResposta(agora)) return !entregaPorResposta(antes);
+  const ePausa = (e: { motivo: string | null | undefined; quem?: QuemEntregou }) =>
+    e.quem !== "vitoria" && plano(e.motivo) === plano(MOTIVO_DA_PAUSA);
+  return ePausa(agora) && !ePausa(antes) && !entregaPorResposta(antes) && plano(antes.motivo) !== "";
 }
 
 /** Uma mensagem do fio, com o id e a idade contada pela base. */

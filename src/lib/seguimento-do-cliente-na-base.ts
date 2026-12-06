@@ -767,8 +767,9 @@ export async function rotinaDoSeguimento(agora: Date = new Date()): Promise<Resu
     }
     if (v.c.canal === "whatsapp") {
       // d234b (o #734): com a conversa numa pessoa, nada vai para a fila até ela a devolver.
-      const { numeroInterrompidoWhatsApp } = await import("./db");
-      if (!oAutomaticoPodeSair(await numeroInterrompidoWhatsApp(String(v.p.contactPhone ?? "")).catch(() => true))) continue;
+      // d234c: a entrega de quem só escreveu pelo telemóvel (o orçamento à mão, o «*») não trava.
+      const { conversaTravaOAutomatico } = await import("./conversa-numa-pessoa-na-base");
+      if (!oAutomaticoPodeSair(await conversaTravaOAutomatico(String(v.p.contactPhone ?? "")).catch(() => true))) continue;
       const [u] = (await pool.execute(
         `UPDATE seguimentoDoCliente SET porEnviar = ?, porEnviarDesde = UTC_TIMESTAMP(), ultimaFalha = NULL
           WHERE pedidoId = ? AND porEnviar IS NULL AND ${A_CORRER_SQL}`,
@@ -929,8 +930,8 @@ export async function darOPasso(pedidoId: number, passo: PassoDoSeguimento, agor
   if (proximoPassoDoSeguimento(c, agora) !== passo) return { ok: false, porque: "não é a vez deste passo" };
   // d234b (o #734): pelo WhatsApp, com a conversa numa pessoa, o seguimento automático espera que ela a devolva.
   if (c.canal === "whatsapp") {
-    const { numeroInterrompidoWhatsApp } = await import("./db");
-    const entregue = await numeroInterrompidoWhatsApp(String(p.contactPhone ?? "")).catch(() => true);
+    const { conversaTravaOAutomatico } = await import("./conversa-numa-pessoa-na-base");
+    const entregue = await conversaTravaOAutomatico(String(p.contactPhone ?? "")).catch(() => true);
     if (!oAutomaticoPodeSair(entregue)) return { ok: false, porque: MOTIVO_DA_CONVERSA_NUMA_PESSOA };
   }
   // d225: pelo WhatsApp, nada de «continua à espera» sobre propostas que a fila prova que não chegaram.

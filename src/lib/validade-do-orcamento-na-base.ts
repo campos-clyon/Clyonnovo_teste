@@ -22,7 +22,7 @@
  * (`anonimizarOsCanceladosPeloLembrete`), com tempo para a equipa desfazer (d2).
  */
 
-import { MOTIVO_DA_CONVERSA_NUMA_PESSOA, oAutomaticoPodeSair } from "./conversa-numa-pessoa";
+import { MOTIVO_DA_CONVERSA_NUMA_PESSOA, oAutomaticoPodeSair, PARADO_COM_UMA_PESSOA } from "./conversa-numa-pessoa";
 import {
   appendOrderHistory,
   ensureNegociacoesTable,
@@ -785,12 +785,14 @@ export async function passagemDaValidade(agora: Date = new Date()): Promise<Resu
   return "feito";
 }
 
-/** d234b: a conversa deste número está entregue a uma pessoa? Sem saber, sim (falha fechada). */
+/**
+ * d234b/d234c: a conversa deste número está com uma pessoa A SÉRIO (a Vitória
+ * passou-a, ou alguém a assumiu)? A entrega de quem só escreveu pelo telemóvel
+ * (o orçamento à mão, o «*») não trava: os lembretes seguem. Sem saber, sim.
+ */
 async function conversaEntregue(telefone: string | null | undefined): Promise<boolean> {
-  const tel = String(telefone ?? "");
-  if (tel.replace(/D/g, "").length < 9) return false;
-  const { numeroInterrompidoWhatsApp } = await import("./db");
-  return numeroInterrompidoWhatsApp(tel).catch(() => true);
+  const { conversaTravaOAutomatico } = await import("./conversa-numa-pessoa-na-base");
+  return conversaTravaOAutomatico(telefone).catch(() => true);
 }
 
 /* ── Dar um passo (a passagem e o «Lembrar agora») ───────────────────────── */
@@ -1095,6 +1097,9 @@ export async function validadeNaMesa(agora: Date = new Date()): Promise<{ ligado
   const falhaDe = new Map(falhas.map((f) => [Number(f.pedidoId), String(f.ultimaFalha)]));
   const { respostasDoClienteNoWhatsApp } = await import("./db");
   const respostas = await respostasDoClienteNoWhatsApp(pedidos.map((p) => p.contactPhone)).catch(() => new Map());
+  // d234c: a conversa com uma pessoa a sério pára a agenda — a Mesa não mostra datas de lembretes que não vão sair.
+  const comUmaPessoa = new Map<number, boolean>();
+  for (const p of pedidos) comUmaPessoa.set(p.id, await conversaEntregue(p.contactPhone));
   return {
     ligado,
     pedidos: pedidos.map((p) => {
@@ -1105,7 +1110,9 @@ export async function validadeNaMesa(agora: Date = new Date()): Promise<{ ligado
         : { desde: p.propostaEnviadaEm, lembrete1Em: null, ultimoAvisoEm: null, fechadoEm: null, paradoEm: null };
       const resp = respostas.get(noveDigitos(p.contactPhone));
       // d146: o bloco sai do ciclo gravado e da resposta do cliente — as mensagens da Vitória depois não o mudam.
-      const { linha, lembrar, parado } = validadeDoPedidoNaMesa(c, resp?.ultimaMensagemEm, ligado, agora, { tres });
+      const { linha, lembrar, parado } = validadeDoPedidoNaMesa(c, resp?.ultimaMensagemEm, ligado, agora, { tres }, {
+        comUmaPessoa: comUmaPessoa.get(p.id) === true,
+      });
       return {
         pedidoId: p.id,
         linha,
@@ -1532,6 +1539,11 @@ export async function ensaioDosTresSeguidos(agora: Date = new Date()): Promise<{
         ? "o seguimento do cliente (d83/d90) está a correr: é ele que fala"
         : `parado: ${c.paradoPorque ?? "o cliente respondeu"} — fica com a equipa até lhe respondermos`;
       linhas.push({ pedidoId: p.id, agenda: [], estado: "parado", porque });
+      continue;
+    }
+    // d234c: com a conversa com uma pessoa a sério, nenhum lembrete sai — a agenda não mostra datas.
+    if (await conversaEntregue(p.contactPhone)) {
+      linhas.push({ pedidoId: p.id, agenda: [], estado: "parado", porque: PARADO_COM_UMA_PESSOA });
       continue;
     }
     const agenda = agendaDoCiclo(c, agora);

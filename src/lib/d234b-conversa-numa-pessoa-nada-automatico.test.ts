@@ -69,7 +69,8 @@ describe("as rotinas vêem a entrega antes de pôr na fila e antes de enviar", (
     const s = semComentarios(ler("src/lib/validade-do-orcamento-na-base.ts"));
     expect(s).toContain("if (!oAutomaticoPodeSair(await conversaEntregue(p.contactPhone))) continue;");
     expect(s).toContain("if (!oAutomaticoPodeSair(await conversaEntregue(p.contactPhone), { manual: opcoes.manual })) {");
-    expect(s).toContain("numeroInterrompidoWhatsApp(tel).catch(() => true)");
+    // d234c: a entrega lê-se pela regra que separa a entrega a sério da de quem só escreveu.
+    expect(s).toContain("conversaTravaOAutomatico(telefone).catch(() => true)");
     // O SQL dos pedidos à espera continua a deixar de fora os cancelados e arquivados.
     expect(s).toContain("o.status NOT IN ('arquivado', 'cancelado', 'concluido', 'rejeitado')");
   });
@@ -85,7 +86,7 @@ describe("as rotinas vêem a entrega antes de pôr na fila e antes de enviar", (
     const pura = semComentarios(ler("src/lib/envio-das-propostas-ao-cliente.ts"));
     expect(pura).toContain("export const A_ENTREGA_PRENDE_SEMPRE = true;");
     const base = semComentarios(ler("src/lib/envio-das-propostas-ao-cliente-na-base.ts"));
-    expect(base).toContain("aEntregaPrendeAsPropostas(e)");
+    expect(base).toContain("conversaTravaOAutomatico(telefone).catch(() => true)");
     expect(base).toContain("const comUmaPessoa = prende ||");
   });
 });

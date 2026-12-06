@@ -60,7 +60,7 @@ describe("a Mesa lê o bloco de uma regra só, sem a última da Vitória", () =>
   const f = BASE.slice(BASE.indexOf("export async function validadeNaMesa("), BASE.indexOf("export type CicloComLembrete"));
 
   it("validadeNaMesa decide pelo validadeDoPedidoNaMesa e não pela resposta da Vitória", () => {
-    expect(f).toContain("validadeDoPedidoNaMesa(c, resp?.ultimaMensagemEm, ligado, agora, { tres })"); // d201: com a regra dos três seguidos
+    expect(f).toContain("validadeDoPedidoNaMesa(c, resp?.ultimaMensagemEm, ligado, agora, { tres }"); // d201: com a regra dos três seguidos (d234c: e a conversa com uma pessoa)
     expect(f).not.toContain("respostaEConnosco");
     expect(f).not.toContain("ultimaDaVitoriaEm");
     expect(f).not.toContain("vitoriaRespondeu");

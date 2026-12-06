@@ -55,7 +55,6 @@ import { lerBase } from "./base-do-preco";
 import { guiaVerificada, servicoExigeGuia } from "./guia-antes-de-contratar";
 import { melhorProposta } from "./validade-do-orcamento";
 import {
-  aEntregaPrendeAsPropostas,
   aPropostaJaFoiDita,
   estadoDoEnvio,
   LINHA_DO_ENVIO_POR_LER,
@@ -658,12 +657,9 @@ async function oCliente(
   const db = await import("./db");
   const bloqueado = await db.numeroBloqueadoWhatsApp(telefone).catch(() => true);
   const interrompido = await db.numeroInterrompidoWhatsApp(telefone).catch(() => true);
-  const prende = interrompido
-    ? await db
-        .entregaEmVigorWhatsApp(telefone)
-        .then((e) => (e ? aEntregaPrendeAsPropostas(e) : true))
-        .catch(() => true)
-    : false;
+  // d234c: só a entrega a sério prende (a Vitória passou-a, ou alguém a assumiu); a de quem só escreveu pelo telemóvel, não.
+  const { conversaTravaOAutomatico } = await import("./conversa-numa-pessoa-na-base");
+  const prende = interrompido ? await conversaTravaOAutomatico(telefone).catch(() => true) : false;
   const fio = await db.mensagensDoNumeroWhatsApp(telefone, 40).catch(() => null);
   const { aEquipaFalouHaPouco } = await import("./pedido-em-curso");
   const { haQueixaNaConversa } = await import("./queixa-na-conversa");

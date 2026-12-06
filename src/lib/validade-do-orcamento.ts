@@ -42,6 +42,7 @@ export const NOME_DO_INTERRUPTOR_DA_VALIDADE = "Validade dos orçamentos";
 /** Quantos dias vale a proposta, e a hora do fecho — em `validade-da-proposta.ts` desde a d185. */
 export { DIAS_DE_VALIDADE, HORA_DO_FECHO } from "./validade-da-proposta";
 import { DIAS_DE_VALIDADE, HORA_DO_FECHO } from "./validade-da-proposta";
+import { PARADO_COM_UMA_PESSOA } from "./conversa-numa-pessoa";
 /** O lembrete sai no dia a seguir ao envio. */
 export const DIAS_ATE_AO_LEMBRETE = 1;
 /** O último aviso, no dia em que a validade acaba (e sempre num dia depois do lembrete). */
@@ -600,7 +601,7 @@ export function respostaEConnosco(r: {
 }
 
 export function linhaDaMesa(
-  c: CicloDoOrcamento & { reaberto?: boolean; vitoriaRespondeu?: boolean },
+  c: CicloDoOrcamento & { reaberto?: boolean; vitoriaRespondeu?: boolean; comUmaPessoa?: boolean },
   ligado: boolean,
   regra: RegraDoCiclo = {},
 ): string {
@@ -612,6 +613,19 @@ export function linhaDaMesa(
     return `${inicio} · o cliente respondeu a ${ddmm(diaEmLisboa(c.paradoEm))} e a Vitória já lhe respondeu — contagem parada`;
   }
   if (c.paradoEm) return `${inicio} · o cliente respondeu a ${ddmm(diaEmLisboa(c.paradoEm))} — contagem parada, é connosco`;
+  /*
+   * d234c: com a conversa com uma pessoa a sério (a Vitória passou-a, ou alguém
+   * a assumiu), os lembretes não saem — a linha não mostra datas que não vão
+   * acontecer: só o que já saiu, e porquê está parado.
+   */
+  if (c.comUmaPessoa) {
+    const jaSairam = [
+      c.lembrete1Em ? `lembrete 1 enviado a ${ddmm(diaEmLisboa(c.lembrete1Em))}` : "",
+      c.lembrete2Em ? `lembrete 2 enviado a ${ddmm(diaEmLisboa(c.lembrete2Em))}` : "",
+      c.ultimoAvisoEm ? `último aviso enviado a ${ddmm(diaEmLisboa(c.ultimoAvisoEm))}` : "",
+    ];
+    return [inicio, ...jaSairam, PARADO_COM_UMA_PESSOA].filter(Boolean).join(" · ");
+  }
   const lembrete = c.lembrete1Em ? `lembrete 1 enviado a ${ddmm(d.diaDoLembrete)}` : `lembrete 1 a ${ddmm(d.diaDoLembrete)}`;
   const aviso = c.ultimoAvisoEm
     ? `último aviso enviado a ${ddmm(d.diaDoUltimoAviso)}`
@@ -652,10 +666,12 @@ export function validadeDoPedidoNaMesa(
   ligado: boolean,
   agora: Date,
   regra: RegraDoCiclo = {},
+  conversa: { comUmaPessoa?: boolean } = {},
 ): { linha: string; lembrar: string | null; parado: boolean } {
   const paradoEm =
     c.paradoEm ?? (ultimaDoClienteEm instanceof Date && clienteRespondeuNoCiclo(inicioDaEscuta(c), ultimaDoClienteEm) ? ultimaDoClienteEm : null);
-  const vista = { ...c, paradoEm };
+  // d234c: a conversa com uma pessoa a sério pára a agenda (o «Lembrar agora» de uma pessoa continua).
+  const vista = { ...c, paradoEm, comUmaPessoa: Boolean(conversa.comUmaPessoa) };
   return {
     linha: linhaDaMesa(vista, ligado, regra),
     lembrar: ligado && !paradoEm ? rotuloDoLembrarAgora(vista, agora, regra) : null,
@@ -749,8 +765,9 @@ export type PassoDaAgenda = { passo: PassoDaValidade; dia: string };
  * anterior, e nunca ao domingo. Não conta os outros pedidos do mesmo número
  * (a rotina dá um passo por número e por dia).
  */
-export function agendaDoCiclo(c: CicloDoOrcamento, agora: Date): PassoDaAgenda[] {
-  if (c.fechadoEm || c.paradoEm) return [];
+export function agendaDoCiclo(c: CicloDoOrcamento & { comUmaPessoa?: boolean }, agora: Date): PassoDaAgenda[] {
+  // d234c: com a conversa com uma pessoa a sério, nenhum lembrete vai sair — a agenda fica vazia.
+  if (c.fechadoEm || c.paradoEm || c.comUmaPessoa) return [];
   const d = datasDoCiclo(c, { tres: true });
   const hoje = diaEmLisboa(agora);
   const aindaHoje = naJanelaDaValidade(agora) && !(c.retomadoEm && diaEmLisboa(c.retomadoEm) === hoje);
