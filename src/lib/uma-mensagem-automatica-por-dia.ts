@@ -103,6 +103,17 @@ export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomat
   { rotina: "pedido de avaliação (d223)", tabela: "avaliacoesPeloWhatsApp", colunas: ["pedidoEm", "lembreteEm"], porTelefone: true },
   // d226c (05-12-2026): o lembrete da data e do número da porta, depois de o pedido seguir para os parceiros.
   { rotina: "data e número da porta (d226c)", tabela: "lembretesDaDataEDaPorta", colunas: ["lembrete1Em", "lembrete2Em"] },
+  /*
+   * d230 (06-12-2026): o pedido de recomendação no Facebook que sai na passagem do assistente. O que vai
+   * na própria resposta à nota não conta (é conversa: responde a quem escreveu).
+   */
+  {
+    rotina: "recomendação no Facebook (d230)",
+    tabela: "recomendacoesNoFacebook",
+    colunas: ["enviadoEm"],
+    porTelefone: true,
+    filtro: "v.estado = 'enviado' AND v.via = 'rotina'",
+  },
 ]);
 
 /** Pura: alguma destas datas é de hoje, em Lisboa? */

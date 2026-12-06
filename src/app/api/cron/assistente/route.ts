@@ -123,12 +123,15 @@ export async function GET(req: NextRequest) {
       const { correrOsPedidosDeAvaliacao } = await import("@/lib/avaliacao-pelo-whatsapp-na-base");
       const agora = new Date();
       const a = await correrOsPedidosDeAvaliacao(agora, { podeFalar: ligado, horaDeFalarAoCliente: horaDeFalarAoCliente(agora) });
-      if (a.pedidos + a.lembretes + a.semResposta + a.antigas > 0) {
+      if (a.pedidos + a.lembretes + a.semResposta + a.antigas + (a.recomendacoes ?? 0) > 0) {
         await registarSemFalhar({
           acontecimento: "assistente_alerta",
           autorTipo: "assistente",
           autorNome: "pedido de avaliação (d223)",
-          resumo: `${a.pedidos} pedido(s) de avaliação, ${a.lembretes} lembrete(s), ${a.semResposta} fechado(s) sem resposta, ${a.antigas} resposta(s) antiga(s) gravada(s).`,
+          resumo:
+            `${a.pedidos} pedido(s) de avaliação, ${a.lembretes} lembrete(s), ${a.semResposta} fechado(s) sem resposta, ${a.antigas} resposta(s) antiga(s) gravada(s).` +
+            // d230: os pedidos de recomendação no Facebook (nesta passagem e ao todo).
+            (a.recomendacoesAoTodo != null ? ` ${a.recomendacoes ?? 0} pedido(s) de recomendação no Facebook (${a.recomendacoesAoTodo} ao todo).` : ""),
           detalhe: { linhas: a.linhas.slice(0, 40) },
         });
       }

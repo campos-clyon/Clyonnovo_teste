@@ -121,6 +121,8 @@ describe("uma mensagem automática por dia, por telefone, comum a todas as rotin
       "avaliacoesPeloWhatsApp",
       // d226c (05-12-2026): o lembrete da data e do número da porta, depois de o pedido seguir.
       "lembretesDaDataEDaPorta",
+      // d230 (06-12-2026): o pedido de recomendação no Facebook que sai na passagem do assistente.
+      "recomendacoesNoFacebook",
     ]);
   });
 

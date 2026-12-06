@@ -198,7 +198,7 @@ export async function responderAAvaliacaoPeloWhatsApp(
   telefone: string,
   texto: string,
   agora: Date = new Date(),
-  opcoes: { podeFalar?: boolean } = {},
+  opcoes: { podeFalar?: boolean; linkDaRecomendacao?: string | null } = {},
 ): Promise<boolean> {
   try {
     if (!String(texto ?? "").trim()) return false;
@@ -225,6 +225,22 @@ export async function responderAAvaliacaoPeloWhatsApp(
         );
         if (podeFalar) await enviarTextoWhatsApp(telefone, OBRIGADA_SEM_GRAVAR).catch(() => false);
         return podeFalar;
+      }
+      /*
+       * d230: nota 4 ou 5 → o pedido de recomendação no Facebook, na mesma
+       * resposta (é a resposta a quem escreveu). Sem a Vitória poder falar
+       * aqui, fica à espera da passagem do assistente (9h–20h, sem domingo).
+       */
+      const rec = await import("./recomendacao-no-facebook-na-base");
+      const linkReservado = await rec
+        .reservarARecomendacao(aberto, decisao.estrelas, agora, { via: podeFalar ? "resposta" : "rotina", link: opcoes.linkDaRecomendacao })
+        .catch(() => null);
+      if (podeFalar && linkReservado) {
+        const { respostaANotaComORecomendar } = await import("./recomendacao-no-facebook");
+        const saiu = await enviarTextoWhatsApp(telefone, respostaANotaComORecomendar(OBRIGADA_PELA_NOTA, linkReservado)).catch(() => false);
+        if (saiu) await rec.marcarARecomendacaoEnviada(aberto);
+        else await rec.largarAReserva(aberto);
+        return true;
       }
       if (podeFalar) await enviarTextoWhatsApp(telefone, OBRIGADA_PELA_NOTA).catch(() => false);
       return podeFalar;
@@ -268,6 +284,7 @@ export async function gravarAvaliacaoDoAgente(
   pedidoId: number,
   nota: number | null,
   agora: Date = new Date(),
+  opcoes: { linkDaRecomendacao?: string | null } = {},
 ): Promise<{ gravada: boolean; soComentario?: boolean; porque?: string }> {
   try {
     const pool = await pronta();
@@ -305,6 +322,13 @@ export async function gravarAvaliacaoDoAgente(
     const lida = notaNaRespostaAAvaliacao(palavras);
     if (lida != null && (nota == null || nota === lida)) {
       const gravou = await gravarANota(l, lida, comentarioDoCliente([palavras]), agora);
+      // d230: nota 4 ou 5 → o pedido de recomendação fica à espera da passagem do assistente.
+      if (gravou) {
+        const rec = await import("./recomendacao-no-facebook-na-base");
+        await rec
+          .reservarARecomendacao({ ...l, telefone }, lida, agora, { via: "rotina", link: opcoes.linkDaRecomendacao })
+          .catch(() => null);
+      }
       return gravou ? { gravada: true } : { gravada: false, porque: "Não ficou gravada (o trabalho já tinha nota?)." };
     }
     const comentario = comentarioDoCliente([palavras]);
@@ -318,7 +342,16 @@ export async function gravarAvaliacaoDoAgente(
 
 // ── A rotina ───────────────────────────────────────────────────────────────
 
-export type ResumoDasAvaliacoes = { pedidos: number; lembretes: number; semResposta: number; antigas: number; linhas: string[] };
+export type ResumoDasAvaliacoes = {
+  pedidos: number;
+  lembretes: number;
+  semResposta: number;
+  antigas: number;
+  /** d230: os pedidos de recomendação no Facebook que saíram nesta passagem, e ao todo (null sem link). */
+  recomendacoes?: number;
+  recomendacoesAoTodo?: number | null;
+  linhas: string[];
+};
 
 /**
  * NA PASSAGEM DO ASSISTENTE. `podeFalar`: o interruptor «agradecer» (o mesmo
@@ -383,6 +416,13 @@ export async function correrOsPedidosDeAvaliacao(
       }
     }
   }
+
+  // d230: os pedidos de recomendação no Facebook que ficaram à espera (sem link, não toca na base).
+  const { correrAsRecomendacoesAEspera } = await import("./recomendacao-no-facebook-na-base");
+  const rec = await correrAsRecomendacoesAEspera(agora, { podeFalar: opcoes.podeFalar, horaDeFalarAoCliente: opcoes.horaDeFalarAoCliente });
+  resumo.recomendacoes = rec.enviadas;
+  resumo.recomendacoesAoTodo = rec.aoTodo;
+  resumo.linhas.push(...rec.linhas);
 
   // 3. Os pedidos novos.
   if (!opcoes.podeFalar || !opcoes.horaDeFalarAoCliente) return resumo;
