@@ -12,6 +12,7 @@ import {
   type LetraDoCanal,
 } from "./codigo-de-origem";
 import { inicioDoDiaEmLisboa, inicioDoPeriodoEmLisboa } from "./hora-de-lisboa";
+import { CANAIS_DITOS, type CanalDito } from "./como-nos-encontrou";
 import type { OrigemDaVisita } from "./origem-da-visita";
 
 /**
@@ -73,7 +74,7 @@ export const O_QUE_SAO_OS_CANAIS =
 
 /** O que conta como «sem código» — a linha por baixo do bloco. */
 export const O_QUE_E_SEM_CODIGO =
-  "Sem código: a pessoa escreveu à mão no WhatsApp (perfil do Google no Maps, Fixando, Idealista, quem já tinha o número) ou ligou e a equipa registou o pedido — não veio de um botão do site nem da mensagem pronta do anúncio.";
+  "Sem código: a pessoa escreveu à mão no WhatsApp (perfil do Google no Maps, Fixando, Idealista, quem já tinha o número) ou ligou e a equipa registou o pedido — não veio de um botão do site nem da mensagem pronta do anúncio. Por baixo dele, o que a pessoa disse à Vitória quando lhe perguntou «como nos encontrou?» (dito pelo cliente, à parte do clique).";
 
 /** Os períodos do bloco, em hora de Lisboa. */
 export const PERIODOS = [
@@ -264,6 +265,8 @@ export type PedidoDoContacto = {
   servico: string | null;
   aceite: boolean;
   pago: boolean;
+  /** d237: o canal que o cliente disse à Vitória («como nos encontrou?», d233), se disse. */
+  dito?: string | null;
 };
 
 export type Contas = { contactos: number; comPedido: number; aceites: number; pagos: number };
@@ -381,6 +384,15 @@ export function balancoDasOrigens(
       c.paginas.set(nome, pg);
     } else {
       semCodigoPorOnde[o.porOnde] += 1;
+      /*
+       * d237: sem clique nem código, o que a pessoa disse à Vitória (d233) —
+       * numa linha à parte, «dito pelo cliente», e nunca somado aos canais do
+       * clique. Quem não disse fica «Não disse»: não se empurra para um canal.
+       */
+      const nome = nomeDoDito(dele.find((p) => p.dito && p.dito in CANAIS_DITOS)?.dito ?? null);
+      const pg = c.paginas.get(nome) ?? zero();
+      somar(pg);
+      c.paginas.set(nome, pg);
     }
     porCanal.set(canal, c);
 
@@ -466,6 +478,12 @@ function caminhoDoNumero(numero: number, entrada: string | undefined): string {
   };
   return caminhos[numero] ?? "/termos";
 }
+
+/** O nome da linha de um «sem código»: o canal dito pelo cliente, ou «Não disse». */
+export function nomeDoDito(dito: string | null): string {
+  return dito && dito in CANAIS_DITOS ? `Dito pelo cliente: ${CANAIS_DITOS[dito as CanalDito]}` : NAO_DISSE;
+}
+export const NAO_DISSE = "Não disse (nem código nem resposta à Vitória)";
 
 /** O número de uma página pelo nome (A0 conta como 0). */
 function numeroDoNome(nome: string): number {

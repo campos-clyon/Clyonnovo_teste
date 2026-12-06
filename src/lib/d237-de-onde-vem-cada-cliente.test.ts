@@ -3,8 +3,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { origemDaEntrada, origemQueFica, vemDoProprioSite, type OrigemDaVisita } from "./origem-da-visita";
 import { codigoDeOrigem, eAnuncioSemGclid, letraDoCanal } from "./codigo-de-origem";
-import { codigoDoPedido, juntarOrigem, NOME_DO_CANAL, O_QUE_SAO_OS_CANAIS } from "./origens-dos-clientes";
-import { canalDaOrigem } from "./canal-do-pedido";
+import {
+  balancoDasOrigens,
+  codigoDoPedido,
+  juntarOrigem,
+  NAO_DISSE,
+  nomeDoDito,
+  NOME_DO_CANAL,
+  O_QUE_SAO_OS_CANAIS,
+} from "./origens-dos-clientes";
+import { canalDaOrigem, canalDoPedido } from "./canal-do-pedido";
 
 // relógio: datas explícitas
 const AGORA = new Date("2026-12-06T10:00:00Z");
@@ -131,6 +139,62 @@ describe("d237 — o código do WhatsApp também sem um «click»", () => {
     const fonte = ler("src/components/OrigemECliques.tsx");
     expect(fonte).toContain('const SEM_CLIQUE = ["pointerdown", "auxclick", "contextmenu"] as const;');
     expect(fonte).toContain("document.addEventListener(e, antesDeAbrir, { passive: true })");
+  });
+});
+
+describe("d237 — o que o cliente disse à Vitória (d233), à parte do clique", () => {
+  const AGORA2 = new Date("2026-12-06T12:00:00Z");
+  const INICIO = new Date("2026-11-01T00:00:00Z");
+  const contacto = (codigo: string | null) => ({
+    primeiroEm: new Date("2026-12-01T10:00:00Z"),
+    porOnde: "whatsapp" as const,
+    codigo,
+    codigoEm: codigo ? new Date("2026-12-01T10:00:00Z") : null,
+  });
+  const pedido = (chave: string, dito: string | null) => ({
+    chave,
+    criadoEm: new Date("2026-12-01T11:00:00Z"),
+    servico: null,
+    aceite: false,
+    pago: false,
+    dito,
+  });
+
+  it("o «sem código» divide-se pelo que disse, e quem não disse fica «Não disse»", () => {
+    const contactos = new Map([
+      ["a", contacto(null)],
+      ["b", contacto(null)],
+      ["c", contacto(null)],
+      ["d", contacto("G7")],
+    ]);
+    const b = balancoDasOrigens(contactos, [pedido("a", "instagram"), pedido("b", "recomendacao"), pedido("d", "google")], INICIO, AGORA2);
+    const sem = b.canais.find((c) => c.canal === "sem")!;
+    expect(sem.contactos).toBe(3);
+    expect(sem.paginas.map((p) => [p.nome, p.contactos]).sort()).toEqual(
+      [
+        [nomeDoDito("instagram"), 1],
+        [nomeDoDito("recomendacao"), 1],
+        [NAO_DISSE, 1],
+      ].sort(),
+    );
+    // O dito nunca entra nos canais do clique: o G continua com 1 (o código), o I com 0.
+    expect(b.canais.find((c) => c.canal === "G")!.contactos).toBe(1);
+    expect(b.canais.find((c) => c.canal === "I")!.contactos).toBe(0);
+    expect(nomeDoDito("instagram")).toMatch(/Dito pelo cliente/);
+    expect(nomeDoDito("inventado")).toBe(NAO_DISSE);
+  });
+
+  it("o cartão do pedido mostra-o quando não há clique nem código", () => {
+    const dito = JSON.stringify({ origemDita: { canal: "google", palavras: "pelo google", em: "2026-12-06T10:00:00Z" } });
+    expect(canalDoPedido(dito)).toBe("Google (dito pelo cliente)");
+    const comCodigo = JSON.stringify({ codigoDeOrigem: "A1", origemDita: { canal: "google", palavras: "x", em: "" } });
+    expect(canalDoPedido(comCodigo)).toBe("Anúncio do Google");
+  });
+
+  it("a base lê o canal dito de cada pedido", () => {
+    const fonte = ler("src/lib/origens-dos-clientes-na-base.ts");
+    expect(fonte).toContain("'$.origemDita.canal'");
+    expect(fonte).toContain("dito: p.dito");
   });
 });
 

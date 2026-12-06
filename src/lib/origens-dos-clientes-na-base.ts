@@ -171,6 +171,8 @@ type PedidoLido = {
   servico: string | null;
   aceite: boolean;
   pago: boolean;
+  /** d237: o que o cliente disse à Vitória (d233), quando o pedido não tinha código. */
+  dito: string | null;
 };
 
 /** Os pedidos com telefone, sem os de teste, e o que lhes aconteceu (proposta aceite, pago). */
@@ -184,6 +186,7 @@ async function lerOsPedidos(): Promise<PedidoLido[]> {
             CASE WHEN JSON_VALID(o.rawOrderJson) THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.codigoDeOrigem')) END AS codigoDeOrigem,
             CASE WHEN JSON_VALID(o.rawOrderJson) THEN JSON_EXTRACT(o.rawOrderJson, '$.origemDaVisita') END AS origemDaVisita,
             CASE WHEN JSON_VALID(o.rawOrderJson) THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemPedido')) END AS origemPedido,
+            CASE WHEN JSON_VALID(o.rawOrderJson) THEN JSON_UNQUOTE(JSON_EXTRACT(o.rawOrderJson, '$.origemDita.canal')) END AS origemDita,
             EXISTS (SELECT 1 FROM negociacoes n LEFT JOIN providers pr ON pr.id = n.providerId
                      WHERE n.pedidoId = o.id AND COALESCE(pr.contaDeTeste, 0) = 0
                        AND (n.estado = 'acordada' OR n.execucaoEnviadaEm IS NOT NULL
@@ -216,6 +219,7 @@ async function lerOsPedidos(): Promise<PedidoLido[]> {
       servico: textoOuNull(l.serviceType),
       aceite: Number(l.aceite) === 1,
       pago: Number(l.pagoNaNegociacao) === 1 || pagos.has(Number(l.id)),
+      dito: textoOuNull(l.origemDita),
     });
   }
   return fora;
@@ -376,7 +380,7 @@ export async function balancoDasOrigensNaBase(
     const chave = chaveDe(p.nove);
     if (!chave) continue;
     toques.push({ chave, quando: p.quando, codigo: p.codigo, porOnde: "pedido" });
-    dosPedidos.push({ chave, criadoEm: p.quando, servico: p.servico, aceite: p.aceite, pago: p.pago });
+    dosPedidos.push({ chave, criadoEm: p.quando, servico: p.servico, aceite: p.aceite, pago: p.pago, dito: p.dito });
   }
   const servicoSemPedido = new Map<string, string>();
   for (const f of formularios ?? []) {

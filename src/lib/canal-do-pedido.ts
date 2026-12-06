@@ -10,6 +10,7 @@
 
 import { CANAIS, CODIGO_DO_ANUNCIO, eAnuncioSemGclid, letraDoCanal, lerCodigoDeOrigem, type LetraDoCanal } from "./codigo-de-origem";
 import type { OrigemDaVisita } from "./origem-da-visita";
+import { origemDitaPorExtenso } from "./como-nos-encontrou";
 
 type Origem = {
   utm_source?: string;
@@ -58,8 +59,13 @@ export function canalDoCodigo(codigo: unknown): string | null {
 export function canalDoPedido(rawOrderJson: string | null | undefined): string | null {
   if (!rawOrderJson) return null;
   try {
-    const raw = JSON.parse(rawOrderJson) as { origemDaVisita?: Origem | null; codigoDeOrigem?: unknown };
-    return canalDaOrigem(raw.origemDaVisita ?? null) ?? canalDoCodigo(raw.codigoDeOrigem);
+    const raw = JSON.parse(rawOrderJson) as { origemDaVisita?: Origem | null; codigoDeOrigem?: unknown; origemDita?: unknown };
+    // d237: sem clique nem código, o que o cliente disse à Vitória (d233) — marcado «dito pelo cliente».
+    return (
+      canalDaOrigem(raw.origemDaVisita ?? null) ??
+      canalDoCodigo(raw.codigoDeOrigem) ??
+      origemDitaPorExtenso(raw as Record<string, unknown>)
+    );
   } catch {
     return null;
   }
