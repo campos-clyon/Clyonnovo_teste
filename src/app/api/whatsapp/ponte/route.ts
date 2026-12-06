@@ -135,6 +135,18 @@ async function responderARajada(telefone: string, minhaId: number | null, texto:
           quemRespondeu = "codigo";
           return;
         }
+        /*
+         * d233 (06-12-2026): a resposta SÓ ao «como nos encontrou?» — o
+         * código grava-a e agradece (pelas portas de sempre, em
+         * `tratarMensagemDoCliente`), sem passar pelo agente.
+         */
+        const { lerARespostaComoNosEncontrou } = await import("@/lib/como-nos-encontrou-na-base");
+        const daOrigem = await lerARespostaComoNosEncontrou(telefone, junto).catch(() => null);
+        if (daOrigem?.agradecer) {
+          await tratarMensagemDoCliente(telefone, { tipo: "texto", texto: junto, imagens, visto, videos });
+          quemRespondeu = "codigo";
+          return;
+        }
       }
       quemRespondeu = await responderAoClienteAoVivo(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }, () =>
         tratarMensagemDoCliente(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }),

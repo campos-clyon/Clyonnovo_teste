@@ -644,7 +644,7 @@ describe("o envio automático usa a MESMA função do «Enviar aos profissionais
     expect(NEG).toContain('origem: "registado",');
     expect(NEG).toContain("registadoSozinho: opcoes.sozinho === true,");
     // d91 (3.5): com a hora, para dizer «a partir das 8h» fora da janela.
-    expect(NEG).toContain("mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date())");
+    expect(NEG).toContain("mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date(), doRegisto)");
     // E a da resposta ao «Pedir o que falta», agora na função comum (d3).
     expect(semNotas(ler("src/lib/gravar-a-resposta-ao-que-falta.ts"))).toContain('jaSeguiu = envio?.estado === "enviado" || envio?.estado === "ja_enviado";');
     expect(semNotas(ler("src/lib/gravar-a-resposta-ao-que-falta.ts"))).toContain("    jaSeguiu,\n  });");

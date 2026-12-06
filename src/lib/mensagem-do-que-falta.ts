@@ -1,4 +1,5 @@
 import { pecasEmLisboa } from "./hora-de-lisboa";
+import { eEsvaziamentoDeCasa, LINHA_DAS_FOTOGRAFIAS_DO_ESVAZIAMENTO } from "./fotografias-do-esvaziamento";
 import { linkDeWhatsApp } from "./link-de-whatsapp";
 import { servicoEmPalavras } from "./servico-em-palavras";
 
@@ -163,6 +164,8 @@ export function linhaDaFalta(chave: ChaveDaFalta, servico?: string | null): stri
       if (mudanca) return `2 ou 3 fotografias das divisões e dos móveis maiores${SEM_SURPRESAS}`;
       if (s === "manutencao_casa") return `2 ou 3 fotografias do que é para reparar${SEM_SURPRESAS}`;
       if (s === "recolha_entulho") return `2 ou 3 fotografias do entulho${SEM_SURPRESAS}`;
+      // d233: num esvaziamento de casa, 5 a 8 fotografias das divisões antes do valor fechado.
+      if (eEsvaziamentoDeCasa(s)) return LINHA_DAS_FOTOGRAFIAS_DO_ESVAZIAMENTO;
       if (ESVAZIAMENTO.has(s)) return `2 ou 3 fotografias das divisões a esvaziar${SEM_SURPRESAS}`;
       if (RECOLHA.has(s)) return `2 ou 3 fotografias do que é para levar${SEM_SURPRESAS}`;
       return `2 ou 3 fotografias do trabalho${SEM_SURPRESAS}`;

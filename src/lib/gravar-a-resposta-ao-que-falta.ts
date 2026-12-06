@@ -205,7 +205,7 @@ export async function gravarARespostaAoQueFalta(x: {
 
   // O que ainda falta, com o pedido como ficou; completo, sai de «precisa info».
   const { oPedidoFicouCompleto } = await import("./resposta-ao-que-falta-na-base");
-  const { oQueFaltaNoPedido } = await import("./o-que-falta-no-pedido");
+  const { oQueFaltaNoPedido, fotografiasDoPedido } = await import("./o-que-falta-no-pedido");
   const fim = await oPedidoFicouCompleto(id, x.canal).catch((e) => {
     console.error(`[${etiqueta}] não contei o que falta:`, e);
     return {
@@ -239,6 +239,8 @@ export async function gravarARespostaAoQueFalta(x: {
     quando: lido.anotado.includes("data") ? rq.oQuandoParaAResposta(depois) : null,
     faltam: fim.faltas,
     apresentar: x.apresentar,
+    // d233: as fotografias que o pedido tem agora (as de antes e as desta resposta).
+    fotos: Math.max(fotografiasDoPedido(x.pedido.filesJson) + x.imagens, depois.fotosRecebidas ?? 0),
     jaSeguiu,
   });
   const resposta = [principal, ...respostas, ...(paraAEquipa ? [PERGUNTA_ANOTADA] : [])].join("\n");

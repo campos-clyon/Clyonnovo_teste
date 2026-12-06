@@ -16,6 +16,7 @@ import { eDaEquipa } from "./rajada-do-whatsapp";
 import { pedidoDoEnvioDeModelo } from "./envio-de-modelo";
 import { ABERTURA_DO_QUE_FALTA, arrumarAsFaltas, rotuloDaFalta, type ChaveDaFalta } from "./mensagem-do-que-falta";
 import { QUEM_FALA, SORRISO } from "./voz-da-vitoria";
+import { eEsvaziamentoDeCasa, FOTOGRAFIAS_DO_ESVAZIAMENTO, MAIS_FOTOGRAFIAS_DO_ESVAZIAMENTO } from "./fotografias-do-esvaziamento";
 
 /**
  * A RESPOSTA AO «PEDIR O QUE FALTA» — 22-11-2026 (decisão d86, CEO e dono).
@@ -424,6 +425,8 @@ export type ParaAResposta = {
   apresentar: boolean;
   /** O envio automático aos parceiros foi feito (d87): diz-se que já seguiu. */
   jaSeguiu?: boolean;
+  /** d233: as fotografias que o pedido já tem — num esvaziamento de casa, com menos de 5 pedem-se mais. */
+  fotos?: number;
 };
 
 /** O dia, como o resumo o escreve, a partir dos dados lidos — ou null. */
@@ -455,6 +458,15 @@ export function respostaAoQueFalta(p: ParaAResposta): string {
   }
   if (itens.length > 0) {
     linhas.push(`Ficou anotado no seu pedido #${p.pedidoId}:`, ...itens.map((i) => `- ${i}`));
+  }
+  // d233: num esvaziamento de casa, poucas fotografias ainda não dão um valor justo — pedem-se mais, com calma.
+  if (
+    p.anotado.includes("fotografias") &&
+    eEsvaziamentoDeCasa(p.servico) &&
+    p.fotos != null &&
+    p.fotos < FOTOGRAFIAS_DO_ESVAZIAMENTO.minimo
+  ) {
+    linhas.push(MAIS_FOTOGRAFIAS_DO_ESVAZIAMENTO);
   }
   const faltam = arrumarAsFaltas(p.faltam);
   if (faltam.length > 0) {

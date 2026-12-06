@@ -27,6 +27,8 @@
  */
 
 import { JANELA_DE_CONTACTO } from "./janela-de-contacto";
+import { eEsvaziamentoDeCasa, fotografiasDoEsvaziamentoNoRegisto, PERGUNTA_DO_ESVAZIAMENTO, PRECO_DO_ESVAZIAMENTO } from "./fotografias-do-esvaziamento";
+import { PERGUNTA_COMO_NOS_ENCONTROU } from "./como-nos-encontrou";
 import { FORA_DO_PLANO, SERVICE_CATEGORIES } from "./service-categories";
 import { IDS_DA_LISTA, SERVICOS_DA_VITORIA } from "./servicos-da-vitoria";
 import { primeiroNome } from "./mensagem-whatsapp";
@@ -1489,6 +1491,8 @@ export function perguntaDo(
       if (dados.serviceType === "mudanca") {
         return "Conte-me o que há para levar: é a casa toda (T1, T2, T3…) ou só alguns móveis? Se forem alguns, diga-me quais.";
       }
+      // d233: num esvaziamento de casa, com calma, e as 5 a 8 fotografias das divisões (fotografias-do-esvaziamento.ts).
+      if (eEsvaziamentoDeCasa(dados.serviceType)) return PERGUNTA_DO_ESVAZIAMENTO;
       return "Conte-me o que há para levar ou fazer: quantas peças, o tamanho, e o que houver de especial.";
     case "fatura":
       return DESEJA_FACTURA;
@@ -1570,7 +1574,9 @@ export function notaDoPrecoPara(
    * estimativa da grelha, pela fonte única. Ver `preco-do-entulho-na-conversa.ts`.
    */
   const doEntulho = servico === "recolha_entulho" ? estimativaDoEntulhoDito(entulho) : null;
-  return `${nota}${daMudanca}${doEntulho ? ` ${doEntulho}` : ""}${falaDoIva(texto) ? ` ${O_IVA_ESTA_INCLUIDO}` : ""}\n\n`;
+  // d233: num esvaziamento de casa não há valor fechado sem as fotografias — é um orçamento à medida.
+  const doEsvaziamento = eEsvaziamentoDeCasa(servico) ? ` ${PRECO_DO_ESVAZIAMENTO}` : "";
+  return `${nota}${daMudanca}${doEntulho ? ` ${doEntulho}` : ""}${doEsvaziamento}${falaDoIva(texto) ? ` ${O_IVA_ESTA_INCLUIDO}` : ""}\n\n`;
 }
 
 /**
@@ -5871,8 +5877,15 @@ export function mensagemDePedidoRegistado(
    * (d87/d88) — diz-se «a partir das 9h» em vez do prazo. Sem isto, o prazo.
    */
   agora?: Date,
+  /**
+   * d233 (06-12-2026): o serviço e as fotografias contadas — num esvaziamento
+   * de casa pedem-se 5 a 8 fotografias das divisões em vez de «uma ou duas» —
+   * e se se pergunta «como nos encontrou?» (`perguntarComoNosEncontrou`).
+   */
+  extra: { servico?: string | null; fotos?: number; perguntarAOrigem?: boolean } = {},
 ): string {
   const p = primeiroNome(nome);
+  const doEsvaziamento = fotografiasDoEsvaziamentoNoRegisto(extra.servico, extra.fotos ?? 0, comFotos);
   /*
    * COM O PRAZO — 23-10-2026. A Ofélia perguntou «Quanto tempo para enviar o
    * orçamento?» no mesmo minuto em que confirmou, e a resposta foi só «as
@@ -5906,8 +5919,10 @@ export function mensagemDePedidoRegistado(
       ? `O seu pedido já seguiu para os parceiros da sua zona, ${asPropostas}`
       : `A CLYON confere-o e envia-o aos parceiros da sua zona, ${asPropostas}`) +
     ` ${DEPOIS_E_SO_ESCOLHER}` +
-    (comFotos ? "" : `\n\n${AS_FOTOGRAFIAS_DO_REGISTO}`) +
-    "\n\nQualquer dúvida, estou por aqui 😊"
+    (doEsvaziamento ? `\n\n${doEsvaziamento}` : comFotos ? "" : `\n\n${AS_FOTOGRAFIAS_DO_REGISTO}`) +
+    "\n\nQualquer dúvida, estou por aqui 😊" +
+    // d233: o «já agora», no fim, a quem chegou sem código de origem — o pedido já ficou registado.
+    (extra.perguntarAOrigem ? `\n\n${PERGUNTA_COMO_NOS_ENCONTROU}` : "")
   );
 }
 

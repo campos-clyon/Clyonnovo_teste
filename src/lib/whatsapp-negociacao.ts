@@ -615,6 +615,20 @@ export async function registarARecolha(
      * mandou também não (a Odete, 17-10-2026 — ver
      * `disseQueMandouFotografias`).
      */
+    /*
+     * «JÁ AGORA, COMO NOS ENCONTROU?» — d233 (06-12-2026). No fim desta
+     * mensagem, a quem chegou sem código de origem e nunca a ouviu (nem tem
+     * pedidos com origem): o pedido já está registado, nada fica à espera.
+     * Ver `como-nos-encontrou.ts`.
+     */
+    const origem = await import("@/lib/como-nos-encontrou-na-base");
+    const perguntarAOrigem = await origem.perguntarComoNosEncontrou(telefone, id);
+    // E o serviço e as fotografias contadas: num esvaziamento de casa pedem-se 5 a 8 (fotografias-do-esvaziamento.ts).
+    const doRegisto = {
+      servico: dados.serviceType ?? null,
+      fotos: Math.max(fotosNoPedido, opcoes.fotosNaConversa ?? 0, opcoes.fotosNoTelemovel ?? 0),
+      perguntarAOrigem,
+    };
     // d210: a mensagem sai antes do envio aos parceiros, por isso nunca diz «já seguiu».
     const jaSeguiu = false;
     const comFotos =
@@ -634,8 +648,9 @@ export async function registarARecolha(
      */
     await enviarTextoWhatsApp(
       telefone,
-      mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date()),
+      mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date(), doRegisto),
     );
+    if (perguntarAOrigem) await origem.marcarAPerguntaDaOrigem(id, new Date());
     /*
      * A DESCRIÇÃO FICOU POR TRADUZIR (d46): o tradutor falhou e ela está na
      * língua do cliente. Passa à equipa — depois de falar, porque o portão
@@ -3123,6 +3138,19 @@ export async function tratarMensagemDoCliente(
     const { responderAAvaliacaoPeloWhatsApp } = await import("@/lib/avaliacao-pelo-whatsapp-na-base");
     if (await responderAAvaliacaoPeloWhatsApp(telefone, conteudo.texto).catch(() => false)) return;
   }
+  /*
+   * d233 (06-12-2026): A RESPOSTA AO «COMO NOS ENCONTROU?» grava-se já (a
+   * origem do pedido, só se ele ainda não a tiver), também numa conversa
+   * calada. O obrigado só sai se a mensagem era só isso e a Vitória pode
+   * falar (mais abaixo, depois das portas da equipa); com mais coisas, a
+   * mensagem segue o caminho de sempre. Não se insiste.
+   */
+  let obrigadaPelaOrigem: string | null = null;
+  if (conteudo.tipo === "texto" && conteudo.texto.trim() && !(conteudo.imagens ?? 0)) {
+    const { lerARespostaComoNosEncontrou } = await import("@/lib/como-nos-encontrou-na-base");
+    const lida = await lerARespostaComoNosEncontrou(telefone, conteudo.texto).catch(() => null);
+    obrigadaPelaOrigem = lida?.agradecer ?? null;
+  }
   /* O preço público das mudanças (11-11-2026): lido antes de responder, para a Vitória dizer o «desde» dos parceiros (ou a referência). */
   await import("./ler-preco-publico-das-mudancas").then((m) => m.precoPublicoDasMudancas()).catch(() => undefined);
   // O painel manda primeiro: desligado, bloqueado ou entregue a uma pessoa,
@@ -3211,6 +3239,12 @@ export async function tratarMensagemDoCliente(
     }
     return lidosEmCurso ?? [];
   };
+
+  // d233: a resposta era só «como nos encontrou» — já gravada lá em cima; agradece-se e acaba aqui.
+  if (obrigadaPelaOrigem) {
+    await enviarTextoWhatsApp(telefone, obrigadaPelaOrigem);
+    return;
+  }
 
   /*
    * A RUA QUE A VITÓRIA PEDIU DEPOIS DO ACEITE — 17-11-2026 (d69). Se este

@@ -210,7 +210,7 @@ describe("o SIM ao resumo: a mensagem do registo sai logo, e o vigia apanha o qu
   const registo = neg.slice(neg.indexOf("export async function registarARecolha("), neg.indexOf("type DadosDaRecolhaNoRegisto"));
 
   it("a mensagem «Pedido #N registado» sai antes do envio aos parceiros, que corre depois de responder", () => {
-    const mensagem = registo.indexOf("mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date())");
+    const mensagem = registo.indexOf("mensagemDePedidoRegistado(id, comFotos, dados.contactName, opcoes.sozinho === true, jaSeguiu, new Date(), doRegisto)");
     const envio = registo.indexOf("seguirSozinhoParaOsParceiros(id, {");
     expect(mensagem).toBeGreaterThan(0);
     expect(envio).toBeGreaterThan(mensagem);
