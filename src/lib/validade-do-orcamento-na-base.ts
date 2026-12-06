@@ -22,6 +22,7 @@
  * (`anonimizarOsCanceladosPeloLembrete`), com tempo para a equipa desfazer (d2).
  */
 
+import { MOTIVO_DA_CONVERSA_NUMA_PESSOA, oAutomaticoPodeSair } from "./conversa-numa-pessoa";
 import {
   appendOrderHistory,
   ensureNegociacoesTable,
@@ -675,6 +676,8 @@ export async function rotinaDaValidade(agora: Date = new Date()): Promise<Result
       const tel = noveDigitos(p.contactPhone);
       if (!tel) continue;
       if (!(await oQueOClienteTem(p, { tres }))) continue;
+      // d234b (o #734): com a conversa numa pessoa, nenhum lembrete vai para a fila até ela a devolver.
+      if (!oAutomaticoPodeSair(await conversaEntregue(p.contactPhone))) continue;
       const c = await cicloEmDia(pool, p, ciclos.get(p.id), agora);
       r.aEspera += 1;
       const resp = respostas.get(tel);
@@ -782,6 +785,14 @@ export async function passagemDaValidade(agora: Date = new Date()): Promise<Resu
   return "feito";
 }
 
+/** d234b: a conversa deste número está entregue a uma pessoa? Sem saber, sim (falha fechada). */
+async function conversaEntregue(telefone: string | null | undefined): Promise<boolean> {
+  const tel = String(telefone ?? "");
+  if (tel.replace(/D/g, "").length < 9) return false;
+  const { numeroInterrompidoWhatsApp } = await import("./db");
+  return numeroInterrompidoWhatsApp(tel).catch(() => true);
+}
+
 /* ── Dar um passo (a passagem e o «Lembrar agora») ───────────────────────── */
 
 export type ResultadoDoPasso = { ok: true; feito: string } | { ok: false; porque: string };
@@ -813,6 +824,10 @@ async function darOPasso(
     return { ok: false, porque: "o cliente respondeu — a contagem parou" };
   }
   if (proximoPasso(c, agora, { manual: opcoes.manual, tres }) !== passo) return { ok: false, porque: "não é a vez deste passo" };
+  // d234b (o #734): com a conversa numa pessoa, o lembrete automático não sai (o «Lembrar agora» de uma pessoa, sim).
+  if (!oAutomaticoPodeSair(await conversaEntregue(p.contactPhone), { manual: opcoes.manual })) {
+    return { ok: false, porque: MOTIVO_DA_CONVERSA_NUMA_PESSOA };
+  }
   /*
    * d225: SEM LEMBRETES SOBRE PROPOSTAS QUE NÃO CHEGARAM. O #724 e o #719
    * levaram «continua à espera» e «último lembrete» com as propostas presas na
@@ -859,8 +874,8 @@ async function darOPasso(
   if (passo === "lembrete1" || passo === "lembrete2" || passo === "ultimo_aviso") {
     const texto = passo === "lembrete1" ? textoDoLembrete(dados) : passo === "lembrete2" ? textoDoLembrete2(dados) : textoDoUltimoAviso(dados);
     /*
-     * Como o «Enviar pela CLYON»: sai mesmo com a conversa entregue a uma pessoa
-     * (é assim que muitos orçamentos saem, do telemóvel da equipa), nunca para
+     * d234b (06-12-2026): com a conversa entregue a uma pessoa, o lembrete
+     * AUTOMÁTICO já não sai (ver acima; o «Lembrar agora» de uma pessoa, sim). Nunca para
      * um número bloqueado ou com o WhatsApp desligado (`enviarAvisoWhatsApp`), e
      * a conversa volta à Vitória para ela ler o «1», o «2» ou o «3».
      */

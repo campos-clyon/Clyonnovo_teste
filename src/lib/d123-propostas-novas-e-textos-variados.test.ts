@@ -142,9 +142,9 @@ describe("quando sai", () => {
     expect(estadoDoEnvio(envio({ naoContactar: true }), AGORA)).toEqual({ tipo: "fica", motivo: "nao_contactar" });
   });
 
-  it("a entrega da Vitória há mais de 2 h sem resposta já não prende; a de uma pessoa, a recente e a respondida prendem", () => {
+  it("d234b (o #734): qualquer entrega prende — a da Vitória há mais de 2 h sem resposta também; sem entrega, não", () => {
     expect(aEntregaPrendeAsPropostas(null)).toBe(false);
-    expect(aEntregaPrendeAsPropostas({ quem: "vitoria", entregueHaSegundos: 3 * 3600, respostaHaSegundos: null })).toBe(false);
+    expect(aEntregaPrendeAsPropostas({ quem: "vitoria", entregueHaSegundos: 3 * 3600, respostaHaSegundos: null })).toBe(true);
     expect(aEntregaPrendeAsPropostas({ quem: "vitoria", entregueHaSegundos: 3600, respostaHaSegundos: null })).toBe(true);
     expect(aEntregaPrendeAsPropostas({ quem: "vitoria", entregueHaSegundos: 3 * 3600, respostaHaSegundos: 600 })).toBe(true);
     expect(aEntregaPrendeAsPropostas({ quem: "pessoa", entregueHaSegundos: 9 * 3600, respostaHaSegundos: null })).toBe(true);

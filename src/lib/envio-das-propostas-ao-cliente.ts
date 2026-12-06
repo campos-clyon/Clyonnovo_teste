@@ -138,12 +138,21 @@ export function aEntregaPrendeAsPropostas(
   e: { quem?: string | null; entregueHaSegundos?: number | null; respostaHaSegundos?: number | null } | null | undefined,
 ): boolean {
   if (!e) return false;
+  /*
+   * d234b (06-12-2026, o #734): com a conversa numa pessoa, NADA automático sai
+   * — a entrega da Vitória já não se solta ao fim de 2 h sem resposta (a regra
+   * da d123 de baixo fica escrita, desligada). Até a pessoa a devolver.
+   */
+  if (A_ENTREGA_PRENDE_SEMPRE) return true;
   if (e.quem !== "vitoria") return true;
   const ha = typeof e.entregueHaSegundos === "number" && Number.isFinite(e.entregueHaSegundos) ? e.entregueHaSegundos : null;
   if (ha == null || ha < HORAS_DA_ENTREGA_SEM_RESPOSTA * 3600) return true;
   const resposta = e.respostaHaSegundos;
   return typeof resposta === "number" && Number.isFinite(resposta) && resposta <= ha;
 }
+
+/** d234b: a entrega a uma pessoa prende as propostas até ser devolvida (sem a folga das 2 h da d123). */
+export const A_ENTREGA_PRENDE_SEMPRE = true;
 
 /** O pedido, como o envio automático o vê. */
 export type PedidoParaOEnvio = {
