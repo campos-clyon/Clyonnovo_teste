@@ -43,6 +43,7 @@ import EmTodoOBackoffice, { ProcuraGlobalContext, type ProcuraGlobal } from "@/c
 import GestoraDeContas from "@/components/admin/financas/GestoraDeContas";
 import AdminRetencaoPanel from "@/components/admin/AdminRetencaoPanel";
 import OrigensDosClientes from "@/components/admin/OrigensDosClientes";
+import CaminhoDosPedidos from "@/components/admin/CaminhoDosPedidos";
 import InterruptorDoEmailDoFecho from "@/components/admin/InterruptorDoEmailDoFecho";
 import CarteiroNasConfigs from "@/components/admin/CarteiroNasConfigs";
 import InterruptorDaVitoriaAosProfissionais from "@/components/admin/InterruptorDaVitoriaAosProfissionais";
@@ -2950,6 +2951,10 @@ export default function ColaboradorAdminClient({
                   Atualizar
                 </Button>
               </div>
+
+              {/* O caminho dos pedidos — d239 (06-12-2026): chegaram, contratados, concluídos,
+                  cancelados e arquivados com os motivos, por período, serviço e canal. */}
+              <CaminhoDosPedidos token={token} />
 
               {/* Aviso de erro */}
               {leadsError && (
