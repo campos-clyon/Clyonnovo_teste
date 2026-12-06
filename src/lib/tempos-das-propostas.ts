@@ -23,8 +23,10 @@
 import { ATENDIMENTO_ABRE_AS, ATENDIMENTO_FECHA_AS, DIAS_COM_ATENDIMENTO } from "./horario-de-atendimento";
 import { diaEmLisboa, instanteEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
 import { profissionalRespondeu } from "./profissional-respondeu";
+import { HORAS_DAS_PROPOSTAS } from "./prazo-das-propostas";
 
-export const META_DA_MEDIANA_AO_CLIENTE_HORAS = 2;
+/** A meta é o prazo prometido ao cliente (`prazo-das-propostas.ts`): uma só fonte. */
+export const META_DA_MEDIANA_AO_CLIENTE_HORAS = HORAS_DAS_PROPOSTAS;
 export const HORAS_DA_FAIXA_RAPIDA = 3;
 export const HORAS_DA_FAIXA_MEDIA = 24;
 
@@ -131,7 +133,7 @@ export function mediana(valores: readonly number[]): number | null {
 
 export type FaixaDoTempo = "ate3h" | "de3a24h" | "mais24h";
 export const FAIXAS_DO_TEMPO: ReadonlyArray<{ id: FaixaDoTempo; rotulo: string }> = [
-  { id: "ate3h", rotulo: "Menos de 3 h" },
+  { id: "ate3h", rotulo: "Até 3 h" },
   { id: "de3a24h", rotulo: "De 3 a 24 h" },
   { id: "mais24h", rotulo: "Mais de 24 h" },
 ];

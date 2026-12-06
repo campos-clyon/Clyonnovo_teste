@@ -106,7 +106,7 @@ export default function CaminhoDoPedido() {
               <span className={`font-semibold ${dados.tempos.meta.cumpre === false ? "text-coral-texto" : "text-white"}`}>
                 {tempoCurto(dados.tempos.medianaAoClienteHoras)}
               </span>{" "}
-              (meta: menos de {dados.tempos.meta.medianaAoClienteHoras} h) · {dados.tempos.aoClienteEm3h.percentagem.toString().replace(".", ",")} % em menos de 3 h.
+              (meta: menos de {dados.tempos.meta.medianaAoClienteHoras} h) · {dados.tempos.aoClienteEm3h.percentagem.toString().replace(".", ",")} % até 3 h.
             </p>
           )}
 

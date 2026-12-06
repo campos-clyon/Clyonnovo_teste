@@ -99,8 +99,8 @@ function Tempos({ t, abrir }: { t: TemposDasPropostas; abrir: (a: Aberta) => voi
           </span>
         </span>
         <span>
-          No cliente em menos de 3 h:{" "}
-          <Numero c={{ n: t.aoClienteEm3h.n, ids: t.aoClienteEm3h.ids }} titulo="Propostas no cliente em menos de 3 h" abrir={abrir} className="font-semibold text-white" />{" "}
+          No cliente até 3 h:{" "}
+          <Numero c={{ n: t.aoClienteEm3h.n, ids: t.aoClienteEm3h.ids }} titulo="Propostas no cliente até 3 h" abrir={abrir} className="font-semibold text-white" />{" "}
           de {t.aoClienteEm3h.de} · {p(t.aoClienteEm3h.percentagem)}
         </span>
       </div>
