@@ -35,7 +35,7 @@
  * Vazio até o Marketing dar o link (d230): enquanto estiver vazio, nenhum
  * pedido de recomendação sai. Nunca inventar o link.
  */
-export const LINK_DAS_RECOMENDACOES_DO_FACEBOOK = "";
+export const LINK_DAS_RECOMENDACOES_DO_FACEBOOK = "https://www.facebook.com/61581848216126/reviews";
 
 /** O mesmo número não recebe outro pedido de recomendação antes disto. */
 export const DIAS_ENTRE_PEDIDOS_AO_MESMO_CLIENTE = 90;

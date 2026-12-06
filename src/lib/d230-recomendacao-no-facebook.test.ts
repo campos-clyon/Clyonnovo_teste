@@ -142,9 +142,9 @@ beforeEach(() => {
 });
 
 describe("d230 — as regras (puras)", () => {
-  it("o link vem de UMA constante, vazia até o Marketing o dar — e vazia nada sai", () => {
-    expect(LINK_DAS_RECOMENDACOES_DO_FACEBOOK).toBe("");
-    expect(podePedirARecomendacao({ link: LINK_DAS_RECOMENDACOES_DO_FACEBOOK, estrelas: 5, jaHaPedidoDesteTrabalho: false, ultimoPedidoAoNumeroEm: null }, AGORA)).toBe(false);
+  it("o link vem de UMA constante (d230b: a página de recomendações do Facebook) — e vazio nada sai", () => {
+    expect(LINK_DAS_RECOMENDACOES_DO_FACEBOOK).toBe("https://www.facebook.com/61581848216126/reviews");
+    expect(podePedirARecomendacao({ link: "", estrelas: 5, jaHaPedidoDesteTrabalho: false, ultimoPedidoAoNumeroEm: null }, AGORA)).toBe(false);
     expect(podePedirARecomendacao({ link: "facebook.com/sem-https", estrelas: 5, jaHaPedidoDesteTrabalho: false, ultimoPedidoAoNumeroEm: null }, AGORA)).toBe(false);
   });
 
@@ -188,7 +188,7 @@ describe("d230 — as regras (puras)", () => {
 describe("d230 — na resposta à nota", () => {
   it("sem link (a constante vazia): só o agradecimento de sempre, e nem se toca na tabela", async () => {
     umPedidoDeAvaliacaoAberto(41);
-    expect(await responderAAvaliacaoPeloWhatsApp(TELEFONE, "5, gostei muito", AGORA, { podeFalar: true })).toBe(true);
+    expect(await responderAAvaliacaoPeloWhatsApp(TELEFONE, "5, gostei muito", AGORA, { podeFalar: true, linkDaRecomendacao: "" })).toBe(true);
     expect(mundo.enviadas.map((e) => e.texto)).toEqual([OBRIGADA_PELA_NOTA]);
     expect(mundo.sqls.some((s) => s.includes("recomendacoesNoFacebook"))).toBe(false);
   });
@@ -265,17 +265,20 @@ describe("d230 — o que fica à espera (a conversa nas mãos de uma pessoa, ou 
   });
 
   it("sem link, a passagem nem toca na base", async () => {
-    const r = await correrAsRecomendacoesAEspera(AGORA, { podeFalar: true, horaDeFalarAoCliente: true });
+    const r = await correrAsRecomendacoesAEspera(AGORA, { podeFalar: true, horaDeFalarAoCliente: true, link: "" });
     expect(r).toEqual({ enviadas: 0, desistidas: 0, aoTodo: null, linhas: [] });
     expect(mundo.sqls).toEqual([]);
   });
 });
 
 describe("d230 — no código", () => {
-  it("o link vem só da constante: nenhum endereço do Facebook escrito no código", () => {
-    for (const f of ["./recomendacao-no-facebook.ts", "./recomendacao-no-facebook-na-base.ts", "./avaliacao-pelo-whatsapp-na-base.ts"]) {
+  it("o link vem só da constante: nenhum endereço do Facebook escrito no resto do código", () => {
+    for (const f of ["./recomendacao-no-facebook-na-base.ts", "./avaliacao-pelo-whatsapp-na-base.ts"]) {
       expect(semComentarios(ler(f))).not.toMatch(/facebook\.com|fb\.me/i);
     }
+    // d230b: o único endereço é o da constante.
+    const daConstante = semComentarios(ler("./recomendacao-no-facebook.ts")).match(/facebook\.com/gi) ?? [];
+    expect(daConstante.length).toBe(1);
   });
 
   it("a ferramenta do agente guarda o pedido para a passagem (nunca o envia ela)", () => {
