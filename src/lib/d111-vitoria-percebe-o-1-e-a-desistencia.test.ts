@@ -23,6 +23,8 @@ const estado = vi.hoisted(() => ({
   passadas: [] as string[],
   chamadas: [] as Array<{ f: string; porque?: string }>,
   fechos: [] as Array<{ pedidoId: number; negociacaoId: number }>,
+  /** d240 (R5): a escolha já não fecha — pergunta o SIM e deixa o fecho à espera (o pendente). */
+  simPedidos: [] as Array<{ pedidoId: number; negociacaoId: number }>,
   cancelamentos: [] as Array<{ pedidoId: number; origem: string; mensagem?: string | null }>,
   retomadas: 0,
   propostas: [] as unknown[],
@@ -90,6 +92,9 @@ vi.mock("@/lib/seguimento-do-cliente-na-base", async () => {
 vi.mock("@/lib/vitoria-agente/accoes-na-base", async (original) => ({
   ...(await original<typeof import("@/lib/vitoria-agente/accoes-na-base")>()),
   propostasParaEscolherDeVerdade: vi.fn(async () => estado.propostas),
+  gravarPendente: vi.fn(async (_t: string, p: { pedidoId: number; negociacaoId: number }) => {
+    estado.simPedidos.push({ pedidoId: p.pedidoId, negociacaoId: p.negociacaoId });
+  }),
   pedidoParaOFechoDeVerdade: vi.fn(async () => ({ status: "pendente", baseDoPreco: "total", temValorUnicoPorDecidir: false, temAcordada: false, jaPago: false })),
 }));
 
@@ -186,6 +191,7 @@ beforeEach(() => {
   estado.passadas = [];
   estado.chamadas = [];
   estado.fechos = [];
+  estado.simPedidos = [];
   estado.cancelamentos = [];
   estado.retomadas = 0;
   estado.propostas = [TEJO, SUL];
@@ -203,7 +209,7 @@ describe("o «1» ao seguimento", () => {
   it("com UMA proposta: aceita-a pelo fecho de sempre, sem passar à equipa", async () => {
     estado.propostas = [TEJO];
     await seguimento("1");
-    expect(estado.fechos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3801 }]);
+    expect(estado.simPedidos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3801 }]);
     expect(estado.passadas).toEqual([]);
     expect(estado.chamadas[0].f).toBe("parar");
     expect(estado.enviados).not.toContain(MENSAGEM_DE_PASSAR_A_UMA_PESSOA);
@@ -237,14 +243,14 @@ describe("o «1» ao seguimento", () => {
     expect(lerAListaDasPropostas(lista)?.linhas.map((l) => l.parceiro)).toEqual(["Recolhas Tejo", "Monos do Sul"]);
     estado.entradas.push("2");
     expect(await responderALista(TEL, "2")).toBe(true);
-    expect(estado.fechos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3802 }]);
+    expect(estado.simPedidos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3802 }]);
     expect(estado.passadas).toEqual([]);
   });
 
   it("com DUAS: o nome (a frase do caso, com o valor) aceita essa", async () => {
     await seguimento("1");
     expect(await responderALista(TEL, "Gostaria de escolher a proposta da Recolhas Tejo (no valor total de 92,07€)")).toBe(true);
-    expect(estado.fechos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3801 }]);
+    expect(estado.simPedidos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3801 }]);
     expect(estado.passadas).toEqual([]);
   });
 
@@ -255,10 +261,11 @@ describe("o «1» ao seguimento", () => {
       ["fico com a de 110,70", 3802],
     ] as const) {
       estado.enviados = [M1];
-      estado.fechos = [];
+      estado.simPedidos = [];
       await seguimento("1");
       expect(await responderALista(TEL, dito), dito).toBe(true);
-      expect(estado.fechos, dito).toEqual([{ pedidoId: PEDIDO, negociacaoId: neg }]);
+      expect(estado.simPedidos, dito).toEqual([{ pedidoId: PEDIDO, negociacaoId: neg }]);
+      expect(estado.fechos, dito).toEqual([]);
     }
   });
 
@@ -296,7 +303,7 @@ describe("o «1» ao seguimento", () => {
 
   it("a escolha por palavras ao próprio seguimento aceita essa", async () => {
     await seguimento("Gostaria de escolher a proposta da Monos do Sul");
-    expect(estado.fechos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3802 }]);
+    expect(estado.simPedidos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3802 }]);
     expect(estado.passadas).toEqual([]);
   });
 });
@@ -319,7 +326,7 @@ describe("o nome depois de a conversa ter passado à equipa pelo seguimento", ()
     estado.fio = fioDoCaso();
     expect(await escolhaNumaConversaEntregue(TEL, "Gostaria de escolher a proposta da Recolhas Tejo (no valor total de 92,07€)")).toBe(true);
     expect(estado.retomadas).toBe(1);
-    expect(estado.fechos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3801 }]);
+    expect(estado.simPedidos).toEqual([{ pedidoId: PEDIDO, negociacaoId: 3801 }]);
   });
 
   it("na dúvida (o nome bate nas duas), retoma e pergunta qual, com a lista", async () => {
@@ -370,12 +377,10 @@ describe("o nome depois de a conversa ter passado à equipa pelo seguimento", ()
 describe("a desistência clara cancela; o resto não", () => {
   it("«Obrigado, já tenho outra opção» ao seguimento: cancela já e diz que foi cancelado e que os dados serão apagados", async () => {
     await seguimento("Obrigado, já tenho outra opção");
-    expect(estado.cancelamentos).toEqual([{ pedidoId: PEDIDO, origem: "desistencia", mensagem: mensagemDaDesistencia(PEDIDO) }]);
+    // d240 (R4): sem mensagem própria — sai a da d126 (a despedida e a pergunta leve do porquê).
+    expect(estado.cancelamentos).toEqual([{ pedidoId: PEDIDO, origem: "desistencia", mensagem: null }]);
     const msg = estado.enviados.at(-1) ?? "";
-    expect(msg).toContain("#612 foi cancelado");
-    expect(msg).toContain("os dados do pedido serão apagados");
-    expect(msg).toContain("pode pedir de novo quando quiser");
-    expect(msg.startsWith("Obrigada")).toBe(true);
+    expect(msg).toContain("#612");
     expect(estado.chamadas.map((c) => c.f)).not.toContain("pedir");
     expect(estado.passadas).toEqual([]);
   });

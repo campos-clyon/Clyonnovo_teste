@@ -67,8 +67,11 @@ import {
   NOTA_DO_ENVIO_PELA_VITORIA,
   type EstadoDoEnvio,
   type PedidoParaOEnvio,
+  topoDaEstimativa,
   ultimaMensagemDoClienteNoFio,
 } from "./envio-das-propostas-ao-cliente";
+import { contaDaEstimativa } from "./conta-da-estimativa";
+import { disseHojeQueVaiVer } from "./o-cliente-vai-pensar";
 
 /* ── O interruptor (Configs) — LIGADO por omissão ───────────────────────── */
 
@@ -655,6 +658,7 @@ async function oCliente(
   bloqueado: boolean;
   naoContactar: boolean;
   ultimaMensagemDoClienteEm: Date | null;
+  disseQueVaiVerHoje: boolean;
 }> {
   const db = await import("./db");
   const bloqueado = await db.numeroBloqueadoWhatsApp(telefone).catch(() => true);
@@ -681,7 +685,55 @@ async function oCliente(
   const naoContactar = await eParaNaoContactar(telefone, { pool }).catch(() => true);
   // d234: a última mensagem DELE (recebida) — do mesmo fio, sem outra consulta.
   const ultimaMensagemDoClienteEm = ultimaMensagemDoClienteNoFio(fio, Date.now());
-  return { comUmaPessoa, comAEquipa: interrompido, queixa, linguaSemTraducao, bloqueado, naoContactar, ultimaMensagemDoClienteEm };
+  // d240 (R3): ele disse hoje «vou ver» / «estou a comparar» — o resumo das propostas fica para amanhã.
+  const disseQueVaiVerHoje = disseHojeQueVaiVer(fio, new Date());
+  return { comUmaPessoa, comAEquipa: interrompido, queixa, linguaSemTraducao, bloqueado, naoContactar, ultimaMensagemDoClienteEm, disseQueVaiVerHoje };
+}
+
+/**
+ * d240 (R2): O TOPO DA ESTIMATIVA DO SIMULADOR, COM IVA, DE CADA PEDIDO — a
+ * faixa do motor guardada no `estimateJson` (`estimateMaxWithVat`), ou a
+ * estimativa com IVA + 10 % (`contaDaEstimativa`, sem o preço final da
+ * equipa). Só os números (nunca o pedido inteiro). Sem nada, o pedido não
+ * entra no mapa (e a guarda não se aplica).
+ */
+async function toposDasEstimativas(pool: Pool, ids: number[]): Promise<Map<number, number>> {
+  const out = new Map<number, number>();
+  const limpos = ids.filter((n) => Number.isInteger(n) && n > 0);
+  if (limpos.length === 0) return out;
+  const [rows] = (await pool.execute(
+    `SELECT id, estimateMin, estimateMax, estimateTotal,
+            CASE WHEN JSON_VALID(estimateJson) THEN JSON_UNQUOTE(JSON_EXTRACT(estimateJson, '$.estimateMaxWithVat')) END AS maxComIva,
+            CASE WHEN JSON_VALID(estimateJson) THEN JSON_UNQUOTE(JSON_EXTRACT(estimateJson, '$.estimateMaxWithoutVat')) END AS maxSemIva,
+            CASE WHEN JSON_VALID(estimateJson) THEN JSON_UNQUOTE(JSON_EXTRACT(estimateJson, '$.estimatedPriceWithVat')) END AS comIva,
+            CASE WHEN JSON_VALID(estimateJson) THEN JSON_UNQUOTE(JSON_EXTRACT(estimateJson, '$.estimatedPriceWithoutVat')) END AS semIva
+       FROM simulatorOrders WHERE id IN (${limpos.map(() => "?").join(",")})`,
+    limpos,
+  )) as [Array<Record<string, unknown>>, unknown];
+  for (const r of rows ?? []) {
+    const conta = contaDaEstimativa(
+      {
+        estimateMin: r.estimateMin as string | null,
+        estimateMax: r.estimateMax as string | null,
+        estimateTotal: r.estimateTotal as string | null,
+        estimateJson: JSON.stringify({ estimatedPriceWithVat: r.comIva ?? undefined, estimatedPriceWithoutVat: r.semIva ?? undefined }),
+      },
+      { comPrecoFinal: false },
+    );
+    const topo = topoDaEstimativa({
+      maxComIva: r.maxComIva as string | null,
+      maxSemIva: r.maxSemIva as string | null,
+      estimativaComIva: conta?.comIva ?? null,
+    });
+    if (topo != null) out.set(Number(r.id), topo);
+  }
+  return out;
+}
+
+/** d240 (R3): já lhe saiu hoje outra mensagem automática? Na dúvida (a base falhou), sim — o resumo espera. */
+async function outraAutomaticaHoje(pool: Pool, telefone: string, agora: Date): Promise<boolean> {
+  const { jaSaiuHojeUmaMensagemAutomatica } = await import("./uma-mensagem-automatica-por-dia");
+  return jaSaiuHojeUmaMensagemAutomatica({ telefone }, agora, { pool }).catch(() => true);
 }
 
 /**
@@ -716,6 +768,8 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
     .parceirosParaOValorUnico(negociacoes.map((n) => Number(n.providerId)))
     .catch(() => new Map<number, { nota: { media: number; quantas: number } | null; verificado: boolean }>());
   const doEnvio = await linhasDoEnvio(pool, alvo.map((p) => Number(p.id)));
+  // d240 (R2): o topo da estimativa do simulador de cada pedido (a guarda da proposta alta sozinha).
+  const topos = await toposDasEstimativas(pool, alvo.map((p) => Number(p.id))).catch(() => new Map<number, number>());
   const hoje = diaEmLisboa(agora);
 
   const out: CandidatoAoEnvio[] = [];
@@ -790,6 +844,7 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
           bloqueado: false,
           naoContactar: false,
           ultimaMensagemDoClienteEm: null,
+          disseQueVaiVerHoje: false,
         };
     const instantes = [...por.instantes].sort((a, b) => a - b);
     // O parceiro que aceitou o valor do cliente (d114): a 1.ª mensagem não espera a hora.
@@ -827,6 +882,14 @@ export async function candidatosAoEnvio(agora: Date, ids?: number[], jaLidos?: r
       ditasPorLer: porLer,
       // d234: a conversa viva (o cliente escreveu nas últimas 24 h) deixa as propostas sair ao domingo.
       ultimaMensagemDoClienteEm: cliente.ultimaMensagemDoClienteEm,
+      // d240 (R2): a proposta sozinha acima disto espera pela 2.ª até 1 h.
+      topoDaEstimativaComIva: topos.get(Number(p.id)) ?? null,
+      // d240 (R3): o resumo (depois da 1.ª mensagem) não sai no dia do «vou ver», nem no dia de outra automática.
+      disseQueVaiVerHoje: cliente.disseQueVaiVerHoje,
+      outraAutomaticaHoje:
+        ultimoEnvioEm != null && temTelemovel
+          ? await outraAutomaticaHoje(pool, telefone, agora)
+          : false,
     };
     out.push({
       pedido: p,

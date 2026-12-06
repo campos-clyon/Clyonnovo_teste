@@ -1,4 +1,5 @@
-import { diaEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
+import { diaEmLisboa, pecasEmLisboa, somarDiasAoDia } from "./hora-de-lisboa";
+import { TAXA_IVA } from "./taxas-plataforma";
 import { MINUTOS_ATE_A_PRIMEIRA_MENSAGEM } from "./propostas-curtas";
 import { MINUTOS_ATE_A_EDICAO_SAIR, MINUTOS_PARA_PEDIR_A_EDICAO } from "./proposta-que-chega-depois";
 
@@ -62,6 +63,24 @@ import {
  *     conversa continua com a equipa (`aEntregaPrendeAsPropostas`);
  *   · os textos variam (`mensagemDasPropostasVariada`, 5 maneiras por tipo).
  *
+ * d240 (06-12-2026, CEO e dono — o plano de conversão, R2 e R3) — AS
+ * PROPOSTAS MAIS CEDO, E MENOS MENSAGENS DEPOIS:
+ *
+ *   · R2: a 1.ª mensagem sai 30 min depois da 1.ª proposta, ou logo que chega
+ *     a 2.ª (ou um parceiro aceita o valor do cliente) — era 1 h. Uma proposta
+ *     SOZINHA acima do topo da estimativa do simulador espera pela 2.ª até 1 h
+ *     depois de chegar (`propostaAltaSozinha`): o cliente não vê primeiro uma
+ *     proposta isolada e cara. Sempre das 9h às 20h (e ao domingo só com a
+ *     conversa viva, d234);
+ *   · R3: depois da 1.ª mensagem, as propostas que chegam juntam-se num
+ *     RESUMO — no máximo uma mensagem por dia (era 3), nunca antes das 11h
+ *     (`HORA_DO_RESUMO_DAS_PROPOSTAS`), só com as que ele ainda não ouviu
+ *     (d114/d208: nunca se repete uma proposta já mostrada). Não sai no dia em
+ *     que já lhe saiu outra mensagem automática (o seguimento, a validade…),
+ *     nem no dia em que ele disse «vou ver», «estou a comparar», «digo
+ *     depois». A edição da mensagem que acabou de sair (d208) não é outra
+ *     mensagem, e continua.
+ *
  * PURO: as regras, o relógio e os textos. A base está em
  * `envio-das-propostas-ao-cliente-na-base.ts`.
  */
@@ -80,8 +99,51 @@ export const LIMITE_DA_MELHOR_COM_IVA = 500;
 export const MINUTOS_DEPOIS_DE_MUDAR = 10;
 /** d123: entre duas mensagens de propostas ao mesmo cliente, pelo menos isto. */
 export const MINUTOS_ENTRE_MENSAGENS_DAS_PROPOSTAS = 120;
-/** d123: no máximo isto de mensagens de propostas por dia (de Lisboa) a um pedido. */
-export const MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA = 3;
+/**
+ * No máximo isto de mensagens de propostas por dia (de Lisboa) a um pedido —
+ * d240 (R3): UMA (era 3, d123). A edição (d208) e a junta das presas (d225)
+ * não contam: não são outra mensagem.
+ */
+export const MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA = 1;
+/** d240 (R2): uma proposta sozinha acima da estimativa do simulador espera pela 2.ª até isto depois de chegar. */
+export const MINUTOS_DA_PROPOSTA_ALTA_SOZINHA = 60;
+/** d240 (R3): o resumo das propostas que chegam depois da 1.ª mensagem nunca sai antes desta hora (Lisboa). */
+export const HORA_DO_RESUMO_DAS_PROPOSTAS = 11;
+
+/**
+ * d240 (R2): A PROPOSTA ESTÁ SOZINHA E ACIMA DA ESTIMATIVA? Pura. Só antes da
+ * 1.ª mensagem, com uma proposta (sem 2.ª, sem aceitação) e com o topo da
+ * estimativa do simulador (com IVA) conhecido. Sem estimativa, não.
+ */
+export function propostaAltaSozinha(
+  p: Pick<PedidoParaOEnvio, "ultimoEnvioEm" | "segundaEm" | "aceitouEm" | "melhorComIva" | "topoDaEstimativaComIva">,
+): boolean {
+  if (p.ultimoEnvioEm || p.segundaEm || p.aceitouEm) return false;
+  const topo = p.topoDaEstimativaComIva;
+  if (topo == null || !Number.isFinite(topo) || topo <= 0) return false;
+  return p.melhorComIva != null && p.melhorComIva > topo + 0.005;
+}
+
+/**
+ * d240 (R2): O TOPO DA ESTIMATIVA DO SIMULADOR, COM IVA — pura. A faixa do
+ * motor (`estimateMaxWithVat`, ou o sem IVA com o IVA), guardada no
+ * `estimateJson`; sem faixa, a estimativa com IVA + 10 % (a folga com que o
+ * motor faz a faixa quando não tem grelha). Sem estimativa nenhuma, null.
+ */
+export function topoDaEstimativa(e: {
+  maxComIva?: number | string | null;
+  maxSemIva?: number | string | null;
+  estimativaComIva?: number | null;
+}): number | null {
+  const n = (v: unknown) => {
+    const x = typeof v === "number" ? v : v == null || v === "" ? Number.NaN : Number(String(v).replace(",", "."));
+    return Number.isFinite(x) && x > 0 ? x : null;
+  };
+  const max = n(e.maxComIva) ?? (n(e.maxSemIva) != null ? Math.round(n(e.maxSemIva)! * (1 + TAXA_IVA) * 100) / 100 : null);
+  if (max != null) return max;
+  const est = n(e.estimativaComIva);
+  return est != null ? Math.round(est * 1.1 * 100) / 100 : null;
+}
 /** d123: uma conversa entregue pela Vitória há mais disto, sem resposta da equipa, já não prende as propostas. */
 export const HORAS_DA_ENTREGA_SEM_RESPOSTA = 2;
 
@@ -207,6 +269,12 @@ export type PedidoParaOEnvio = {
    * domingo (9h–20h). Sem isto (ou pelo email), a d186: nada ao domingo.
    */
   ultimaMensagemDoClienteEm?: Date | null;
+  /** d240 (R2): o topo da estimativa do simulador, com IVA (`topoDaEstimativa`), ou null. */
+  topoDaEstimativaComIva?: number | null;
+  /** d240 (R3): já lhe saiu hoje outra mensagem automática (o seguimento, a validade…) — o resumo fica para amanhã. */
+  outraAutomaticaHoje?: boolean;
+  /** d240 (R3): ele disse hoje «vou ver», «estou a comparar», «digo depois» — nada mais hoje. */
+  disseQueVaiVerHoje?: boolean;
 };
 
 /** PORQUE FICA COM UMA PESSOA — ou null. Pura. */
@@ -235,7 +303,8 @@ export function porqueFicaComUmaPessoa(p: PedidoParaOEnvio): MotivoComUmaPessoa 
  * `estadoDoEnvio`.
  */
 export function devidoDasPropostas(
-  p: Pick<PedidoParaOEnvio, "primeiraEm" | "segundaEm" | "aceitouEm" | "ultimaMudancaEm" | "ultimoEnvioEm" | "editavelAte">,
+  p: Pick<PedidoParaOEnvio, "primeiraEm" | "segundaEm" | "aceitouEm" | "ultimaMudancaEm" | "ultimoEnvioEm" | "editavelAte"> &
+    Partial<Pick<PedidoParaOEnvio, "melhorComIva" | "topoDaEstimativaComIva">>,
 ): Date {
   const depoisDaMudanca = p.ultimaMudancaEm.getTime() + MINUTOS_DEPOIS_DE_MUDAR * 60_000;
   const edicao = dentroDaEdicao(p);
@@ -244,8 +313,10 @@ export function devidoDasPropostas(
   if (p.ultimoEnvioEm) {
     devido = p.ultimoEnvioEm.getTime() + MINUTOS_ENTRE_MENSAGENS_DAS_PROPOSTAS * 60_000;
   } else {
+    // d240 (R2): 30 min; a proposta sozinha acima da estimativa espera pela 2.ª até 1 h.
+    const prazo = propostaAltaSozinha({ melhorComIva: null, ...p }) ? MINUTOS_DA_PROPOSTA_ALTA_SOZINHA : MINUTOS_ATE_A_PRIMEIRA_MENSAGEM;
     devido = Math.min(
-      p.primeiraEm.getTime() + MINUTOS_ATE_A_PRIMEIRA_MENSAGEM * 60_000,
+      p.primeiraEm.getTime() + prazo * 60_000,
       p.segundaEm ? p.segundaEm.getTime() : Number.POSITIVE_INFINITY,
       p.aceitouEm ? p.aceitouEm.getTime() : Number.POSITIVE_INFINITY,
     );
@@ -272,7 +343,23 @@ export function dentroDaEdicao(
   return new Date(Math.max(enviada, Math.min(depoisDaMudanca, limite)));
 }
 
-export type PorqueEspera = "mudou" | "intervalo" | "tres_por_dia" | "janela" | "prazo" | "domingo" | null;
+export type PorqueEspera =
+  | "mudou"
+  | "intervalo"
+  /** d240: já saiu hoje a mensagem de propostas deste pedido (era «tres_por_dia», d123). */
+  | "uma_por_dia"
+  /** d240: o resumo das propostas não sai antes das 11h. */
+  | "resumo"
+  /** d240: ele disse hoje «vou ver» / «estou a comparar». */
+  | "vai_ver"
+  /** d240: já lhe saiu hoje outra mensagem automática. */
+  | "outra_hoje"
+  /** d240: a proposta sozinha acima da estimativa espera pela 2.ª (até 1 h). */
+  | "alta"
+  | "janela"
+  | "prazo"
+  | "domingo"
+  | null;
 
 export type EstadoDoEnvio =
   /** `porque: "ditas"` — a Mesa ainda as conta por enviar, mas o cliente já as ouviu (a linha diz). */
@@ -320,18 +407,43 @@ export function estadoDoEnvio(p: PedidoParaOEnvio, agora: Date): EstadoDoEnvio {
         : "janela";
     if (saida.peloDomingo) porqueEspera = "domingo";
   }
-  // d123: no máximo 3 por dia — a 4.ª fica para amanhã às 9h. d208: a edição não é uma mensagem nova.
+  /*
+   * d240 (R3): O RESUMO — o que sai depois da 1.ª mensagem (não a edição da
+   * d208, que é a mesma mensagem): nunca antes das 11h, no máximo UMA por dia
+   * (era 3, d123), e nada no dia em que já lhe saiu outra automática ou em que
+   * ele disse «vou ver». O que não pode sair hoje fica para amanhã às 11h (ao
+   * domingo, só com a conversa ainda viva, d234).
+   */
   const eEdicao = p.editavelAte != null && quando.getTime() < p.editavelAte.getTime() && dentroDaEdicao(p) != null;
-  if (!eEdicao && (p.enviosHoje ?? 0) >= MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA && diaEmLisboa(quando) === diaEmLisboa(agora)) {
-    // d234: amanhã às 9h — e, se amanhã é domingo, só com a conversa ainda viva.
-    const amanha = momentoDeSaidaDasPropostas(
-      aHoraDoDia(somarDiasAoDia(diaEmLisboa(agora), 1), HORA_DO_QUE_FICOU_PARA_DEPOIS),
-      agora,
-      p.ultimaMensagemDoClienteEm,
-    );
-    quando = amanha.quando;
-    domingoComConversaViva = amanha.domingoComConversaViva;
-    porqueEspera = "tres_por_dia";
+  if (p.ultimoEnvioEm && !eEdicao) {
+    const aHoraDoResumo = (dia: string) => {
+      const r = momentoDeSaidaDasPropostas(aHoraDoDia(dia, HORA_DO_RESUMO_DAS_PROPOSTAS), agora, p.ultimaMensagemDoClienteEm);
+      // O domingo sem conversa empurra para segunda — o resumo, às 11h também.
+      return r.peloDomingo ? { ...r, quando: aHoraDoDia(diaEmLisboa(r.quando), HORA_DO_RESUMO_DAS_PROPOSTAS) } : r;
+    };
+    if (pecasEmLisboa(quando).hora < HORA_DO_RESUMO_DAS_PROPOSTAS) {
+      const r = aHoraDoResumo(diaEmLisboa(quando));
+      quando = r.quando;
+      domingoComConversaViva = r.domingoComConversaViva;
+      porqueEspera = r.peloDomingo ? "domingo" : "resumo";
+    }
+    const hoje = diaEmLisboa(quando) === diaEmLisboa(agora);
+    const porHoje: PorqueEspera =
+      (p.enviosHoje ?? 0) >= MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA
+        ? "uma_por_dia"
+        : p.disseQueVaiVerHoje
+          ? "vai_ver"
+          : p.outraAutomaticaHoje
+            ? "outra_hoje"
+            : null;
+    if (hoje && porHoje) {
+      const amanha = aHoraDoResumo(somarDiasAoDia(diaEmLisboa(agora), 1));
+      quando = amanha.quando;
+      domingoComConversaViva = amanha.domingoComConversaViva;
+      porqueEspera = porHoje;
+    }
+  } else if (porqueEspera === "prazo" && propostaAltaSozinha(p)) {
+    porqueEspera = "alta";
   }
   return {
     tipo: "sai",
@@ -355,31 +467,32 @@ export function linhaDoEnvioNaMesa(e: EstadoDoEnvio, ligado: boolean): string | 
   const quando = e.agora
     ? "já"
     : e.porqueEspera === "domingo"
-      ? `na segunda às ${HORA_DO_QUE_FICOU_PARA_DEPOIS}h`
+      ? `na segunda às ${pecasEmLisboa(e.quando).hora || HORA_DO_QUE_FICOU_PARA_DEPOIS}h`
       : e.domingoComConversaViva && e.diaDaConta === diaEmLisboa(e.quando)
         ? `hoje às ${diaEHoraCurtos(e.quando).split(" às ")[1]}`
         : `a ${diaEHoraCurtos(e.quando)}`;
   if (!ligado) return `envio automático desligado: enviaria ${e.agora ? "já" : quando}`;
-  const porque =
-    e.porqueEspera === "mudou"
-      ? " (um parceiro mudou a proposta há menos de 10 min)"
-      : e.porqueEspera === "tres_por_dia"
-        ? ` (já saíram hoje ${MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA} mensagens de propostas a este cliente)`
-        : e.porqueEspera === "intervalo"
-          ? " (2 h depois da última mensagem de propostas)"
-          : e.porqueEspera === "prazo"
-            ? " (1 h depois da 1.ª proposta, ou quando chegar a 2.ª)"
-            : e.porqueEspera === "domingo"
-              ? ` (${LINHA_DO_DOMINGO_SEM_CONVERSA})`
-              : e.domingoComConversaViva
-                ? ` (${LINHA_DO_DOMINGO_COM_CONVERSA})`
-                : "";
+  const porque = e.porqueEspera ? PORQUES_DA_ESPERA[e.porqueEspera] : e.domingoComConversaViva ? ` (${LINHA_DO_DOMINGO_COM_CONVERSA})` : "";
   return `a Vitória envia ao cliente ${quando}${porque}`;
 }
 
 /** d234: os porquês do domingo na linha da Mesa. */
 export const LINHA_DO_DOMINGO_SEM_CONVERSA = `domingo; o cliente não escreveu nas últimas ${HORAS_DA_CONVERSA_VIVA} h`;
 export const LINHA_DO_DOMINGO_COM_CONVERSA = `domingo, mas o cliente escreveu nas últimas ${HORAS_DA_CONVERSA_VIVA} h`;
+
+/** Os porquês da espera na linha da Mesa (d240: a uma por dia, o resumo, o «vou ver», a proposta alta). */
+export const PORQUES_DA_ESPERA: Record<Exclude<PorqueEspera, null>, string> = {
+  mudou: " (um parceiro mudou a proposta há menos de 10 min)",
+  uma_por_dia: " (já lhe saiu hoje a mensagem das propostas — as novas vão juntas no resumo)",
+  resumo: ` (as propostas novas vão juntas num resumo, a partir das ${HORA_DO_RESUMO_DAS_PROPOSTAS}h)`,
+  vai_ver: " (o cliente disse hoje que ia ver ou comparar — nada mais hoje)",
+  outra_hoje: " (já lhe saiu hoje outra mensagem automática)",
+  alta: ` (uma proposta sozinha acima da estimativa: espera pela 2.ª até ${MINUTOS_DA_PROPOSTA_ALTA_SOZINHA} min)`,
+  intervalo: " (2 h depois da última mensagem de propostas)",
+  prazo: ` (${MINUTOS_ATE_A_PRIMEIRA_MENSAGEM} min depois da 1.ª proposta, ou quando chegar a 2.ª)`,
+  domingo: ` (${LINHA_DO_DOMINGO_SEM_CONVERSA})`,
+  janela: "",
+};
 
 /** d123: a linha de quando a Mesa conta as propostas por enviar mas o cliente já as ouviu. */
 export const LINHA_DAS_JA_DITAS = "o cliente já ouviu estas propostas (na conversa ou noutro envio) — se já as tem, «Já enviei»";

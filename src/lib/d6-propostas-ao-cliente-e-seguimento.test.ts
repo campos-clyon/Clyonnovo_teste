@@ -38,10 +38,10 @@ const envio = (o: Partial<PedidoParaOEnvio> = {}): PedidoParaOEnvio => ({
 });
 
 describe("a regra do momento (d114: 1 h depois da 1.ª, ou quando chega a 2.ª)", () => {
-  it("a 1.ª proposta espera 1 h — já não vai logo", () => {
-    expect(MINUTOS_ATE_A_PRIMEIRA_MENSAGEM).toBe(60);
-    expect(devidoDasPropostas(envio()).toISOString()).toBe(min(depois, 60).toISOString());
-    expect(estadoDoEnvio(envio(), min(depois, 61))).toMatchObject({ tipo: "sai", agora: true });
+  it("a 1.ª proposta espera 30 min — já não vai logo (d240: era 1 h)", () => {
+    expect(MINUTOS_ATE_A_PRIMEIRA_MENSAGEM).toBe(30);
+    expect(devidoDasPropostas(envio()).toISOString()).toBe(min(depois, 30).toISOString());
+    expect(estadoDoEnvio(envio(), min(depois, 31))).toMatchObject({ tipo: "sai", agora: true });
     expect(estadoDoEnvio(envio(), min(depois, 11))).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "prazo" });
   });
 

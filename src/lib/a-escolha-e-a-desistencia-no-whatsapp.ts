@@ -16,6 +16,7 @@
 
 import {
   desisteClaramente,
+  desisteSempre,
   dizQueJaEstaFeito,
   escolhaDita,
   escolhaNaLista,
@@ -35,7 +36,7 @@ import {
   numeroDaEscolha,
   ultimaSaidaComAListaDasPropostas,
 } from "./a-escolha-e-a-desistencia";
-import type { PropostaComOValorDoParceiro, PropostaDoAgente } from "./vitoria-agente/propostas-do-agente";
+import type { FechoProposto, PropostaComOValorDoParceiro, PropostaDoAgente } from "./vitoria-agente/propostas-do-agente";
 import { MENSAGEM_DE_PASSAR_A_UMA_PESSOA } from "./voz-da-vitoria";
 
 /** Manda a mensagem e entrega a conversa a uma pessoa (a mensagem sai antes: o portão fecha-se com a entrega). */
@@ -66,10 +67,24 @@ async function nota(pedidoId: number, mensagem: string): Promise<void> {
 
 /**
  * ACEITA A PROPOSTA QUE O CLIENTE ESCOLHEU — com os limites do fecho pela
- * Vitória e o fecho de sempre. `onde` vai para o motivo (««1» ao seguimento»,
- * «resposta à lista»…).
+ * Vitória. `onde` vai para o motivo (««1» ao seguimento», «resposta à
+ * lista»…).
+ *
+ * d240 (R5, 06-12-2026): A ESCOLHA NÃO FECHA — PERGUNTA O SIM. «Mais barato»
+ * lido como escolha fechou de imediato e o cliente cancelou (#728); «prefiro a
+ * X mas ainda estou a sondar» virou «Fechado» com lembrete (#697). Agora a
+ * Vitória confirma — «Reservo X por Y €? Responda SIM.» (a mesma pergunta da
+ * Vitória agente, `perguntaDoFecho`) — e só o SIM explícito, dentro de 24 h,
+ * fecha pelo caminho de sempre (`responderAoSimDoFecho`).
  */
-export async function aceitarAEscolha(telefone: string, pedidoId: number, p: PropostaDoAgente, onde: string): Promise<void> {
+export async function aceitarAEscolha(
+  telefone: string,
+  pedidoId: number,
+  p: PropostaDoAgente,
+  onde: string,
+  /** d240: ele já disse SIM (ou «1») à mensagem de UMA proposta («Quer avançar? Responda 1.») — fecha sem perguntar outra vez. */
+  opcoes: { jaDisseSim?: boolean } = {},
+): Promise<void> {
   const { pedidoParaOFechoDeVerdade } = await import("./vitoria-agente/accoes-na-base");
   const { motivoParaNaoFecharPeloAgente } = await import("./vitoria-agente/propostas-do-agente");
   const pedido = await pedidoParaOFechoDeVerdade(pedidoId).catch(() => null);
@@ -77,6 +92,10 @@ export async function aceitarAEscolha(telefone: string, pedidoId: number, p: Pro
   if (motivo) {
     await nota(pedidoId, `O cliente escolheu ${p.parceiro} pelo WhatsApp (${onde}), mas ${motivo}: passou à equipa (d111).`);
     await passarAEquipa(telefone, `Pedido #${pedidoId}: o cliente escolheu ${p.parceiro} (${onde}), mas ${motivo} — fechar com ele`, mensagemDaEscolhaComAEquipa(p.parceiro));
+    return;
+  }
+  if (!opcoes.jaDisseSim) {
+    await perguntarOSimDoFecho(telefone, pedidoId, p, onde);
     return;
   }
   const { fecharAEscolhaDoCliente } = await import("./whatsapp-negociacao");
@@ -87,6 +106,97 @@ export async function aceitarAEscolha(telefone: string, pedidoId: number, p: Pro
   if (!fechou) {
     await passarAEquipa(telefone, `Pedido #${pedidoId}: o cliente escolheu ${p.parceiro} (${onde}), mas a proposta já não está de pé — confirmar`);
   }
+}
+
+/** d240 (R5): o que fica escrito no registo da Vitória — o fecho à espera do SIM, feito pelo código (não pelo agente). */
+type FechoDoCodigo = FechoProposto & { peloCodigo: true };
+
+/** d240 (R5): pergunta «Reservo X por Y €? Responda SIM.» e deixa o fecho à espera do SIM. */
+async function perguntarOSimDoFecho(telefone: string, pedidoId: number, p: PropostaDoAgente, onde: string): Promise<void> {
+  const { perguntaDoFecho } = await import("./vitoria-agente/propostas-do-agente");
+  const saiu = await enviar(telefone, perguntaDoFecho(p));
+  if (!saiu) {
+    await passarAEquipa(telefone, `Pedido #${pedidoId}: o cliente escolheu ${p.parceiro} (${onde}), mas a pergunta do SIM não saiu — confirmar com ele`);
+    return;
+  }
+  const fecho: FechoDoCodigo = {
+    tipo: "fecho",
+    pedidoId,
+    negociacaoId: Number(p.negociacaoId),
+    parceiro: p.parceiro,
+    total: p.conta.total,
+    propostoEm: new Date().toISOString(),
+    peloCodigo: true,
+  };
+  const { gravarPendente } = await import("./vitoria-agente/accoes-na-base");
+  await gravarPendente(telefone, fecho, false);
+  await nota(pedidoId, `O cliente escolheu ${p.parceiro} pelo WhatsApp (${onde}): a Vitória perguntou «Reservo…? Responda SIM.» — só o SIM fecha (d240).`);
+}
+
+/**
+ * d240 (R5): O FECHO QUE O CÓDIGO PERGUNTOU, À ESPERA DO SIM — o último registo
+ * do telefone, se for um pendente de fecho feito pelo código (`peloCodigo`).
+ * Os do agente lê-os o agente (`responderAoVivo`). Nunca lança.
+ */
+async function fechoDoCodigoAEspera(telefone: string): Promise<FechoDoCodigo | null> {
+  try {
+    const { garantirTabelas } = await import("./vitoria-agente/na-base");
+    const { lerPendente } = await import("./vitoria-agente/pendentes");
+    const pool = await garantirTabelas();
+    const [rows] = (await pool.execute(
+      `SELECT ferramenta, resultadoJson FROM vitoriaAccoes
+        WHERE telefone = ? AND ensaio = 0 AND ferramenta IN ('pendente', 'pendente_fim')
+          AND criadoEm >= UTC_TIMESTAMP() - INTERVAL 49 HOUR
+        ORDER BY id DESC LIMIT 1`,
+      [String(telefone).replace(/\D/g, "").slice(-20)],
+    )) as [Array<{ ferramenta: string; resultadoJson: string | null }>, unknown];
+    const l = rows[0];
+    if (!l || l.ferramenta !== "pendente" || !l.resultadoJson) return null;
+    const cru = JSON.parse(l.resultadoJson) as { peloCodigo?: unknown };
+    const p = lerPendente(cru);
+    return p && p.tipo === "fecho" && cru.peloCodigo === true ? { ...p, peloCodigo: true } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * d240 (R5): O SIM À PERGUNTA DO FECHO QUE O CÓDIGO FEZ. O SIM (ou o sim da
+ * língua dele) dentro de 24 h fecha pelo caminho de sempre
+ * (`fecharAEscolhaDoCliente` → `fecharPeloCliente`), se a proposta ainda está
+ * de pé e com o mesmo valor (senão, a equipa confirma). Outra resposta, ou o
+ * SIM fora de prazo, acaba o pendente e segue a conversa de sempre (devolve
+ * false). Corre antes da Vitória agente e das regras.
+ */
+export async function responderAoSimDoFecho(telefone: string, texto: string): Promise<boolean> {
+  const f = await fechoDoCodigoAEspera(telefone);
+  if (!f) return false;
+  const { respostaAoPendente } = await import("./vitoria-agente/pendentes");
+  const { acabarPendente } = await import("./vitoria-agente/accoes-na-base");
+  const agora = new Date();
+  const r = respostaAoPendente(f, texto, agora);
+  if (r.tipo !== "confirmou") {
+    await acabarPendente(telefone, f, r.tipo === "expirou" ? "o SIM chegou fora de prazo" : "outra resposta", false);
+    return false;
+  }
+  const { motivoParaNaoFecharNoSim } = await import("./vitoria-agente/propostas-do-agente");
+  const motivo = motivoParaNaoFecharNoSim(f, agora, await propostasDoPedido(f.pedidoId));
+  if (motivo) {
+    await acabarPendente(telefone, f, `não fechou: ${motivo}`, false);
+    const { mensagemDaPropostaMudada } = await import("./vitoria-agente/ao-vivo");
+    await passarAEquipa(telefone, `Pedido #${f.pedidoId}: o cliente disse SIM ao fecho com ${f.parceiro}, mas ${motivo} — confirmar`, mensagemDaPropostaMudada(f.parceiro));
+    return true;
+  }
+  await acabarPendente(telefone, f, "fechado pelo SIM", false);
+  const { fecharAEscolhaDoCliente } = await import("./whatsapp-negociacao");
+  const fechou = await fecharAEscolhaDoCliente(telefone, f.pedidoId, f.negociacaoId).catch((err) => {
+    console.error("[d240] o fecho pelo SIM falhou:", err instanceof Error ? err.message : err);
+    return false;
+  });
+  if (!fechou) {
+    await passarAEquipa(telefone, `Pedido #${f.pedidoId}: o cliente disse SIM a ${f.parceiro}, mas a proposta já não está de pé — confirmar`);
+  }
+  return true;
 }
 
 /** Manda a lista das propostas (e anota no pedido). */
@@ -213,7 +323,50 @@ export async function tratarADesistencia(telefone: string, texto: string): Promi
   if (!abertos.includes(pedidoId)) return false;
   // d235: «já está feito» com parceiro contratado é o trabalho dele — não é desistência.
   if (dizQueJaEstaFeito(texto) && (await temContratado(pedidoId))) return false;
-  await desistirDoPedido(telefone, pedidoId, "em resposta às propostas");
+  // d240 (R4): a despedida e a pergunta leve do porquê (a mensagem da d126).
+  await desistirDoPedido(telefone, pedidoId, "em resposta às propostas", { comOPorque: true });
+  return true;
+}
+
+/** A pergunta do CANCELAR (d93/d126) ou do SIM (d222) que lhe saiu por último — a resposta é dela, não daqui. */
+const PERGUNTA_A_ESPERA = /Responda (?:CANCELAR|SIM para cancelar)/;
+
+/**
+ * d240 (R4): «JÁ NÃO PRECISO / DESISTO / STOP / CANCEL / JÁ CONTRATEI» É
+ * SEMPRE DESISTÊNCIA — seja qual for a última mensagem que lhe saiu (a d111
+ * só a lia em resposta às propostas; o resto ia ao agente, que respondia «tem
+ * N propostas em cima da mesa… recusar X», ou recomeçava o pedido a quem
+ * escreveu «please stop»). Vai direito ao cancelar pelo cliente (d93/d94), com
+ * a despedida e a pergunta leve do porquê (d126); com parceiro contratado, a
+ * d222 pergunta o SIM. Não é daqui: sem pedido aberto, uma recolha nova a
+ * meio (o «cancelar» é dela), a resposta a uma pergunta do CANCELAR ou do SIM
+ * (têm o seu caminho), e o «já está feito» com contratado (d235). Com vários
+ * pedidos abertos e nenhum dito, a equipa confirma qual. Devolve true quando
+ * tratou.
+ */
+export async function tratarADesistenciaSempre(telefone: string, texto: string): Promise<boolean> {
+  if (!desisteSempre(texto)) return false;
+  const { pedidosAbertosDoTelefone } = await import("./cancelar-pelo-cliente-na-base");
+  const abertos = await pedidosAbertosDoTelefone(telefone).catch(() => [] as number[]);
+  if (abertos.length === 0) return false;
+  const fio = await fioDe(telefone, 10);
+  const ultimaSaida = [...fio].reverse().find((m) => m.direccao === "out") ?? null;
+  if (ultimaSaida && PERGUNTA_A_ESPERA.test(String(ultimaSaida.texto ?? ""))) return false;
+  const db = await import("./db");
+  const g = await db.recolhaWhatsApp(telefone).catch(() => null);
+  const { rascunhoAindaVale } = await import("./conversa-parada-a-meio");
+  if (g && g.pedidoId == null && g.passo !== "servico" && rascunhoAindaVale(g.actualizadoEm)) return false;
+  const { pedidosNaFrase } = await import("./cancelar-pelo-cliente");
+  const escritos = pedidosNaFrase(texto).filter((id) => abertos.includes(id));
+  const daUltima = ultimaSaida ? pedidoDaUltimaSaida(ultimaSaida.texto) : null;
+  const pedidoId =
+    escritos.length === 1 ? escritos[0] : abertos.length === 1 ? abertos[0] : daUltima != null && abertos.includes(daUltima) ? daUltima : null;
+  if (pedidoId == null) {
+    await passarAEquipa(telefone, `Disse que desiste (já não precisa / stop / cancelar), e tem ${abertos.length} pedidos abertos (#${abertos.join(", #")}) — confirmar qual`);
+    return true;
+  }
+  if (dizQueJaEstaFeito(texto) && (await temContratado(pedidoId))) return false;
+  await desistirDoPedido(telefone, pedidoId, "desistência dita na conversa (d240)", { comOPorque: true });
   return true;
 }
 
@@ -241,8 +394,8 @@ export async function responderALista(telefone: string, texto: string): Promise<
   const lista = { ...lida, linhas: comOsIdsDaListaGravada(lida.linhas, await ultimaListaEnviada(telefone, lida.pedidoId)) };
   const { pedidosDoTelefone } = await import("./whatsapp-negociacao");
   if (!(await pedidosDoTelefone(telefone).catch(() => [] as number[])).includes(lista.pedidoId)) return false;
-  if (desisteClaramente(texto) && !(dizQueJaEstaFeito(texto) && (await temContratado(lista.pedidoId)))) {
-    await desistirDoPedido(telefone, lista.pedidoId, "resposta à lista das propostas");
+  if (desisteSempre(texto) && !(dizQueJaEstaFeito(texto) && (await temContratado(lista.pedidoId)))) {
+    await desistirDoPedido(telefone, lista.pedidoId, "resposta à lista das propostas", { comOPorque: true });
     return true;
   }
   const propostas = await propostasDoPedido(lista.pedidoId);
@@ -272,7 +425,10 @@ export async function responderALista(telefone: string, texto: string): Promise<
     );
     return true;
   }
-  await aceitarAEscolha(telefone, lista.pedidoId, r.proposta, "resposta à lista das propostas");
+  // d240 (R5): o SIM (ou «1») à mensagem de UMA proposta é o SIM explícito; o resto (o número numa lista, o nome, «mais barato») pergunta o SIM.
+  const { eOSimDoCodigo } = await import("./vitoria-agente/pendentes");
+  const jaDisseSim = lista.linhas.length === 1 && eOSimDoCodigo(texto);
+  await aceitarAEscolha(telefone, lista.pedidoId, r.proposta, "resposta à lista das propostas", { jaDisseSim });
   return true;
 }
 
@@ -339,6 +495,11 @@ export async function oCodigoLeEstaResposta(
     if (daLista && typeof daLista.haSegundos === "number" && daLista.haSegundos <= HORAS_DA_LISTA * 3600) {
       const l = lerAListaDasPropostas(daLista.semMarca);
       if (l && (desisteClaramente(texto) || escolhaNaLista(texto, l.linhas, await propostasDoPedido(l.pedidoId)).tipo !== "nada")) return true;
+    }
+    // d240 (R4): a desistência é sempre do código, com qualquer última mensagem (nunca o agente a responder-lhe).
+    if (desisteSempre(texto) && !dizQueJaEstaFeito(texto)) {
+      const ultimaSaida = [...fio].reverse().find((m) => m.direccao === "out");
+      if (!ultimaSaida || !PERGUNTA_A_ESPERA.test(String(ultimaSaida.texto ?? ""))) return true;
     }
     const ultima = ultimaSaidaDaVitoria(fio);
     if (!ultima || typeof ultima.haSegundos !== "number") return false;

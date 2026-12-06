@@ -136,20 +136,20 @@ describe("as propostas ao domingo", () => {
     expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-12-07T09:00:00.000Z");
   });
 
-  it("as 3 por dia ficam: sábado com 3 já saídas, amanhã (domingo) às 9h só com a conversa viva", () => {
+  it("a uma por dia (d240; eram 3) fica: sábado com uma já saída, amanhã (domingo) às 11h só com a conversa viva", () => {
     const sabado = h("2026-12-05T15:00:00Z");
     const base = {
       primeiraEm: h("2026-12-05T10:00:00Z"),
       segundaEm: h("2026-12-05T10:30:00Z"),
       ultimaMudancaEm: h("2026-12-05T13:00:00Z"),
       ultimoEnvioEm: h("2026-12-05T12:00:00Z"),
-      enviosHoje: 3,
+      enviosHoje: 1,
     };
     const viva = estadoDoEnvio(pedido({ ...base, ultimaMensagemDoClienteEm: h("2026-12-05T14:00:00Z") }), sabado);
-    expect(viva.tipo === "sai" && viva.quando.toISOString()).toBe("2026-12-06T09:00:00.000Z");
-    expect(viva.tipo === "sai" && viva.porqueEspera).toBe("tres_por_dia");
+    expect(viva.tipo === "sai" && viva.quando.toISOString()).toBe("2026-12-06T11:00:00.000Z");
+    expect(viva.tipo === "sai" && viva.porqueEspera).toBe("uma_por_dia");
     const semConversa = estadoDoEnvio(pedido(base), sabado);
-    expect(semConversa.tipo === "sai" && semConversa.quando.toISOString()).toBe("2026-12-07T09:00:00.000Z");
+    expect(semConversa.tipo === "sai" && semConversa.quando.toISOString()).toBe("2026-12-07T11:00:00.000Z");
   });
 
   it("os 10 min depois de mudar e as 2 h ficam iguais ao domingo", () => {

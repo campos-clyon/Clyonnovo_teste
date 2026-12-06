@@ -325,10 +325,10 @@ describe("passo 3: quando vão as propostas (d114: 1 h, ou a 2.ª; depois uma po
     expect(e).toMatchObject({ tipo: "sai", agora: true });
   });
 
-  it("1 proposta: 1 h depois da 1.ª", () => {
-    expect(estadoDoEnvio(envio({ primeiraEm: antes(30), ultimaMudancaEm: antes(30) }), AGORA)).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "prazo" });
-    expect(estadoDoEnvio(envio({ primeiraEm: antes(61), ultimaMudancaEm: antes(61) }), AGORA)).toMatchObject({ tipo: "sai", agora: true });
-    expect(devidoDasPropostas(envio({ primeiraEm: antes(30), ultimaMudancaEm: antes(30) })).toISOString()).toBe(antes(-30).toISOString());
+  it("1 proposta: 30 min depois da 1.ª (d240: era 1 h)", () => {
+    expect(estadoDoEnvio(envio({ primeiraEm: antes(20), ultimaMudancaEm: antes(20) }), AGORA)).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "prazo" });
+    expect(estadoDoEnvio(envio({ primeiraEm: antes(31), ultimaMudancaEm: antes(31) }), AGORA)).toMatchObject({ tipo: "sai", agora: true });
+    expect(devidoDasPropostas(envio({ primeiraEm: antes(20), ultimaMudancaEm: antes(20) })).toISOString()).toBe(antes(-10).toISOString());
   });
 
   it("um parceiro mudou a proposta há menos de 10 min: espera-se", () => {
@@ -344,10 +344,12 @@ describe("passo 3: quando vão as propostas (d114: 1 h, ou a 2.ª; depois uma po
     expect(e.tipo === "sai" && e.quando.toISOString()).toBe(as("2026-11-24", "09:00").toISOString());
   });
 
-  it("d123: já saíram hoje 3 mensagens de propostas: amanhã às 9h", () => {
-    const e = estadoDoEnvio(envio({ parceiros: 3, ultimaMudancaEm: antes(30), ultimoEnvioEm: antes(200), enviosHoje: 3 }), AGORA);
-    expect(e).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "tres_por_dia" });
-    expect(linhaDoEnvioNaMesa(e, true)).toBe("a Vitória envia ao cliente a 24/11 às 9h (já saíram hoje 3 mensagens de propostas a este cliente)");
+  it("d240: já saiu hoje a mensagem de propostas (eram 3): o resumo amanhã às 11h", () => {
+    const e = estadoDoEnvio(envio({ parceiros: 3, ultimaMudancaEm: antes(30), ultimoEnvioEm: antes(200), enviosHoje: 1 }), AGORA);
+    expect(e).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "uma_por_dia" });
+    expect(linhaDoEnvioNaMesa(e, true)).toBe(
+      "a Vitória envia ao cliente a 24/11 às 11h (já lhe saiu hoje a mensagem das propostas — as novas vão juntas no resumo)",
+    );
   });
 
   it("ficam com uma pessoa: acima de 500 € com IVA, Trabalho CLYON, valor único, à hora, com uma pessoa, outra língua, queixa", () => {
@@ -528,9 +530,9 @@ describe("passo 3: o envio, com a base fingida", { timeout: 60_000 }, () => {
     expect(base.enviados).toEqual([]);
   });
 
-  it("1 proposta há 30 min: espera; há 1 h: entra na fila", async () => {
+  it("1 proposta há 20 min: espera; há 1 h: entra na fila (d240: 30 min)", async () => {
     const { rotinaDasPropostas } = await import("./envio-das-propostas-ao-cliente-na-base");
-    base.pedidosDaMesa = [pedidoDaMesa({ negociacoes: [negociacao(1, "Recolhas Inventadas", 100, antes(30))] })];
+    base.pedidosDaMesa = [pedidoDaMesa({ negociacoes: [negociacao(1, "Recolhas Inventadas", 100, antes(20))] })];
     expect(await rotinaDasPropostas(AGORA)).toMatchObject({ esperam: 1, naFila: 0 });
     base.pedidosDaMesa = [pedidoDaMesa({ negociacoes: [negociacao(1, "Recolhas Inventadas", 100, antes(65))] })];
     expect(await rotinaDasPropostas(AGORA)).toMatchObject({ esperam: 0, naFila: 1 });

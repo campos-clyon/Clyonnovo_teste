@@ -51,8 +51,13 @@ import {
 /** A proposta nova e o «o parceiro aceitou» já não saem um a um: diz-os a rotina das propostas (d114). */
 export const A_ROTINA_DIZ_AS_PROPOSTAS = true;
 
-/** A 1.ª mensagem: 1 h depois da 1.ª proposta (ou quando chega a 2.ª). */
-export const MINUTOS_ATE_A_PRIMEIRA_MENSAGEM = 60;
+/**
+ * A 1.ª mensagem: 30 min depois da 1.ª proposta, ou quando chega a 2.ª (d240,
+ * 06-12-2026 — era 1 h, d114). Uma proposta sozinha acima da estimativa do
+ * simulador espera pela 2.ª até 1 h (`MINUTOS_DA_PROPOSTA_ALTA_SOZINHA`, em
+ * `envio-das-propostas-ao-cliente.ts`).
+ */
+export const MINUTOS_ATE_A_PRIMEIRA_MENSAGEM = 30;
 
 /** A espécie com que fica escrito, no registo do assistente, o que já foi dito ao cliente. */
 export const ESPECIE_DAS_PROPOSTAS_DITAS = "propostas_ditas";

@@ -63,6 +63,11 @@ export const FONTES_DAS_MENSAGENS_AUTOMATICAS: readonly FonteDasMensagensAutomat
   { rotina: "seguimento do cliente (d83)", tabela: "seguimentoDoCliente", colunas: ["mensagem1Em", "mensagem2Em", "mensagem3Em", "arquivadoEm"] },
   // d88 (23-11-2026): o orçamento que a Vitória envia sozinha ao cliente.
   { rotina: "propostas ao cliente (d88)", tabela: "envioDasPropostasAoCliente", colunas: ["enviadoEm"] },
+  /*
+   * d240 (06-12-2026, R3): o RESUMO das propostas que chegam depois (a última mensagem de propostas) também conta —
+   * no dia em que sai, o seguimento e a validade já não falam. À parte, para uma base ainda sem a coluna não esconder a de cima.
+   */
+  { rotina: "resumo das propostas (d240)", tabela: "envioDasPropostasAoCliente", colunas: ["ultimoEnvioEm"] },
   // d102 (24-11-2026): o aviso do pedido sem propostas (ou sem parceiros na zona). O «recebemos o seu pedido» NÃO conta:
   // é a resposta ao pedido que ele acabou de fazer, e contá-lo atrasava para o dia seguinte as propostas desse mesmo dia.
   { rotina: "pedido sem propostas (d102)", tabela: "semPropostasAoCliente", colunas: ["enviadoEm"] },

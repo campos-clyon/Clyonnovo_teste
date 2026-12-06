@@ -165,10 +165,14 @@ describe("d208 — 3. as regras do envio: a edição não é mensagem nova", () 
     expect(semEdicao).toMatchObject({ tipo: "sai", agora: false });
   });
 
-  it("a que chega depois dos 14 min espera as 2 h (a linha curta)", () => {
+  it("a que chega depois dos 14 min já não é edição: vai no resumo de amanhã às 11h (d240: uma por dia; era 2 h depois)", () => {
     const tarde = { ...editavel, ultimaMudancaEm: new Date("2026-12-03T10:20:00Z"), enviosHoje: 1 };
     const e = estadoDoEnvio(tarde, new Date("2026-12-03T10:31:00Z"));
-    expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-12-03T12:00:00.000Z");
+    expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-12-04T11:00:00.000Z");
+    // Sem outra mensagem hoje (a de antes foi ontem), as 2 h da d123 continuam.
+    const deOntem = { ...tarde, enviosHoje: 0, editavelAte: null, ultimoEnvioEm: new Date("2026-12-02T18:00:00Z") };
+    const o = estadoDoEnvio(deOntem, new Date("2026-12-03T10:31:00Z"));
+    expect(o.tipo === "sai" && o.quando.toISOString()).toBe("2026-12-03T11:00:00.000Z");
   });
 
   it("fora da janela d186 (depois das 20h de Lisboa) também não edita: fica para a manhã", () => {

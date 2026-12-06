@@ -50,11 +50,11 @@ const TEJO: PropostaCurta = { negociacaoId: 1, parceiro: "Recolhas Tejo", semIva
 const SADO: PropostaCurta = { negociacaoId: 2, parceiro: "Sado Transportes", semIva: 100, total: 123 };
 
 describe("quando sai — 1 h, ou a 2.ª proposta; depois, 2 h entre mensagens (d123)", () => {
-  it("a 1.ª proposta espera 1 h", () => {
-    expect(MINUTOS_ATE_A_PRIMEIRA_MENSAGEM).toBe(60);
-    expect(devidoDasPropostas(envio()).toISOString()).toBe(mais(DEZ, 60).toISOString());
-    expect(estadoDoEnvio(envio(), mais(DEZ, 30))).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "prazo" });
-    expect(estadoDoEnvio(envio(), mais(DEZ, 61))).toMatchObject({ tipo: "sai", agora: true });
+  it("a 1.ª proposta espera 30 min (d240: era 1 h)", () => {
+    expect(MINUTOS_ATE_A_PRIMEIRA_MENSAGEM).toBe(30);
+    expect(devidoDasPropostas(envio()).toISOString()).toBe(mais(DEZ, 30).toISOString());
+    expect(estadoDoEnvio(envio(), mais(DEZ, 20))).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "prazo" });
+    expect(estadoDoEnvio(envio(), mais(DEZ, 31))).toMatchObject({ tipo: "sai", agora: true });
   });
 
   it("a 2.ª antes de 1 h faz sair logo (passados os 10 min de assentar)", () => {

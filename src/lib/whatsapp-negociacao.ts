@@ -1477,12 +1477,13 @@ export async function responderAoSeguimentoDoCliente(
   const regras = await import("@/lib/validade-do-orcamento");
   const base = await import("@/lib/seguimento-do-cliente-na-base");
   const d111 = await import("@/lib/a-escolha-e-a-desistencia-no-whatsapp");
-  const { desisteClaramente, MOTIVOS_DO_SEGUIMENTO } = await import("@/lib/a-escolha-e-a-desistencia");
+  const { desisteSempre, MOTIVOS_DO_SEGUIMENTO } = await import("@/lib/a-escolha-e-a-desistencia");
   const agora = new Date();
 
   // d111: «já tenho outra opção» — cancela logo (e desde a d129 o «3» também, mais abaixo).
-  if (desisteClaramente(texto)) {
-    await d111.desistirDoPedido(telefone, c.pedidoId, "resposta ao seguimento");
+  // d240 (R4): também o «stop» / «cancel» sozinhos, e com a despedida e a pergunta do porquê (d126).
+  if (desisteSempre(texto) && !(c.aEsperaDeCancelar && regras.eConfirmacaoDoCancelamento(texto))) {
+    await d111.desistirDoPedido(telefone, c.pedidoId, "resposta ao seguimento", { comOPorque: true });
     return;
   }
 
@@ -3404,8 +3405,18 @@ export async function tratarMensagemDoCliente(
       const d157 = await import("@/lib/lista-de-parceiros-no-whatsapp-na-base");
       if (await d157.responderAListaDosParceiros(telefone, conteudo.texto)) return;
       const d111 = await import("@/lib/a-escolha-e-a-desistencia-no-whatsapp");
+      // d240 (R5): o SIM à pergunta do fecho que o código fez (a ponte já o lê antes do agente; aqui, o webhook e as regras).
+      if (await d111.responderAoSimDoFecho(telefone, conteudo.texto).catch(() => false)) return;
       if (await d111.tratarADesistencia(telefone, conteudo.texto)) return;
       if (await d111.responderALista(telefone, conteudo.texto)) return;
+      /*
+       * d240 (R4, 06-12-2026): «já não preciso», «desisto», «stop», «cancel», «já
+       * contratei» são SEMPRE desistência — com qualquer última mensagem, e não só
+       * em resposta às propostas. Directo ao cancelar pelo cliente (d93/d94), com
+       * a despedida e a pergunta do porquê; nunca «tem N propostas em cima da
+       * mesa», nunca recomeçar o pedido.
+       */
+      if (await d111.tratarADesistenciaSempre(telefone, conteudo.texto)) return;
     }
 
     const { estaAPerderAPaciencia, RESPOSTA_A_QUEM_ESPEROU, MOTIVO_NO_PAINEL } = await import(

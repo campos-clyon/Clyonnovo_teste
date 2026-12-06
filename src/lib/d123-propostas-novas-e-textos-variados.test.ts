@@ -94,8 +94,8 @@ const SADO: PropostaCurta = { negociacaoId: 2, parceiro: "Transportes Exemplo", 
 const ISENTO: PropostaCurta = { negociacaoId: 3, parceiro: "Mudanças Fictícias", semIva: 85, total: 86.96, isento: true };
 
 describe("quando sai", () => {
-  it("a 1.ª: 1 h depois da 1.ª proposta, ou logo à 2.ª (a d114 fica)", () => {
-    expect(estadoDoEnvio(envio({ primeiraEm: mais(AGORA, -30), ultimaMudancaEm: mais(AGORA, -30) }), AGORA)).toMatchObject({
+  it("a 1.ª: 30 min depois da 1.ª proposta (d240: era 1 h), ou logo à 2.ª (a d114 fica)", () => {
+    expect(estadoDoEnvio(envio({ primeiraEm: mais(AGORA, -20), ultimaMudancaEm: mais(AGORA, -20) }), AGORA)).toMatchObject({
       tipo: "sai",
       agora: false,
       porqueEspera: "prazo",
@@ -119,20 +119,20 @@ describe("quando sai", () => {
     expect(e.tipo === "sai" && e.quando.toISOString()).toBe(mais(AGORA, 10).toISOString());
   });
 
-  it("no máximo 3 por dia: a 4.ª fica para amanhã às 9h", () => {
-    expect(MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA).toBe(3);
-    const terceira = envio({ ultimoEnvioEm: mais(AGORA, -150), enviosHoje: 2 });
-    expect(estadoDoEnvio(terceira, AGORA)).toMatchObject({ tipo: "sai", agora: true });
-    const quarta = envio({ ultimoEnvioEm: mais(AGORA, -150), enviosHoje: 3 });
-    const e = estadoDoEnvio(quarta, AGORA);
-    expect(e).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "tres_por_dia" });
-    expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-11-26T09:00:00.000Z");
+  it("no máximo 1 por dia (d240: eram 3): a 2.ª fica para o resumo de amanhã às 11h", () => {
+    expect(MAXIMO_DE_MENSAGENS_DAS_PROPOSTAS_POR_DIA).toBe(1);
+    const primeiraDeHoje = envio({ ultimoEnvioEm: mais(AGORA, -24 * 60), enviosHoje: 0 });
+    expect(estadoDoEnvio(primeiraDeHoje, AGORA)).toMatchObject({ tipo: "sai", agora: true });
+    const segunda = envio({ ultimoEnvioEm: mais(AGORA, -150), enviosHoje: 1 });
+    const e = estadoDoEnvio(segunda, AGORA);
+    expect(e).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "uma_por_dia" });
+    expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-11-26T11:00:00.000Z");
   });
 
-  it("a janela das 9h às 20h: o que cai depois das 20h, ou antes das 9h, sai às 9h", () => {
+  it("a janela das 9h às 20h: o que cai depois das 20h sai no dia seguinte — o resumo (d240) às 11h", () => {
     const noite = new Date("2026-11-25T19:30:00Z");
     const e = estadoDoEnvio(envio({ ultimoEnvioEm: noite, primeiraEm: mais(noite, 10), ultimaMudancaEm: mais(noite, 10) }), mais(noite, 20));
-    expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-11-26T09:00:00.000Z");
+    expect(e.tipo === "sai" && e.quando.toISOString()).toBe("2026-11-26T11:00:00.000Z");
     const cedo = new Date("2026-11-26T06:00:00Z");
     const m = estadoDoEnvio(envio({ primeiraEm: mais(cedo, -90), ultimaMudancaEm: mais(cedo, -90) }), cedo);
     expect(m.tipo === "sai" && m.quando.toISOString()).toBe("2026-11-26T09:00:00.000Z");
@@ -383,7 +383,7 @@ describe("na base: a nova sozinha, e o orçamento à mão já não fecha a porta
     expect(c.estado).toMatchObject({ tipo: "sai", agora: true });
   });
 
-  it("3 mensagens de propostas hoje: a próxima fica para amanhã", async () => {
+  it("d240: 1 mensagem de propostas hoje (eram 3): a próxima fica para amanhã", async () => {
     base.ditas = ["proposta:1:1"];
     base.linhaDoEnvio = {
       pedidoId: 9123,
@@ -398,7 +398,7 @@ describe("na base: a nova sozinha, e o orçamento à mão já não fecha a porta
     base.pedidosDaMesa = [pedidoDaMesa({ propostaEnviadaEm: naBase(mais(AGORA, -180)) })];
     const { candidatosAoEnvio } = await import("./envio-das-propostas-ao-cliente-na-base");
     const [c] = await candidatosAoEnvio(AGORA);
-    expect(c.estado).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "tres_por_dia" });
+    expect(c.estado).toMatchObject({ tipo: "sai", agora: false, porqueEspera: "uma_por_dia" });
     expect(c.variante).not.toBe("n1");
   });
 });

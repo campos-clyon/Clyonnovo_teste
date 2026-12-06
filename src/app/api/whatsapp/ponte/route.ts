@@ -160,6 +160,18 @@ async function responderARajada(telefone: string, minhaId: number | null, texto:
           return;
         }
       }
+      /*
+       * d240 (R5, 06-12-2026): O SIM AO FECHO QUE O CÓDIGO PERGUNTOU («Reservo X
+       * por Y €? Responda SIM.», quando o cliente escolhe pelo número, pelo nome
+       * ou por «mais barato») — antes do agente, que só lê os seus.
+       */
+      if (imagens === 0 && junto.trim()) {
+        const { responderAoSimDoFecho } = await import("@/lib/a-escolha-e-a-desistencia-no-whatsapp");
+        if (await responderAoSimDoFecho(telefone, junto).catch(() => false)) {
+          quemRespondeu = "codigo";
+          return;
+        }
+      }
       quemRespondeu = await responderAoClienteAoVivo(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }, () =>
         tratarMensagemDoCliente(telefone, { tipo: "texto", texto: junto, imagens, visto, videos }),
       );

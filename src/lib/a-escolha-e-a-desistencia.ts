@@ -146,6 +146,33 @@ export function desisteClaramente(texto: string | null | undefined): boolean {
   return DESISTENCIAS.some((re) => re.test(t));
 }
 
+/**
+ * «STOP», «CANCEL», «CANCELAR» — a mensagem inteira é só isso (d240, R4). Não
+ * é o CANCELAR que responde a uma pergunta (esse vê-se antes, em quem chama),
+ * nem «cancelar a data»: só a palavra, sozinha ou com «por favor».
+ */
+const SO_A_PALAVRA: readonly RegExp[] = [
+  /^(?:please )?stop(?: please| it| now| messaging(?: me)?| sending(?: messages)?| the messages| contacting me)?(?: thanks?| thank you| obrigad[oa])?$/,
+  /^(?:please )?(?:cancel|cancelar|cancela|cancelem|cancele|annuler|anular)(?: (?:it|please|por favor|pf|s il vous plait|svp|tudo|isso|isto))?(?: obrigad[oa]| thanks?| merci| gracias)?$/,
+  /^(?:parem|pare|parar) (?:de (?:me )?(?:enviar|mandar) mensagens|com as mensagens)(?: por favor)?$/,
+  /^(?:nao quero (?:receber )?mais mensagens|nao me enviem mais mensagens|no more messages)(?: por favor| please)?$/,
+];
+
+/**
+ * d240 (R4): É SEMPRE DESISTÊNCIA? Pura. A desistência clara da d111 («já não
+ * preciso», «desisto», «já contratei», «já tenho outra opção»…) e o STOP /
+ * CANCEL / CANCELAR sozinhos. Seja qual for a última mensagem que lhe saiu, vai
+ * direito ao cancelar pelo cliente (d93/d94) — nunca «tem N propostas em cima
+ * da mesa», nunca recomeçar o pedido. Uma pergunta, um «mas», um «talvez» não.
+ */
+export function desisteSempre(texto: string | null | undefined): boolean {
+  if (desisteClaramente(texto)) return true;
+  const cru = String(texto ?? "").trim();
+  if (!cru || cru.length > 80 || /\?/.test(cru)) return false;
+  const t = normalizar(cru);
+  return SO_A_PALAVRA.some((re) => re.test(t));
+}
+
 /** A mensagem ao cliente, depois de cancelar (d111): agradece, o pedido, os dados, e que pode voltar. Uma linha (tradução fixa). */
 export function mensagemDaDesistencia(pedidoId: number): string {
   return `Obrigada por nos avisar! O seu pedido #${pedidoId} foi cancelado e os dados do pedido serão apagados. Se voltar a precisar, pode pedir de novo quando quiser.`;

@@ -173,3 +173,46 @@ export function aEquipaRespondeuEOClienteCalou(
 export function varianteDoPedido(pedidoId: number): "A" | "B" {
   return Math.abs(Math.trunc(pedidoId)) % 2 === 0 ? "A" : "B";
 }
+
+/* ── d240 (R3): no dia do «vou ver», nada mais ───────────────────────────── */
+
+/** Ainda está a ver / a sondar / a decidir — o que o «vou pensar» da d90 não lê por ser condição de outra coisa. */
+const AINDA_A_VER: readonly RegExp[] = [
+  /\b(ainda )?(estou|estamos) a (ver|sondar|analisar|avaliar|decidir|pensar|ponderar)\b/,
+  /\b(vou|vamos) (ver|sondar|analisar|avaliar)\b/,
+  /\bate (segunda|terca|quarta|quinta|sexta|sabado|domingo|amanha|logo|ao fim do dia|a noite|a semana)\b.{0,30}\b(digo|dizemos|confirmo|confirmamos|respondo|aviso|decido|decidimos)\b/,
+  /\b(digo|dizemos|confirmo|confirmamos|respondo|aviso|decido) (ate|na|no) (segunda|terca|quarta|quinta|sexta|sabado|domingo|amanha|fim de semana|semana)\b/,
+  /\b(still|i'?m|we'?re) (looking|comparing|deciding|thinking)\b/,
+];
+
+/**
+ * d240 (R3): DISSE QUE VAI VER, PENSAR OU COMPARAR? Pura. Mais larga do que
+ * `disseQueVaiPensar` (que só responde quando não há mais nada na frase): aqui
+ * só se pergunta se, HOJE, a Vitória deve calar o resto — «prefiro a X mas
+ * ainda estou a ver», «vou ver, está caro», «até quarta digo». Uma desistência
+ * ou um cancelar não são isto (têm o seu caminho).
+ */
+export function disseQueVaiVerOuComparar(texto: string | null | undefined): boolean {
+  const cru = String(texto ?? "").trim();
+  if (!cru || cru.length > 400) return false;
+  const t = limpar(cru).toLowerCase();
+  if (/\b(cancel\w*|annul\w*|ja nao preciso|nao preciso mais|desisto|no longer need|plus besoin|ya no (lo )?necesito)\b/.test(t)) return false;
+  return OUTRAS_EMPRESAS.some((re) => re.test(t)) || DEPOIS.some((re) => re.test(t)) || AINDA_A_VER.some((re) => re.test(t));
+}
+
+/**
+ * d240 (R3): ELE DISSE-O HOJE (dia de Lisboa)? Pura. Lê as mensagens DELE
+ * (`direccao: "in"`) do fio, com a idade em segundos contada de `agora`.
+ */
+export function disseHojeQueVaiVer(
+  fio: ReadonlyArray<{ direccao?: string | null; texto?: string | null; haSegundos?: number | null }> | null | undefined,
+  agora: Date,
+): boolean {
+  const hoje = diaEmLisboa(agora);
+  for (const m of Array.isArray(fio) ? fio : []) {
+    if (m?.direccao !== "in" || typeof m.haSegundos !== "number" || !Number.isFinite(m.haSegundos)) continue;
+    if (diaEmLisboa(new Date(agora.getTime() - Math.max(0, m.haSegundos) * 1000)) !== hoje) continue;
+    if (disseQueVaiVerOuComparar(m.texto)) return true;
+  }
+  return false;
+}
