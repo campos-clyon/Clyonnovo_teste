@@ -4418,7 +4418,15 @@ export async function tratarMensagemDoCliente(
    */
   // d235: «#736, 09/12 15:15» (a resposta à pergunta de qual pedido) lê-se sem o número do pedido.
   const lidaAData = lerAData((await import("@/lib/o-dia-que-o-cliente-marca")).semONumeroDoPedido(texto));
-  if (lidaAData && lidaAData.hora == null) {
+  /*
+   * d241: o dia sem hora, quando o parceiro contratado o disse na proposta
+   * («terça, 9/12, de manhã»): a hora é a dele, e marca-se como abaixo.
+   */
+  const doParceiro =
+    lidaAData && lidaAData.hora == null
+      ? await (await import("@/lib/dia-do-parceiro-nos-contratados-na-base")).diaDoParceiroNosContratados(texto, pedidos, new Date())
+      : null;
+  if (lidaAData && lidaAData.hora == null && !doParceiro) {
     /*
      * O DIA SEM A HORA NÃO MARCA NADA — mas também não se deita fora.
      * Pergunta-se só o que falta, e repete-se o dia para ele saber que foi
@@ -4433,7 +4441,7 @@ export async function tratarMensagemDoCliente(
   }
   if (lidaAData) {
     const agora = new Date();
-    const d = quandoSera(lidaAData, agora);
+    const d = doParceiro ?? quandoSera(lidaAData, agora);
     if (!d) {
       await enviarTextoWhatsApp(telefone, "Essa data já passou — confirme o dia e a hora (ex.: 27/08 14:30).");
       return;

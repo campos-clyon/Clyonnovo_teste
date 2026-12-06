@@ -268,7 +268,7 @@ export function valorNaLista(p: Pick<PropostaDoAgente, "comoOClienteVe" | "base"
  */
 export function textoDaListaDasPropostas(
   pedidoId: number,
-  propostas: ReadonlyArray<Pick<PropostaDoAgente, "parceiro" | "comoOClienteVe" | "base"> & { conta?: { total: number } }>,
+  propostas: ReadonlyArray<Pick<PropostaDoAgente, "parceiro" | "comoOClienteVe" | "base"> & { conta?: { total: number }; podeIr?: string }>,
   deNovo = false,
 ): string {
   /*
@@ -283,6 +283,8 @@ export function textoDaListaDasPropostas(
     propostas: propostas.map((p) => ({
       parceiro: p.parceiro,
       total: p.conta?.total ?? totalDoValorEscrito(p.comoOClienteVe) ?? 0,
+      // d241: os dias em que o parceiro pode ir.
+      podeIr: p.podeIr ?? null,
     })),
     unidade: base === "carga" || base === "hora" ? base : null,
   });

@@ -55,6 +55,7 @@ import type { BaseDoPreco } from "@/lib/base-do-preco";
 import { totalEstimadoCurto } from "@/lib/horas-do-trabalho";
 import type { MateriaisDaProposta } from "@/lib/materiais-da-proposta";
 import CamposDosMateriais, { estadoInicialDosMateriais, materiaisParaEnviar } from "./CamposDosMateriais";
+import CamposDosDias, { diasParaEnviar, useEstadoDosDias } from "./CamposDosDias";
 import { valorFinalDoTrabalho, type ValorFinalParaOParceiro } from "@/lib/valor-final-para-o-parceiro";
 import { ValorFinalDoTrabalho } from "@/app/profissionais/painel/ValorFinalDoTrabalho";
 import { A_SUA_PROPOSTA_VALE } from "@/lib/validade-da-proposta";
@@ -188,6 +189,8 @@ export default function NegociacaoProfissional({
   materiaisIniciais?: MateriaisDaProposta | null;
 }) {
   const [materiais, setMateriais] = useState(() => estadoInicialDosMateriais(materiaisIniciais));
+  // d241: os dias em que pode ir (facultativo).
+  const [dias, setDias] = useEstadoDosDias();
   const sufixo = base === "hora" ? "/hora" : base === "carga" ? "/carga" : "";
   /** O valor com a unidade colada: «47,62 €/hora». */
   const eu = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : euros(v) + sufixo);
@@ -299,6 +302,8 @@ export default function NegociacaoProfissional({
             avisosAceites,
             // Os materiais da proposta (31-10-2026): incluídos, ou à parte com o preço.
             materiais: accao === "propor" || accao === "aceitar" ? materiaisParaEnviar(materiais) : undefined,
+            // d241: os dias em que pode ir — só se ele mexeu no campo (sem isso, fica o que lá estava).
+            dias: accao === "propor" || accao === "aceitar" ? diasParaEnviar(dias) : undefined,
             // Num Trabalho CLYON, o valor que este ecrã está a mostrar: se a CLYON
             // o mudou entretanto, o servidor recusa em vez de o prender a outro (08-10-2026).
             valorVisto: ofertaClyon ? (pendente?.valor ?? null) : undefined,
@@ -587,6 +592,7 @@ export default function NegociacaoProfissional({
         <div className="mt-3">
           <p className="mb-2 text-sm font-medium text-slate-900">{coloqueOSeuValor(base)}</p>
           <CamposDosMateriais estado={materiais} onMudar={setMateriais} obrigatorio={eMudanca} />
+          {!ofertaClyon && <CamposDosDias estado={dias} onMudar={setDias} />}
           <EscolherValor
             sufixo={sufixo}
             referencia={baseProposta}
@@ -795,7 +801,10 @@ export default function NegociacaoProfissional({
       <div className="mt-4 space-y-3">
 
         {(podeAceitar || podePropor) && !sugestaoAberta && (
-          <CamposDosMateriais estado={materiais} onMudar={setMateriais} obrigatorio={eMudanca} />
+          <>
+            <CamposDosMateriais estado={materiais} onMudar={setMateriais} obrigatorio={eMudanca} />
+            {!ofertaClyon && <CamposDosDias estado={dias} onMudar={setDias} />}
+          </>
         )}
         {podeAceitar && !sugestaoAberta && (
           <button

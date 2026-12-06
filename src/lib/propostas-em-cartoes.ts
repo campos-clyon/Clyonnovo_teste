@@ -39,6 +39,7 @@
 import { horaEmLisboa } from "./hora-de-lisboa";
 import { AVISO_DA_GUIA_NO_ENTULHO, TALAO_DO_CENTRO_DE_RESIDUOS } from "./guia-no-entulho";
 import { diaDaValidade } from "./validade-do-orcamento";
+import { linhaDoDiaNoCartao } from "./dias-da-proposta";
 
 /** Os números em tecla, de 1 a 10 (hoje há até 7 propostas num pedido). */
 export const NUMEROS_EM_TECLA: readonly string[] = [
@@ -168,6 +169,8 @@ export type CartaoDaProposta = {
   semGuia?: boolean;
   /** d118: entulho de um parceiro com a guia verificada (diz-se só quando a lista tem os dois). */
   comGuia?: boolean;
+  /** d241: os dias em que o parceiro pode ir, por extenso (`podeIrPorExtenso`); sem dias, sem a linha. */
+  podeIr?: string | null;
 };
 
 export type DadosDosCartoes = {
@@ -202,6 +205,9 @@ export function mensagemEmCartoes(d: DadosDosCartoes): string {
     linhas.push("");
     linhas.push(`${numeroEmTecla(i + 1)} *${nomeNoCartao(p.parceiro)}*`);
     linhas.push(`${RECUO}*${eurosNoCartao(p.total)}*${p.comGuia && temOsDois ? ", com guia" : ""}`);
+    // d241: «📅 Pode ir terça, 9/12, de manhã, ou quinta, 11/12, à tarde.» — por baixo do valor.
+    const dia = linhaDoDiaNoCartao(p.podeIr);
+    if (dia) linhas.push(`${RECUO}${dia}`);
     if (p.semGuia) linhas.push(`${RECUO}${AVISO_DA_GUIA_NO_ENTULHO}`);
   });
   // d52b: o talão do centro de resíduos, uma vez, quando há entulho nos cartões.

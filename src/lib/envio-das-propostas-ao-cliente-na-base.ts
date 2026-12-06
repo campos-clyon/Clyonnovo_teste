@@ -594,6 +594,8 @@ function propostasCurtasDoPedido(
       nota: n ? (notas.get(Number(n.providerId))?.nota ?? null) : null,
       // d123: «verificado» só com as três confirmações.
       verificado: n ? notas.get(Number(n.providerId))?.verificado === true : false,
+      // d241: os dias em que o parceiro pode ir (o cartão diz «📅 Pode ir …»).
+      podeIr: x.podeIr ?? null,
     };
   });
 }

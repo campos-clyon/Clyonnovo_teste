@@ -46,11 +46,16 @@ import { pendenteEmPalavras, type Pendente } from "./pendentes";
 import { mensagemDeDisponibilidade, PARCEIROS_POR_RONDA, rondaDe, VOU_PERGUNTAR_AOS_PARCEIROS } from "./disponibilidade";
 import { sobreOPedido } from "./sobre-o-pedido";
 import { lerOQueValoriza } from "../vender-com-cabeca";
+import { oParceiroJaDisseODia } from "../dia-do-parceiro-na-escolha";
 import { condicaoJaIncluida, motivoParaAfirmarOQueInclui, oQueOServicoInclui } from "./o-que-o-servico-inclui";
 import { mensagemEmCartoes } from "../propostas-em-cartoes";
 import { nomeDoServicoDoOrcamento } from "../texto-do-orcamento-da-mesa";
 import { entreAsHoras, janelaDeChegada, PORQUE_DA_JANELA } from "../janela-de-chegada";
 import { codigoDoMotivo, type CodigoDePassagem } from "../motivos-de-passagem";
+
+/** d241: o que o modelo faz com os dias que os parceiros já disseram na proposta. */
+export const NOTA_DOS_DIAS_DA_PROPOSTA =
+  "Os parceiros em jaDisseramOsDias já disseram na proposta quando podem ir (podeIr): diz-lhos já, por parceiro, com esses dias tal e qual, e pergunta qual prefere. Não perguntes a esses parceiros nem passes à equipa por causa da data.";
 
 /** d197-F0: os códigos que a Vitória pode escolher ao passar à equipa (os outros são das regras). */
 export const CODIGOS_DO_AGENTE = [
@@ -200,7 +205,7 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
   {
     name: "propostas_vivas",
     description:
-      "As propostas dos parceiros a um pedido deste cliente: como o cliente as vê, e para cada uma o regime de IVA do parceiro (com IVA, isento, a confirmar), a conta (trabalho do parceiro, taxa da plataforma, o IVA de cada um, o total) e uma explicação do IVA em palavras simples; e listaParaOCliente, a lista das propostas em cartões (d152), pronta a ir ao cliente tal e qual. Usa-a para qualquer pergunta sobre os valores ou o IVA de uma proposta.",
+      "As propostas dos parceiros a um pedido deste cliente: como o cliente as vê, e para cada uma o regime de IVA do parceiro (com IVA, isento, a confirmar), a conta (trabalho do parceiro, taxa da plataforma, o IVA de cada um, o total) e uma explicação do IVA em palavras simples; e listaParaOCliente, a lista das propostas em cartões (d152), pronta a ir ao cliente tal e qual. Usa-a para qualquer pergunta sobre os valores ou o IVA de uma proposta. d241: podeIr, quando o parceiro disse na proposta os dias em que pode ir — é a resposta ao «quando?».",
     input_schema: objecto({ pedido: PEDIDO }, ["pedido"]),
     strict: true,
   },
@@ -322,7 +327,7 @@ export const FERRAMENTAS_DA_VITORIA: Anthropic.Beta.BetaTool[] = [
   {
     name: "perguntar_datas_aos_parceiros",
     description:
-      "d136: quando o cliente pergunta por datas ou disponibilidade ANTES de escolher («e datas para executar o serviço?», «esta semana termina amanhã, ainda assim conseguem?», «conseguem sábado?»): a pergunta SAI para todos os parceiros com proposta aberta no pedido (até 4), e as respostas voltam juntas ao cliente. Nunca respondas «depende de cada parceiro, escolha primeiro». A resposta leva, tal e qual, a frase que esta ferramenta devolve. Se o cliente já escolheu uma proposta com uma condição de dia, é perguntar_ao_parceiro.",
+      "d136: quando o cliente pergunta por datas ou disponibilidade ANTES de escolher («e datas para executar o serviço?», «esta semana termina amanhã, ainda assim conseguem?», «conseguem sábado?»): a pergunta SAI para todos os parceiros com proposta aberta no pedido (até 4), e as respostas voltam juntas ao cliente. Nunca respondas «depende de cada parceiro, escolha primeiro». A resposta leva, tal e qual, a frase que esta ferramenta devolve. Se o cliente já escolheu uma proposta com uma condição de dia, é perguntar_ao_parceiro. d241: os parceiros que já disseram na proposta os dias em que podem ir não são perguntados — vêm em jaDisseramOsDias, para dizeres já esses dias ao cliente.",
     input_schema: objecto(
       {
         pedido: PEDIDO,
@@ -483,7 +488,7 @@ async function fotografiasAEsperar(deps: DependenciasDasFerramentas): Promise<nu
 export function listaEmCartoesDoAgente(
   pedidoId: number,
   servicoId: string | null,
-  lista: ReadonlyArray<Pick<PropostaComOValorDoParceiro, "n" | "parceiro" | "conta" | "base">>,
+  lista: ReadonlyArray<Pick<PropostaComOValorDoParceiro, "n" | "parceiro" | "conta" | "base"> & { podeIr?: string }>,
 ): string | null {
   if (lista.length === 0) return null;
   const base = lista[0]?.base;
@@ -492,7 +497,8 @@ export function listaEmCartoesDoAgente(
       saudacao: "",
       pedidoId,
       servico: nomeDoServicoDoOrcamento(servicoId),
-      propostas: [...lista].sort((a, b) => a.n - b.n).map((x) => ({ parceiro: x.parceiro, total: x.conta.total })),
+      // d241: com os dias em que cada parceiro pode ir («📅 Pode ir …»).
+      propostas: [...lista].sort((a, b) => a.n - b.n).map((x) => ({ parceiro: x.parceiro, total: x.conta.total, podeIr: x.podeIr ?? null })),
       unidade: base === "carga" || base === "hora" ? base : null,
     }).trim() || null
   );
@@ -824,8 +830,25 @@ export async function correrFerramenta(
         const p = await doTelefone(deps, inteiro(e.pedido));
         if (typeof p === "string") return erro(p);
         const quando = texto(e.quando, 160) ?? "";
-        const lista = (deps.propostasParaEscolher ? await deps.propostasParaEscolher(p.id) : []).slice(0, PARCEIROS_POR_RONDA);
-        if (lista.length === 0) return erro(`O pedido #${p.id} ainda não tem propostas abertas: diz ao cliente que, assim que chegarem, lhe dizes quem pode e quando.`);
+        const todas = deps.propostasParaEscolher ? await deps.propostasParaEscolher(p.id) : [];
+        if (todas.length === 0) return erro(`O pedido #${p.id} ainda não tem propostas abertas: diz ao cliente que, assim que chegarem, lhe dizes quem pode e quando.`);
+        /*
+         * d241: A PROPOSTA TRAZ O DIA. Quem já disse na proposta os dias em que
+         * pode ir (e eles servem ao que o cliente perguntou) não é perguntado:
+         * a resposta vai já ao cliente, com esses dias. Só os outros entram na
+         * ronda; se não sobra nenhum, nada sai para os parceiros nem para a equipa.
+         */
+        const jaDisseram = todas
+          .filter((x) => x.podeIr && oParceiroJaDisseODia(x.diasDoParceiro ?? [], quando, deps.agora))
+          .map((x) => ({ n: x.n, parceiro: x.parceiro, podeIr: x.podeIr as string }));
+        const lista = todas.filter((x) => !jaDisseram.some((j) => j.n === x.n)).slice(0, PARCEIROS_POR_RONDA);
+        if (lista.length === 0) {
+          return guardar(estado, {
+            perguntaPreparada: false,
+            jaDisseramOsDias: jaDisseram,
+            nota: NOTA_DOS_DIAS_DA_PROPOSTA,
+          });
+        }
         // d190: com o serviço e onde («mudança, Alfragide → Almada»).
         const mensagem = mensagemDeDisponibilidade(p.id, quando, sobreOPedido(p));
         const ronda = lista.map((x) => ({ negociacaoId: x.negociacaoId, parceiro: x.parceiro, mensagem }));
@@ -848,7 +871,11 @@ export async function correrFerramenta(
           perguntaPreparada: true,
           parceiros: ronda.map((x) => x.parceiro),
           fraseQueTemDeIrNaResposta: VOU_PERGUNTAR_AOS_PARCEIROS,
-          nota: "Não prometas o sim nem uma hora. As respostas voltam juntas ao cliente, pelo sistema.",
+          // d241: os que já disseram o dia na proposta dizem-se já, com os dias deles.
+          ...(jaDisseram.length > 0 ? { jaDisseramOsDias: jaDisseram } : {}),
+          nota:
+            "Não prometas o sim nem uma hora. As respostas voltam juntas ao cliente, pelo sistema." +
+            (jaDisseram.length > 0 ? ` ${NOTA_DOS_DIAS_DA_PROPOSTA}` : ""),
         });
       }
       case "gravar_avaliacao": {

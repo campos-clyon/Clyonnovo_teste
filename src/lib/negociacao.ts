@@ -28,6 +28,8 @@
  *    cliente aceita, fecha — porque a escolha é dele e já a fez.
  */
 
+import type { DiaDoParceiro } from "./dias-da-proposta";
+
 /**
  * Quantas propostas cada lado tem.
  *
@@ -104,6 +106,12 @@ export type Proposta = {
   valor: number;
   criadaEm: Date | string;
   estado: EstadoDaProposta;
+  /**
+   * d241 (06-12-2026): os dias em que o parceiro pode ir, ditos ao propor (ou
+   * ao aceitar o valor do cliente). Facultativo; vale a entrada mais recente
+   * que o traz. Ver `dias-da-proposta.ts`.
+   */
+  diasDoParceiro?: DiaDoParceiro[];
 };
 
 export type EstadoDaNegociacao =

@@ -24,6 +24,7 @@ import { JA_FOI_DECIDIDO } from "@/lib/ja-foi-decidido";
 import { tokenDoProfissional } from "@/lib/profissional-auth";
 import { sessaoActivaDoProfissional } from "@/lib/sessao-activa-do-profissional";
 import { avisarDaProposta } from "@/lib/avisar-da-proposta";
+import { comOsDiasDoParceiro, lerDiasDaProposta } from "@/lib/dias-da-proposta";
 import { urlDeAccaoDoPedido } from "@/lib/url-do-site";
 import { modoDaOferta } from "@/lib/oferta-clyon";
 import { responderOfertaClyon } from "@/lib/responder-oferta-clyon";
@@ -75,6 +76,8 @@ export async function POST(req: NextRequest) {
     avisosAceites?: unknown;
     /** Os materiais da proposta (31-10-2026): `{ incluidos: true }` ou `{ incluidos: false, itens }`. */
     materiais?: unknown;
+    /** d241: os dias em que pode ir (facultativo): `[{ dia: "AAAA-MM-DD", periodo?: "manha" | "tarde", hora?: "HH:MM" }]`. */
+    dias?: unknown;
   };
   try {
     corpo = (await req.json()) as typeof corpo;
@@ -291,7 +294,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: resultado.erro }, { status: 409 });
     }
 
-    const nova = resultado.negociacao;
+    /*
+     * A PROPOSTA TRAZ O DIA — d241 (06-12-2026). Ao propor (ou aceitar), os 1–2
+     * dias em que pode ir ficam na entrada que ele acabou de fazer. Uma app
+     * antiga, sem o campo, não manda nada: a proposta segue sem dias e o que lá
+     * estava fica. Ver `dias-da-proposta.ts`.
+     */
+    const nova =
+      corpo.accao === "propor" || corpo.accao === "aceitar" || confirmaAHora
+        ? { ...resultado.negociacao, propostas: comOsDiasDoParceiro(resultado.negociacao.propostas, lerDiasDaProposta(corpo.dias, agora)) }
+        : resultado.negociacao;
     // Quem fica sem o trabalho — lido antes de encerrar, avisado depois (28-10-2026, d5).
     const { quemVaiFicarSemOTrabalho, avisarQuemFicouSemOTrabalho } = await import("@/lib/avisar-quem-perdeu");
     const perdem = nova.estado === "acordada" ? await quemVaiFicarSemOTrabalho(linha.pedidoId, negociacaoId) : [];

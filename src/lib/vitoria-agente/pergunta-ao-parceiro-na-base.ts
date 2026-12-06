@@ -712,6 +712,24 @@ export async function diaOferecidoNaRonda(
 ): Promise<{ em: string; dito: string } | null> {
   try {
     const base = await pool();
+    /*
+     * d241: A PROPOSTA TRAZ O DIA. Se o cliente escolheu um dos dias que o
+     * parceiro disse na proposta, o parceiro já disse que pode: é esse dia que
+     * vai no fecho (e, com o SIM, fica `dataCombinada`). Um dia que não é dos
+     * dele segue o caminho de antes (a ronda, d136).
+     */
+    try {
+      const [n] = (await base.execute("SELECT propostasJson FROM negociacoes WHERE id = ? AND pedidoId = ? LIMIT 1", [negociacaoId, pedidoId])) as [
+        Array<Record<string, unknown>>,
+        unknown,
+      ];
+      const { diasDoParceiroDoJson } = await import("../dias-da-proposta");
+      const { diaDoParceiroEscolhido } = await import("../dia-do-parceiro-na-escolha");
+      const doParceiro = diaDoParceiroEscolhido(textoDoCliente, diasDoParceiroDoJson((n[0]?.propostasJson as string | null) ?? null, agora), agora);
+      if (doParceiro) return doParceiro;
+    } catch {
+      /* sem os dias da proposta, o caminho de antes */
+    }
     const [rows] = (await base.execute(
       `SELECT resposta, respondidoEm FROM vitoriaPerguntasAoParceiro
         WHERE pedidoId = ? AND negociacaoId = ? AND ronda IS NOT NULL AND estado = 'respondida'

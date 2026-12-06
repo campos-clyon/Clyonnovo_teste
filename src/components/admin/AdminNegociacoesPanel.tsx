@@ -67,6 +67,7 @@ import { sufixoDaBase, totalEstimadoNoBackoffice } from "@/lib/valor-por-base";
 import { horasContestadas, horasMarcadas, horasNaoTravamOFim, CONFIRME_AS_HORAS_PRIMEIRO, FALTA_A_FOLHA, faltaAFolha } from "@/lib/horas-do-trabalho";
 import { FOLHA_POR_CONFIRMAR } from "@/lib/folha-da-mudanca";
 import { lerMateriaisDaProposta, materiaisParaOProfissional } from "@/lib/materiais-da-proposta";
+import { diasCurtos, diasDoParceiroDoJson, podeIrPorExtenso } from "@/lib/dias-da-proposta";
 import { AVISO_DA_TRANSICAO } from "@/lib/guia-antes-de-contratar";
 import { avisoDasCoincidencias, type Coincidencia } from "@/lib/coincidencias-cliente-parceiro";
 import { DADOS_DE_PAGAMENTO_MUDARAM, SELO_DOS_DADOS_MUDADOS } from "@/lib/dados-de-pagamento-mudados";
@@ -4445,6 +4446,11 @@ export default function AdminNegociacoesPanel({
                         </span>
                       );
                     })()}
+                    {/* d241: os dias em que o parceiro disse, na proposta, que pode ir. */}
+                    {(() => {
+                      const dias = diasCurtos(diasDoParceiroDoJson(n.propostasJson, new Date()));
+                      return dias ? <span className="text-xs text-slate-400">pode ir {dias}</span> : null;
+                    })()}
                     <span className="text-xs text-slate-600">
                       {propostasDe(n.propostasJson).length} proposta
                       {propostasDe(n.propostasJson).length === 1 ? "" : "s"}
@@ -7978,6 +7984,13 @@ function TrocaDePropostas({
             </li>
           ))}
         </ol>
+      )}
+
+      {/* d241: os dias em que o parceiro pode ir, ditos na proposta. */}
+      {podeIrPorExtenso(diasDoParceiroDoJson(negociacao.propostasJson, new Date())) && (
+        <p className="mt-2 text-xs text-slate-400">
+          Pode ir {podeIrPorExtenso(diasDoParceiroDoJson(negociacao.propostasJson, new Date()))}.
+        </p>
       )}
 
       {/* Os materiais da proposta (31-10-2026): incluídos, ou à parte com o preço de cada um. */}

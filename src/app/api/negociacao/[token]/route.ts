@@ -29,6 +29,7 @@ import { modoDaOferta } from "@/lib/oferta-clyon";
 import { responderOfertaClyon } from "@/lib/responder-oferta-clyon";
 import { agirComoCliente, eAccaoSoDoCliente, type CorpoDoCliente } from "@/lib/agir-como-cliente";
 import { lerMateriaisDaProposta } from "@/lib/materiais-da-proposta";
+import { comOsDiasDoParceiro, lerDiasDaProposta } from "@/lib/dias-da-proposta";
 import { JA_FOI_DECIDIDO } from "@/lib/ja-foi-decidido";
 
 export const runtime = "nodejs";
@@ -267,7 +268,14 @@ export async function POST(
     return NextResponse.json({ ok: false, error: resultado.erro }, { status: 409 });
   }
 
-  const nova = resultado.negociacao;
+  // d241: os dias em que pode ir, na entrada que ele acabou de fazer (sem o campo, nada muda).
+  const nova =
+    corpo.accao === "propor" || corpo.accao === "aceitar"
+      ? {
+          ...resultado.negociacao,
+          propostas: comOsDiasDoParceiro(resultado.negociacao.propostas, lerDiasDaProposta((corpo as { dias?: unknown }).dias, agora)),
+        }
+      : resultado.negociacao;
 
   try {
     // O profissional nunca fecha sozinho: aceitar o valor do cliente deixa a

@@ -111,6 +111,8 @@ export function textoDoOrcamentoDaMesa(
       chegadaEm: x.chegadaEm ?? null,
       isento: x.contaDoNovoModelo?.regime === "isento",
       aceitou: (daNegociacao.get(Number(x.negociacaoId)) as { estado?: unknown } | undefined)?.estado === "aguarda_contratacao",
+      // d241: os dias em que o parceiro pode ir.
+      podeIr: x.podeIr ?? null,
     }));
     const curto = mensagemDasPropostasVariada({
       pedidoId,

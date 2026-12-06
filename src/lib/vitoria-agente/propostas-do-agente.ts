@@ -32,6 +32,13 @@ import { lerBase, type BaseDoPreco } from "../base-do-preco";
 import { entreParentesis } from "./sobre-o-pedido";
 import { chegadaDaProposta, ordenarAsPropostas } from "../ordem-das-propostas";
 import { MINIMO_DE_HORAS } from "../tabela-das-mudancas";
+import { diasDoParceiro, podeIrPorExtenso, type DiaDoParceiro } from "../dias-da-proposta";
+
+/** d241: os dias do parceiro na proposta do agente — só quando os há. */
+function comOsDias(dias: DiaDoParceiro[]): { podeIr?: string; diasDoParceiro?: DiaDoParceiro[] } {
+  const podeIr = podeIrPorExtenso(dias);
+  return podeIr ? { podeIr, diasDoParceiro: dias } : {};
+}
 
 /** Acima disto (com IVA), o agente não propõe o fecho: passa à equipa (decidido a 22-11). */
 export const LIMITE_DO_FECHO_PELO_AGENTE = 500;
@@ -104,6 +111,14 @@ export type PropostaDoAgente = {
   trabalhoClyon: boolean;
   /** Urgência 29-11: quando chegou a proposta que está de pé (ms) — o desempate da ordem única. */
   chegadaEm?: number | null;
+  /**
+   * d241: os dias em que o parceiro disse, na proposta, que pode ir — por
+   * extenso («terça, 9/12, de manhã, ou quinta, 11/12, à tarde»). É a resposta
+   * ao «quando?» sem perguntar a ninguém. Sem dias, não vem.
+   */
+  podeIr?: string;
+  /** d241: os mesmos dias, para o código (o dia que o cliente escolhe, a ronda das datas). */
+  diasDoParceiro?: DiaDoParceiro[];
 };
 
 /** O que fica só no código (nunca vai ao modelo): o valor que o parceiro escreveu. */
@@ -227,6 +242,7 @@ export function propostasParaOAgente(
       mudouEm: mudou > 0 ? new Date(mudou).toISOString() : null,
       trabalhoClyon: Boolean(l.ofertaClyon),
       chegadaEm: chegadaDaProposta(lista),
+      ...comOsDias(diasDoParceiro(lista, agora ?? new Date())),
       valorDoParceiro: valor,
     });
   }

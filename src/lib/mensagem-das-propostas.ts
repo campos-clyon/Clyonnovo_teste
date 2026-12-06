@@ -20,6 +20,7 @@ import { unidadeDaBase, type BaseDoPreco } from "./base-do-preco";
 import { MINIMO_DE_HORAS } from "./tabela-das-mudancas";
 import { AS_CARGAS_CONFIRMAM_SE_NO_LOCAL, AS_HORAS_CONTAM_SE_NO_DIA, extraNoLocal, INCLUI } from "./extra-no-local";
 import { lerMateriaisDaProposta, materiaisParaOCliente } from "./materiais-da-proposta";
+import { diasDoParceiro, podeIrPorExtenso } from "./dias-da-proposta";
 import { estimativaDasHoras, horasDaEstimativa, horasEmPalavras } from "./horas-do-trabalho";
 import { MARGEM_PARA_A_MELHOR_AVALIADA } from "./validade-do-orcamento";
 
@@ -220,6 +221,8 @@ export type PropostaParaOCliente = {
   faturaUnica?: true;
   /** Urgência 29-11: quando chegou a proposta que está de pé (ms) — o desempate da ordem única (`ordem-das-propostas.ts`). */
   chegadaEm?: number | null;
+  /** d241: «terça, 9/12, de manhã, ou quinta, 11/12, à tarde» — os dias que o parceiro disse na proposta; null sem dias. */
+  podeIr?: string | null;
 };
 
 type NegociacaoParaLer = {
@@ -403,7 +406,9 @@ export function propostasParaOCliente(
     /* Uma proposta recusada já não está em cima da mesa. */
     if (ultima.estado === "recusada" || ultima.estado === "expirada") continue;
 
-    saida.push({ ...paraOCliente(n, Number(ultima.valor), agora), chegadaEm: chegadaDaProposta(propostas) });
+    // d241: os dias em que o parceiro pode ir, por extenso («terça, 9/12, de manhã»); sem dias, o campo não vem.
+    const podeIr = podeIrPorExtenso(diasDoParceiro(propostas, agora ?? new Date()));
+    saida.push({ ...paraOCliente(n, Number(ultima.valor), agora), chegadaEm: chegadaDaProposta(propostas), ...(podeIr ? { podeIr } : {}) });
   }
 
   /*

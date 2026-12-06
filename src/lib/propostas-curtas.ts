@@ -81,6 +81,8 @@ export type PropostaCurta = {
   verificado?: boolean;
   /** Urgência 29-11: quando chegou a proposta (ms) — o desempate da ordem única (`ordem-das-propostas.ts`). */
   chegadaEm?: number | null;
+  /** d241: os dias em que o parceiro pode ir, por extenso; o cartão diz «📅 Pode ir …». */
+  podeIr?: string | null;
 };
 
 export type DadosDaMensagemCurta = {
@@ -405,7 +407,7 @@ export function mensagemDasPropostasVariada(d: DadosDaMensagemVariada): string {
     abertura: d.nova ? novasPropostasListaAtualizada(Math.max(1, Math.trunc(Number(d.novas) || 1))) : null,
     pedidoId: d.pedidoId,
     servico: d.servico,
-    propostas: lista.map((p) => ({ parceiro: p.parceiro, total: p.total, semGuia: p.semGuia, comGuia: p.comGuia })),
+    propostas: lista.map((p) => ({ parceiro: p.parceiro, total: p.total, semGuia: p.semGuia, comGuia: p.comGuia, podeIr: p.podeIr ?? null })),
     unidade: d.unidade,
     validade: d.validaDesde ? validadeNoCartao(d.validaDesde) : null,
   });

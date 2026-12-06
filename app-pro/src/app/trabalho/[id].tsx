@@ -65,11 +65,13 @@ import {
   porqueTerminou,
 } from "../../../../src/lib/textos-dos-avisos-ao-profissional";
 import { SE_O_CLIENTE_NAO_RESPONDER } from "../../../../src/lib/prazo-do-cliente-clyon";
-import { estimativaAoLado, estimativaDoValorFinal, sufixoDoValor, valorFinalDe } from "../../lib/trabalhos";
+import { estimativaAoLado, estimativaDoValorFinal, propostasDe, sufixoDoValor, valorFinalDe } from "../../lib/trabalhos";
 import { ValorFinal } from "../../componentes/ValorFinal";
 import { textosDoValorFinal } from "../../../../src/lib/valor-final-para-o-parceiro";
 import { escolhaInicial, faltaResponderAosMateriais, materiaisParaEnviar } from "../../lib/materiais";
 import { MateriaisDaProposta } from "../../componentes/MateriaisDaProposta";
+import { DiasDaProposta } from "../../componentes/DiasDaProposta";
+import { ESCOLHA_VAZIA, diasDoParceiro, diasParaEnviar, podeIrPorExtenso, type EscolhaDosDias } from "../../../../src/lib/dias-da-proposta";
 import { ConfirmarAHora } from "../../componentes/ConfirmarAHora";
 import { primeiraRespostaDe } from "../../lib/confirmar-a-hora";
 import { AvisosDoNovoModelo } from "../../componentes/AvisosDoNovoModelo";
@@ -462,6 +464,10 @@ function Accoes({ t }: { t: Trabalho }) {
   const [baixoPorConfirmar, setBaixoPorConfirmar] = useState<{ valor: number; aviso: string } | null>(null);
   // Os materiais da proposta (31-10-2026): incluídos, ou à parte com o preço de cada um.
   const [materiais, setMateriais] = useState(() => escolhaInicial(t.materiais));
+  // d241: os dias em que pode ir (facultativo). Sem mexer, nada vai no POST.
+  const [dias, setDias] = useState<EscolhaDosDias>(ESCOLHA_VAZIA);
+  // Os dias que ele já disse (a última proposta que os traz), para ver o que o cliente lê.
+  const diasDitos = podeIrPorExtenso(diasDoParceiro(propostasDe(t.propostas), new Date()));
   const u = sufixoDoValor(t);
   const aoLado = (v: number | null | undefined) => estimativaAoLado(t, v);
 
@@ -479,6 +485,8 @@ function Accoes({ t }: { t: Trabalho }) {
           avisosAceites,
           // Os materiais só se dizem ao propor ou aceitar (31-10-2026).
           materiais: p.accao === "propor" || p.accao === "aceitar" ? materiaisParaEnviar(materiais) : undefined,
+          // d241: os dias em que pode ir, só se ele mexeu no campo.
+          dias: p.accao === "propor" || p.accao === "aceitar" ? diasParaEnviar(dias) : undefined,
           // Num Trabalho CLYON, o valor que este ecrã mostrou: se mudou, o site recusa.
           valorVisto: e.valorFixo ? e.valorParaAceitar : undefined,
         },
@@ -687,6 +695,10 @@ function Accoes({ t }: { t: Trabalho }) {
       {t.serviceType === "mudanca" && (e.podeAceitar || e.podePropor) && !avisos ? (
         <MateriaisDaProposta escolha={materiais} aoMudar={setMateriais} />
       ) : null}
+      {diasDitos && !dias.mexido ? (
+        <Text style={{ color: c.suave, fontSize: LETRA.pequena + 1 }}>O cliente lê: «Pode ir {diasDitos}.»</Text>
+      ) : null}
+      {!e.valorFixo && (e.podeAceitar || e.podePropor) && !avisos ? <DiasDaProposta escolha={dias} aoMudar={setDias} /> : null}
 
       {e.podeAceitar && e.valorParaAceitar != null ? (
         <View style={{ gap: ESPACO.s }}>
